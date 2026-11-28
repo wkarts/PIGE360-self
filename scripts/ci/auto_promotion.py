@@ -92,8 +92,9 @@ def assert_current(api, expected_head, expected_base=None):
     return base
 
 
-def snapshot(api, number, expected_head, expected_base=None):
-    pr = api.api(f'/pulls/{number}')
+def snapshot(api, number, expected_head, expected_base=None, *, pr=None):
+    if pr is None:
+        pr = api.api(f'/pulls/{number}')
     bump = identity(pr)
     require(pr['state'] == 'open' and not pr.get('merged'), 'PR não está aberta')
     require(pr['head']['sha'] == expected_head, 'Head da PR mudou')
@@ -140,22 +141,31 @@ def prepare(api, expected_head, sleep=time.sleep):
     for attempt in range(24):
         pr = api.api(f'/pulls/{number}')
         if pr.get('mergeable') is not None:
-            return snapshot(api, number, expected_head, base)
+            return snapshot(api, number, expected_head, base, pr=pr)
         sleep(5)
     raise RuntimeError('GitHub não calculou mergeabilidade em 120 segundos; PR preservada para retry')
 
 
 def merge(api, expected, ci_result):
     require(ci_result == 'success', 'CI do merge sintético não passou')
-    current = snapshot(api, int(expected['pr']), expected['head'], expected['base'])
-    for key in ('merge', 'tree', 'bump'):
-        require(current[key] == expected[key], 'PR mudou após os testes: ' + key)
-    # O endpoint normal aplica as proteções existentes; não usa admin, force ou bypass.
-    result = api.api(f"/pulls/{expected['pr']}/merge", 'PUT',
-                     {'sha': expected['head'], 'merge_method': 'merge',
-                      'commit_title': f"release({expected['bump']}): promove develop validado (#{expected['pr']})"})
-    require(result.get('merged') is True, 'GitHub não confirmou merge: ' + str(result.get('message', '')))
-    merged = sha(result['sha'])
+    number = int(expected['pr'])
+    pr = api.api(f'/pulls/{number}')
+    if pr.get('merged') is True:
+        # Um rerun parcial recebe os outputs originais de prepare, mesmo após o PUT.
+        require(pr['state'] == 'closed' and identity(pr) == expected['bump']
+                and pr['head']['sha'] == expected['head'], 'PR mesclada diverge da promoção validada')
+        merged = sha(pr['merge_commit_sha'])
+        assert_current(api, expected['head'], merged)
+    else:
+        current = snapshot(api, number, expected['head'], expected['base'], pr=pr)
+        for key in ('merge', 'tree', 'bump'):
+            require(current[key] == expected[key], 'PR mudou após os testes: ' + key)
+        # O endpoint normal aplica as proteções existentes; não usa admin, force ou bypass.
+        result = api.api(f'/pulls/{number}/merge', 'PUT',
+                         {'sha': expected['head'], 'merge_method': 'merge',
+                          'commit_title': f"release({expected['bump']}): promove develop validado (#{number})"})
+        require(result.get('merged') is True, 'GitHub não confirmou merge: ' + str(result.get('message', '')))
+        merged = sha(result['sha'])
     actual = api.api('/git/commits/' + merged)
     require([p['sha'] for p in actual['parents']] == [expected['base'], expected['head']]
             and actual['tree']['sha'] == expected['tree'],
