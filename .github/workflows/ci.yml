@@ -38,6 +38,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/ci/release_validation.py
+      - name: Conferir validação anterior da PR após edição de metadados
+        id: edited_proof
+        if: >-
+          inputs.ref == '' && github.event_name == 'pull_request' &&
+          github.event.action == 'edited' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/ci/merged_pr_proof.py --edited
       - uses: docker/login-action@v3
         if: ${{ !contains(inputs.postgres_ref, '@sha256:') }}
         with:
@@ -46,8 +54,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: plan
         env:
-          VERIFIED_TREE: ${{ inputs.verified_tree || steps.main_proof.outputs.tree }}
-          VERIFIED_POSTGRES: ${{ inputs.verified_postgres || steps.main_proof.outputs.postgres }}
+          VERIFIED_TREE: ${{ inputs.verified_tree || steps.main_proof.outputs.tree || steps.edited_proof.outputs.tree }}
+          VERIFIED_POSTGRES: ${{ inputs.verified_postgres || steps.main_proof.outputs.postgres || steps.edited_proof.outputs.postgres }}
           POSTGRES: ${{ inputs.postgres_ref || 'ghcr.io/wkarts/pige360-self-postgres:17-bookworm' }}
         run: |
           if [[ "$POSTGRES" != *@sha256:* ]]; then

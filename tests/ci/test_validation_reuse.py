@@ -135,3 +135,15 @@ class MergedPRProofTests(unittest.TestCase):
     def test_unmerged_or_foreign_pr_cannot_supply_proof(self):
         self.pr['head']['repo'] = {'full_name': 'another/repo'}
         self.assertFalse(self.lookup_fixture())
+
+    def test_metadata_edit_requires_same_pr_base_head_and_successful_suite(self):
+        from merged_pr_proof import edited_pr_proof
+        event = {'action': 'edited', 'changes': {'body': {}}, 'pull_request': self.pr}
+        self.pr['base']['sha'] = self.parents[0]
+        api = Mock()
+        api.api.return_value = {'workflow_runs': [self.run]}
+        api.pages.return_value = [self.job]
+        self.assertEqual(edited_pr_proof(api, event, self.parents, self.tree), self.ref)
+        self.assertFalse(edited_pr_proof(api, event, list(reversed(self.parents)), self.tree))
+        event['changes']['base'] = {}
+        self.assertFalse(edited_pr_proof(api, event, self.parents, self.tree))
