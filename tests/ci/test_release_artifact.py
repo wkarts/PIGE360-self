@@ -48,6 +48,20 @@ class ReleaseArtifactTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertNotEqual(self.guard(value).returncode, 0)
 
+    def test_stable_job_provisions_certificate_verifier_before_finalization(self):
+        setup = self.consumer.split('run: bash scripts/ci/finalize-release.sh', 1)[0]
+        self.assertIn('actions/setup-python@v6', setup)
+        self.assertIn('python -m pip install -r scripts/ci/requirements-release.txt', setup)
+        pins = (ROOT / 'scripts/ci/requirements-release.txt').read_text().splitlines()
+        backend = (ROOT / 'backend/requirements.txt').read_text().splitlines()
+        for package in ('cryptography', 'pyHanko'):
+            pin, = [line for line in backend if line.startswith(package + '==')]
+            self.assertIn(pin, pins)
+        script = (ROOT / 'scripts/ci/finalize-release.sh').read_text()
+        verify = script.index('python "$check_dir/pige360-self/scripts/verify-signature-trust.py"')
+        self.assertLess(verify, script.index('git tag -a'))
+        self.assertLess(verify, script.index('python scripts/ci/stable_set.py'))
+
     def test_partial_and_full_rerun_contract(self):
         # Evaluate the actual consumer expression with retained producer outputs.
         # This models the handoff, not GitHub's remote scheduler or artifact API.

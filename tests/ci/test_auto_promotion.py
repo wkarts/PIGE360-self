@@ -180,6 +180,36 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(self.writes()[0][2]['merge_method'], 'merge')
         self.assertNotIn('force', self.writes()[0][2])
 
+    def test_partial_retry_after_merge_returns_same_sha_without_writing(self):
+        expected = self.expected()
+        self.api.pr.update(state='closed', merged=True, merge_commit_sha=R)
+        self.api.base = R
+        self.assertEqual(auto.merge(self.api, expected, 'success'),
+                         {'release_sha': R, 'pr': '7', 'bump': 'minor'})
+        self.assertEqual(self.writes(), [])
+
+    def test_partial_retry_rejects_divergence_without_writing(self):
+        expected = self.expected()
+        self.api.pr.update(state='closed', merged=True, merge_commit_sha=R)
+        self.api.base = R
+        cases = [
+            ('fechada sem merge', patch.dict(self.api.pr, merged=False)),
+            ('main avançou', patch.object(self.api, 'base', M)),
+            ('develop avançou', patch.object(self.api, 'head', M)),
+            ('head da PR', patch.dict(self.api.pr['head'], sha=M)),
+            ('fork', patch.dict(self.api.pr['head']['repo'], full_name='outro/projeto')),
+            ('incremento', patch.dict(self.api.pr, title='release(major): outro incremento')),
+            ('base do commit', patch.dict(self.api.merged_commit['parents'][0], sha=M)),
+            ('head do commit', patch.dict(self.api.merged_commit['parents'][1], sha=M)),
+            ('árvore do commit', patch.dict(self.api.merged_commit['tree'], sha=M)),
+        ]
+        for label, change in cases:
+            with self.subTest(label=label), change, self.assertRaises(RuntimeError):
+                auto.merge(self.api, expected, 'success')
+        with self.assertRaises(RuntimeError):
+            auto.merge(self.api, expected, 'failure')
+        self.assertEqual(self.writes(), [])
+
     def test_rules_rejection_never_dispatches(self):
         self.api.merge_result = {'merged': False, 'message': 'Required review missing'}
         with self.assertRaisesRegex(RuntimeError, 'Required review'):
