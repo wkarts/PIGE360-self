@@ -183,8 +183,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
             }, [_createElementVNode("use", { href: "/ui-icons.svg#close" })]))], 8, ["onClick"]), _createElementVNode("a", {
               href: "/family",
               onClick: _withModifiers($event => (section('overview')), ["prevent"]),
-              "aria-label": identity.display_name+' · '+portalName(),
-              title: identity.display_name
+              "aria-label": identity.display_name+' · '+portalName()
             }, [(identity.logo_url && rail.brand.failed!==identity.logo_url)
               ? (_openBlock(), _createElementBlock("img", {
                   key: 0,
@@ -206,7 +205,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                   "aria-hidden": "true",
                   class: "sidebar-brand-details"
                 }, [_createElementVNode("strong", null, _toDisplayString(identity.short_name), 1)]))
-              : _createCommentVNode("", true)], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [(student()?.academic_authorized!==false)
+              : _createCommentVNode("", true)], 8, ["onClick", "aria-label"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [(student()?.academic_authorized!==false)
               ? (_openBlock(), _createElementBlock("nav", {
                   key: 0,
                   "aria-label": "Página inicial"
@@ -372,14 +371,22 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                       title: id===s.tabs[0] && s.tabs.length>1?'Duplo clique para fechar as outras guias':undefined,
                       onClick: $event => (section(id,'',false)),
                       onDblclick: $event => (id===s.tabs[0] && closeTabs())
-                    }, _toDisplayString(title(id)), 41, ["id", "aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (id!==s.tabs[0])
+                    }, [(_openBlock(), _createElementBlock("svg", {
+                      class: "ui-icon",
+                      "aria-hidden": "true",
+                      focusable: "false"
+                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(title(id)), 1)], 40, ["id", "aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (id!==s.tabs[0])
                       ? (_openBlock(), _createElementBlock("button", {
                           key: 0,
                           class: "work-tab-close",
                           type: "button",
                           "aria-label": 'Fechar guia '+title(id),
                           onClick: $event => (closeTabs(id))
-                        }, "×", 8, ["aria-label", "onClick"]))
+                        }, [(_openBlock(), _createElementBlock("svg", {
+                          class: "ui-icon",
+                          "aria-hidden": "true",
+                          focusable: "false"
+                        }, [_createElementVNode("use", { href: "/ui-icons.svg#close" })]))], 8, ["aria-label", "onClick"]))
                       : _createCommentVNode("", true)], 2))
                   }), 128))], 40, ["onKeydown"]), (s.tabs.length>1)
                     ? (_openBlock(), _createElementBlock("button", {

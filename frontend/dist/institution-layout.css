@@ -45,7 +45,8 @@ h1,h2,h3{font-family:var(--institution-font,inherit)}
   .workspace.sidebar-collapsed, .family-shell.family-shell-collapsed { --sidebar-width: 64px; }
   :is(.workspace,.family-shell) > .sidebar-edge-toggle {
     position: fixed;
-    inset: calc(var(--sidebar-header-height) / 2) auto auto var(--sidebar-width);
+    /* Aberto, acompanha a base do cabeçalho. No trilho, alinha ao centro da marca. */
+    inset: calc(var(--sidebar-header-height) - 27px) auto auto var(--sidebar-width);
     z-index: 41;
     transform: translate(-50%, -50%);
     display: grid;
@@ -62,27 +63,26 @@ h1,h2,h3{font-family:var(--institution-font,inherit)}
     content: '';
     box-sizing: border-box;
     position: absolute;
-    inset: 10px;
+    inset: 9px;
     border: 1px solid var(--border);
     border-radius: inherit;
     background: var(--surface, #fff);
-    box-shadow: 0 1px 2px #172b3710;
   }
   .sidebar-edge-toggle:is(:hover,:focus-visible)::before { border-color: var(--primary); }
   :is(.workspace,.family-shell) > .sidebar-edge-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: -5px; }
   :is(.workspace,.family-shell) > .sidebar-edge-toggle .ui-icon {
     position: relative;
-    width: 13px;
-    height: 13px;
-    stroke-width: 2;
-    color: var(--ink);
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
   }
+  :is(.workspace,.family-shell) > .sidebar-edge-toggle[aria-expanded="false"] { top: calc(var(--sidebar-header-height) / 2); }
   .sidebar-edge-toggle[aria-expanded="false"] .ui-icon { transform: rotate(180deg); }
 
   .workspace:not(.sidebar-collapsed) > .sidebar,
   .family-shell:not(.family-shell-collapsed) > .family-sidebar { border-inline-end-color: color-mix(in srgb, var(--border) 80%, var(--surface, #fff)); }
-  .workspace:not(.sidebar-collapsed) :is(.sidebar-brand, .topbar, .work-tabs),
-  .family-shell:not(.family-shell-collapsed) :is(.family-sidebar-brand, .family-header, .work-tabs) { border-bottom-color: color-mix(in srgb, var(--border) 80%, var(--surface, #fff)); }
+  .workspace:not(.sidebar-collapsed) :is(.topbar, .work-tabs),
+  .family-shell:not(.family-shell-collapsed) :is(.family-header, .work-tabs) { border-bottom-color: color-mix(in srgb, var(--border) 80%, var(--surface, #fff)); }
 
   .sidebar-brand-details { min-width: 0; }
   .family-sidebar-brand .sidebar-brand-details { display: grid; gap: 4px; }

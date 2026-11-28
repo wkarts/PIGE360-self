@@ -100,6 +100,9 @@ try:
                 return getComputedStyle(el).fontFamily.includes('InstitutionFont')
                     && [...document.fonts].some(face=>face.family==='InstitutionFont' && face.status==='loaded');
             }"""), (surface,selector)
+        overview = page.get_by_role('tab', name='Visão geral', exact=True)
+        expect(overview.locator('svg use')).to_have_attribute('href', '/ui-icons.svg#dashboard')
+        assert page.locator('aside :is(.sidebar-brand, .family-sidebar-brand)').evaluate("el => getComputedStyle(el).borderBottomWidth") == '0px'
         page.screenshot(path=str(OUT/f'painel-{surface}.png'))
 
     site_config={'enabled':True,'theme':'campus','headline':'Site da Escola Exemplo','introduction':'Conteúdo de teste por domínio.',

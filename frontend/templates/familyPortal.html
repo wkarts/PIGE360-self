@@ -19,7 +19,7 @@
   <div v-else class="family-shell" :class="{'family-shell-collapsed':s.sidebarCollapsed}">
     <div v-if="s.menuOpen" class="family-shade" @click="closeMenu()" aria-hidden="true"></div>
     <aside id="family-navigation" class="family-sidebar" v-on="rail.events" :class="{visible:s.menuOpen}" aria-label="Navegação do portal">
-      <div class="family-sidebar-brand"><button id="family-menu-close" class="icon-button family-menu-close" type="button" @click="closeMenu()" aria-label="Fechar menu"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#close"/></svg></button><a href="/family" @click.prevent="section('overview')" :aria-label="identity.display_name+' · '+portalName()" :title="identity.display_name">
+      <div class="family-sidebar-brand"><button id="family-menu-close" class="icon-button family-menu-close" type="button" @click="closeMenu()" aria-label="Fechar menu"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#close"/></svg></button><a href="/family" @click.prevent="section('overview')" :aria-label="identity.display_name+' · '+portalName()">
           <img v-if="identity.logo_url && rail.brand.failed!==identity.logo_url" :class="{'sidebar-brand-wordmark':rail.brand.wide===identity.logo_url}" :src="identity.logo_url" alt="" @load="rail.brandLoad" @error="rail.brandError">
           <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url || rail.brand.wide===identity.logo_url" aria-hidden="true" class="sidebar-brand-mark">{{initials(identity.short_name)}}</span>
           <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url" aria-hidden="true" class="sidebar-brand-details"><strong>{{identity.short_name}}</strong></span>
@@ -56,8 +56,8 @@
           <div v-for="id in s.tabs" :key="id" class="work-tab" :class="{current:id===s.section}">
             <button type="button" role="tab" :id="'family-tab-'+id" :aria-selected="id===s.section" :tabindex="id===s.section?0:-1"
               aria-controls="family-view" :title="id===s.tabs[0] && s.tabs.length>1?'Duplo clique para fechar as outras guias':undefined"
-              @click="section(id,'',false)" @dblclick="id===s.tabs[0] && closeTabs()">{{title(id)}}</button>
-            <button v-if="id!==s.tabs[0]" class="work-tab-close" type="button" :aria-label="'Fechar guia '+title(id)" @click="closeTabs(id)">×</button>
+              @click="section(id,'',false)" @dblclick="id===s.tabs[0] && closeTabs()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use :href="'/ui-icons.svg#'+tabIcon(id)"></use></svg><span>{{title(id)}}</span></button>
+            <button v-if="id!==s.tabs[0]" class="work-tab-close" type="button" :aria-label="'Fechar guia '+title(id)" @click="closeTabs(id)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#close"></use></svg></button>
           </div>
         </div>
         <button v-if="s.tabs.length>1" type="button" class="icon-button family-close-others" aria-label="Fechar outras guias" title="Fechar outras guias" @click="closeTabs()"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#close-tabs"/></svg></button>
