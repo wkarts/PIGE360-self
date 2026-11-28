@@ -18,6 +18,11 @@ if any(parse(t)>new for t in tags if STABLE.fullmatch(t)):
 PY
 mkdir -p release
 python scripts/ci/package.py --version "$VERSION" --commit "$TARGET_SHA" --image "$IMAGE@$DIGEST" --output "release/PIGE360-Self-$VERSION.zip"
+check_dir="$(mktemp -d)"
+trap 'rm -rf "$check_dir"' EXIT
+unzip -q "release/PIGE360-Self-$VERSION.zip" -d "$check_dir"
+python "$check_dir/pige360-self/scripts/verify_package.py"
+python "$check_dir/pige360-self/scripts/verify-signature-trust.py"
 if git rev-parse --verify "refs/tags/$VERSION" >/dev/null 2>&1; then
   [[ "$(git rev-list -n 1 "$VERSION")" == "$TARGET_SHA" ]]
 else

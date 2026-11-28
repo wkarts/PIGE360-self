@@ -2,7 +2,11 @@
 
 ## Resultado e limites
 
-Após um push/merge em `develop`, o pipeline oficial testa o commit, constrói os três candidatos GHCR e executa o smoke. Só então cria ou reutiliza uma única PR de `develop` para `main`, testa a composição da PR, faz o merge normal e solicita a release estável. Não há deploy, SSH, acesso a VPS nem uso de dados reais.
+A PR verifica o código no PostgreSQL e no navegador. A validação divide os fluxos de interface em quatro grupos e mantém um resultado obrigatório que reúne todos os testes. Cada push em develop aciona a pré-release do deployer Windows. O pipeline de develop também exige que o executável compile e passe no autoteste antes de publicar as imagens e promover a PR para main, inclusive quando reaproveita os testes de aplicação. O ZIP é gerado na release estável.
+
+Após o merge em develop, o pipeline confere a PR de origem, os pais do commit, a árvore Git testada e o digest de PostgreSQL. A mudança nas definições de CI exige uma validação independente em develop. Quando falta comprovação ou o conteúdo diverge, a suíte completa é executada.
+
+O Docker Buildx Bake constrói os seis candidatos GHCR em paralelo. O smoke verifica os digests publicados e a identificação do frontend da versão. A promoção existente cria ou reutiliza a PR de develop para main. Para a composição do merge e a release correlacionada, a árvore e o banco precisam coincidir com a validação aprovada. Cada canal verifica seus próprios candidatos antes de promover os aliases.
 
 O incremento automático é `patch`. Se já houver uma PR válida com título `release(minor): ...` ou `release(major): ...`, o título, o incremento e a descrição humanos são preservados. Uma PR em rascunho, conflitante ou inválida interrompe a promoção com erro visível. O fluxo nunca aprova reviews nem altera proteção de branch.
 
@@ -10,16 +14,16 @@ A criação de novas PRs pode usar uma [GitHub App restrita](PROMOTION-GITHUB-AP
 
 ## Sequência executada
 
-1. `develop-image.yml`: `version → bases → tests → publish`, mantendo as verificações existentes de PostgreSQL, Chromium, Docker, Windows e smoke dos três artefatos.
+1. `develop-image.yml`: `version → bases → tests → publish`, mantendo as verificações existentes de PostgreSQL, Chromium, Docker, Windows e smoke dos seis candidatos.
 2. O job `promote` só inicia depois do sucesso de todos esses jobs. Chama `promote-develop.yml` diretamente por `workflow_call`.
 3. `prepare` confirma o repositório fixo `wkarts/PIGE360-self`, o evento `push`/`workflow_dispatch`, a branch `develop` e o SHA da execução. Rejeita um SHA antigo se `develop` avançou.
 4. Reutiliza a PR aberta `develop → main` ou cria uma com as seções exigidas. Não cria uma segunda PR. Quando não há diferenças, termina sem nova PR; se uma tentativa anterior já mesclou exatamente o mesmo head no main atual, retoma somente a release.
 5. Registra head, base, SHA e árvore do merge sintético de GitHub. Confirma que os dois parents são exatamente `[main, develop]`.
-6. Executa `ci.yml` novamente sobre esse SHA sintético, com token somente de leitura e as mesmas bases imutáveis já utilizadas. O nome do artefato de evidência inclui o SHA, evitando colisão com o primeiro CI no mesmo run. Os labels Docker usam o SHA realmente verificado no checkout.
+6. Compara a árvore sintética e o digest de PostgreSQL com a validação de develop. Qualquer diferença exige nova suíte completa sobre o SHA sintético.
 7. Antes do merge, consulta novamente a PR, `main`, `develop`, parents, árvore e incremento SemVer. Qualquer mudança interrompe a operação. Usa a API normal de merge com `sha` do head e método `merge`, sem force, admin ou bypass.
 8. Verifica parents e árvore do commit realmente mesclado. Somente depois reconcilia os runs de `release.yml` do mesmo SHA. Reutiliza run em curso/concluído ou release publicada verificável; um run falho exige retomada de seus próprios jobs. Apenas sem execução/release anterior solicita `workflow_dispatch`, `ref=main`, SHA exato e número da PR.
-9. `release.yml` carrega seu verificador do SHA do evento main, nunca do SHA fornecido por input. Exige que o input corresponda ao SHA do evento, ao main atual e à PR já mesclada. Executa novamente o pipeline estável existente: bases, CI completo, builds e smoke por digest. Antes da finalização verifica novamente o main atual.
-10. A release confere o conjunto de aplicação, agente de e-mail e SOGo; promove os mesmos digests aprovados; registra `images.json`; verifica os aliases e publica o release/checkpoint. O pipeline develop acompanha o run correlacionado até sucesso, falha ou timeout explícito de 120 minutos. Sucesso do run ainda exige verificação independente de tag, manifesto, SHA e digests publicados. Um retry nunca considera apenas a existência da release como prova suficiente.
+9. `release.yml` carrega seu verificador do SHA do evento main, nunca do SHA fornecido por input. Exige que o input corresponda ao SHA do evento, ao main atual e à PR já mesclada. Confere as bases, exige uma validação equivalente ou executa a suíte e testa as imagens estáveis por digest. Antes da finalização verifica novamente o main atual.
+10. A release confere o conjunto de gestor, agente de e-mail, SOGo, site, portal da família e portal docente; promove os mesmos digests aprovados; registra `images.json`; verifica os aliases e publica o release/checkpoint. O pipeline develop acompanha o run correlacionado até sucesso, falha ou timeout explícito de 120 minutos. Sucesso do run ainda exige verificação independente de tag, manifesto, SHA e digests publicados. Um retry nunca considera apenas a existência da release como prova suficiente.
 
 ## Por que o fluxo não depende do evento pull_request do bot
 
@@ -68,13 +72,13 @@ O merge normal continua sujeito às regras atuais do GitHub, inclusive reviews, 
 - O dispatch também pode concorrer com uma atualização de main. O SHA é validado na execução da release e o observador acusa divergência do SHA do run. Não escolhe silenciosamente outro commit.
 - Se main avançar durante os builds, a finalização aborta antes de publicar aliases. Ainda existe a janela inerente entre essa leitura final e as escritas no registry; versões mais recentes e a serialização da release evitam regressão causada por outro run deste pipeline, mas escritores externos não podem ser travados por este código.
 
-## Coerência das três imagens
+## Coerência das seis imagens
 
 `stable_set.py` faz um preflight completo antes da primeira escrita: registry e nomes estritos, digest, plataforma linux/amd64, label `org.opencontainers.image.revision` igual ao SHA aprovado e ausência de conflito em qualquer tag de versão imutável. Todas as tags estáveis imutáveis são preservadas.
 
-O conjunto de digests é registrado no asset `images.json`, junto do SHA e dos aliases anteriores. Cada alias é aplicado aos três artefatos, e o conjunto inteiro é verificado novamente antes de publicar a release. Uma falha tenta restaurar os aliases preexistentes por digest e sempre deixa o run em falha. Uma recuperação parcial é informada expressamente; nunca se declara sucesso nesse caso.
+O conjunto de digests é registrado no asset `images.json`, junto do SHA e dos aliases anteriores. Cada alias é aplicado aos seis artefatos, e o conjunto inteiro é verificado novamente antes de publicar a release. Uma falha tenta restaurar os aliases preexistentes por digest e sempre deixa o run em falha. Uma recuperação parcial é informada expressamente; nunca se declara sucesso nesse caso.
 
-O GHCR não oferece transação atômica entre três repositórios de imagens. Há uma pequena janela durante a atualização dos aliases. Tags novas sem valor anterior não são removidas automaticamente; pacotes e versões nunca são apagados pelo fluxo. Para instalações que exigem um conjunto imutável, use os três digests do `images.json`, em vez de resolver três aliases mutáveis em momentos distintos.
+O GHCR não oferece transação atômica entre os repositórios de imagens. Há uma pequena janela durante a atualização dos aliases. Tags novas sem valor anterior não são removidas automaticamente; pacotes e versões nunca são apagados pelo fluxo. Para instalações que exigem um conjunto imutável, use os seis digests do `images.json`, em vez de resolver os aliases mutáveis em momentos distintos.
 
 Releases já publicadas são verificadas sem recompilar, promover ou reescrever. Se uma release mais recente detiver legitimamente os aliases, seu próprio manifesto e conjunto são verificados; os aliases não são rebaixados para a versão antiga.
 

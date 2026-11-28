@@ -5,15 +5,22 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   packages: write
 concurrency:
   group: pige360-develop-pipeline
   cancel-in-progress: false
 jobs:
   version:
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     outputs:
+      verified_tree: ${{ steps.proof.outputs.tree }}
+      verified_postgres: ${{ steps.proof.outputs.postgres }}
       app_version: ${{ steps.version.outputs.app_version }}
       candidate: ${{ steps.version.outputs.candidate_tag }}
       sha: ${{ steps.version.outputs.target_sha }}
@@ -22,6 +29,10 @@ jobs:
         with: {fetch-depth: 0}
       - id: version
         run: python scripts/ci/version.py develop
+      - id: proof
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/ci/merged_pr_proof.py
   bases:
     needs: version
     uses: ./.github/workflows/container-bases.yml
@@ -31,9 +42,10 @@ jobs:
     needs: [version, bases]
     uses: ./.github/workflows/ci.yml
     with:
+      verify_windows_binary: true
+      verified_tree: ${{ needs.version.outputs.verified_tree }}
+      verified_postgres: ${{ needs.version.outputs.verified_postgres }}
       ref: ${{ needs.version.outputs.sha }}
-      node_ref: ${{ needs.bases.outputs.node_ref }}
-      python_ref: ${{ needs.bases.outputs.python_ref }}
       postgres_ref: ${{ needs.bases.outputs.postgres_ref }}
   publish:
     needs: [version, tests, bases]
@@ -43,6 +55,8 @@ jobs:
       version: ${{ needs.version.outputs.app_version }}
       candidate: ${{ needs.version.outputs.candidate }}
       channel: develop
+      minio_ref: ${{ needs.bases.outputs.minio_ref }}
+      memcached_ref: ${{ needs.bases.outputs.memcached_ref }}
       node_ref: ${{ needs.bases.outputs.node_ref }}
       python_ref: ${{ needs.bases.outputs.python_ref }}
       postgres_ref: ${{ needs.bases.outputs.postgres_ref }}
@@ -56,8 +70,7 @@ jobs:
     uses: ./.github/workflows/promote-develop.yml
     with:
       sha: ${{ needs.version.outputs.sha }}
-      node_ref: ${{ needs.bases.outputs.node_ref }}
-      python_ref: ${{ needs.bases.outputs.python_ref }}
+      verified_tree: ${{ needs.tests.outputs.tree }}
       postgres_ref: ${{ needs.bases.outputs.postgres_ref }}
     secrets:
       promotion_app_private_key: ${{ secrets.PROMOTION_APP_PRIVATE_KEY }}

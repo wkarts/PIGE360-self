@@ -26,7 +26,7 @@ class AssistedLayoutTests(unittest.TestCase):
         self.assertIn("'app.ocr_engine'",evaluator)
         self.assertIn("docker-ocr-evaluation.json",script)
     def test_previous_browser_suites_and_new_suite_are_required(self):
-        text=(ROOT/'.github/workflows/ci.yml').read_text()
+        text=(ROOT/'scripts/ci/browser-suite.sh').read_text()
         for script in ['e2e.py','e2e-online.py','e2e-cadastres.py','e2e-workspace.py','e2e-whitelabel.py','e2e-access.py','e2e-assisted.py']:
             self.assertIn('python scripts/'+script,text)
         self.assertNotIn('continue-on-error:',text)
