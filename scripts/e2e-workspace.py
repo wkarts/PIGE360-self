@@ -93,7 +93,7 @@ try:
         expect(page.locator('.sidebar-brand .institution-name')).to_have_count(0)
         for selector, edge in [('.sidebar', 'borderRightWidth'), ('.sidebar-brand', 'borderBottomWidth'),
                                ('.topbar', 'borderBottomWidth'), ('.work-tabs', 'borderBottomWidth')]:
-            assert page.locator(selector).evaluate('(el, edge) => getComputedStyle(el)[edge]', edge) == '0px', selector
+            assert page.locator(selector).evaluate('(el, edge) => getComputedStyle(el)[edge]', edge) == '1px', selector
         assert crest['x'] >= brand['x'] and crest['y'] >= brand['y']
         assert crest['x'] + crest['width'] <= brand['x'] + brand['width']
         assert crest['y'] + crest['height'] <= brand['y'] + brand['height']
@@ -103,7 +103,7 @@ try:
         assert guide_box and heading and guide_box['x']>=1666*.7 and guide_box['y']<=heading['y']+heading['height'],{'guide':guide_box,'heading':heading}
         assert guide_box['height']>=43.5,guide_box
         assert guide.evaluate("el=>parseFloat(getComputedStyle(el).borderTopWidth)>=1 && parseFloat(getComputedStyle(el).paddingLeft)>=10 && getComputedStyle(el).textDecorationLine==='none'"),'Guia precisa preservar o botão com borda, espaçamento e texto sem sublinhado'
-        record('Brasão institucional ampliado e centralizado no menu aberto, sem nome duplicado ou divisórias externas; Guia de uso à direita do título')
+        record('Brasão institucional ampliado e centralizado no menu aberto, com divisórias discretas e sem nome duplicado; Guia de uso à direita do título')
         nav=page.locator('.sidebar-scroll');main=page.locator('#main-content')
         def top(el):return el.evaluate('el=>el.scrollTop')
         def fixed():return page.evaluate("JSON.stringify(['.sidebar-brand','.topbar'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))")

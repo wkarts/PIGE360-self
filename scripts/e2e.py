@@ -235,7 +235,12 @@ try:
         nav('Visão geral')
         overview=page.get_by_role('region',name='Painel da escola')
         expect(overview.get_by_role('heading',name='Movimentação da escola')).to_be_visible()
-        period=overview.get_by_label('Período da movimentação')
+        welcome=overview.locator('.welcome-card')
+        expect(welcome.get_by_role('button',name='Cadastrar aluno',exact=True)).to_be_visible()
+        expect(welcome.get_by_role('button',name='Nova matrícula',exact=True)).to_be_visible()
+        expect(overview.get_by_role('group',name='Indicadores escolares').locator('.stat-card')).to_have_count(4)
+        assert overview.locator('.dash-recent').bounding_box()['y'] < overview.locator('.dash-events').bounding_box()['y']
+        period=overview.locator('.dash-events').get_by_label('Período da movimentação')
         period.select_option('30')
         expect(overview.locator('.dash-feed')).to_contain_text('Matrícula efetivada')
         overview.locator('.dash-feed button').filter(has_text='Matrícula efetivada').click()

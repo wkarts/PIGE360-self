@@ -81,9 +81,9 @@ h1,h2,h3{font-family:var(--institution-font,inherit)}
   .sidebar-edge-toggle[aria-expanded="false"] .ui-icon { transform: rotate(180deg); }
 
   .workspace:not(.sidebar-collapsed) > .sidebar,
-  .family-shell:not(.family-shell-collapsed) > .family-sidebar { border-inline-end: 0; }
+  .family-shell:not(.family-shell-collapsed) > .family-sidebar { border-inline-end-color: color-mix(in srgb, var(--border) 80%, var(--surface, #fff)); }
   .workspace:not(.sidebar-collapsed) :is(.sidebar-brand, .topbar, .work-tabs),
-  .family-shell:not(.family-shell-collapsed) :is(.family-sidebar-brand, .family-header, .work-tabs) { border-bottom: 0; }
+  .family-shell:not(.family-shell-collapsed) :is(.family-sidebar-brand, .family-header, .work-tabs) { border-bottom-color: color-mix(in srgb, var(--border) 80%, var(--surface, #fff)); }
 
   .sidebar-brand-details { min-width: 0; }
   .family-sidebar-brand .sidebar-brand-details { display: grid; gap: 4px; }

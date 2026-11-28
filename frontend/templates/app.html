@@ -282,52 +282,35 @@
           </details>
         </section>
         <section v-if="state.page==='dashboard' && !isProfileRole()" class="dashboard school-dashboard" aria-label="Painel da escola" :aria-busy="state.loading">
-          <header class="dash-head"><div><p v-if="state.dashboard.operations" class="dash-date">{{ date(state.dashboard.operations.today) }}</p><h2>Rotina da escola</h2></div>
-            <div class="dash-range" data-workspace-filter><label>Período da movimentação<select v-model.number="state.dashboardDays" @change="loadPage"><option :value="7">Últimos 7 dias</option><option :value="30">Últimos 30 dias</option><option :value="90">Últimos 90 dias</option></select></label>
-              <button type="button" class="btn btn-secondary" :disabled="state.loading" @click="loadPage">Atualizar painel</button></div>
+          <header class="welcome-card dash-head">
+            <div><p class="eyebrow">ROTINA ESCOLAR EM DIA</p><h2>Rotina da escola</h2>
+              <p>Cadastros, matrículas e pendências em um só lugar.</p>
+              <div v-if="can('people.write') || can('enrollments.write')" class="actions">
+                <button v-if="can('people.write')" type="button" class="btn btn-primary" @click="newStudent()"><span aria-hidden="true">+</span> Cadastrar aluno</button>
+                <button v-if="can('enrollments.write')" type="button" class="btn btn-secondary" @click="newEnrollment">Nova matrícula <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
           </header>
-          <nav v-if="can('people.write') || can('enrollments.write') || pageAllowed('online') || pageAllowed('diary') || pageAllowed('users')" class="dash-toolbar" aria-label="Ações da escola">
-            <div class="dash-primary" v-if="can('people.write') || can('enrollments.write')">
-              <button v-if="can('people.write')" type="button" class="btn btn-secondary" @click="newStudent()">Cadastrar aluno</button>
-              <button v-if="can('enrollments.write')" type="button" class="btn btn-primary" @click="newEnrollment">Nova matrícula</button>
-            </div>
-            <div class="dash-shortcuts" v-if="pageAllowed('online') || pageAllowed('diary') || pageAllowed('users')">
-              <a v-if="pageAllowed('online')" href="#/online" @click.prevent="navigate('online')">Inscrições online</a>
-              <a v-if="pageAllowed('diary')" href="#/diary" @click.prevent="navigate('diary')">Diário Escolar</a>
-              <a v-if="pageAllowed('users')" href="#/users" @click.prevent="navigate('users')">Usuários e acessos</a>
-            </div>
-          </nav>
-          <dl class="dash-metrics" aria-label="Indicadores escolares">
+          <div class="stats-grid" role="group" aria-label="Indicadores escolares">
             <div v-for="metric in [
-              {key:'students',label:'Alunos ativos',hint:'Cadastros ativos nesta escola',icon:'students'},
-              {key:'enrollments',label:'Matrículas ativas',hint:'Vínculos escolares confirmados',icon:'enrollment'},
-              {key:'drafts',label:'Matrículas em rascunho',hint:'Aguardando efetivação',icon:'clock'},
-              {key:'available',label:'Vagas disponíveis',hint:'Nas turmas dos anos letivos ativos',icon:'academic'}
-            ]" :key="metric.key" class="panel dash-metric">
-              <dt><svg aria-hidden="true" focusable="false" class="ui-icon"><use :href="'/ui-icons.svg#'+metric.icon"></use></svg>{{ metric.label }}</dt>
-              <dd>{{ state.dashboard[metric.key] ?? '—' }}<small>{{ metric.hint }}</small></dd>
+              {key:'students',label:'Alunos cadastrados',hint:'Cadastros ativos na escola',icon:'students'},
+              {key:'enrollments',label:'Matrículas ativas',hint:'Vínculos confirmados',icon:'enrollment'},
+              {key:'drafts',label:'Aguardando ativação',hint:'Matrículas em rascunho',icon:'clock'},
+              {key:'available',label:'Vagas disponíveis',hint:'Nos períodos letivos ativos',icon:'academic'}
+            ]" :key="metric.key" class="stat-card">
+              <span>{{ metric.label }}</span><strong>{{ state.dashboard[metric.key] ?? '—' }}</strong><small>{{ metric.hint }}</small>
+              <i :class="{amber:metric.key==='drafts'}" aria-hidden="true"><svg class="ui-icon" focusable="false"><use :href="'/ui-icons.svg#'+metric.icon"></use></svg></i>
             </div>
-          </dl>
+          </div>
           <div class="dash-sections">
             <div class="dash-stack">
-            <section v-if="state.dashboard.operations" class="panel dash-events">
-              <div class="panel-header"><div><h2>Movimentação da escola</h2><p>{{ date(state.dashboard.operations.since) }} a {{ date(state.dashboard.operations.today) }} · até 6 registros recentes</p></div></div>
-              <ol v-if="state.dashboard.operations.activity.length" class="dash-feed">
-                <li v-for="event in state.dashboard.operations.activity" :key="event.page+event.id+event.title">
-                  <button type="button" @click="openDashboardItem(event)">
-                    <span class="dash-event-icon" aria-hidden="true"><svg class="ui-icon"><use :href="'/ui-icons.svg#'+dashboardIcon(event.page)"></use></svg></span>
-                    <span><strong>{{ event.title }}</strong><small>{{ event.detail }}</small></span><time :datetime="event.at">{{ timestamp(event.at) }}</time>
-                  </button>
-                </li>
-              </ol><p v-else class="dash-notice">Nenhuma movimentação registrada nas rotinas a que você tem acesso entre {{ date(state.dashboard.operations.since) }} e {{ date(state.dashboard.operations.today) }}.</p>
-            </section>
             <section v-if="pageAllowed('enrollments')" class="panel dash-recent">
               <div class="panel-header"><h2>Matrículas recentes</h2><a href="#/enrollments" @click.prevent="navigate('enrollments')">Ver todas <span aria-hidden="true">→</span></a></div>
               <p v-if="state.loading && !state.dashboard.recent_enrollments" class="dash-notice" role="status">Carregando matrículas…</p>
               <p v-else-if="!state.dashboard.recent_enrollments" class="dash-notice">Matrículas recentes indisponíveis.</p>
               <p v-else-if="!state.dashboard.recent_enrollments.length" class="dash-notice">Nenhuma matrícula registrada nesta escola.</p>
               <template v-else>
-                <div class="dash-row dash-labels" aria-hidden="true"><span>Aluno e matrícula</span><span>Turma e ano letivo</span><span>Situação</span></div>
+                <div class="dash-row dash-labels" aria-hidden="true"><span>Aluno</span><span>Turma</span><span>Situação</span></div>
                 <ul>
                   <li v-for="e in state.dashboard.recent_enrollments" :key="e.id">
                     <button type="button" class="dash-row" @click="viewEnrollment(e.id)">
@@ -339,12 +322,31 @@
                 </ul>
               </template>
             </section>
+            <section v-if="state.dashboard.operations" class="panel dash-events">
+              <div class="panel-header"><div><h2>Movimentação da escola</h2><p>{{ date(state.dashboard.operations.since) }} a {{ date(state.dashboard.operations.today) }} · até 6 registros recentes</p></div>
+                <div class="dash-range" data-workspace-filter><label>Período da movimentação<select v-model.number="state.dashboardDays" @change="loadPage"><option :value="7">Últimos 7 dias</option><option :value="30">Últimos 30 dias</option><option :value="90">Últimos 90 dias</option></select></label>
+              <button type="button" class="btn btn-secondary" :disabled="state.loading" @click="loadPage">Atualizar painel</button></div>
+              </div>
+              <ol v-if="state.dashboard.operations.activity.length" class="dash-feed">
+                <li v-for="event in state.dashboard.operations.activity" :key="event.page+event.id+event.title">
+                  <button type="button" @click="openDashboardItem(event)">
+                    <span class="dash-event-icon" aria-hidden="true"><svg class="ui-icon"><use :href="'/ui-icons.svg#'+dashboardIcon(event.page)"></use></svg></span>
+                    <span><strong>{{ event.title }}</strong><small>{{ event.detail }}</small></span><time :datetime="event.at">{{ timestamp(event.at) }}</time>
+                  </button>
+                </li>
+              </ol><p v-else class="dash-notice">Nenhuma movimentação registrada nas rotinas a que você tem acesso entre {{ date(state.dashboard.operations.since) }} e {{ date(state.dashboard.operations.today) }}.</p>
+              <nav v-if="pageAllowed('online') || pageAllowed('diary') || pageAllowed('users')" class="dash-shortcuts" aria-label="Atalhos da escola">
+                <a v-if="pageAllowed('online')" href="#/online" @click.prevent="navigate('online')">Inscrições online</a>
+                <a v-if="pageAllowed('diary')" href="#/diary" @click.prevent="navigate('diary')">Diário Escolar</a>
+                <a v-if="pageAllowed('users')" href="#/users" @click.prevent="navigate('users')">Usuários e acessos</a>
+              </nav>
+            </section>
             </div>
             <div class="dash-stack">
             <section v-if="pageAllowed('documents') || pageAllowed('protocols') || pageAllowed('academic') || Object.keys(state.dashboard.operations?.counts || {}).length" class="panel dash-followup">
-              <div class="panel-header"><div><h2>O que precisa de atenção?</h2><p>Filas de trabalho da instituição</p></div></div>
+              <header class="dash-attention-heading"><p class="eyebrow">ACOMPANHAMENTO</p><h2>O que precisa de atenção?</h2></header>
               <a v-if="pageAllowed('documents')" href="#/documents" @click.prevent="navigate('documents')">
-                <span>Documentos recebidos<small>Aguardando análise</small></span><strong>{{ state.dashboard.received_documents ?? '—' }}</strong>
+                <span>Documentos recebidos<small>Aguardando análise da Secretaria</small></span><strong>{{ state.dashboard.received_documents ?? '—' }}</strong>
               </a>
               <a v-if="pageAllowed('protocols')" href="#/protocols" :class="{'dash-urgent':state.dashboard.overdue_protocols > 0}" @click.prevent="navigate('protocols')">
                 <span>Protocolos abertos<small v-if="state.dashboard.overdue_protocols != null">{{ state.dashboard.overdue_protocols }} com prazo vencido</small></span><strong>{{ state.dashboard.open_protocols ?? '—' }}</strong>
