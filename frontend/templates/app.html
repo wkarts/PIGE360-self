@@ -45,7 +45,7 @@
       <a href="#/dashboard" class="brand-line" :aria-label="identity.display_name" :title="identity.display_name" :inert="state.schoolLoading" @click.prevent="navigate('dashboard')">
         <img v-if="identity.logo_url && rail.brand.failed!==identity.logo_url" class="sidebar-logo" :class="{'sidebar-brand-wordmark':rail.brand.wide===identity.logo_url}" :src="identity.logo_url" alt="" @load="rail.brandLoad" @error="rail.brandError">
         <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url || rail.brand.wide===identity.logo_url" class="sidebar-brand-mark" aria-hidden="true">{{initials(identity.short_name)}}</span>
-        <span class="sidebar-brand-details" aria-hidden="true"><strong v-if="!identity.logo_url || rail.brand.wide!==identity.logo_url" class="institution-name">{{identity.short_name}}</strong></span>
+        <strong v-if="!identity.logo_url || rail.brand.failed===identity.logo_url" class="sidebar-brand-details institution-name" aria-hidden="true">{{identity.short_name}}</strong>
       </a>
       </div>
       <div v-if="state.schoolLoading" class="sidebar-scroll"><p class="sidebar-label" role="status">Carregando o menu da escola…</p></div>

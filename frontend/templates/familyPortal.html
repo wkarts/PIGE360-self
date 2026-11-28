@@ -22,7 +22,7 @@
       <div class="family-sidebar-brand"><button id="family-menu-close" class="icon-button family-menu-close" type="button" @click="closeMenu()" aria-label="Fechar menu"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#close"/></svg></button><a href="/family" @click.prevent="section('overview')" :aria-label="identity.display_name+' · '+portalName()" :title="identity.display_name">
           <img v-if="identity.logo_url && rail.brand.failed!==identity.logo_url" :class="{'sidebar-brand-wordmark':rail.brand.wide===identity.logo_url}" :src="identity.logo_url" alt="" @load="rail.brandLoad" @error="rail.brandError">
           <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url || rail.brand.wide===identity.logo_url" aria-hidden="true" class="sidebar-brand-mark">{{initials(identity.short_name)}}</span>
-          <span aria-hidden="true" class="sidebar-brand-details"><strong v-if="!identity.logo_url || rail.brand.wide!==identity.logo_url">{{identity.short_name}}</strong><small>{{portalName()}}</small></span>
+          <span aria-hidden="true" class="sidebar-brand-details"><strong v-if="!identity.logo_url || rail.brand.failed===identity.logo_url">{{identity.short_name}}</strong><small>{{portalName()}}</small></span>
         </a></div>
       <div class="family-sidebar-scroll">
         <nav aria-label="Página inicial" v-if="student()?.academic_authorized!==false"><button type="button" title="Visão geral" aria-label="Visão geral" :aria-current="s.section==='overview'?'page':undefined" @click="section('overview')"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#dashboard"/></svg><span>Visão geral</span></button></nav>

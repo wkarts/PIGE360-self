@@ -197,7 +197,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               : _createCommentVNode("", true), _createElementVNode("span", {
               "aria-hidden": "true",
               class: "sidebar-brand-details"
-            }, [(!identity.logo_url || rail.brand.wide!==identity.logo_url)
+            }, [(!identity.logo_url || rail.brand.failed===identity.logo_url)
               ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(identity.short_name), 1))
               : _createCommentVNode("", true), _createElementVNode("small", null, "Portal do Professor")])], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [_createElementVNode("nav", { "aria-label": "Página inicial" }, [_createElementVNode("button", {
               type: "button",

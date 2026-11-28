@@ -23,7 +23,7 @@
         <a href="#teacher-content" @click.prevent="navigate('overview')" :aria-label="identity.display_name+' · Portal do Professor'" :title="identity.display_name">
           <img v-if="identity.logo_url && rail.brand.failed!==identity.logo_url" :class="{'sidebar-brand-wordmark':rail.brand.wide===identity.logo_url}" :src="identity.logo_url" alt="" @load="rail.brandLoad" @error="rail.brandError">
           <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url || rail.brand.wide===identity.logo_url" aria-hidden="true" class="sidebar-brand-mark">{{initials(identity.short_name)}}</span>
-          <span aria-hidden="true" class="sidebar-brand-details"><strong v-if="!identity.logo_url || rail.brand.wide!==identity.logo_url">{{identity.short_name}}</strong><small>Portal do Professor</small></span>
+          <span aria-hidden="true" class="sidebar-brand-details"><strong v-if="!identity.logo_url || rail.brand.failed===identity.logo_url">{{identity.short_name}}</strong><small>Portal do Professor</small></span>
         </a>
       </div>
       <div class="family-sidebar-scroll">

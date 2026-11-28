@@ -395,14 +395,10 @@ html[data-dialog-short-viewport] .modal .modal-footer { padding-block: 8px; min-
 .work-close-others .ui-icon { width: 17px; height: 17px; }
 @media (width > 800px) {
   .workspace .topbar { min-height: var(--sidebar-header-height); padding-inline-start: 32px; }
-  .workspace .sidebar-brand { padding: 0 20px; }
-  .workspace .sidebar .brand-line { justify-content: flex-start; }
   .workspace .sidebar-scroll { padding: 14px 10px; }
   .workspace .sidebar nav { gap: 3px; }
   .workspace .sidebar :is(nav > a, .nav-group-toggle) { min-height: 42px; padding: 9px 10px; }
   .workspace.sidebar-collapsed .sidebar { grid-template-rows: auto minmax(0, 1fr); }
-  .sidebar-collapsed .sidebar-brand { padding: 0; }
-  .workspace.sidebar-collapsed .sidebar .brand-line { justify-content: center; }
   .sidebar-collapsed .sidebar-scroll { padding: 12px 8px; }
   .sidebar-collapsed .sidebar :is(.sidebar-label, .sidebar-footer, .nav-chevron),
   .sidebar-collapsed .sidebar .nav-group-items:not([data-rail-open]) { display: none; }

@@ -41,13 +41,11 @@
   .family-shell .family-sidebar { width: var(--sidebar-width); }
   .family-shell .family-main { margin-inline-start: var(--sidebar-width); }
   .family-shell .family-header { min-height: var(--sidebar-header-height); padding-inline-start: 32px; }
-  .family-shell .family-sidebar-brand { min-height: 0; padding: 0 20px; }
   .family-shell .family-sidebar-scroll { padding: 14px 10px; }
   .family-shell .family-nav-label { margin: 0; padding: 8px 10px 10px; }
   .family-shell .portal-rail-group + .portal-rail-group { margin-top: 16px; }
   .family-shell .family-sidebar nav { gap: 3px; }
   .family-shell .family-sidebar nav :is(button,a) { min-height: 42px; padding: 9px 10px; }
-  .family-shell-collapsed .family-sidebar-brand { padding: 0; }
   .family-shell-collapsed .family-sidebar-scroll { padding: 12px 8px; }
   .family-shell-collapsed .family-sidebar :is(.family-sidebar-footer, .family-nav-label),
   .family-shell-collapsed .portal-rail-group .sidebar-flyout:not([data-rail-open]) { display: none; }

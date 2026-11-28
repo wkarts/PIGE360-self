@@ -2020,15 +2020,13 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                   class: "sidebar-brand-mark",
                   "aria-hidden": "true"
                 }, _toDisplayString(initials(identity.short_name)), 1))
-              : _createCommentVNode("", true), _createElementVNode("span", {
-              class: "sidebar-brand-details",
-              "aria-hidden": "true"
-            }, [(!identity.logo_url || rail.brand.wide!==identity.logo_url)
+              : _createCommentVNode("", true), (!identity.logo_url || rail.brand.failed===identity.logo_url)
               ? (_openBlock(), _createElementBlock("strong", {
-                  key: 0,
-                  class: "institution-name"
+                  key: 2,
+                  class: "sidebar-brand-details institution-name",
+                  "aria-hidden": "true"
                 }, _toDisplayString(identity.short_name), 1))
-              : _createCommentVNode("", true)])], 8, ["aria-label", "title", "inert", "onClick"])]), (state.schoolLoading)
+              : _createCommentVNode("", true)], 8, ["aria-label", "title", "inert", "onClick"])]), (state.schoolLoading)
               ? (_openBlock(), _createElementBlock("div", {
                   key: 0,
                   class: "sidebar-scroll"
@@ -8649,7 +8647,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
               : _createCommentVNode("", true), _createElementVNode("span", {
               "aria-hidden": "true",
               class: "sidebar-brand-details"
-            }, [(!identity.logo_url || rail.brand.wide!==identity.logo_url)
+            }, [(!identity.logo_url || rail.brand.failed===identity.logo_url)
               ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(identity.short_name), 1))
               : _createCommentVNode("", true), _createElementVNode("small", null, _toDisplayString(portalName()), 1)])], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [(student()?.academic_authorized!==false)
               ? (_openBlock(), _createElementBlock("nav", {
@@ -9972,7 +9970,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
               : _createCommentVNode("", true), _createElementVNode("span", {
               "aria-hidden": "true",
               class: "sidebar-brand-details"
-            }, [(!identity.logo_url || rail.brand.wide!==identity.logo_url)
+            }, [(!identity.logo_url || rail.brand.failed===identity.logo_url)
               ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(identity.short_name), 1))
               : _createCommentVNode("", true), _createElementVNode("small", null, "Portal do Professor")])], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [_createElementVNode("nav", { "aria-label": "Página inicial" }, [_createElementVNode("button", {
               type: "button",
