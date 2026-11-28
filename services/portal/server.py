@@ -117,7 +117,7 @@ def allowed(path,method):
         if tail in {'materials','assessments','opinions','pedagogical-records','communications','occurrences'}:return method in {'GET','POST'}
         if re.fullmatch(r'(lessons/[0-9a-f-]{36}/attendance|assessments/[0-9a-f-]{36}/results)',tail):return method in {'GET','PUT'}
         if re.fullmatch(r'(lessons|assessments|occurrences)/[0-9a-f-]{36}',tail):return method=='PATCH'
-        return method=='GET' and bool(re.fullmatch(r'materials/[0-9a-f-]{36}/print\.pdf|periods/[0-9a-f-]{36}/results|reports/[a-z_]+\.pdf',tail))
+        return method=='GET' and bool(re.fullmatch(r'bulletin/[0-9a-f-]{36}|materials/[0-9a-f-]{36}/print\.pdf|periods/[0-9a-f-]{36}/results|reports/[a-z_]+\.pdf',tail))
     if re.fullmatch(r'/api/v1/(?:portal(?:/[^?#]*)?|family(?:/[^?#]*)?)',path):return method in {'GET','POST','PATCH','PUT','DELETE'}
     if re.fullmatch(r'/api/v1/auth/(?:login|refresh|logout|me|mfa(?:/[^?#]*)?)',path):return method in {'GET','POST'}
     if re.fullmatch(r'/api/v1/profile/learning(?:/[0-9a-f-]{36}/report.pdf)?',path):return method=='GET'

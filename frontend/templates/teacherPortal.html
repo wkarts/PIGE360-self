@@ -23,7 +23,7 @@
         <a href="#teacher-content" @click.prevent="navigate('overview')" :aria-label="identity.display_name+' · Portal do Professor'" :title="identity.display_name">
           <img v-if="identity.logo_url && rail.brand.failed!==identity.logo_url" :class="{'sidebar-brand-wordmark':rail.brand.wide===identity.logo_url}" :src="identity.logo_url" alt="" @load="rail.brandLoad" @error="rail.brandError">
           <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url || rail.brand.wide===identity.logo_url" aria-hidden="true" class="sidebar-brand-mark">{{initials(identity.short_name)}}</span>
-          <span aria-hidden="true" class="sidebar-brand-details"><strong v-if="!identity.logo_url || rail.brand.wide!==identity.logo_url">{{identity.short_name}}</strong><small>Portal do Professor</small></span>
+          <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url" aria-hidden="true" class="sidebar-brand-details"><strong>{{identity.short_name}}</strong></span>
         </a>
       </div>
       <div class="family-sidebar-scroll">
@@ -32,13 +32,16 @@
           <button v-show="rail.enabled()" type="button" class="portal-rail-trigger" data-rail-trigger
             :aria-label="group.label" :title="group.label" :aria-controls="group.id" :aria-expanded="rail.state.active===group.id"
             :class="{active:group.items.some(item=>item.id===s.section)}"><svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+group.icon"/></svg></button>
-          <p v-show="!rail.enabled()" class="family-nav-label">{{group.label}}</p>
+          <button v-show="!rail.enabled()" type="button" class="portal-group-toggle" :aria-controls="group.id" :aria-expanded="rail.groupOpen(group.id)" @click="rail.toggleGroup(group.id)">
+            <svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+group.icon"/></svg>{{group.label}}
+            <svg class="ui-icon portal-group-chevron" aria-hidden="true"><use href="/ui-icons.svg#chevron"/></svg>
+          </button>
           <nav :id="group.id" :aria-label="group.label" class="sidebar-flyout" :popover="rail.enabled()?'manual':undefined"
-            :data-rail-open="rail.enabled() && rail.state.active===group.id?'':undefined" v-show="!rail.enabled() || rail.state.active===group.id">
+            :data-rail-open="rail.enabled() && rail.state.active===group.id?'':undefined" v-show="rail.groupOpen(group.id)">
             <strong v-if="rail.enabled()" class="sidebar-flyout-title">{{group.label}}</strong>
             <template v-for="item in group.items" :key="item.id">
 
-              <button type="button" :title="item.label" :aria-label="item.label" :aria-current="s.section===item.id?'page':undefined" :disabled="s.busy || unavailable(item.id)" @click="navigate(item.id)">
+              <button type="button" :title="item.label" :aria-label="item.label" :aria-current="s.section===item.id?'page':undefined" :disabled="s.busy || unavailable(item.id)" @click="openTask(item.id)">
                 <svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+item.icon"/></svg><span>{{item.label}}</span>
               </button>
             </template>
@@ -54,7 +57,7 @@
 
         <button id="teacher-menu-toggle" type="button" class="icon-button family-menu-toggle" aria-label="Abrir menu" aria-controls="teacher-navigation" :aria-expanded="s.menuOpen" @click="toggleMenu(true)"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#menu"/></svg></button>
         <div class="family-header-school">
-          <small>{{s.schools.length>1?'INSTITUIÇÃO ATIVA':'PORTAL DO PROFESSOR'}}</small>
+          <small>INSTITUIÇÃO ATIVA</small>
           <select v-if="s.schools.length>1" aria-label="Selecionar instituição" :value="s.schoolId" :disabled="s.busy" @change="selectSchool"><option v-for="item in s.schools" :key="item.id" :value="item.id">{{item.name}}</option></select>
           <strong v-else>{{s.schools[0]?.name || identity.display_name}}</strong>
         </div>
@@ -77,18 +80,18 @@
       </div>
       <main id="teacher-content" class="family-content teacher-content" tabindex="-1">
         <div id="teacher-view" role="tabpanel" :aria-labelledby="'teacher-tab-'+s.section">
-          <div class="family-heading">
-            <div><p class="family-breadcrumb">Portal do professor / {{title(s.section)}}</p><h1 id="teacher-title" tabindex="-1">{{title(s.section)}}</h1></div>
+          <div class="page-header">
+            <div><p class="breadcrumb">Portal do professor / {{title(s.section)}}</p><h1 id="teacher-title" tabindex="-1">{{title(s.section)}}</h1></div>
             <button v-if="s.section!=='help'" type="button" class="btn btn-secondary" @click="navigate('help')">Guia de uso</button>
           </div>
           <p v-if="s.error" class="alert error" role="alert">{{s.error}} <button class="link-button" :disabled="s.busy" @click="run(retry)">Tentar novamente</button></p>
           <p v-if="!s.schools.length&&!s.error&&!s.busy" class="alert">Peça à Secretaria que vincule sua conta de Professor à instituição.</p>
 
-          <section v-if="s.section==='overview'" class="family-welcome">
-            <div><h2>Olá, {{s.user.name.split(' ')[0]}}.</h2>
+          <section v-if="s.section==='overview'" class="welcome-card">
+            <div><p class="eyebrow">ROTINA DOCENTE</p><h2>Olá, {{s.user.name.split(' ')[0]}}.</h2>
             <p v-if="available('agenda') && available('diary')">Consulte a programação e registre aulas, chamadas e avaliações das suas turmas.</p>
             <p v-else-if="navigation().some(item=>!['overview','support'].includes(item.id))">Consulte as rotinas liberadas pela escola para o seu acesso.</p>
-            <p v-else-if="s.schoolId && !s.busy">Ainda não há rotinas liberadas para esta conta. Solicite a liberação à coordenação.</p></div>
+            <p v-else-if="s.schoolId && !s.busy">Ainda não há rotinas liberadas para esta conta. Solicite a liberação à coordenação.</p>
             <div v-if="navigation().length>1" class="actions">
               <button v-if="available('diary') && s.agenda?.diaries.length" class="btn btn-primary" @click="navigate('diary')">Acessar meus diários</button>
               <button v-if="available('agenda')" class="btn" :class="available('diary') && s.agenda?.diaries.length?'btn-secondary':'btn-primary'" @click="navigate('agenda')">Consultar programação</button>
@@ -97,18 +100,18 @@
                 <button v-if="available('news')" class="btn btn-primary" @click="navigate('news')">Consultar avisos</button>
                 <button v-if="available('webmail')" class="btn btn-secondary" @click="navigate('webmail')">Abrir caixa institucional</button>
               </template>
-            </div>
+            </div></div>
           </section>
-          <div v-if="s.section==='overview' && s.agenda" class="family-stats teacher-stats">
-            <article v-for="metric in metrics()" :key="metric.label" class="family-stat">
-              <span>{{metric.label}}</span><svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+metric.icon"/></svg>
+          <div v-if="s.section==='overview' && s.agenda" class="stats-grid portal-stats teacher-stats">
+            <article v-for="metric in metrics()" :key="metric.label" class="stat-card">
+              <span>{{metric.label}}</span><i aria-hidden="true"><svg class="ui-icon"><use :href="'/ui-icons.svg#'+metric.icon"/></svg></i>
               <strong>{{metric.value}}</strong><small>{{metric.caption}}</small>
             </article>
           </div>
 
-          <div v-if="s.agenda && ['overview','agenda','materials'].includes(s.section)" class="teacher-overview" :class="{'family-dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}">
+          <div v-if="s.agenda && ['overview','agenda','materials'].includes(s.section)" class="teacher-overview" :class="{'dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}">
             <section v-if="available('diary') && s.section!=='agenda'" class="panel">
-              <div class="family-panel-heading"><h2>Minhas turmas</h2></div>
+              <div class="panel-header"><h2>Minhas turmas</h2></div>
               <p v-if="!s.agenda.assignments.length" class="family-empty">A Coordenação precisa associar seu cadastro à turma e à disciplina no Diário Escolar.</p>
               <ul class="teacher-list"><li v-for="a in s.agenda.assignments" :key="a.id" class="family-attention">
                 <h3>{{a.class_name}} · {{a.subject_name}}</h3><p>{{[a.shift_name,a.year_name].filter(Boolean).join(' · ')}}</p>
@@ -121,7 +124,7 @@
               </li></ul>
             </section>
             <section v-if="available('agenda') && s.section!=='materials'" class="panel">
-              <div class="family-panel-heading teacher-week"><div><h2>Programação da semana</h2><p class="muted">{{date(s.agenda.starts_on)}} a {{date(s.agenda.ends_on)}}</p></div>
+              <div class="panel-header teacher-week"><div><h2>Programação da semana</h2><p class="muted">{{date(s.agenda.starts_on)}} a {{date(s.agenda.ends_on)}}</p></div>
               <label class="field">Semana de<input type="date" v-model="s.week" :disabled="s.busy" @change="run(agenda)"></label></div>
               <p v-if="!s.agenda.events.length" class="family-empty">Nenhuma aula registrada ou avaliação marcada para esta semana.</p>
               <ul class="teacher-list"><li v-for="e in s.agenda.events" :key="e.kind+e.id" class="family-post">
@@ -130,11 +133,20 @@
               </li></ul>
             </section>
           </div>
+          <template v-for="task in diaryTasks" :key="task.id">
+            <section v-if="s.section===task.id && available(task.id)" class="panel">
+              <header class="panel-header"><h2>Escolha a turma e o componente</h2></header>
+              <div v-if="s.agenda?.diaries.length" class="teacher-task-list">
+                <button v-for="d in s.agenda.diaries" :key="d.id" type="button" class="btn btn-secondary" @click="openDiary(d.id,task.tab)">{{group(d.id)}} · {{s.agenda.assignments.find(item=>item.id===d.teacher_assignment_id)?.year_name}}</button>
+              </div>
+              <p v-else class="family-empty">A coordenação precisa vincular um diário à sua atribuição para habilitar esta rotina.</p>
+            </section>
+          </template>
           <section v-if="s.tabs.includes('diary') && s.agenda?.diaries.length && available('diary')" v-show="s.section==='diary'" id="teacher-diary" aria-label="Diário de classe">
-            <school-diary :school-name="s.schools.find(item=>item.id===s.schoolId)?.name" :key="s.schoolId" :school-id="s.schoolId" :permissions="s.user.permissions" :teacher-portal="true" :allow-materials="available('materials')" :requested-diary="s.requestedDiary"></school-diary>
+            <school-diary @busy-change="s.diaryLoading=$event" :school-name="s.schools.find(item=>item.id===s.schoolId)?.name" :key="s.schoolId" :school-id="s.schoolId" :permissions="s.user.permissions" :teacher-portal="true" :allow-materials="available('materials')" :requested-diary="s.requestedDiary"></school-diary>
           </section>
           <section v-if="s.section==='news' && available('news')" class="panel">
-            <div class="family-panel-heading"><h2>Comunicados da escola</h2></div>
+            <div class="panel-header"><h2>Comunicados da escola</h2></div>
             <p v-if="!s.news.length&&!s.busy&&!s.error" class="family-empty">Nenhuma publicação disponível.</p>
             <article v-for="item in s.news" :key="item.id" class="family-post"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#bell"/></svg><div><h3>{{item.title}}</h3><p class="family-post-content">{{item.content||item.summary}}</p></div></article>
             <div v-if="s.newsTotal>10" class="family-pagination"><button class="btn btn-secondary" :disabled="s.busy||s.newsPage===1" @click="run(()=>publications(s.newsPage-1))">Anterior</button><span>Página {{s.newsPage}}</span><button class="btn btn-secondary" :disabled="s.busy||s.newsPage*10>=s.newsTotal" @click="run(()=>publications(s.newsPage+1))">Próxima</button></div>
@@ -152,6 +164,8 @@
                 <li>Na Visão geral, localize a turma e a disciplina em <strong>Minhas turmas</strong>. A coordenação confere o vínculo no Diário Escolar.</li>
                 <li>Use <strong>Planejar aula</strong> para preparar o planejamento. Para registrar uma aula ou consultar seu conteúdo, escolha <strong>Abrir diário</strong>.</li>
                 <li>Use <strong>Fazer chamada</strong>, selecione a aula e registre a frequência dos alunos. Confira os lançamentos antes de salvar.</li>
+                <li>Em <strong>Avaliações e recuperação</strong>, crie a avaliação e escolha o período. Em <strong>Lançamento de notas</strong>, abra a avaliação, preencha as notas ou conceitos de cada aluno e salve os resultados.</li>
+                <li>Em <strong>Atividades e trabalhos</strong>, publique um material para a turma ou para um aluno. Em <strong>Boletins da turma</strong>, selecione o aluno para consultar e baixar os resultados publicados do seu componente.</li>
                 <li>Consulte aulas e avaliações em <strong>Minha programação</strong>. O campo <strong>Semana de</strong> muda o período exibido.</li>
                 <li>As rotinas que aparecem no menu dependem da liberação da escola. A opção <strong>E-mail</strong> exige uma caixa institucional vinculada à sua conta.</li>
               </ol>

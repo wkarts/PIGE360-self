@@ -3,6 +3,9 @@ namespace PigeSidebarRail {
   export function use(collapsed:()=>boolean){
     const media=window.matchMedia?.('(width > 800px)');
     const state=Vue.reactive({desktop:media?.matches??true,active:''});
+    const folded=Vue.reactive<Record<string,boolean>>({});
+    function groupOpen(id:string){return enabled()?state.active===id:!folded[id];}
+    function toggleGroup(id:string){folded[id]=!folded[id];}
     const brand=Vue.reactive({failed:'',wide:''});
     let trigger:HTMLElement|null=null,panel:HTMLElement|null=null,pinned=false,suppressFocus=false;
     let leaveTimer:number|undefined;
@@ -90,6 +93,6 @@ namespace PigeSidebarRail {
     function changeViewport(){close();state.desktop=media?.matches??true;}
     function mount(){changeViewport();media?.addEventListener('change',changeViewport);}
     function dispose(){close();media?.removeEventListener('change',changeViewport);}
-    return {state,brand,enabled,close,mount,dispose,brandLoad,brandError,events:{pointerover,pointerout,focusin,keydown,click}};
+    return {state,brand,groupOpen,toggleGroup,enabled,close,mount,dispose,brandLoad,brandError,events:{pointerover,pointerout,focusin,keydown,click}};
   }
 }

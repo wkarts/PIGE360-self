@@ -436,6 +436,9 @@ var PigeSidebarRail;
     function use(collapsed) {
         const media = window.matchMedia?.('(width > 800px)');
         const state = Vue.reactive({ desktop: media?.matches ?? true, active: '' });
+        const folded = Vue.reactive({});
+        function groupOpen(id) { return enabled() ? state.active === id : !folded[id]; }
+        function toggleGroup(id) { folded[id] = !folded[id]; }
         const brand = Vue.reactive({ failed: '', wide: '' });
         let trigger = null, panel = null, pinned = false, suppressFocus = false;
         let leaveTimer;
@@ -595,7 +598,7 @@ var PigeSidebarRail;
         function changeViewport() { close(); state.desktop = media?.matches ?? true; }
         function mount() { changeViewport(); media?.addEventListener('change', changeViewport); }
         function dispose() { close(); media?.removeEventListener('change', changeViewport); }
-        return { state, brand, enabled, close, mount, dispose, brandLoad, brandError, events: { pointerover, pointerout, focusin, keydown, click } };
+        return { state, brand, groupOpen, toggleGroup, enabled, close, mount, dispose, brandLoad, brandError, events: { pointerover, pointerout, focusin, keydown, click } };
     }
     PigeSidebarRail.use = use;
 })(PigeSidebarRail || (PigeSidebarRail = {}));
@@ -753,6 +756,7 @@ var PigeDiary;
             ] },
         { label: 'Fechamento', pages: [
                 { id: 'review', label: 'Conferência e retificações', tab: 'diaries' }, { id: 'results', label: 'Consolidação', tab: 'assessments' },
+                { id: 'bulletins', label: 'Boletins da turma', tab: 'bulletins', permission: 'diary.reports' },
                 { id: 'reports', label: 'Relatórios', tab: 'diaries', permission: 'diary.reports' }
             ] },
         { label: 'Configuração', pages: [
@@ -778,7 +782,7 @@ var PigeDiary;
         history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
     PigeDiary.clearPilotContext = clearPilotContext;
-    PigeDiary.component = { props: ['schoolId', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, setup(props) {
+    PigeDiary.component = { props: ['schoolId', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, emits: ['busy-change'], setup(props, { emit }) {
             const state = Vue.reactive({
                 busy: false, error: '', notice: '', tab: 'diaries', page: 'diaries', diaryFilter: '', lessonPeriod: '', dirty: false,
                 diaries: [], selected: null, academicYears: [], periods: [], components: [], groups: [], assignments: [], plans: [],
@@ -808,8 +812,10 @@ var PigeDiary;
                 communicationRecipients: [], communications: [],
                 communicationForm: { enrollment_id: '', academic_period_id: '', occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() },
                 occurrenceForm: { academic_period_id: '', enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' },
+                bulletinEnrollment: '', bulletin: null,
                 reportFrom: '', reportTo: '', reportType: 'class_diary', reportPeriod: '', reportEnrollment: ''
             });
+            Vue.watch(() => state.busy, busy => emit('busy-change', busy));
             const base = () => (props.teacherPortal ? '/teacher' : '') + '/schools/' + props.schoolId;
             const can = (p) => props.permissions.includes(p);
             const catalog = Vue.reactive({ drafts: [], name: '', code: '', hours: 0, reason: '', target: '',
@@ -863,7 +869,7 @@ var PigeDiary;
             const initial = new URLSearchParams(location.search);
             const pilot = props.catalogEnabled === true || pilotForSchool(props.schoolId);
             const materialsAllowed = () => !props.teacherPortal || props.allowMaterials !== false;
-            const navigation = Vue.computed(() => groups.map(group => ({ ...group, pages: group.pages.filter(page => (page.id !== 'materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id !== 'catalog' || props.catalogEnabled === true)) })).filter(group => group.pages.length));
+            const navigation = Vue.computed(() => groups.map(group => ({ ...group, pages: group.pages.filter(page => (page.id !== 'bulletins' || props.teacherPortal === true) && (page.id !== 'materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id !== 'catalog' || props.catalogEnabled === true)) })).filter(group => group.pages.length));
             const activeGroup = Vue.computed(() => navigation.value.find(group => group.pages.some(page => page.id === state.page)));
             const filteredDiaries = Vue.computed(() => {
                 const term = state.diaryFilter.trim().toLocaleLowerCase('pt-BR');
@@ -1499,6 +1505,24 @@ var PigeDiary;
             }
             async function printMaterial(id) { if (state.selected)
                 await run(() => PigeAPI.download(base() + '/diaries/' + state.selected.id + '/materials/' + id + '/print.pdf', 'material-escolar.pdf')); }
+            Vue.watch(() => state.selected?.id, () => { state.bulletinEnrollment = ''; state.bulletin = null; });
+            function readBulletin(pdf = false) {
+                const enrollment = state.bulletinEnrollment, diary = state.selected?.id;
+                if (!pdf)
+                    state.bulletin = null;
+                if (!props.teacherPortal || !diary || !enrollment || !can('diary.reports'))
+                    return;
+                const url = base() + '/diaries/' + diary + '/bulletin/' + enrollment;
+                return run(async () => {
+                    if (pdf) {
+                        await PigeAPI.download(url + '?pdf=true', 'boletim-do-componente.pdf');
+                        return;
+                    }
+                    const data = await PigeAPI.request(url);
+                    if (active && state.selected?.id === diary && state.bulletinEnrollment === enrollment)
+                        state.bulletin = data;
+                });
+            }
             async function report() { if (state.selected)
                 await run(() => { const q = new URLSearchParams(); if (['attendance', 'pedagogical_register'].includes(state.reportType)) {
                     if (state.reportFrom)
@@ -1524,12 +1548,15 @@ var PigeDiary;
                 }
                 else if (!request.discardApproved && workspaceDirty.value && state.page !== request.tab && !await confirmLeave())
                     return;
+                const target = request.tab === 'grades' ? 'assessments' : request.tab || 'diaries';
                 if (pilot) {
-                    navigatePage(request.tab || 'diaries');
+                    navigatePage(target);
                     syncLink();
                 }
                 else
-                    state.tab = request.tab === 'attendance' ? 'diaries' : request.tab || 'diaries';
+                    state.tab = target === 'attendance' ? 'diaries' : target;
+                if (request.tab === 'grades')
+                    focusHeading('diary-grade-heading');
                 if (request.tab === 'attendance')
                     focusHeading('diary-lessons-heading');
             }
@@ -1557,8 +1584,8 @@ var PigeDiary;
                         syncLink();
                 }
             });
-            Vue.onUnmounted(() => { active = false; });
-            return { props, state, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
+            Vue.onUnmounted(() => { active = false; emit('busy-change', false); });
+            return { props, state, readBulletin, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
         } };
 })(PigeDiary || (PigeDiary = {}));
 var PigeSupport;
@@ -2193,11 +2220,20 @@ var PigePortalTabs;
 })(PigePortalTabs || (PigePortalTabs = {}));
 var PigeTeacher;
 (function (PigeTeacher) {
+    const diaryTasks = [
+        { id: 'lessons', label: 'Registro de aulas', icon: 'academic', tab: 'diaries', permission: 'diary.write' },
+        { id: 'planning', label: 'Planejamento de aulas', icon: 'clock', tab: 'planning', permission: 'diary.write' },
+        { id: 'attendance', label: 'Chamada e frequência', icon: 'enrollment', tab: 'attendance', permission: 'diary.attendance' },
+        { id: 'assessments', label: 'Avaliações e recuperação', icon: 'documents', tab: 'assessments', permission: 'diary.assessments' },
+        { id: 'grades', label: 'Lançamento de notas', icon: 'reports', tab: 'grades', permission: 'diary.assessments' },
+        { id: 'bulletins', label: 'Boletins da turma', icon: 'reports', tab: 'bulletins', permission: 'diary.reports' },
+    ];
     const pages = [
         { id: 'overview', label: 'Visão geral', icon: 'dashboard' },
         { id: 'agenda', label: 'Minha programação', icon: 'clock' },
         { id: 'diary', label: 'Diário de classe', icon: 'academic' },
         { id: 'materials', label: 'Atividades e trabalhos', icon: 'documents' },
+        ...diaryTasks,
         { id: 'news', label: 'Avisos e publicações', icon: 'bell' },
         { id: 'support', label: 'Atendimento', icon: 'school' },
         { id: 'webmail', label: 'E-mail', icon: 'email' },
@@ -2213,7 +2249,7 @@ var PigeTeacher;
         }
     }
     const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
-    const s = Vue.reactive({ ready: false, busy: false, error: '', email: '', password: '', passwordVisible: false,
+    const s = Vue.reactive({ ready: false, busy: false, diaryLoading: false, error: '', email: '', password: '', passwordVisible: false,
         user: null, schools: [], schoolId: '',
         requestedDiary: undefined, section: 'overview', tabs: ['overview'], sidebarCollapsed: savedSidebar(), menuOpen: false,
         news: [], newsPage: 1, newsTotal: 0, week: today(), agenda: null });
@@ -2363,6 +2399,9 @@ var PigeTeacher;
             return false;
         if (section === 'support')
             return true;
+        const task = diaryTasks.find(item => item.id === section);
+        if (task)
+            return available('diary') && can(task.permission);
         const routines = s.user.teacher_routines;
         if (section === 'webmail')
             return Boolean(routines?.includes('mail') && mail.state.available);
@@ -2371,6 +2410,8 @@ var PigeTeacher;
         return section === 'news' || (['agenda', 'diary', 'materials'].includes(section) && can('diary.read'));
     }
     function unavailable(section) {
+        if (diaryTasks.some(task => task.id === section) && s.diaryLoading)
+            return true;
         return ['diary', 'materials'].includes(section) && !s.agenda?.diaries.length;
     }
     function navigation() { return pages.filter(item => available(item.id)); }
@@ -2378,6 +2419,7 @@ var PigeTeacher;
         const links = navigation();
         return [
             { id: 'teacher-routine-menu', label: 'Rotina docente', icon: 'academic', items: links.filter(item => ['agenda', 'diary', 'materials'].includes(item.id)) },
+            { id: 'teacher-teaching-menu', label: 'Ensino e aprendizagem', icon: 'enrollment', items: links.filter(item => diaryTasks.some(task => task.id === item.id)) },
             { id: 'teacher-services-menu', label: 'Comunicação', icon: 'bell', items: links.filter(item => ['news', 'support', 'webmail'].includes(item.id)) },
         ].filter(group => group.items.length);
     }
@@ -2423,6 +2465,15 @@ var PigeTeacher;
             void run(() => publications());
         if (section === 'agenda')
             void run(agenda);
+    }
+    function openTask(section) {
+        const task = diaryTasks.find(item => item.id === section);
+        const diaries = s.agenda?.diaries;
+        if (task && available(section) && diaries?.length === 1) {
+            void openDiary(diaries[0].id, task.tab);
+            return;
+        }
+        navigate(section);
     }
     function supportDraft() { return Boolean(document.querySelector('#teacher-protocols [data-workspace-dirty="true"]')); }
     function supportBusy() { return Boolean(document.querySelector('#teacher-protocols [aria-busy="true"]')); }
@@ -2543,7 +2594,7 @@ var PigeTeacher;
             toggleMenu(false);
         }
         if (e.key === 'Tab') {
-            const items = document.querySelectorAll('#teacher-navigation button:not([disabled]), #teacher-navigation a[href]');
+            const items = Array.from(document.querySelectorAll('#teacher-navigation button:not([disabled]), #teacher-navigation a[href]')).filter(item => item.getClientRects().length);
             const first = items[0], last = items[items.length - 1];
             if (e.shiftKey && document.activeElement === first) {
                 e.preventDefault();
@@ -2581,6 +2632,6 @@ var PigeTeacher;
                     s.menuOpen = false; PigePortalTabs.reveal(); });
                 void start();
             });
-            return { s, rail, sidebarGroups, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
+            return { s, rail, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
         } }).mount('#teacher');
 })(PigeTeacher || (PigeTeacher = {}));

@@ -45,7 +45,7 @@
       <a href="#/dashboard" class="brand-line" :aria-label="identity.display_name" :title="identity.display_name" :inert="state.schoolLoading" @click.prevent="navigate('dashboard')">
         <img v-if="identity.logo_url && rail.brand.failed!==identity.logo_url" class="sidebar-logo" :class="{'sidebar-brand-wordmark':rail.brand.wide===identity.logo_url}" :src="identity.logo_url" alt="" @load="rail.brandLoad" @error="rail.brandError">
         <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url || rail.brand.wide===identity.logo_url" class="sidebar-brand-mark" aria-hidden="true">{{initials(identity.short_name)}}</span>
-        <span class="sidebar-brand-details" aria-hidden="true"><strong v-if="!identity.logo_url || rail.brand.wide!==identity.logo_url" class="institution-name">{{identity.short_name}}</strong></span>
+        <strong v-if="!identity.logo_url || rail.brand.failed===identity.logo_url" class="sidebar-brand-details institution-name" aria-hidden="true">{{identity.short_name}}</strong>
       </a>
       </div>
       <div v-if="state.schoolLoading" class="sidebar-scroll"><p class="sidebar-label" role="status">Carregando o menu da escola…</p></div>
@@ -281,103 +281,15 @@
             <div><p v-if="isProfileRole()">Para corrigir seus dados, solicitar acesso ou conferir um vínculo com aluno ou turma, procure a Secretaria da escola.</p><template v-else><p>Se o formulário indicar um campo obrigatório ou inválido, corrija o campo destacado e tente salvar novamente.</p><p>Se outra pessoa tiver alterado o cadastro, atualize a tela e confira os dados antes de repetir a operação.</p></template><p>Se a dificuldade continuar, informe à equipe de suporte a mensagem e o código de referência exibidos na tela, quando houver.</p></div>
           </details>
         </section>
-        <section v-if="state.page==='dashboard' && !isProfileRole()" class="dashboard school-dashboard" aria-label="Painel da escola" :aria-busy="state.loading">
-          <header class="dash-head"><div><p v-if="state.dashboard.operations" class="dash-date">{{ date(state.dashboard.operations.today) }}</p><h2>Rotina da escola</h2></div>
-            <div class="dash-range" data-workspace-filter><label>Período da movimentação<select v-model.number="state.dashboardDays" @change="loadPage"><option :value="7">Últimos 7 dias</option><option :value="30">Últimos 30 dias</option><option :value="90">Últimos 90 dias</option></select></label>
-              <button type="button" class="btn btn-secondary" :disabled="state.loading" @click="loadPage">Atualizar painel</button></div>
-          </header>
-          <nav v-if="can('people.write') || can('enrollments.write') || pageAllowed('online') || pageAllowed('diary') || pageAllowed('users')" class="dash-toolbar" aria-label="Ações da escola">
-            <div class="dash-primary" v-if="can('people.write') || can('enrollments.write')">
-              <button v-if="can('people.write')" type="button" class="btn btn-secondary" @click="newStudent()">Cadastrar aluno</button>
-              <button v-if="can('enrollments.write')" type="button" class="btn btn-primary" @click="newEnrollment">Nova matrícula</button>
-            </div>
-            <div class="dash-shortcuts" v-if="pageAllowed('online') || pageAllowed('diary') || pageAllowed('users')">
-              <a v-if="pageAllowed('online')" href="#/online" @click.prevent="navigate('online')">Inscrições online</a>
-              <a v-if="pageAllowed('diary')" href="#/diary" @click.prevent="navigate('diary')">Diário Escolar</a>
-              <a v-if="pageAllowed('users')" href="#/users" @click.prevent="navigate('users')">Usuários e acessos</a>
-            </div>
-          </nav>
-          <dl class="dash-metrics" aria-label="Indicadores escolares">
-            <div v-for="metric in [
-              {key:'students',label:'Alunos ativos',hint:'Cadastros ativos nesta escola',icon:'students'},
-              {key:'enrollments',label:'Matrículas ativas',hint:'Vínculos escolares confirmados',icon:'enrollment'},
-              {key:'drafts',label:'Matrículas em rascunho',hint:'Aguardando efetivação',icon:'clock'},
-              {key:'available',label:'Vagas disponíveis',hint:'Nas turmas dos anos letivos ativos',icon:'academic'}
-            ]" :key="metric.key" class="panel dash-metric">
-              <dt><svg aria-hidden="true" focusable="false" class="ui-icon"><use :href="'/ui-icons.svg#'+metric.icon"></use></svg>{{ metric.label }}</dt>
-              <dd>{{ state.dashboard[metric.key] ?? '—' }}<small>{{ metric.hint }}</small></dd>
-            </div>
-          </dl>
-          <div class="dash-sections">
-            <div class="dash-stack">
-            <section v-if="state.dashboard.operations" class="panel dash-events">
-              <div class="panel-header"><div><h2>Movimentação da escola</h2><p>{{ date(state.dashboard.operations.since) }} a {{ date(state.dashboard.operations.today) }} · até 6 registros recentes</p></div></div>
-              <ol v-if="state.dashboard.operations.activity.length" class="dash-feed">
-                <li v-for="event in state.dashboard.operations.activity" :key="event.page+event.id+event.title">
-                  <button type="button" @click="openDashboardItem(event)">
-                    <span class="dash-event-icon" aria-hidden="true"><svg class="ui-icon"><use :href="'/ui-icons.svg#'+dashboardIcon(event.page)"></use></svg></span>
-                    <span><strong>{{ event.title }}</strong><small>{{ event.detail }}</small></span><time :datetime="event.at">{{ timestamp(event.at) }}</time>
-                  </button>
-                </li>
-              </ol><p v-else class="dash-notice">Nenhuma movimentação registrada nas rotinas a que você tem acesso entre {{ date(state.dashboard.operations.since) }} e {{ date(state.dashboard.operations.today) }}.</p>
-            </section>
-            <section v-if="pageAllowed('enrollments')" class="panel dash-recent">
-              <div class="panel-header"><h2>Matrículas recentes</h2><a href="#/enrollments" @click.prevent="navigate('enrollments')">Ver todas <span aria-hidden="true">→</span></a></div>
-              <p v-if="state.loading && !state.dashboard.recent_enrollments" class="dash-notice" role="status">Carregando matrículas…</p>
-              <p v-else-if="!state.dashboard.recent_enrollments" class="dash-notice">Matrículas recentes indisponíveis.</p>
-              <p v-else-if="!state.dashboard.recent_enrollments.length" class="dash-notice">Nenhuma matrícula registrada nesta escola.</p>
-              <template v-else>
-                <div class="dash-row dash-labels" aria-hidden="true"><span>Aluno e matrícula</span><span>Turma e ano letivo</span><span>Situação</span></div>
-                <ul>
-                  <li v-for="e in state.dashboard.recent_enrollments" :key="e.id">
-                    <button type="button" class="dash-row" @click="viewEnrollment(e.id)">
-                      <span class="dash-student"><span class="sr-only">Abrir matrícula de </span><strong>{{ e.student_name }}</strong><small>{{ e.number }}</small></span>
-                      <span class="dash-class">{{ e.class_name }}<small>{{ e.year_name }}</small></span>
-                      <span class="badge" :class="e.status">{{ enrollmentLabel(e.status) }}</span>
-                    </button>
-                  </li>
-                </ul>
-              </template>
-            </section>
-            </div>
-            <div class="dash-stack">
-            <section v-if="pageAllowed('documents') || pageAllowed('protocols') || pageAllowed('academic') || Object.keys(state.dashboard.operations?.counts || {}).length" class="panel dash-followup">
-              <div class="panel-header"><div><h2>O que precisa de atenção?</h2><p>Filas de trabalho da instituição</p></div></div>
-              <a v-if="pageAllowed('documents')" href="#/documents" @click.prevent="navigate('documents')">
-                <span>Documentos recebidos<small>Aguardando análise</small></span><strong>{{ state.dashboard.received_documents ?? '—' }}</strong>
-              </a>
-              <a v-if="pageAllowed('protocols')" href="#/protocols" :class="{'dash-urgent':state.dashboard.overdue_protocols > 0}" @click.prevent="navigate('protocols')">
-                <span>Protocolos abertos<small v-if="state.dashboard.overdue_protocols != null">{{ state.dashboard.overdue_protocols }} com prazo vencido</small></span><strong>{{ state.dashboard.open_protocols ?? '—' }}</strong>
-              </a>
-              <a v-if="state.dashboard.operations?.counts.admissions_review != null" href="#/online" @click.prevent="navigate('online')">
-                <span>Inscrições em análise<small>Enviadas ou em conferência pela Secretaria</small></span><strong>{{ state.dashboard.operations.counts.admissions_review }}</strong>
-              </a>
-              <a v-if="state.dashboard.operations?.counts.lessons_without_calls != null" href="#/diary" @click.prevent="navigate('diary')">
-                <span>Aulas sem chamada<small>Registros dos últimos 7 dias sem frequência lançada</small></span><strong>{{ state.dashboard.operations.counts.lessons_without_calls }}</strong>
-              </a>
-              <a v-if="state.dashboard.operations?.counts.overdue_charges != null" href="#/banking" :class="{'dash-urgent':state.dashboard.operations.counts.overdue_charges > 0}" @click.prevent="navigate('banking')">
-                <span>Cobranças vencidas<small>Títulos em atraso no financeiro escolar</small></span><strong>{{ state.dashboard.operations.counts.overdue_charges }}</strong>
-              </a>
-              <a v-if="pageAllowed('academic')" href="#/academic" @click.prevent="navigate('academic')">
-                <span>Turmas ativas<small>Nos períodos letivos ativos</small></span><strong>{{ state.dashboard.classes ?? '—' }}</strong>
-              </a>
-              <div v-if="pageAllowed('academic') && state.dashboard.capacity > 0" class="dash-capacity">
-                <div><strong>Ocupação das turmas</strong><span>{{ state.dashboard.capacity - state.dashboard.available }} de {{ state.dashboard.capacity }} vagas</span></div>
-                <progress aria-label="Vagas ocupadas ou reservadas" :max="state.dashboard.capacity" :value="state.dashboard.capacity-state.dashboard.available"></progress>
-                <small>Vagas comprometidas por matrículas ou reservas vigentes nos anos ativos.</small>
-              </div>
-            </section>
-            <section v-if="state.dashboard.operations" class="panel dash-agenda">
-              <div class="panel-header"><div><h2>Agenda da escola</h2><p>{{ date(state.dashboard.operations.today) }} a {{ date(state.dashboard.operations.through) }} · próximos 6 compromissos</p></div></div>
-              <ol v-if="state.dashboard.operations.agenda.length"><li v-for="item in state.dashboard.operations.agenda" :key="item.page+item.id">
-                <button type="button" @click="openDashboardItem(item)">
-                  <time :datetime="item.day" class="dash-day">{{ date(item.day).slice(0,5) }}</time>
-                  <span><small>{{ item.kind }}<template v-if="item.hour"> · {{ item.hour }}</template></small><strong>{{ item.title }}</strong><small v-if="item.detail">{{ item.detail }}</small></span>
-                </button>
-              </li></ol><p v-else class="dash-notice">Nenhum compromisso visível previsto para estes 7 dias.</p>
-            </section>
-            </div>
+        <section v-if="state.page==='dashboard' && !isProfileRole()" class="dashboard" aria-label="Painel da escola" :aria-busy="state.loading">
+          <div class="welcome-card"><div><p class="eyebrow">ROTINA ESCOLAR EM DIA</p><h2>Rotina da escola</h2><p>Cadastros, matrículas e pendências em um só lugar.</p><div class="actions"><button v-if="can('people.write')" class="btn btn-primary" @click="newStudent()"><span aria-hidden="true">+ </span>Cadastrar aluno</button><button v-if="can('enrollments.write')" class="btn btn-secondary" @click="newEnrollment">Nova matrícula<span aria-hidden="true"> →</span></button></div></div></div>
+          <div class="stats-grid" role="group" aria-label="Indicadores escolares">
+            <div class="stat-card"><span>Alunos cadastrados</span><strong>{{ state.dashboard.students ?? '—' }}</strong><small>Cadastros ativos na escola</small><i><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#students"></use></svg></i></div>
+            <div class="stat-card"><span>Matrículas ativas</span><strong>{{ state.dashboard.enrollments ?? '—' }}</strong><small>Vínculos confirmados</small><i><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#enrollment"></use></svg></i></div>
+            <div class="stat-card"><span>Aguardando ativação</span><strong>{{ state.dashboard.drafts ?? '—' }}</strong><small>Matrículas em rascunho</small><i class="amber"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#clock"></use></svg></i></div>
+            <div class="stat-card"><span>Vagas disponíveis</span><strong>{{ state.dashboard.available ?? '—' }}</strong><small>Nos períodos letivos ativos</small><i><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#academic"></use></svg></i></div>
           </div>
+          <div class="dashboard-grid"><section v-if="pageAllowed('enrollments')" class="panel"><div class="panel-header"><h2>Matrículas recentes</h2><button class="link-button" @click="navigate('enrollments')">Ver todas →</button></div><div class="table-scroll"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Situação</th></tr></thead><tbody><tr v-for="e in state.dashboard.recent_enrollments" :key="e.id" @click="viewEnrollment(e.id)" class="clickable"><td><button type="button" class="dashboard-enrollment-link" @click.stop="viewEnrollment(e.id)"><strong>{{ e.student_name }}</strong></button><small>{{ e.number }}</small></td><td>{{ e.class_name }}<small>{{ e.year_name }}</small></td><td><span class="badge" :class="e.status">{{ enrollmentLabel(e.status) }}</span></td></tr></tbody></table><div v-if="!state.dashboard.recent_enrollments?.length" class="empty-state"><span>▤</span><h3>Sua primeira matrícula começa aqui</h3><p>Cadastre o aluno e configure uma turma para iniciar.</p></div></div></section><section v-if="pageAllowed('documents') || pageAllowed('protocols') || pageAllowed('academic')" class="panel attention-panel"><p class="eyebrow">ACOMPANHAMENTO</p><h2>O que precisa de atenção?</h2><button v-if="pageAllowed('documents')" @click="navigate('documents')"><span>Documentos recebidos<small>Aguardando análise da Secretaria</small></span><b>{{ state.dashboard.received_documents ?? 0 }}</b></button><button v-if="pageAllowed('protocols')" @click="navigate('protocols')"><span>Protocolos abertos<small>{{ state.dashboard.overdue_protocols ?? 0 }} com prazo vencido</small></span><b>{{ state.dashboard.open_protocols ?? 0 }}</b></button><button v-if="pageAllowed('academic')" @click="navigate('academic')"><span>Turmas disponíveis<small>Estrutura dos períodos ativos</small></span><b>{{ state.dashboard.classes ?? 0 }}</b></button></section></div>
         </section>
         <section v-if="state.page==='dashboard' && isProfileRole()" class="dashboard">
           <school-community :key="state.schoolId+'-feed'" :school-id="state.schoolId" :permissions="[]" :request="request" :compact="true"></school-community>
