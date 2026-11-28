@@ -288,7 +288,7 @@ class WorkflowContractTests(unittest.TestCase):
     def test_pr_has_no_distribution_and_candidate_uses_checked_out_revision(self):
         ci = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertNotIn('scripts/ci/package.py', ci)
-        self.assertNotRegex(ci, r'\bdocker\s+(?:build\b|buildx\s+(?:build|bake)\b)')
+        self.assertNotRegex(ci, r'\bdocker\s+(?:build\b|buildx\s+(?:build\b|bake\b(?! --print)))')
         self.assertNotIn('PyInstaller', ci)
         publisher = (ROOT / '.github/workflows/publish-image.yml').read_text()
         self.assertIn('SOURCE_REVISION: ${{ inputs.ref }}', publisher)

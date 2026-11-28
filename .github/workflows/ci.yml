@@ -14,6 +14,7 @@ on:
 permissions:
   contents: read
   packages: read
+  actions: read
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -26,6 +27,17 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
+          fetch-depth: 2
+      - name: Conferir validação anterior de develop na composição de main
+        id: main_proof
+        if: >-
+          inputs.ref == '' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository))
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/ci/release_validation.py
       - uses: docker/login-action@v3
         if: ${{ !contains(inputs.postgres_ref, '@sha256:') }}
         with:
@@ -34,8 +46,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: plan
         env:
-          VERIFIED_TREE: ${{ inputs.verified_tree }}
-          VERIFIED_POSTGRES: ${{ inputs.verified_postgres }}
+          VERIFIED_TREE: ${{ inputs.verified_tree || steps.main_proof.outputs.tree }}
+          VERIFIED_POSTGRES: ${{ inputs.verified_postgres || steps.main_proof.outputs.postgres }}
           POSTGRES: ${{ inputs.postgres_ref || 'ghcr.io/wkarts/pige360-self-postgres:17-bookworm' }}
         run: |
           if [[ "$POSTGRES" != *@sha256:* ]]; then
@@ -159,6 +171,17 @@ jobs:
           npm run build --prefix frontend
           node --check frontend/dist/sw.js
           python scripts/ci/validate.py
+      - name: Conferir o plano das seis imagens no Buildx
+        env:
+          APP_VERSION: 0.0.0-ci
+          SOURCE_REVISION: ${{ github.sha }}
+          CANDIDATE: ci
+          NODE_BASE: ghcr.io/wkarts/pige360-self-base-node:22-alpine
+          PYTHON_BASE: ghcr.io/wkarts/pige360-self-base-python:3.13-slim
+          POSTGRES_BASE: ${{ needs.plan.outputs.postgres }}
+        run: |
+          python scripts/ci/candidate_images.py plan "$RUNNER_TEMP/bake.json"
+          docker buildx bake --print --file "$RUNNER_TEMP/bake.json" | jq -e '.target | length == 6'
       - name: Validar as configurações Docker Compose
         run: |
           python scripts/configure.py --env-file deploy/docker/.env.ci

@@ -25,6 +25,7 @@ on:
         default: ''
 permissions:
   contents: read
+  actions: read
   packages: write
 concurrency:
   group: pige360-stable-release
@@ -76,7 +77,7 @@ jobs:
         run: python scripts/ci/release_state.py state --version "$VERSION" --sha "$TARGET_SHA"
       - name: Conferir validação concluída no develop
         id: proof
-        if: steps.published.outputs.published != 'true' && inputs.promotion_run != ''
+        if: steps.published.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CORRELATION: ${{ inputs.promotion_run }}

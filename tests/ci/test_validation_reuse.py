@@ -32,6 +32,14 @@ class ValidationProofTests(unittest.TestCase):
     def test_exact_tree_and_postgres_from_trusted_attempt(self):
         self.assertEqual(self.lookup(), self.postgres)
 
+    def test_uncorrelated_main_uses_only_verified_develop_attempt(self):
+        api = Mock()
+        api.api.side_effect = [{'workflow_runs': [{'id': 123, 'run_attempt': 2}]},
+                               self.run, {'tree': {'sha': self.tree}}]
+        api.pages.return_value = [self.job]
+        self.assertEqual(proof.validated_postgres(api, '', self.parents, self.tree), self.postgres)
+        self.assertFalse(proof.validated_postgres(None, '', self.parents[:1], self.tree))
+
     def test_different_commit_workflow_attempt_fork_or_tree_runs_full_suite(self):
         for field, value in [('head_sha', self.parents[0]), ('head_branch', 'other'), ('event', 'pull_request'),
                              ('run_attempt', 3), ('path', '.github/workflows/other.yml'),
@@ -78,6 +86,9 @@ class CandidateInputsTests(unittest.TestCase):
 
     def test_browser_matrix_runs_each_entrypoint_once(self):
         entrypoints = {p.relative_to(ROOT).as_posix() for p in (ROOT/'scripts').glob('e2e*.py')}
+        wrapper = (ROOT/'scripts/e2e-online.py').read_text()
+        self.assertIn("runpy.run_path(str(ROOT / 'scripts/e2e-portal-polished.py')", wrapper)
+        entrypoints.remove('scripts/e2e-portal-polished.py')  # Runs through e2e-online.
         entrypoints.remove('scripts/e2e-school-workflows.py')  # Imported by e2e-portal-polished.
         entrypoints.add('scripts/qa/capture-site-models.py')
         script = (ROOT/'scripts/ci/browser-suite.sh').read_text()

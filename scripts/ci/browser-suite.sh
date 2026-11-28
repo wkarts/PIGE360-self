@@ -11,7 +11,6 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-email-client.py
     ;;
   secretaria)
-    python scripts/e2e-online.py
     python scripts/e2e-record-lifecycle.py
     python scripts/e2e-manual-billing.py
     python scripts/e2e-enrollment-workspace.py
@@ -24,7 +23,7 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-user-profiles.py
     python scripts/e2e-whatsapp-scope.py
     python scripts/e2e-camera.py
-    PIGE_E2E_EVIDENCE_DIR=ci-evidence/site-portal python scripts/e2e-portal-polished.py
+    PIGE_E2E_EVIDENCE_DIR=ci-evidence/site-portal python scripts/e2e-online.py
     PIGE_E2E_EVIDENCE_DIR=ci-evidence/online-verification python scripts/e2e-online-verification.py
     ;;
   operacao)

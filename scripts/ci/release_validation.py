@@ -39,12 +39,27 @@ def find_proof(api, correlation, parents, tree):
     return ''
 
 
+def validated_postgres(api, correlation, parents, tree):
+    if correlation:
+        return find_proof(api, correlation, parents, tree)
+    if len(parents) != 2:
+        return ''
+    # Um merge humano e o evento push em main não carregam correlação.
+    head = parents[1]
+    runs = api.api(f'/actions/workflows/develop-image.yml/runs?branch=develop&head_sha={head}&per_page=5')
+    for run in runs['workflow_runs']:
+        ref = find_proof(api, f"{int(run['id'])}-{int(run['run_attempt'])}", parents, tree)
+        if ref:
+            return ref
+    return ''
+
+
 def main():
     correlation = os.environ.get('CORRELATION', '')
     tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
     parents = subprocess.check_output(['git', 'show', '-s', '--format=%P', 'HEAD'], text=True).split()
     try:
-        ref = find_proof(GitHub(), correlation, parents, tree)
+        ref = validated_postgres(GitHub(), correlation, parents, tree)
     except (RuntimeError, URLError, TimeoutError, KeyError, ValueError):
         ref = ''
         print('Sem comprovação da execução anterior. A suíte completa será executada.')
