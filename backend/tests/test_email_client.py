@@ -714,7 +714,7 @@ def test_sogo_proxy_injects_credentials_server_side_and_rewrites_same_origin_pat
             if '/SOGo.woa/WebServerResources/js/' in str(request.url):
                 return httpx.Response(200, content=b'window.mailReady=true;', headers={'content-type':'application/javascript'})
             return httpx.Response(200,content=b'<html><head><link rel="stylesheet" href="/SOGo.woa/WebServerResources/css/styles.css?lm=1"><script src="/SOGo.woa/WebServerResources/js/Mailer.js?lm=1"></script></head><body><a href="/SOGo/Mail">Inbox</a></body></html>',headers={'content-type':'text/html; charset=utf-8','set-cookie':'SOGo=sample; Path=/; HttpOnly'})
-    monkeypatch.setattr(a['client'].app.state, 'webmail_http', FakeAsyncClient(), raising=False)
+    monkeypatch.setitem(a['client'].app.state._state, 'webmail_http', FakeAsyncClient())
     response=a['client'].post(a['base']+'/webmail-ticket',headers={**a['headers'],'X-CSRF-Protection':'1'},json={})
     from app import main as app_main
     def unexpected_policy_lookup(*args, **kwargs):
@@ -776,7 +776,7 @@ def test_sogo_proxy_rewrites_inline_signature_and_preserves_attachment_download(
                     'content-range': 'bytes 0-7/20', 'accept-ranges': 'bytes'}, request=request)
             return httpx.Response(404, content=b'not found', request=request)
 
-    monkeypatch.setattr(a['client'].app.state, 'webmail_http', FakeAsyncClient(), raising=False)
+    monkeypatch.setitem(a['client'].app.state._state, 'webmail_http', FakeAsyncClient())
     ticket = a['client'].post(a['base'] + '/webmail-ticket',
                               headers={**a['headers'], 'X-CSRF-Protection': '1'}, json={}).json()['ticket']
     launch = a['client'].post(f"/webmail/{a['school']['id']}/launch", data={'ticket': ticket}, follow_redirects=False)
@@ -841,7 +841,7 @@ def test_sogo_mail_view_keeps_upstream_open_while_reading(mailbox_api, monkeypat
                                   stream=LiveStream(), request=request)
 
     upstream = LiveClient()
-    monkeypatch.setattr(a['client'].app.state, 'webmail_http', upstream, raising=False)
+    monkeypatch.setitem(a['client'].app.state._state, 'webmail_http', upstream)
     ticket = a['client'].post(a['base']+'/webmail-ticket',
                               headers={**a['headers'], 'X-CSRF-Protection': '1'}, json={}).json()['ticket']
     launch = a['client'].post(f"/webmail/{a['school']['id']}/launch", data={'ticket': ticket},
@@ -925,7 +925,7 @@ def test_portal_sogo_keeps_origin_login_and_personal_mailbox(mailbox_api, monkey
         return httpx.Response(200, text='<html><head></head><body>SOGo</body></html>',
                               headers={'content-type':'text/html'})
     mock = httpx.AsyncClient(transport=httpx.MockTransport(mailbox))
-    monkeypatch.setattr(client.app.state, 'webmail_http', mock)
+    monkeypatch.setitem(client.app.state._state, 'webmail_http', mock)
     assert client.get(launch.headers['location'], headers=frame).status_code == 200
     if role == 'teacher':
         with SessionLocal() as db:

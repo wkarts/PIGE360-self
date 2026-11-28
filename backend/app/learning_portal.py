@@ -181,15 +181,18 @@ def grade_tables(subjects, current_class, *, attendance=False, style='grade', ca
     return tables
 
 
-def learning_data(db, students):
+def learning_data(db, students, *, enrollment_id=None, diary_id=None):
     output = []
     for student in students:
         person = db.get(m.Person, student.person_id)
         school = db.get(m.School, student.school_id)
-        enrollments = list(db.scalars(select(m.Enrollment).where(
+        enrollment_query = select(m.Enrollment).where(
             m.Enrollment.school_id == student.school_id, m.Enrollment.student_id == student.id,
             m.Enrollment.status != 'draft',
-        ).order_by(m.Enrollment.enrolled_on.desc(), m.Enrollment.created_at.desc())))
+        )
+        if enrollment_id:
+            enrollment_query = enrollment_query.where(m.Enrollment.id == enrollment_id)
+        enrollments = list(db.scalars(enrollment_query.order_by(m.Enrollment.enrolled_on.desc(), m.Enrollment.created_at.desc())))
         items = []
         active_publications = {}
         for enrollment in enrollments:
@@ -215,11 +218,14 @@ def learning_data(db, students):
                 state = _enrollment_state_on(db, enrollment, date.fromisoformat(lesson['lesson_date']), events)
                 return bool(state and state[0] in ('active', 'suspended') and state[1] == diary.class_group_id)
 
-            diaries = list(db.scalars(select(m.SchoolDiary).where(
+            diary_query = select(m.SchoolDiary).where(
                 m.SchoolDiary.school_id == student.school_id,
                 m.SchoolDiary.class_group_id.in_(class_ids),
                 m.SchoolDiary.academic_year_id == enrollment.academic_year_id,
-            )))
+            )
+            if diary_id:
+                diary_query = diary_query.where(m.SchoolDiary.id == diary_id)
+            diaries = list(db.scalars(diary_query))
             groups = {g.id: g for g in db.scalars(select(m.ClassGroup).where(m.ClassGroup.school_id == student.school_id,
                                                                                     m.ClassGroup.id.in_(class_ids)))}
             units = dict(db.execute(select(m.Unit.id, m.Unit.name).where(m.Unit.school_id == student.school_id,
@@ -305,10 +311,10 @@ def learning_data(db, students):
                           'status': enrollment.status, 'class_calendars': calendars, 'grade_tables': grade_tables(subjects, group.name, calendars=calendars),
                           'subjects': sorted(subjects, key=lambda item: item['component_name'])})
         from .report_bulletins import published_editions, bulletin_sections
-        editions = published_editions(db, student, items, active_publications)
+        editions = {} if diary_id else published_editions(db, student, items, active_publications)
         for item in items:
             item['display_sections'] = bulletin_sections([item], item['bulletin_model'])
-            item['official_editions'] = editions[item['enrollment_id']]
+            item['official_editions'] = editions.get(item['enrollment_id'], [])
         from .student_reports import student_photo
         import base64
         from io import BytesIO

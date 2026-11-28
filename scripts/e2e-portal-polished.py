@@ -4,6 +4,8 @@ import base64, json, os, re, shutil, socket, sqlite3, subprocess, sys, tempfile,
 from pathlib import Path
 from contextlib import contextmanager
 import httpx
+import reportlab
+from pypdf import PdfReader
 from playwright.sync_api import sync_playwright, expect
 from datetime import date, timedelta
 from qa.portal_access import accept_local_access_link, check_sogo_frame, check_teacher_layout, link_test_mailbox, start_sogo_fixture
@@ -83,6 +85,23 @@ try:
     r=client.post('/api/v1/setup',headers={'X-Setup-Token':env['SETUP_TOKEN']},json={'admin_name':'Secretaria — Teste','admin_email':'secretaria@example.com','admin_password':password,'company_name':'Mantenedora Exemplo — Teste','school_name':'Escola Exemplo — Dados de Teste','academic_year':2027});assert r.status_code==201,r.text
     r=client.post('/api/v1/auth/login',json={'email':'secretaria@example.com','password':password});headers={'Authorization':'Bearer '+r.json()['access_token']}
     school=client.get('/api/v1/schools',headers=headers).json()[0];base='/api/v1/schools/'+school['id']
+    identity=client.get('/api/v1/institution/identity').json()
+    branding={key:identity[key] for key in ('version','display_name','short_name','primary_color','secondary_color')}
+    branding.update(font_family='custom',font_license_confirmed=True)
+    font=(Path(reportlab.__file__).parent/'fonts/Vera.ttf').read_bytes()
+    client.put('/api/v1/institution/identity',headers=headers,data={'payload':json.dumps(branding)},
+               files={'font':('teste.ttf',font,'font/ttf')}).raise_for_status()
+
+    def verify_dashboard(page, surface):
+        page.locator('.welcome-card').wait_for()
+        for selector in ['h1','aside :is(nav button,nav a)','.work-tab [role=tab]','.stat-card','.welcome-card h2']:
+            assert page.locator(selector).first.evaluate("""async el=>{
+                await document.fonts.ready;
+                return getComputedStyle(el).fontFamily.includes('InstitutionFont')
+                    && [...document.fonts].some(face=>face.family==='InstitutionFont' && face.status==='loaded');
+            }"""), (surface,selector)
+        page.screenshot(path=str(OUT/f'painel-{surface}.png'))
+
     site_config={'enabled':True,'theme':'campus','headline':'Site da Escola Exemplo','introduction':'Conteúdo de teste por domínio.',
         'about':'A publicação usa somente dados fictícios.','public_url':'https://site.example.test','portal_url':'https://portal.example.test/online.html'}
     response=client.put(base+'/website',headers=headers,json=site_config);assert response.status_code==200,response.text
@@ -311,6 +330,12 @@ try:
         teacher_page.get_by_role('button',name='Entrar como professor').click()
         expect(teacher_page.get_by_role('heading',name='Minhas turmas')).to_be_visible()
         expect(teacher_page.locator('.teacher-overview')).to_contain_text(group['name'])
+        group_button=teacher_page.get_by_role('button',name='Ensino e aprendizagem',exact=True)
+        group_button.click()
+        expect(teacher_page.get_by_role('button',name='Lançamento de notas',exact=True)).to_have_count(0)
+        group_button.click()
+        expect(teacher_page.get_by_role('button',name='Lançamento de notas',exact=True)).to_be_visible()
+        verify_dashboard(teacher_page,'professor')
         check_teacher_layout(teacher_page, OUT, responsive)
         record('Portal docente com cabeçalho no topo e conteúdo alinhado a 320, 390 e 1440 px, menu acessível e fechamento confirmado das guias.')
         teacher_nav = teacher_page.locator('#teacher-navigation')
@@ -408,13 +433,18 @@ try:
         teacher_page.set_viewport_size({'width':1440,'height':1000})
         teacher_page.get_by_role('button',name='Abrir diário · Matemática').click()
         record('Subguias com chamada salva em desktop e celular, recarga e permissões do professor')
-        workspace.get_by_role('button',name='Avaliações',exact=True).click()
+        teacher_nav.get_by_role('button',name='Boletins da turma',exact=True).click()
+        workspace.get_by_label('Aluno do diário').select_option(enrollment_id)
+        expect(workspace.get_by_text('O componente ainda não tem resultados publicados para este aluno.')).to_be_visible()
+        expect(workspace.get_by_role('button',name='Baixar boletim do componente em PDF')).to_have_count(0)
+        teacher_nav.get_by_role('button',name='Avaliações e recuperação',exact=True).click()
         form=workspace.locator('form').filter(has=teacher_page.get_by_label('Título',exact=True))
         form.get_by_label('Título').fill('Avaliação de Matemática')
         form.get_by_label('Data',exact=True).fill('2027-02-01')
         form.get_by_label('Período').select_option(period['id'])
         form.get_by_label('Situação').select_option('published')
         form.get_by_role('button',name='Criar avaliação').click()
+        teacher_nav.get_by_role('button',name='Lançamento de notas',exact=True).click()
         for score in ['8', '8.5']:
             workspace.get_by_role('button',name='Lançar notas').click()
             workspace.get_by_label('Nota de Lucas',exact=False).fill(score)
@@ -455,6 +485,7 @@ try:
         manager = browser.new_page(viewport={'width': 1440, 'height': 950}, locale='pt-BR')
         login_page(manager, 'secretaria@example.com')
         expect(manager.get_by_role('heading', name='Visão geral', exact=True)).to_be_visible()
+        verify_dashboard(manager,'gestor')
         manager.goto(URL+'/#/users')
         teacher_card = manager.get_by_role('article').filter(has_text=teacher['email'])
         teacher_card.get_by_role('button', name='Editar', exact=True).click()
@@ -525,6 +556,23 @@ try:
         direction_post('/periods/'+period['id']+'/consolidate',{'version':reviewed['version']})
         closed=direction_post('/close',{'academic_period_id':period['id'],'version':reviewed['version'],
                               'reason':'Fechamento conferido pela Direção.'})
+        reader=browser.new_page(viewport={'width':1440,'height':950},locale='pt-BR',accept_downloads=True)
+        reader.goto(TEACHER_URL)
+        reader.get_by_label('E-mail',exact=True).fill(teacher['email'])
+        reader.get_by_label('Senha',exact=True).fill(password)
+        reader.get_by_role('button',name='Entrar como professor').click()
+        reader.locator('#teacher-navigation').get_by_role('button',name='Boletins da turma',exact=True).click()
+        reader.get_by_label('Aluno do diário').select_option(enrollment_id)
+        published=reader.get_by_role('table',name='Matemática · resultados publicados')
+        expect(published.get_by_role('cell',name='8,5',exact=True)).to_be_visible()
+        expect(published.get_by_role('cell',name='100%',exact=True)).to_be_visible()
+        with reader.expect_download() as downloaded:
+            reader.get_by_role('button',name='Baixar boletim do componente em PDF').click()
+        pdf_text=' '.join(sheet.extract_text() for sheet in PdfReader(downloaded.value.path()).pages)
+        assert all(value in pdf_text for value in ('Matemática','8,5','Consulta docente')), pdf_text
+        reader.screenshot(path=str(OUT/'boletim-componente-docente.png'))
+        reader.close()
+        record('Docente consulta o boletim de seu componente após fechamento e baixa o PDF com a mesma nota e frequência da família.')
         # A entrega do código por provedor externo não integra este teste local.
         with sqlite3.connect(TEMP/'e2e.db') as db:db.execute("UPDATE portal_accounts SET email_verified=1 WHERE email='familia@example.com'")
         parent.reload();parent.get_by_role('button',name=re.compile('^Diário Escolar')).click()
@@ -705,6 +753,7 @@ try:
         expect(familyPage.get_by_role('button', name='Ver atividades', exact=True)).to_be_visible()
         expect(familyPage.get_by_role('button', name='Consultar financeiro', exact=False)).to_have_count(0)
         familyPage.set_viewport_size({'width':1440,'height':950})
+        verify_dashboard(familyPage,'aluno')
         family_sidebar = familyPage.locator('#family-navigation')
         expect(family_sidebar.get_by_role('button', name='Meu cadastro', exact=True)).to_be_visible()
         expect(family_sidebar.get_by_role('button', name='Meus alunos', exact=True)).to_have_count(0)
@@ -924,6 +973,10 @@ try:
         assert denied.status_code == 403,denied.text
         reopened=direction_post('/reopen',reopening)
         assert reopened['diary']['status']=='open' and reopened['revision']['reason']==reopening['reason']
+        published_url='/api/v1/teacher/schools/'+school['id']+diary_path+'/bulletin/'+enrollment_id
+        teacher_headers={'Authorization':'Bearer '+teacher_token}
+        assert client.get(published_url,headers=teacher_headers).json()['subjects'] == []
+        assert client.get(published_url+'?pdf=true',headers=teacher_headers).status_code == 409
         record('API: Professor impedido de reabrir; Direção reabre com justificativa registrada.')
         check_portal_protocols(browser=browser,clerk=clerk,student_page=studentPage,guardian_page=familyPage,
             manager_url=URL,family_url=PORTAL_URL,teacher_url=TEACHER_URL,school=school,student_id=student_id,

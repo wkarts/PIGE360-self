@@ -2,6 +2,7 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import Response
 from sqlalchemy import and_, or_, select
 
 from . import diary, models as m
@@ -84,3 +85,27 @@ def teaching_week(db, user, school, week, *, include_events):
             .where(table.diary_id.in_(ids), day.between(start, end))).mappings())
     result["events"] = sorted(events, key=lambda item: (item["date"], item["kind"], item["title"], item["id"]))
     return result
+
+
+@router.get("/schools/{school_id}/diaries/{diary_id}/bulletin/{enrollment_id}")
+def published_bulletin(diary_id: str, enrollment_id: str, db: DB, user: Actor, school: diary.DiaryScope, pdf: bool = False):
+    from .learning_portal import learning_data
+    from .report_bulletins import render_bulletin
+
+    record = diary._scoped(db, m.SchoolDiary, diary_id, school.id)
+    diary._require_diary(db, user, record, "diary.reports")
+    enrollment = diary._scoped(db, m.Enrollment, enrollment_id, school.id)
+    if (enrollment.class_group_id != record.class_group_id or enrollment.academic_year_id != record.academic_year_id
+            or enrollment.status not in {"active", "suspended"}):
+        fail(404, "Matrícula não encontrada neste diário.")
+    student = diary._scoped(db, m.Student, enrollment.student_id, school.id)
+    info = learning_data(db, [student], enrollment_id=enrollment.id, diary_id=record.id)["students"][0]
+    subjects = next((row["subjects"] for row in info["enrollments"]), [])
+    if pdf:
+        if not subjects:
+            fail(409, "O componente ainda não tem resultados publicados.")
+        content = render_bulletin(db, student, info, info["enrollments"], user.name, teacher_copy=True)
+        return Response(content, media_type="application/pdf", headers={
+            "Content-Disposition": 'attachment; filename="boletim-do-componente.pdf"', "Cache-Control": "no-store",
+        })
+    return {"student_name": info["student_name"], "subjects": subjects}

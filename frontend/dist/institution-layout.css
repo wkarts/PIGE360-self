@@ -42,7 +42,6 @@ h1,h2,h3{font-family:var(--institution-font,inherit)}
     --sidebar-header-height: 78px;
     --sidebar-active: color-mix(in srgb, var(--primary) 10%, var(--surface, #fff));
   }
-  .family-shell { --sidebar-width: 250px; }
   .workspace.sidebar-collapsed, .family-shell.family-shell-collapsed { --sidebar-width: 64px; }
   :is(.workspace,.family-shell) > .sidebar-edge-toggle {
     position: fixed;
@@ -173,7 +172,7 @@ h1,h2,h3{font-family:var(--institution-font,inherit)}
 }
 
 @media (800px < width <= 1150px) {
-  .workspace:not(.sidebar-collapsed) { --sidebar-width: 240px; }
+  .workspace:not(.sidebar-collapsed), .family-shell:not(.family-shell-collapsed) { --sidebar-width: 240px; }
 }
 
 @media (max-width: 800px) {

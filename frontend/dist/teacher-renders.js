@@ -194,12 +194,13 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   "aria-hidden": "true",
                   class: "sidebar-brand-mark"
                 }, _toDisplayString(initials(identity.short_name)), 1))
-              : _createCommentVNode("", true), _createElementVNode("span", {
-              "aria-hidden": "true",
-              class: "sidebar-brand-details"
-            }, [(!identity.logo_url || rail.brand.failed===identity.logo_url)
-              ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(identity.short_name), 1))
-              : _createCommentVNode("", true), _createElementVNode("small", null, "Portal do Professor")])], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [_createElementVNode("nav", { "aria-label": "Página inicial" }, [_createElementVNode("button", {
+              : _createCommentVNode("", true), (!identity.logo_url || rail.brand.failed===identity.logo_url)
+              ? (_openBlock(), _createElementBlock("span", {
+                  key: 2,
+                  "aria-hidden": "true",
+                  class: "sidebar-brand-details"
+                }, [_createElementVNode("strong", null, _toDisplayString(identity.short_name), 1)]))
+              : _createCommentVNode("", true)], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [_createElementVNode("nav", { "aria-label": "Página inicial" }, [_createElementVNode("button", {
               type: "button",
               title: "Visão geral",
               "aria-label": "Visão geral",
@@ -223,7 +224,19 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               }, [(_openBlock(), _createElementBlock("svg", {
                 class: "ui-icon",
                 "aria-hidden": "true"
-              }, [_createElementVNode("use", { href: '/ui-icons.svg#'+group.icon }, null, 8, ["href"])]))], 10, ["aria-label", "title", "aria-controls", "aria-expanded"]), [[_vShow, rail.enabled()]]), _withDirectives(_createElementVNode("p", { class: "family-nav-label" }, _toDisplayString(group.label), 513), [[_vShow, !rail.enabled()]]), _withDirectives(_createElementVNode("nav", {
+              }, [_createElementVNode("use", { href: '/ui-icons.svg#'+group.icon }, null, 8, ["href"])]))], 10, ["aria-label", "title", "aria-controls", "aria-expanded"]), [[_vShow, rail.enabled()]]), _withDirectives(_createElementVNode("button", {
+                type: "button",
+                class: "portal-group-toggle",
+                "aria-controls": group.id,
+                "aria-expanded": rail.groupOpen(group.id),
+                onClick: $event => (rail.toggleGroup(group.id))
+              }, [(_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: '/ui-icons.svg#'+group.icon }, null, 8, ["href"])])), _createTextVNode(_toDisplayString(group.label) + " ", 1), (_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon portal-group-chevron",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#chevron" })]))], 8, ["aria-controls", "aria-expanded", "onClick"]), [[_vShow, !rail.enabled()]]), _withDirectives(_createElementVNode("nav", {
                 id: group.id,
                 "aria-label": group.label,
                 class: "sidebar-flyout",
@@ -242,12 +255,12 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   "aria-label": item.label,
                   "aria-current": s.section===item.id?'page':undefined,
                   disabled: s.busy || unavailable(item.id),
-                  onClick: $event => (navigate(item.id))
+                  onClick: $event => (openTask(item.id))
                 }, [(_openBlock(), _createElementBlock("svg", {
                   class: "ui-icon",
                   "aria-hidden": "true"
                 }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1)], 8, ["title", "aria-label", "aria-current", "disabled", "onClick"]))
-              }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, !rail.enabled() || rail.state.active===group.id]])]))
+              }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, rail.groupOpen(group.id)]])]))
             }), 128))]), _createElementVNode("footer", { class: "family-sidebar-footer" }, [_createTextVNode(_toDisplayString(identity.short_name), 1), _createElementVNode("small", null, "Portal do Professor")])], 16),
             _createElementVNode("button", {
               type: "button",
@@ -276,7 +289,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               }, [(_openBlock(), _createElementBlock("svg", {
                 class: "ui-icon",
                 "aria-hidden": "true"
-              }, [_createElementVNode("use", { href: "/ui-icons.svg#menu" })]))], 8, ["aria-expanded", "onClick"]), _createElementVNode("div", { class: "family-header-school" }, [_createElementVNode("small", null, _toDisplayString(s.schools.length>1?'INSTITUIÇÃO ATIVA':'PORTAL DO PROFESSOR'), 1), (s.schools.length>1)
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#menu" })]))], 8, ["aria-expanded", "onClick"]), _createElementVNode("div", { class: "family-header-school" }, [_createElementVNode("small", null, "INSTITUIÇÃO ATIVA"), (s.schools.length>1)
                 ? (_openBlock(), _createElementBlock("select", {
                     key: 0,
                     "aria-label": "Selecionar instituição",
@@ -354,7 +367,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                 role: "tabpanel",
                 "aria-labelledby": 'teacher-tab-'+s.section
               }, [
-                _createElementVNode("div", { class: "family-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "family-breadcrumb" }, "Portal do professor / " + _toDisplayString(title(s.section)), 1), _createElementVNode("h1", {
+                _createElementVNode("div", { class: "page-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "breadcrumb" }, "Portal do professor / " + _toDisplayString(title(s.section)), 1), _createElementVNode("h1", {
                   id: "teacher-title",
                   tabindex: "-1"
                 }, _toDisplayString(title(s.section)), 1)]), (s.section!=='help')
@@ -385,71 +398,73 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                 (s.section==='overview')
                   ? (_openBlock(), _createElementBlock("section", {
                       key: 2,
-                      class: "family-welcome"
-                    }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Olá, " + _toDisplayString(s.user.name.split(' ')[0]) + ".", 1), (available('agenda') && available('diary'))
-                      ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Consulte a programação e registre aulas, chamadas e avaliações das suas turmas."))
-                      : (navigation().some(item=>!['overview','support'].includes(item.id)))
-                        ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Consulte as rotinas liberadas pela escola para o seu acesso."))
-                        : (s.schoolId && !s.busy)
-                          ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Ainda não há rotinas liberadas para esta conta. Solicite a liberação à coordenação."))
-                          : _createCommentVNode("", true)]), (navigation().length>1)
-                      ? (_openBlock(), _createElementBlock("div", {
-                          key: 0,
-                          class: "actions"
-                        }, [
-                          (available('diary') && s.agenda?.diaries.length)
-                            ? (_openBlock(), _createElementBlock("button", {
-                                key: 0,
-                                class: "btn btn-primary",
-                                onClick: $event => (navigate('diary'))
-                              }, "Acessar meus diários", 8, ["onClick"]))
+                      class: "welcome-card"
+                    }, [_createElementVNode("div", null, [
+                      _createElementVNode("p", { class: "eyebrow" }, "ROTINA DOCENTE"),
+                      _createElementVNode("h2", null, "Olá, " + _toDisplayString(s.user.name.split(' ')[0]) + ".", 1),
+                      (available('agenda') && available('diary'))
+                        ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Consulte a programação e registre aulas, chamadas e avaliações das suas turmas."))
+                        : (navigation().some(item=>!['overview','support'].includes(item.id)))
+                          ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Consulte as rotinas liberadas pela escola para o seu acesso."))
+                          : (s.schoolId && !s.busy)
+                            ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Ainda não há rotinas liberadas para esta conta. Solicite a liberação à coordenação."))
                             : _createCommentVNode("", true),
-                          (available('agenda'))
-                            ? (_openBlock(), _createElementBlock("button", {
-                                key: 1,
-                                class: _normalizeClass(["btn", available('diary') && s.agenda?.diaries.length?'btn-secondary':'btn-primary']),
-                                onClick: $event => (navigate('agenda'))
-                              }, "Consultar programação", 10, ["onClick"]))
-                            : _createCommentVNode("", true),
-                          (available('support'))
-                            ? (_openBlock(), _createElementBlock("button", {
-                                key: 2,
-                                class: "btn btn-secondary",
-                                onClick: $event => (navigate('support'))
-                              }, "Fale com o colégio", 8, ["onClick"]))
-                            : _createCommentVNode("", true),
-                          (!available('agenda') && !(available('diary') && s.agenda?.diaries.length))
-                            ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [(available('news'))
-                                ? (_openBlock(), _createElementBlock("button", {
-                                    key: 0,
-                                    class: "btn btn-primary",
-                                    onClick: $event => (navigate('news'))
-                                  }, "Consultar avisos", 8, ["onClick"]))
-                                : _createCommentVNode("", true), (available('webmail'))
-                                ? (_openBlock(), _createElementBlock("button", {
-                                    key: 1,
-                                    class: "btn btn-secondary",
-                                    onClick: $event => (navigate('webmail'))
-                                  }, "Abrir caixa institucional", 8, ["onClick"]))
-                                : _createCommentVNode("", true)], 64))
-                            : _createCommentVNode("", true)
-                        ]))
-                      : _createCommentVNode("", true)]))
+                      (navigation().length>1)
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 3,
+                            class: "actions"
+                          }, [
+                            (available('diary') && s.agenda?.diaries.length)
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 0,
+                                  class: "btn btn-primary",
+                                  onClick: $event => (navigate('diary'))
+                                }, "Acessar meus diários", 8, ["onClick"]))
+                              : _createCommentVNode("", true),
+                            (available('agenda'))
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 1,
+                                  class: _normalizeClass(["btn", available('diary') && s.agenda?.diaries.length?'btn-secondary':'btn-primary']),
+                                  onClick: $event => (navigate('agenda'))
+                                }, "Consultar programação", 10, ["onClick"]))
+                              : _createCommentVNode("", true),
+                            (available('support'))
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 2,
+                                  class: "btn btn-secondary",
+                                  onClick: $event => (navigate('support'))
+                                }, "Fale com o colégio", 8, ["onClick"]))
+                              : _createCommentVNode("", true),
+                            (!available('agenda') && !(available('diary') && s.agenda?.diaries.length))
+                              ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [(available('news'))
+                                  ? (_openBlock(), _createElementBlock("button", {
+                                      key: 0,
+                                      class: "btn btn-primary",
+                                      onClick: $event => (navigate('news'))
+                                    }, "Consultar avisos", 8, ["onClick"]))
+                                  : _createCommentVNode("", true), (available('webmail'))
+                                  ? (_openBlock(), _createElementBlock("button", {
+                                      key: 1,
+                                      class: "btn btn-secondary",
+                                      onClick: $event => (navigate('webmail'))
+                                    }, "Abrir caixa institucional", 8, ["onClick"]))
+                                  : _createCommentVNode("", true)], 64))
+                              : _createCommentVNode("", true)
+                          ]))
+                        : _createCommentVNode("", true)
+                    ])]))
                   : _createCommentVNode("", true),
                 (s.section==='overview' && s.agenda)
                   ? (_openBlock(), _createElementBlock("div", {
                       key: 3,
-                      class: "family-stats teacher-stats"
+                      class: "stats-grid portal-stats teacher-stats"
                     }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(metrics(), (metric) => {
                       return (_openBlock(), _createElementBlock("article", {
                         key: metric.label,
-                        class: "family-stat"
+                        class: "stat-card"
                       }, [
                         _createElementVNode("span", null, _toDisplayString(metric.label), 1),
-                        (_openBlock(), _createElementBlock("svg", {
-                          class: "ui-icon",
-                          "aria-hidden": "true"
-                        }, [_createElementVNode("use", { href: '/ui-icons.svg#'+metric.icon }, null, 8, ["href"])])),
+                        _createElementVNode("i", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", { class: "ui-icon" }, [_createElementVNode("use", { href: '/ui-icons.svg#'+metric.icon }, null, 8, ["href"])]))]),
                         _createElementVNode("strong", null, _toDisplayString(metric.value), 1),
                         _createElementVNode("small", null, _toDisplayString(metric.caption), 1)
                       ]))
@@ -458,12 +473,12 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                 (s.agenda && ['overview','agenda','materials'].includes(s.section))
                   ? (_openBlock(), _createElementBlock("div", {
                       key: 4,
-                      class: _normalizeClass(["teacher-overview", {'family-dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}])
+                      class: _normalizeClass(["teacher-overview", {'dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}])
                     }, [(available('diary') && s.section!=='agenda')
                       ? (_openBlock(), _createElementBlock("section", {
                           key: 0,
                           class: "panel"
-                        }, [_createElementVNode("div", { class: "family-panel-heading" }, [_createElementVNode("h2", null, "Minhas turmas")]), (!s.agenda.assignments.length)
+                        }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Minhas turmas")]), (!s.agenda.assignments.length)
                           ? (_openBlock(), _createElementBlock("p", {
                               key: 0,
                               class: "family-empty"
@@ -505,7 +520,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                       ? (_openBlock(), _createElementBlock("section", {
                           key: 1,
                           class: "panel"
-                        }, [_createElementVNode("div", { class: "family-panel-heading teacher-week" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Programação da semana"), _createElementVNode("p", { class: "muted" }, _toDisplayString(date(s.agenda.starts_on)) + " a " + _toDisplayString(date(s.agenda.ends_on)), 1)]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Semana de"), _withDirectives(_createElementVNode("input", {
+                        }, [_createElementVNode("div", { class: "panel-header teacher-week" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Programação da semana"), _createElementVNode("p", { class: "muted" }, _toDisplayString(date(s.agenda.starts_on)) + " a " + _toDisplayString(date(s.agenda.ends_on)), 1)]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Semana de"), _withDirectives(_createElementVNode("input", {
                           type: "date",
                           "onUpdate:modelValue": $event => ((s.week) = $event),
                           disabled: s.busy,
@@ -526,12 +541,36 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                         }), 128))])]))
                       : _createCommentVNode("", true)], 2))
                   : _createCommentVNode("", true),
+                (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(diaryTasks, (task) => {
+                  return (_openBlock(), _createElementBlock(_Fragment, { key: task.id }, [(s.section===task.id && available(task.id))
+                    ? (_openBlock(), _createElementBlock("section", {
+                        key: 0,
+                        class: "panel"
+                      }, [_createElementVNode("header", { class: "panel-header" }, [_createElementVNode("h2", null, "Escolha a turma e o componente")]), (s.agenda?.diaries.length)
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 0,
+                            class: "teacher-task-list"
+                          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.agenda.diaries, (d) => {
+                            return (_openBlock(), _createElementBlock("button", {
+                              key: d.id,
+                              type: "button",
+                              class: "btn btn-secondary",
+                              onClick: $event => (openDiary(d.id,task.tab))
+                            }, _toDisplayString(group(d.id)) + " · " + _toDisplayString(s.agenda.assignments.find(item=>item.id===d.teacher_assignment_id)?.year_name), 9, ["onClick"]))
+                          }), 128))]))
+                        : (_openBlock(), _createElementBlock("p", {
+                            key: 1,
+                            class: "family-empty"
+                          }, "A coordenação precisa vincular um diário à sua atribuição para habilitar esta rotina."))]))
+                    : _createCommentVNode("", true)], 64))
+                }), 128)),
                 (s.tabs.includes('diary') && s.agenda?.diaries.length && available('diary'))
                   ? _withDirectives((_openBlock(), _createElementBlock("section", {
                       key: 5,
                       id: "teacher-diary",
                       "aria-label": "Diário de classe"
                     }, [(_openBlock(), _createBlock(_component_school_diary, {
+                      onBusyChange: $event => (s.diaryLoading=$event),
                       "school-name": s.schools.find(item=>item.id===s.schoolId)?.name,
                       key: s.schoolId,
                       "school-id": s.schoolId,
@@ -539,14 +578,14 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                       "teacher-portal": true,
                       "allow-materials": available('materials'),
                       "requested-diary": s.requestedDiary
-                    }, null, 8, ["school-name", "school-id", "permissions", "teacher-portal", "allow-materials", "requested-diary"]))], 512)), [[_vShow, s.section==='diary']])
+                    }, null, 8, ["onBusyChange", "school-name", "school-id", "permissions", "teacher-portal", "allow-materials", "requested-diary"]))], 512)), [[_vShow, s.section==='diary']])
                   : _createCommentVNode("", true),
                 (s.section==='news' && available('news'))
                   ? (_openBlock(), _createElementBlock("section", {
                       key: 6,
                       class: "panel"
                     }, [
-                      _createElementVNode("div", { class: "family-panel-heading" }, [_createElementVNode("h2", null, "Comunicados da escola")]),
+                      _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Comunicados da escola")]),
                       (!s.news.length&&!s.busy&&!s.error)
                         ? (_openBlock(), _createElementBlock("p", {
                             key: 0,
@@ -614,6 +653,20 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                         _createTextVNode(".")
                       ]),
                       _createElementVNode("li", null, [_createTextVNode("Use "), _createElementVNode("strong", null, "Fazer chamada"), _createTextVNode(", selecione a aula e registre a frequência dos alunos. Confira os lançamentos antes de salvar.")]),
+                      _createElementVNode("li", null, [
+                        _createTextVNode("Em "),
+                        _createElementVNode("strong", null, "Avaliações e recuperação"),
+                        _createTextVNode(", crie a avaliação e escolha o período. Em "),
+                        _createElementVNode("strong", null, "Lançamento de notas"),
+                        _createTextVNode(", abra a avaliação, preencha as notas ou conceitos de cada aluno e salve os resultados.")
+                      ]),
+                      _createElementVNode("li", null, [
+                        _createTextVNode("Em "),
+                        _createElementVNode("strong", null, "Atividades e trabalhos"),
+                        _createTextVNode(", publique um material para a turma ou para um aluno. Em "),
+                        _createElementVNode("strong", null, "Boletins da turma"),
+                        _createTextVNode(", selecione o aluno para consultar e baixar os resultados publicados do seu componente.")
+                      ]),
                       _createElementVNode("li", null, [
                         _createTextVNode("Consulte aulas e avaliações em "),
                         _createElementVNode("strong", null, "Minha programação"),
@@ -747,24 +800,87 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   onClick: $event => (state.tab='materials')
                 }, "Materiais da turma", 10, ["onClick"]))
               : _createCommentVNode("", true),
-            (can('communications.send'))
+            (props.teacherPortal && can('diary.reports'))
               ? (_openBlock(), _createElementBlock("button", {
                   key: 1,
+                  class: _normalizeClass({active:state.tab==='bulletins'}),
+                  onClick: $event => (state.tab='bulletins')
+                }, "Boletins da turma", 10, ["onClick"]))
+              : _createCommentVNode("", true),
+            (can('communications.send'))
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 2,
                   class: _normalizeClass({active:state.tab==='communications'}),
                   onClick: $event => (state.tab='communications')
                 }, "Comunicações", 10, ["onClick"]))
               : _createCommentVNode("", true),
             (can('diary.configure'))
               ? (_openBlock(), _createElementBlock("button", {
-                  key: 2,
+                  key: 3,
                   class: _normalizeClass({active:state.tab==='setup'}),
                   onClick: $event => (state.tab='setup')
                 }, "Configuração", 10, ["onClick"]))
               : _createCommentVNode("", true)
           ]))]),
-      (state.tab==='materials' && (!props.teacherPortal || props.allowMaterials!==false))
+      (props.teacherPortal && state.tab==='bulletins' && can('diary.reports'))
         ? (_openBlock(), _createElementBlock("section", {
             key: 1,
+            class: "panel x-card"
+          }, [_createElementVNode("h2", null, "Boletim do componente"), (!state.selected)
+            ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Selecione uma turma e um componente no menu Boletins da turma."))
+            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("p", null, _toDisplayString(state.selected.class_name) + " · " + _toDisplayString(state.selected.component_name) + " · " + _toDisplayString(state.selected.year_name), 1), _createElementVNode("label", { class: "field" }, [_createTextVNode("Aluno do diário"), _withDirectives(_createElementVNode("select", {
+                "onUpdate:modelValue": $event => ((state.bulletinEnrollment) = $event),
+                onChange: $event => (readBulletin())
+              }, [_createElementVNode("option", { value: "" }, "Selecione o aluno"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.selected.roster, (r) => {
+                return (_openBlock(), _createElementBlock("option", {
+                  key: r.enrollment_id,
+                  value: r.enrollment_id
+                }, _toDisplayString(r.name) + " · " + _toDisplayString(r.number), 9, ["value"]))
+              }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.bulletinEnrollment]])]), (state.bulletin)
+                ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                    _createElementVNode("h3", null, _toDisplayString(state.bulletin.student_name), 1),
+                    (!state.bulletin.subjects.length)
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 0,
+                          role: "status"
+                        }, "O componente ainda não tem resultados publicados para este aluno."))
+                      : _createCommentVNode("", true),
+                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.bulletin.subjects, (subject) => {
+                      return (_openBlock(), _createElementBlock("div", {
+                        key: subject.component_name,
+                        class: "table-scroll"
+                      }, [_createElementVNode("table", null, [_createElementVNode("caption", null, _toDisplayString(subject.component_name) + " · resultados publicados", 1), _createElementVNode("thead", null, [_createElementVNode("tr", null, [
+                        _createElementVNode("th", null, "Período"),
+                        _createElementVNode("th", null, "Nota ou conceito"),
+                        _createElementVNode("th", null, "Frequência"),
+                        _createElementVNode("th", null, "Faltas"),
+                        _createElementVNode("th", null, "Justificadas"),
+                        _createElementVNode("th", null, "Situação")
+                      ])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(subject.periods, (term) => {
+                        return (_openBlock(), _createElementBlock("tr", { key: term.period_id }, [
+                          _createElementVNode("th", { scope: "row" }, _toDisplayString(term.period_name), 1),
+                          _createElementVNode("td", null, _toDisplayString(term.grade_display), 1),
+                          _createElementVNode("td", null, _toDisplayString(term.attendance.percentage==null?'Não apurada':term.attendance.percentage.toLocaleString('pt-BR')+'%'), 1),
+                          _createElementVNode("td", null, _toDisplayString(term.attendance.absent), 1),
+                          _createElementVNode("td", null, _toDisplayString(term.attendance.justified_absence), 1),
+                          _createElementVNode("td", null, _toDisplayString(term.result_label), 1)
+                        ]))
+                      }), 128))])])]))
+                    }), 128)),
+                    (state.bulletin.subjects.length)
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 1,
+                          type: "button",
+                          class: "btn btn-secondary",
+                          onClick: $event => (readBulletin(true))
+                        }, "Baixar boletim do componente em PDF", 8, ["onClick"]))
+                      : _createCommentVNode("", true)
+                  ], 64))
+                : _createCommentVNode("", true)], 64))]))
+        : _createCommentVNode("", true),
+      (state.tab==='materials' && (!props.teacherPortal || props.allowMaterials!==false))
+        ? (_openBlock(), _createElementBlock("section", {
+            key: 2,
             class: "panel x-card"
           }, [_createElementVNode("h2", null, "Materiais da turma"), (!state.selected)
             ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Abra o diário da turma em Diários para publicar ou imprimir."))
@@ -828,7 +944,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
           }, "Consultar o guia de uso"))
         : (_openBlock(), _createElementBlock("span", { key: 1 }, "Em caso de divergência na lista, procure a Secretaria."))])]),
       (state.tab==='setup' && can('diary.configure'))
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
             _createElementVNode("div", { class: "x-grid" }, [(show('setup'))
               ? (_openBlock(), _createElementBlock("section", {
                   key: 0,
@@ -1245,7 +1361,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (state.tab==='dashboard')
         ? (_openBlock(), _createElementBlock("section", {
-            key: 3,
+            key: 4,
             class: "panel x-card"
           }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Pendências do Diário"), _createElementVNode("p", null, "Chamadas, resultados, consolidações e revisão de ocorrências.")]), _createElementVNode("button", {
             class: "btn btn-secondary",
@@ -1266,7 +1382,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (!state.selected && (state.tab==='diaries' || (pilot && !['dashboard','setup'].includes(state.tab))))
         ? (_openBlock(), _createElementBlock("section", {
-            key: 4,
+            key: 5,
             class: "panel x-card"
           }, [
             _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Diários disponíveis"), _createElementVNode("p", null, "Selecione a turma para continuar.")])]),
@@ -1301,7 +1417,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
           ]))
         : _createCommentVNode("", true),
       (state.tab==='diaries')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [(state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 6 }, [(state.selected)
             ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                 (show('diaries','review'))
                   ? (_openBlock(), _createElementBlock("section", {
@@ -1656,7 +1772,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
             : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (state.tab==='planning')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 6 }, [(!state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 7 }, [(!state.selected)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
                 class: "panel x-card"
@@ -1754,7 +1870,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               }), 128))])], 64))], 64))
         : _createCommentVNode("", true),
       (state.tab==='assessments')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 7 }, [(!state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 8 }, [(!state.selected)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
                 class: "panel x-card"
@@ -1982,7 +2098,10 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   ? (_openBlock(), _createElementBlock("section", {
                       key: 3,
                       class: "panel x-card"
-                    }, [_createElementVNode("h2", null, "Avaliações registradas"), (!state.assessments.length)
+                    }, [_createElementVNode("h2", {
+                      id: "diary-grade-heading",
+                      tabindex: "-1"
+                    }, "Avaliações registradas"), (!state.assessments.length)
                       ? (_openBlock(), _createElementBlock("p", {
                           key: 0,
                           class: "empty"
@@ -2056,7 +2175,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               ], 64))], 64))
         : _createCommentVNode("", true),
       (state.tab==='opinions')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 8 }, [(!state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 9 }, [(!state.selected)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
                 class: "panel x-card"
@@ -2111,7 +2230,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               }), 128))])], 64))], 64))
         : _createCommentVNode("", true),
       (state.tab==='records')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 9 }, [(!state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 10 }, [(!state.selected)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
                 class: "panel x-card"
@@ -2162,7 +2281,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               }), 128))])], 64))], 64))
         : _createCommentVNode("", true),
       (state.tab==='occurrences')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 10 }, [(!state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 11 }, [(!state.selected)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
                 class: "panel x-card"
@@ -2242,7 +2361,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
               }), 128))])], 64))], 64))
         : _createCommentVNode("", true),
       (state.tab==='communications' && can('communications.send'))
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 11 }, [(!state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 12 }, [(!state.selected)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
                 class: "panel x-card"

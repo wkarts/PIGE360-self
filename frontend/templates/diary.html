@@ -22,9 +22,31 @@
         <button :class="{active:state.tab==='records'}" @click="state.tab='records'">Registros pedagógicos</button>
         <button :class="{active:state.tab==='occurrences'}" @click="state.tab='occurrences'">Ocorrências</button>
         <button v-if="!props.teacherPortal || props.allowMaterials!==false" :class="{active:state.tab==='materials'}" @click="state.tab='materials'">Materiais da turma</button>
+        <button v-if="props.teacherPortal && can('diary.reports')" :class="{active:state.tab==='bulletins'}" @click="state.tab='bulletins'">Boletins da turma</button>
         <button v-if="can('communications.send')" :class="{active:state.tab==='communications'}" @click="state.tab='communications'">Comunicações</button>
         <button v-if="can('diary.configure')" :class="{active:state.tab==='setup'}" @click="state.tab='setup'">Configuração</button>
       </div>
+    </section>
+
+    <section v-if="props.teacherPortal && state.tab==='bulletins' && can('diary.reports')" class="panel x-card">
+      <h2>Boletim do componente</h2>
+      <p v-if="!state.selected">Selecione uma turma e um componente no menu Boletins da turma.</p>
+      <template v-else>
+        <p>{{state.selected.class_name}} · {{state.selected.component_name}} · {{state.selected.year_name}}</p>
+        <label class="field">Aluno do diário<select v-model="state.bulletinEnrollment" @change="readBulletin()">
+          <option value="">Selecione o aluno</option><option v-for="r in state.selected.roster" :key="r.enrollment_id" :value="r.enrollment_id">{{r.name}} · {{r.number}}</option>
+        </select></label>
+        <template v-if="state.bulletin">
+          <h3>{{state.bulletin.student_name}}</h3>
+          <p v-if="!state.bulletin.subjects.length" role="status">O componente ainda não tem resultados publicados para este aluno.</p>
+          <div v-for="subject in state.bulletin.subjects" :key="subject.component_name" class="table-scroll">
+            <table><caption>{{subject.component_name}} · resultados publicados</caption><thead><tr><th>Período</th><th>Nota ou conceito</th><th>Frequência</th><th>Faltas</th><th>Justificadas</th><th>Situação</th></tr></thead>
+              <tbody><tr v-for="term in subject.periods" :key="term.period_id"><th scope="row">{{term.period_name}}</th><td>{{term.grade_display}}</td><td>{{term.attendance.percentage==null?'Não apurada':term.attendance.percentage.toLocaleString('pt-BR')+'%'}}</td><td>{{term.attendance.absent}}</td><td>{{term.attendance.justified_absence}}</td><td>{{term.result_label}}</td></tr></tbody>
+            </table>
+          </div>
+          <button v-if="state.bulletin.subjects.length" type="button" class="btn btn-secondary" @click="readBulletin(true)">Baixar boletim do componente em PDF</button>
+        </template>
+      </template>
     </section>
 
     <section v-if="state.tab==='materials' && (!props.teacherPortal || props.allowMaterials!==false)" class="panel x-card">
@@ -338,7 +360,7 @@
             <button class="btn btn-primary">{{state.assessmentEditing?'Salvar avaliação':'Criar avaliação'}}</button>
           </form>
         </section>
-        <section v-if="show('assessments')" class="panel x-card"><h2>Avaliações registradas</h2><p v-if="!state.assessments.length" class="empty">Nenhuma avaliação cadastrada neste diário.</p><div class="x-list"><article v-for="a in state.assessments" :key="a.id" class="x-record"><div><strong>{{a.title}}</strong><span>{{date(a.assessment_date)}} · {{a.value_type==='numeric'?'Numérica':'Conceitual'}} · {{a.result_count}} resultado(s)</span><small>{{label(a.status)}}</small></div><div class="actions"><button v-if="state.selected.status==='open' && can('diary.assessments')" class="btn btn-secondary small-button" @click="editAssessment(a)">Editar avaliação</button><button class="btn btn-primary small-button" @click="openAssessment(a)">{{state.selected.status==='open' && a.status!=='closed' && can('diary.assessments')?'Lançar notas':'Consultar notas'}}</button></div></article></div></section>
+        <section v-if="show('assessments')" class="panel x-card"><h2 id="diary-grade-heading" tabindex="-1">Avaliações registradas</h2><p v-if="!state.assessments.length" class="empty">Nenhuma avaliação cadastrada neste diário.</p><div class="x-list"><article v-for="a in state.assessments" :key="a.id" class="x-record"><div><strong>{{a.title}}</strong><span>{{date(a.assessment_date)}} · {{a.value_type==='numeric'?'Numérica':'Conceitual'}} · {{a.result_count}} resultado(s)</span><small>{{label(a.status)}}</small></div><div class="actions"><button v-if="state.selected.status==='open' && can('diary.assessments')" class="btn btn-secondary small-button" @click="editAssessment(a)">Editar avaliação</button><button class="btn btn-primary small-button" @click="openAssessment(a)">{{state.selected.status==='open' && a.status!=='closed' && can('diary.assessments')?'Lançar notas':'Consultar notas'}}</button></div></article></div></section>
         <section v-if="show('assessments') && state.selectedAssessment" class="panel x-card">
           <div class="x-heading"><div><h2>{{state.selectedAssessment.title}}</h2><p>{{date(state.selectedAssessment.assessment_date)}}</p></div><button class="btn btn-secondary" @click="state.selectedAssessment=null">Fechar</button></div>
           <p v-if="state.selectedAssessment.status!=='closed'" class="small muted">Você pode salvar as notas preenchidas e concluir as demais depois.</p>
