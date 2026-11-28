@@ -42,8 +42,8 @@ class UpgradeSmokeSafetyTests(unittest.TestCase):
             self.assertFalse(owned.exists());self.assertEqual(sentinel.read_text(),'preserve')
 
     def test_ci_runs_fixture_after_main_container_smoke(self):
-        workflow=(ROOT/'.github/workflows/ci.yml').read_text()
-        self.assertLess(workflow.index('bash scripts/ci/smoke.sh pige360-self:ci local'),workflow.index('python scripts/ci/deployer-upgrade-smoke.py "$PYTHON_BASE_IMAGE"'))
+        workflow=(ROOT/'.github/workflows/publish-image.yml').read_text()
+        self.assertLess(workflow.index('bash scripts/ci/smoke.sh "$IMAGE@$DIGEST" remote'),workflow.index('python scripts/ci/deployer-upgrade-smoke.py "$PYTHON_BASE_IMAGE"'))
 
 
 if __name__=='__main__':unittest.main()

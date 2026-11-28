@@ -130,7 +130,7 @@ def prepare(api, expected_head, sleep=time.sleep):
     else:
         body = (f'{MARKER}\n## Descrição\nPromoção automática do develop validado. '
                 f'SHA inicial: `{expected_head}`.\n\n## Branch\n`develop` → `main`\n\n'
-                'CI completo será executado no merge sintético antes do merge normal. '
+                'O CI exige a árvore e o banco já validados ou testa o merge sintético antes do merge normal. '
                 'Release SemVer patch e imagens GHCR são publicadas somente após os testes e smoke. '
                 'Não executa deploy em servidor.\n')
         created = api.api('/pulls', 'POST', {'head': 'develop', 'base': 'main',

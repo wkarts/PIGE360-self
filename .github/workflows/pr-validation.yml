@@ -5,9 +5,10 @@ on:
     types: [opened, synchronize, reopened, edited, ready_for_review]
 permissions:
   contents: read
+  actions: read
   packages: read
 concurrency:
-  group: pr-${{ github.event.pull_request.number }}
+  group: pr-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && !github.event.changes.base && 'metadata' || 'code' }}
   cancel-in-progress: true
 jobs:
   metadata:

@@ -25,19 +25,7 @@ RUN mkdir -p /opt/pg-tools/lib && for tool in pg_dump pg_restore; do \
     done
 
 FROM ${PYTHON_BASE_IMAGE} AS runtime
-ARG APP_VERSION=0.12.1
-ARG SOURCE_REVISION=local
-ARG PYTHON_BASE_IMAGE
-ARG NODE_BASE_IMAGE
-ARG POSTGRES_IMAGE=ghcr.io/wkarts/pige360-self-postgres:17-bookworm
-LABEL org.opencontainers.image.title="PIGE360 Self" \
-      org.opencontainers.image.source="https://github.com/wkarts/PIGE360-self" \
-      org.opencontainers.image.version="${APP_VERSION}" \
-      org.opencontainers.image.revision="${SOURCE_REVISION}" \
-      br.com.argws.pige360.base.python="${PYTHON_BASE_IMAGE}" \
-      br.com.argws.pige360.base.node="${NODE_BASE_IMAGE}" \
-      br.com.argws.pige360.service.postgres="${POSTGRES_IMAGE}"
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 APP_VERSION=${APP_VERSION}
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app/backend
 ARG DEBIAN_FRONTEND=noninteractive
 RUN printf '%s\n' 'Acquire::Retries "3";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' 'DPkg::Lock::Timeout "120";' > /etc/apt/apt.conf.d/80pige-network
@@ -58,6 +46,19 @@ COPY --chown=pige360:pige360 backend/ /app/backend/
 COPY --from=frontend --chown=pige360:pige360 /build/frontend/dist/ /app/frontend/dist/
 COPY --chown=pige360:pige360 scripts/start.sh /app/start.sh
 RUN chmod 755 /app/start.sh && chown -R pige360:pige360 /data
+ARG APP_VERSION=0.12.1
+ARG SOURCE_REVISION=local
+ARG PYTHON_BASE_IMAGE
+ARG NODE_BASE_IMAGE
+ARG POSTGRES_IMAGE=ghcr.io/wkarts/pige360-self-postgres:17-bookworm
+LABEL org.opencontainers.image.title="PIGE360 Self" \
+      org.opencontainers.image.source="https://github.com/wkarts/PIGE360-self" \
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}" \
+      br.com.argws.pige360.base.python="${PYTHON_BASE_IMAGE}" \
+      br.com.argws.pige360.base.node="${NODE_BASE_IMAGE}" \
+      br.com.argws.pige360.service.postgres="${POSTGRES_IMAGE}"
+ENV APP_VERSION=${APP_VERSION}
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

@@ -2,13 +2,18 @@ ARG NODE_BASE_IMAGE=ghcr.io/wkarts/pige360-self-base-node:22-alpine
 ARG PYTHON_BASE_IMAGE=ghcr.io/wkarts/pige360-self-base-python:3.13-slim
 FROM ${NODE_BASE_IMAGE} AS frontend
 WORKDIR /build
-ARG APP_VERSION
-ENV APP_VERSION=${APP_VERSION}
-COPY frontend/package*.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
-COPY VERSION /VERSION
-COPY frontend/ ./
-RUN npm run build
+COPY frontend/package.json frontend/package-lock.json ./frontend/
+# PRs podem alterar dependencias antes da publicacao de uma nova base.
+# No fluxo normal o lock coincide e npm ci nao e repetido.
+RUN if cmp -s frontend/package.json /opt/pige360/frontend/package.json \
+    && cmp -s frontend/package-lock.json /opt/pige360/frontend/package-lock.json; then \
+      cp -a /opt/pige360/frontend/node_modules frontend/node_modules; \
+    else npm ci --prefix frontend --ignore-scripts --no-audit --no-fund; fi
+COPY VERSION ./VERSION
+COPY frontend/ ./frontend/
+ARG APP_VERSION=0.12.1
+RUN APP_VERSION="$APP_VERSION" node frontend/build.mjs
+
 FROM ${PYTHON_BASE_IMAGE} AS portal-runtime
 ARG APP_VERSION=0.12.1
 ARG SOURCE_REVISION=local
@@ -18,7 +23,7 @@ LABEL org.opencontainers.image.title="PIGE360 Self — portal privado" \
       org.opencontainers.image.revision="${SOURCE_REVISION}"
 WORKDIR /portal
 COPY services/portal/server.py services/portal/sw.js ./
-COPY --from=frontend /build/dist ./public
+COPY --from=frontend /build/frontend/dist ./public
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready',timeout=3)"

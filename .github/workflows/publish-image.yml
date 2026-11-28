@@ -5,6 +5,8 @@ on:
       ref: {type: string, required: true}
       version: {type: string, required: true}
       candidate: {type: string, required: true}
+      minio_ref: {type: string, required: true}
+      memcached_ref: {type: string, required: true}
       channel: {type: string, required: true}
       node_ref: {type: string, required: true}
       python_ref: {type: string, required: true}
@@ -36,12 +38,12 @@ jobs:
       cancel-in-progress: false
     outputs:
       image: ${{ steps.names.outputs.image }}
-      digest: ${{ steps.build.outputs.digest }}
-      mail_agent_digest: ${{ steps.build-agent.outputs.digest }}
-      sogo_digest: ${{ steps.build-sogo.outputs.digest }}
-      website_digest: ${{ steps.build-website.outputs.digest }}
-      portal_digest: ${{ steps.build-portal.outputs.digest }}
-      teacher_digest: ${{ steps.build-teacher.outputs.digest }}
+      digest: ${{ steps.build.outputs.image }}
+      mail_agent_digest: ${{ steps.build.outputs.mail_agent }}
+      sogo_digest: ${{ steps.build.outputs.sogo }}
+      website_digest: ${{ steps.build.outputs.website }}
+      portal_digest: ${{ steps.build.outputs.portal }}
+      teacher_digest: ${{ steps.build.outputs.teacher }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -74,129 +76,78 @@ jobs:
           echo "website=ghcr.io/${GITHUB_REPOSITORY,,}-website" >> "$GITHUB_OUTPUT"
           echo "portal=ghcr.io/${GITHUB_REPOSITORY,,}-portal" >> "$GITHUB_OUTPUT"
           echo "teacher=ghcr.io/${GITHUB_REPOSITORY,,}-teacher-portal" >> "$GITHUB_OUTPUT"
-      - name: Build do candidato (sem atualizar aliases)
+      - name: Construir candidatos em paralelo com camadas compartilhadas
         id: build
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.names.outputs.image }}:${{ inputs.candidate }}
-          build-args: |
-            APP_VERSION=${{ inputs.version }}
-            SOURCE_REVISION=${{ inputs.ref }}
-            NODE_BASE_IMAGE=${{ inputs.node_ref }}
-            PYTHON_BASE_IMAGE=${{ inputs.python_ref }}
-            POSTGRES_IMAGE=${{ inputs.postgres_ref }}
-          cache-from: type=gha,scope=pige360-${{ inputs.channel }},version=2
-          # Cache is opportunistic; an unavailable cache must not cancel a valid image publication.
-          cache-to: type=gha,scope=pige360-${{ inputs.channel }},mode=max,version=2,ignore-error=true
-          provenance: false
-          sbom: false
-      - name: Build e publicação do agente de correio
-        id: build-agent
-        uses: docker/build-push-action@v6
-        with:
-          context: services/mail-agent
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.names.outputs.mail_agent }}:${{ inputs.candidate }}
-          build-args: |
-            APP_VERSION=${{ inputs.version }}
-            SOURCE_REVISION=${{ inputs.ref }}
-          provenance: false
-          sbom: false
-      - name: Build e publicação do webmail integrado
-        id: build-sogo
-        uses: docker/build-push-action@v6
-        with:
-          context: services/sogo
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.names.outputs.sogo }}:${{ inputs.candidate }}
-          build-args: |
-            APP_VERSION=${{ inputs.version }}
-            SOURCE_REVISION=${{ inputs.ref }}
-          provenance: false
-          sbom: false
-      - name: Build e publicação do site institucional separado
-        id: build-website
-        uses: docker/build-push-action@v6
-        with:
-          context: services/website
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.names.outputs.website }}:${{ inputs.candidate }}
-          build-args: |
-            APP_VERSION=${{ inputs.version }}
-            SOURCE_REVISION=${{ inputs.ref }}
-            PYTHON_BASE_IMAGE=${{ inputs.python_ref }}
-          provenance: false
-          sbom: false
-      - name: Build e publicação do portal privado separado
-        id: build-portal
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: services/portal/Dockerfile
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.names.outputs.portal }}:${{ inputs.candidate }}
-          build-args: |
-            APP_VERSION=${{ inputs.version }}
-            SOURCE_REVISION=${{ inputs.ref }}
-            NODE_BASE_IMAGE=${{ inputs.node_ref }}
-            PYTHON_BASE_IMAGE=${{ inputs.python_ref }}
-          provenance: false
-          sbom: false
-      - name: Build e publicação do Portal do Professor
-        id: build-teacher
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: services/portal/Dockerfile
-          target: teacher
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.names.outputs.teacher }}:${{ inputs.candidate }}
-          build-args: |
-            APP_VERSION=${{ inputs.version }}
-            SOURCE_REVISION=${{ inputs.ref }}
-            NODE_BASE_IMAGE=${{ inputs.node_ref }}
-            PYTHON_BASE_IMAGE=${{ inputs.python_ref }}
-          provenance: false
-          sbom: false
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          APP_VERSION: ${{ inputs.version }}
+          SOURCE_REVISION: ${{ inputs.ref }}
+          NODE_BASE: ${{ inputs.node_ref }}
+          PYTHON_BASE: ${{ inputs.python_ref }}
+          POSTGRES_BASE: ${{ inputs.postgres_ref }}
+        run: |
+          python scripts/ci/candidate_images.py plan "$RUNNER_TEMP/bake.json"
+          docker buildx bake --file "$RUNNER_TEMP/bake.json" --push --provenance=false --sbom=false \
+            --metadata-file "$RUNNER_TEMP/digests.json"
+          python scripts/ci/candidate_images.py digests "$RUNNER_TEMP/digests.json"
       - name: Smoke do serviço público separado
         env:
-          WEBSITE_IMAGE: ${{ steps.names.outputs.website }}@${{ steps.build-website.outputs.digest }}
+          WEBSITE_IMAGE: ${{ steps.names.outputs.website }}@${{ steps.build.outputs.website }}
         run: |
           bash scripts/ci/website-isolated-smoke.sh "$WEBSITE_IMAGE"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Calcular identificação esperada do frontend para esta versão
+        env:
+          APP_VERSION: ${{ inputs.version }}
+        run: |
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          npm run build --prefix frontend
       - name: Smoke integrado da stack com gestor, site e portal publicados
         env:
           IMAGE: ${{ steps.names.outputs.image }}
-          DIGEST: ${{ steps.build.outputs.digest }}
-          MAIL_AGENT_IMAGE: ${{ steps.names.outputs.mail_agent }}@${{ steps.build-agent.outputs.digest }}
-          SOGO_IMAGE: ${{ steps.names.outputs.sogo }}@${{ steps.build-sogo.outputs.digest }}
-          WEBSITE_IMAGE: ${{ steps.names.outputs.website }}@${{ steps.build-website.outputs.digest }}
-          PORTAL_IMAGE: ${{ steps.names.outputs.portal }}@${{ steps.build-portal.outputs.digest }}
-          TEACHER_PORTAL_IMAGE: ${{ steps.names.outputs.teacher }}@${{ steps.build-teacher.outputs.digest }}
+          DIGEST: ${{ steps.build.outputs.image }}
+          MAIL_AGENT_IMAGE: ${{ steps.names.outputs.mail_agent }}@${{ steps.build.outputs.mail_agent }}
+          SOGO_IMAGE: ${{ steps.names.outputs.sogo }}@${{ steps.build.outputs.sogo }}
+          WEBSITE_IMAGE: ${{ steps.names.outputs.website }}@${{ steps.build.outputs.website }}
+          PORTAL_IMAGE: ${{ steps.names.outputs.portal }}@${{ steps.build.outputs.portal }}
+          TEACHER_PORTAL_IMAGE: ${{ steps.names.outputs.teacher }}@${{ steps.build.outputs.teacher }}
           POSTGRES_IMAGE: ${{ inputs.postgres_ref }}
-        run: bash scripts/ci/smoke.sh "$IMAGE@$DIGEST" remote
+          MINIO_IMAGE: ${{ inputs.minio_ref }}
+          SOGO_CACHE_IMAGE: ${{ inputs.memcached_ref }}
+          PYTHON_BASE_IMAGE: ${{ inputs.python_ref }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          docker run --rm --entrypoint /usr/local/bin/minio "$MINIO_IMAGE" --version
+          docker run --rm --entrypoint python3 "$SOGO_IMAGE" -c 'from pathlib import Path; c=Path("/etc/apache2/conf-available/SOGo.conf").read_text(); assert "RequestHeader unset \"x-webobjects-remote-user\"" not in c; assert "RequestHeader set \"x-webobjects-server-url\"" not in c'
+          bash scripts/ci/smoke.sh "$IMAGE@$DIGEST" remote
+          python scripts/ci/deployer-upgrade-smoke.py "$PYTHON_BASE_IMAGE"
+          python - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          actual = json.loads(Path("ci-evidence/docker-smoke.json").read_text())["frontend"]
+          expected = json.loads(Path("frontend/dist/build-info.json").read_text())
+          assert actual["build_id"] == expected["build_id"], (actual, expected)
+          assert actual["version"] == os.environ["VERSION"], actual
+          PYTHON
       - name: Promover somente aliases develop após smoke
         if: inputs.channel == 'develop'
         env:
           IMAGE: ${{ steps.names.outputs.image }}
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.build.outputs.image }}
           MAIL_AGENT_IMAGE: ${{ steps.names.outputs.mail_agent }}
-          MAIL_AGENT_DIGEST: ${{ steps.build-agent.outputs.digest }}
+          MAIL_AGENT_DIGEST: ${{ steps.build.outputs.mail_agent }}
           SOGO_IMAGE: ${{ steps.names.outputs.sogo }}
-          SOGO_DIGEST: ${{ steps.build-sogo.outputs.digest }}
+          SOGO_DIGEST: ${{ steps.build.outputs.sogo }}
           WEBSITE_IMAGE: ${{ steps.names.outputs.website }}
-          WEBSITE_DIGEST: ${{ steps.build-website.outputs.digest }}
+          WEBSITE_DIGEST: ${{ steps.build.outputs.website }}
           PORTAL_IMAGE: ${{ steps.names.outputs.portal }}
           TEACHER_PORTAL_IMAGE: ${{ steps.names.outputs.teacher }}
-          PORTAL_DIGEST: ${{ steps.build-portal.outputs.digest }}
-          TEACHER_PORTAL_DIGEST: ${{ steps.build-teacher.outputs.digest }}
+          PORTAL_DIGEST: ${{ steps.build.outputs.portal }}
+          TEACHER_PORTAL_DIGEST: ${{ steps.build.outputs.teacher }}
           VERSION: ${{ inputs.version }}
         run: |
           python scripts/ci/promote.py develop
@@ -208,13 +159,15 @@ jobs:
       - name: Verificar possibilidade de pull anônimo
         env:
           IMAGE: ${{ steps.names.outputs.image }}
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.build.outputs.image }}
         run: |
           ANON="$(mktemp -d)"
           if ! docker --config "$ANON" manifest inspect "$IMAGE@$DIGEST" >/dev/null 2>&1; then
             echo '::warning::Imagem exige autenticação. Para pull sem login, torne o pacote público em Package settings.'
           fi
           rm -rf "$ANON"
+      - name: PostgreSQL validado ${{ inputs.postgres_ref }}
+        run: echo 'Testes e smoke do candidato concluídos.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
