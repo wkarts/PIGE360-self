@@ -64,7 +64,7 @@ checkEnrollmentLaunchers(false);
 function loginLink(tree){return nodes(tree).filter(n=>n.type==='a' && n.props?.href==='/online');}
 function loginText(tree){return nodes(tree).map(n=>typeof n.children==='string'?n.children:'').join(' ');}
 let loginTree=render();
-assert.equal(loginLink(loginTree).length,1,'Atalho visível nas instalações existentes');
+assert.equal(loginLink(loginTree).length,0);
 assert.match(loginText(loginTree),/A gestão educacional\./);
 assert.match(loginText(loginTree),/Organizada, de verdade\./);
 assert.equal(nodes(loginTree).filter(n=>n.type==='form').length,1);
@@ -72,13 +72,25 @@ for(const removed of ['GESTÃO ESCOLAR','WEB / PWA','Alunos, famílias, matrícu
                       'Cadastro único','Matrículas e turmas','Documentação e histórico','Dados sob gestão da instituição']) {
   assert.ok(!loginText(loginTree).includes(removed),'Trecho removido: '+removed);
 }
-context.identity.show_preenrollment_button=false;
-loginTree=render();assert.equal(loginLink(loginTree).length,0,'Ocultar o atalho por configuração pública');
-context.identity.show_preenrollment_button=true;
-assert.equal(loginLink(render()).length,1,'Reativar o atalho sem mudar de tela');
-console.log('Login smoke: remoções pontuais, slogan preservado e atalho configurável OK.');
+function schoolPortalLinks(tree) {
+  return nodes(tree).filter(n=>n.type==='a' && ['/professor','/family'].includes(n.props?.href)).map(n=>n.props.href);
+}
+assert.deepEqual(schoolPortalLinks(loginTree),[]);
+context.identity.show_preenrollment_button=true; // Preferência legada da instalação.
+context.identity.show_login_portal_links=true;
+assert.deepEqual(schoolPortalLinks(render()),['/professor','/family']);
+assert.equal(loginLink(render()).length,0);
+context.identity.show_login_portal_links=false;
+assert.deepEqual(schoolPortalLinks(render()),[]);
 context.state.user={id:'test-admin',name:'Administrador',role:'admin',admin_tools:{portability:true,diagnostics:true,audit:true,develop_build:false},permissions:[...new Set([...fs.readFileSync(path.join(root,'templates/app.html'),'utf8').matchAll(/can\('([^']+)'\)/g)].map(match=>match[1]))]};
 context.state.schoolId='school-test';context.state.schools=[{id:'school-test',company_id:'company-test',name:'Escola de teste'}];
+const exitButton=()=>nodes(render()).find(n=>n.type==='button' && n.props?.['aria-label']==='Sair');
+for(const stateKey of ['schoolLoading','loading','busy']){
+  context.state[stateKey]=true;
+  assert.equal(exitButton().props.disabled,true,'Aguardar antes de sair durante '+stateKey);
+  context.state[stateKey]=false;
+}
+assert.equal(exitButton().props.disabled,false);
 context.state.supportHub={id:'support-test',school_id:'school-test',enabled:false,enabled_areas:['online_enrollment','news'],base_url:'https://hub.example.com',position:'left',widget_type:'standard',launcher_title:'Atendimento',token_configured:true,version:1};
 context.editSupportHub();await Promise.resolve();
 assert.ok(Array.isArray(context.state.modal.form.enabled_areas),'As áreas do atendimento devem iniciar como lista, nunca como booleano');
