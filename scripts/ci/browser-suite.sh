@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+case "${1:?Informe a suíte}" in
+  gestor)
+    python scripts/e2e.py
+    python scripts/e2e-management.py
+    python scripts/e2e-community.py
+    python scripts/e2e-cadastres.py
+    python scripts/e2e-workspace.py
+    python scripts/e2e-mobile.py
+    python scripts/e2e-email-client.py
+    ;;
+  secretaria)
+    python scripts/e2e-online.py
+    python scripts/e2e-record-lifecycle.py
+    python scripts/e2e-manual-billing.py
+    python scripts/e2e-enrollment-workspace.py
+    python scripts/e2e-fiscal-signing.py
+    python scripts/e2e-whitelabel.py
+    ;;
+  portais)
+    python scripts/qa/capture-site-models.py
+    python scripts/e2e-access.py
+    python scripts/e2e-user-profiles.py
+    python scripts/e2e-whatsapp-scope.py
+    python scripts/e2e-camera.py
+    PIGE_E2E_EVIDENCE_DIR=ci-evidence/site-portal python scripts/e2e-portal-polished.py
+    PIGE_E2E_EVIDENCE_DIR=ci-evidence/online-verification python scripts/e2e-online-verification.py
+    ;;
+  operacao)
+    python scripts/e2e-support.py
+    python scripts/e2e-school-operations.py
+    python scripts/e2e-academic-pilots.py
+    python scripts/e2e-assisted.py
+    python scripts/e2e-completion.py
+    python scripts/e2e-continuity.py
+    python scripts/e2e-diagnostics.py
+    ;;
+  *) echo "Suíte desconhecida" >&2; exit 2 ;;
+esac

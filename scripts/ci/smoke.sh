@@ -84,11 +84,12 @@ PYREDACT
 trap cleanup EXIT
 if [[ "$MODE" == remote ]]; then
   : "${MAIL_AGENT_IMAGE:?Informe a imagem do agente pelo digest}" "${SOGO_IMAGE:?Informe a imagem SOGo pelo digest}"
-  docker pull "$IMAGE"
-  docker pull "$MAIL_AGENT_IMAGE"
-  docker pull "$SOGO_IMAGE"
+  # Baixar exatamente os candidatos fornecidos, inclusive os dois portais.
+  printf '%s\n' "$IMAGE" "$MAIL_AGENT_IMAGE" "$SOGO_IMAGE" "${WEBSITE_IMAGE:?}" \
+    "${PORTAL_IMAGE:?}" "${TEACHER_PORTAL_IMAGE:?}" "$POSTGRES_IMAGE" | xargs -P 4 -n 1 docker pull
+else
+  docker pull "$POSTGRES_IMAGE"
 fi
-docker pull "$POSTGRES_IMAGE"
 compose config --quiet
 compose up -d --wait --wait-timeout 240
 # Nenhum serviço de longa duração pode permanecer Exited (inclui storage-init).

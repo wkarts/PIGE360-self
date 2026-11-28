@@ -3,8 +3,7 @@ on:
   workflow_call:
     inputs:
       sha: {type: string, required: true}
-      node_ref: {type: string, required: true}
-      python_ref: {type: string, required: true}
+      verified_tree: {type: string, required: true}
       postgres_ref: {type: string, required: true}
     secrets:
       promotion_app_private_key:
@@ -68,8 +67,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.prepare.outputs.merge }}
-      node_ref: ${{ inputs.node_ref }}
-      python_ref: ${{ inputs.python_ref }}
+      verified_tree: ${{ inputs.verified_tree }}
+      verified_postgres: ${{ inputs.postgres_ref }}
       postgres_ref: ${{ inputs.postgres_ref }}
   merge:
     needs: [prepare, tests]

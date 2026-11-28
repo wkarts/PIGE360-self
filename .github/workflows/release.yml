@@ -34,6 +34,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.pull_request.merged == true &&
@@ -46,6 +47,8 @@ jobs:
       candidate: ${{ steps.version.outputs.candidate_tag }}
       sha: ${{ steps.version.outputs.target_sha }}
       published: ${{ steps.published.outputs.published }}
+      verified_tree: ${{ steps.proof.outputs.tree }}
+      verified_postgres: ${{ steps.proof.outputs.postgres }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -71,6 +74,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           TARGET_SHA: ${{ steps.version.outputs.target_sha }}
         run: python scripts/ci/release_state.py state --version "$VERSION" --sha "$TARGET_SHA"
+      - name: Conferir validação concluída no develop
+        id: proof
+        if: steps.published.outputs.published != 'true' && inputs.promotion_run != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CORRELATION: ${{ inputs.promotion_run }}
+        run: python scripts/ci/release_validation.py
   verify_published:
     needs: version
     if: needs.version.outputs.published == 'true'
@@ -106,9 +116,9 @@ jobs:
     needs: [version, bases]
     uses: ./.github/workflows/ci.yml
     with:
+      verified_tree: ${{ needs.version.outputs.verified_tree }}
+      verified_postgres: ${{ needs.version.outputs.verified_postgres }}
       ref: ${{ needs.version.outputs.sha }}
-      node_ref: ${{ needs.bases.outputs.node_ref }}
-      python_ref: ${{ needs.bases.outputs.python_ref }}
       postgres_ref: ${{ needs.bases.outputs.postgres_ref }}
   candidate:
     needs: [version, tests, bases]
@@ -118,6 +128,8 @@ jobs:
       version: ${{ needs.version.outputs.version }}
       candidate: ${{ needs.version.outputs.candidate }}
       channel: release
+      minio_ref: ${{ needs.bases.outputs.minio_ref }}
+      memcached_ref: ${{ needs.bases.outputs.memcached_ref }}
       node_ref: ${{ needs.bases.outputs.node_ref }}
       python_ref: ${{ needs.bases.outputs.python_ref }}
       postgres_ref: ${{ needs.bases.outputs.postgres_ref }}

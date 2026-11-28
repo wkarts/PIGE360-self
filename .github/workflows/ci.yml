@@ -2,10 +2,12 @@ name: CI - FastAPI, Vue PWA e Docker
 on:
   workflow_call:
     inputs:
-      ref: {type: string, required: false, default: ''}
-      node_ref: {type: string, default: 'ghcr.io/wkarts/pige360-self-base-node:22-alpine'}
-      python_ref: {type: string, default: 'ghcr.io/wkarts/pige360-self-base-python:3.13-slim'}
+      ref: {type: string, default: ''}
+      verified_tree: {type: string, default: ''}
+      verified_postgres: {type: string, default: ''}
       postgres_ref: {type: string, default: 'ghcr.io/wkarts/pige360-self-postgres:17-bookworm'}
+    outputs:
+      tree: {value: '${{ jobs.validate.outputs.tree }}'}
   workflow_dispatch:
   push:
     branches: [main]
@@ -13,18 +15,56 @@ permissions:
   contents: read
   packages: read
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.plan.outputs.tree }}
+      postgres: ${{ steps.plan.outputs.postgres }}
+      reuse: ${{ steps.plan.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: docker/login-action@v3
+        if: ${{ !contains(inputs.postgres_ref, '@sha256:') }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: plan
+        env:
+          VERIFIED_TREE: ${{ inputs.verified_tree }}
+          VERIFIED_POSTGRES: ${{ inputs.verified_postgres }}
+          POSTGRES: ${{ inputs.postgres_ref || 'ghcr.io/wkarts/pige360-self-postgres:17-bookworm' }}
+        run: |
+          if [[ "$POSTGRES" != *@sha256:* ]]; then
+            digest=$(docker buildx imagetools inspect "$POSTGRES" --format '{{json .Manifest}}' | jq -er '.digest')
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            POSTGRES="${POSTGRES%:*}@$digest"
+          fi
+          echo "postgres=$POSTGRES" >> "$GITHUB_OUTPUT"
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          reuse=false
+          if [[ "$tree" == "$VERIFIED_TREE" && "$POSTGRES" == "$VERIFIED_POSTGRES" && "$POSTGRES" =~ @sha256:[0-9a-f]{64}$ ]]; then reuse=true; fi
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
+          echo "Árvore $tree · validação anterior idêntica: $reuse" >> "$GITHUB_STEP_SUMMARY"
   publication_smoke_runtime:
+    needs: plan
+    if: needs.plan.outputs.reuse == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
-      # Mesmo preparo do publisher, em runner sem dependências do backend.
       - uses: ./.github/actions/setup-smoke
   deployer_binary:
+    needs: plan
+    if: needs.plan.outputs.reuse == 'false'
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -32,41 +72,28 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - name: Validar e compilar deployer visual Windows
-        run: |
-          python -m unittest discover -s tests/ci -p test_deployer_windows.py -v
-          python -m pip install pyinstaller==6.22.3
-          python -m PyInstaller --onefile --windowed --clean --noconfirm --name pige360-deployer-windows-amd64 scripts/deployer_windows.py
-          $binary = Start-Process -FilePath '.\dist\pige360-deployer-windows-amd64.exe' -ArgumentList '--self-test' -Wait -PassThru
-          if ($binary.ExitCode -ne 0) { throw "Falhou verificação do executável: $($binary.ExitCode)" }
+      - name: Testar o deployer no Windows
+        run: python -m unittest discover -s tests/ci -p test_deployer_windows.py -v
   minio_source:
+    needs: plan
+    if: needs.plan.outputs.reuse == 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - uses: docker/setup-buildx-action@v3
-      - name: Compilar MinIO corrigido do código-fonte e verificar saúde
+      - name: Verificar contrato da base e código do healthcheck
         run: |
-          set -Eeuo pipefail
-          docker buildx build --platform linux/amd64 --load \
-            --build-arg UPSTREAM_IMAGE=docker.io/library/golang:1.24-bookworm \
-            -f containers/minio.Dockerfile -t pige360-minio:ci .
-          docker run --rm --entrypoint /usr/local/bin/minio pige360-minio:ci --version
-          docker run -d --name pige360-minio-ci \
-            -e MINIO_ROOT_USER=ci-minio -e MINIO_ROOT_PASSWORD=ci-only-minio-password-123456 \
-            -p 127.0.0.1:19000:9000 pige360-minio:ci server /data
-          trap 'status=$?; if (( status )); then docker logs pige360-minio-ci || true; fi; docker rm -f pige360-minio-ci >/dev/null 2>&1 || true' EXIT
-          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 \
-            http://127.0.0.1:19000/minio/health/live
-          docker exec pige360-minio-ci /usr/local/bin/minio-healthcheck
-  validate:
+          python -m unittest discover -s tests/ci -p test_base_images.py -v
+          go test containers/minio-healthcheck.go
+  backend:
+    needs: plan
+    if: needs.plan.outputs.reuse == 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     services:
       postgres:
-        image: ${{ inputs.postgres_ref || 'ghcr.io/wkarts/pige360-self-postgres:17-bookworm' }}
+        image: ${{ needs.plan.outputs.postgres }}
         credentials:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
@@ -82,10 +109,31 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Preparar evidências limpas
-        run: |
-          rm -rf ci-evidence evidence/0.3.0 evidence/0.10.0
-          mkdir -p ci-evidence
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements*.txt
+            scripts/ci/requirements-smoke.txt
+      - name: Instalar ferramentas de documentos
+        run: bash scripts/ci/setup-doc-tools.sh
+      - run: python -m pip install -r backend/requirements-dev.txt
+      - name: Testes FastAPI com PostgreSQL real
+        working-directory: backend
+        env:
+          PIGE_TEST_DATABASE_URL: postgresql+psycopg://pige_test:disposable-test-password@127.0.0.1:5432/pige_test
+          PYTHONPATH: .
+        run: python -m pytest -q --tb=line --disable-warnings -o faulthandler_timeout=90
+  frontend:
+    needs: plan
+    if: needs.plan.outputs.reuse == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
@@ -98,17 +146,6 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Motor local de leitura (mesmas ferramentas da imagem)
-        timeout-minutes: 8
-        run: |
-          sudo "$(command -v python)" scripts/ci/prepare_apt.py
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=120 update
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=120 install -y --no-install-recommends tesseract-ocr tesseract-ocr-por tesseract-ocr-eng poppler-utils libreoffice-writer
       - name: Dependências reproduzíveis
         run: |
           python -m pip install -r backend/requirements-dev.txt
@@ -122,64 +159,7 @@ jobs:
           npm run build --prefix frontend
           node --check frontend/dist/sw.js
           python scripts/ci/validate.py
-      - name: Matrícula, diário e boletim no Chromium
-        run: |
-          python -m playwright install --with-deps chromium
-          python scripts/e2e-online.py
-      - name: Testes FastAPI com PostgreSQL real
-        working-directory: backend
-        env:
-          PIGE_TEST_DATABASE_URL: postgresql+psycopg://pige_test:disposable-test-password@127.0.0.1:5432/pige_test
-          PYTHONPATH: .
-        run: |
-          set -o pipefail
-          python -m pytest -q --tb=line --disable-warnings -o faulthandler_timeout=90 --junitxml=../ci-evidence/postgresql-tests.xml \
-            | awk '{ print substr($0,1,1000); fflush(); }'
-      - name: E2E HTTP no Chromium (sem bridge)
-        run: |
-          python scripts/qa/capture-site-models.py
-          python scripts/e2e.py
-          python scripts/e2e-management.py
-          python scripts/e2e-community.py
-          python scripts/e2e-cadastres.py
-          python scripts/e2e-workspace.py
-          python scripts/e2e-mobile.py
-          python scripts/e2e-email-client.py
-          python scripts/e2e-record-lifecycle.py
-          python scripts/e2e-manual-billing.py
-          python scripts/e2e-enrollment-workspace.py
-          python scripts/e2e-fiscal-signing.py
-          python scripts/e2e-whitelabel.py
-          python scripts/e2e-access.py
-          python scripts/e2e-user-profiles.py
-          python scripts/e2e-whatsapp-scope.py
-          python scripts/e2e-camera.py
-          PIGE_E2E_EVIDENCE_DIR=ci-evidence/site-portal python scripts/e2e-portal-polished.py
-          PIGE_E2E_EVIDENCE_DIR=ci-evidence/online-verification python scripts/e2e-online-verification.py
-          python scripts/e2e-support.py
-          python scripts/e2e-school-operations.py
-          python scripts/e2e-academic-pilots.py
-          python scripts/e2e-assisted.py
-          python scripts/e2e-completion.py
-          python scripts/e2e-continuity.py
-          python scripts/e2e-diagnostics.py
-      - name: Reunir somente evidências E2E novas
-        if: always()
-        run: |
-          mkdir -p ci-evidence/browser
-          if [[ -d evidence/0.3.0 ]]; then cp -a evidence/0.3.0/. ci-evidence/browser/; fi
-          if [[ -d evidence/0.10.0 ]]; then cp -a evidence/0.10.0/. ci-evidence/browser/; fi
-          # Checkpoint sanitizado do código efetivamente testado; sem .env real ou fontes.
-          python scripts/ci/package.py --version "$(cat VERSION)" --commit "$(git rev-parse HEAD)" --output ci-evidence/checkpoint/PIGE360-Self-source.zip
-          checkpoint_dir="$(mktemp -d)"
-          unzip -q ci-evidence/checkpoint/PIGE360-Self-source.zip -d "$checkpoint_dir"
-          python "$checkpoint_dir/pige360-self/scripts/verify_package.py"
-          python "$checkpoint_dir/pige360-self/scripts/verify-signature-trust.py"
-      - name: Docker Compose e teste de inicialização
-        env:
-          NODE_BASE_IMAGE: ${{ inputs.node_ref || 'ghcr.io/wkarts/pige360-self-base-node:22-alpine' }}
-          PYTHON_BASE_IMAGE: ${{ inputs.python_ref || 'ghcr.io/wkarts/pige360-self-base-python:3.13-slim' }}
-          POSTGRES_IMAGE: ${{ inputs.postgres_ref || 'ghcr.io/wkarts/pige360-self-postgres:17-bookworm' }}
+      - name: Validar as configurações Docker Compose
         run: |
           python scripts/configure.py --env-file deploy/docker/.env.ci
           export APP_SECRET_KEY=ci-only-long-random-looking-application-key-1234567890
@@ -194,47 +174,76 @@ jobs:
             done
           done
           docker compose --env-file deploy/docker/.env.ci -f deploy/docker/compose.yaml config --quiet
-          docker build --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" --build-arg APP_VERSION="$(cat VERSION)" \
-            --build-arg NODE_BASE_IMAGE="$NODE_BASE_IMAGE" \
-            --build-arg PYTHON_BASE_IMAGE="$PYTHON_BASE_IMAGE" \
-            --build-arg POSTGRES_IMAGE="$POSTGRES_IMAGE" -t pige360-self:ci .
-          docker build --build-arg PYTHON_BASE_IMAGE="$PYTHON_BASE_IMAGE" \
-            --build-arg APP_VERSION="$(cat VERSION)" --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" \
-            -t pige360-website:ci services/website
-          bash scripts/ci/website-isolated-smoke.sh pige360-website:ci
-          docker build --build-arg NODE_BASE_IMAGE="$NODE_BASE_IMAGE" --build-arg PYTHON_BASE_IMAGE="$PYTHON_BASE_IMAGE" \
-            --build-arg APP_VERSION="$(cat VERSION)" --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" \
-            -f services/portal/Dockerfile -t pige360-portal:ci .
-          docker build --build-arg NODE_BASE_IMAGE="$NODE_BASE_IMAGE" --build-arg PYTHON_BASE_IMAGE="$PYTHON_BASE_IMAGE" \
-            --build-arg APP_VERSION="$(cat VERSION)" --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" \
-            --target teacher -f services/portal/Dockerfile -t pige360-teacher-portal:ci .
-          # O Dockerfile deve falhar se o Apache upstream voltar a remover os
-          # cabeçalhos de login confiáveis ou reescrever a URL pública.
-          docker build --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" --build-arg APP_VERSION="$(cat VERSION)" \
-            -t pige360-sogo:ci services/sogo
-          docker run --rm --entrypoint python3 pige360-sogo:ci -c 'from pathlib import Path; c=Path("/etc/apache2/conf-available/SOGo.conf").read_text(); assert "RequestHeader unset \"x-webobjects-remote-user\"" not in c; assert "RequestHeader set \"x-webobjects-server-url\"" not in c'
-          # O pacote GHCR do Memcached nasce após o merge em develop. O smoke
-          # da PR usa uma imagem local descartável com a mesma base upstream.
-          docker build --build-arg UPSTREAM_IMAGE=docker.io/library/memcached:1.6-alpine \
-            -f containers/service.Dockerfile -t pige360-memcached:ci .
-          SOGO_CACHE_IMAGE=pige360-memcached:ci bash scripts/ci/smoke.sh pige360-self:ci local
-          python scripts/ci/deployer-upgrade-smoke.py "$PYTHON_BASE_IMAGE"
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          tested = json.loads(Path('frontend/dist/build-info.json').read_text())
-          packaged = json.loads(Path('ci-evidence/docker-smoke.json').read_text())['frontend']
-          assert packaged['version'] == Path('VERSION').read_text().strip(), packaged
-          assert packaged['build_id'] == tested['build_id'], (packaged, tested)
-          PY
-      - name: Evidências desta execução
-        # Evidências binárias são opt-in para não acoplar a validade do CI
-        # à cota externa de armazenamento do GitHub Actions.
-        if: always() && vars.CI_UPLOAD_EVIDENCE == 'true'
-        uses: actions/upload-artifact@v4
+  browser:
+    needs: plan
+    if: needs.plan.outputs.reuse == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [gestor, secretaria, portais, operacao]
+    steps:
+      - uses: actions/checkout@v6
         with:
-          name: ci-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.ref || github.sha }}
-          path: ci-evidence/
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements*.txt
+            scripts/ci/requirements-smoke.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Preparar a aplicação e o Chromium
+        run: |
+          rm -rf ci-evidence evidence/0.3.0 evidence/0.10.0
+          mkdir -p ci-evidence
+          python -m pip install -r backend/requirements-dev.txt
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          npm run build --prefix frontend
+          sudo "$(command -v python)" scripts/ci/prepare_apt.py
+          python -m playwright install --with-deps chromium
+      - name: Instalar ferramentas dos testes de documentos e OCR
+        if: matrix.suite == 'portais' || matrix.suite == 'operacao'
+        run: bash scripts/ci/setup-doc-tools.sh
+      - name: Testar fluxos no navegador
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: bash scripts/ci/browser-suite.sh "$SUITE"
+      - uses: actions/upload-artifact@v4
+        if: failure() && github.event_name != 'pull_request' && vars.CI_UPLOAD_EVIDENCE == 'true'
+        with:
+          name: browser-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.ref || github.sha }}
+          path: |
+            ci-evidence/
+            evidence/0.3.0/
+            evidence/0.10.0/
           retention-days: 3
-          compression-level: 9
-          if-no-files-found: warn
+  validate:
+    needs: [plan, publication_smoke_runtime, deployer_binary, minio_source, backend, frontend, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ needs.plan.outputs.tree }}
+    steps:
+      - name: Exigir que todas as validações tenham passado
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          python - <<'PYTHON'
+          import json, os
+          jobs = json.loads(os.environ['JOBS'])
+          plan = jobs.pop('plan')
+          assert plan['result'] == 'success'
+          expected = 'skipped' if plan['outputs']['reuse'] == 'true' else 'success'
+          for name, result in jobs.items():
+              if result['result'] != expected:
+                  raise SystemExit(f"{name}: {result['result']} (esperado {expected})")
+          PYTHON
+      - name: Árvore validada ${{ needs.plan.outputs.tree }} com ${{ needs.plan.outputs.postgres }}
+        run: echo 'Validação concluída para este conteúdo e banco.' >> "$GITHUB_STEP_SUMMARY"

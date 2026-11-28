@@ -88,11 +88,11 @@ exit "$TRANSPORT"
         self.assertNotIn('/health/ready', calls)
         self.assertIn('rm -f synthetic-container', calls)
 
-    def test_pr_and_publisher_share_contract_and_keep_integrated_gate(self):
+    def test_production_candidate_runs_isolated_and_integrated_smoke_before_promotion(self):
         helper = 'bash scripts/ci/website-isolated-smoke.sh'
         ci = (ROOT / '.github/workflows/ci.yml').read_text()
         publisher = (ROOT / '.github/workflows/publish-image.yml').read_text()
-        self.assertIn(helper + ' pige360-website:ci', ci)
+        self.assertNotIn('docker build ', ci)
         self.assertIn(helper + ' "$WEBSITE_IMAGE"', publisher)
         self.assertLess(publisher.index(helper), publisher.index('bash scripts/ci/smoke.sh'))
         self.assertLess(publisher.index('bash scripts/ci/smoke.sh'), publisher.index('python scripts/ci/promote.py develop'))

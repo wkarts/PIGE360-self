@@ -2,7 +2,11 @@
 
 ## Resultado e limites
 
-Após um push/merge em `develop`, o pipeline oficial testa o commit, constrói os três candidatos GHCR e executa o smoke. Só então cria ou reutiliza uma única PR de `develop` para `main`, testa a composição da PR, faz o merge normal e solicita a release estável. Não há deploy, SSH, acesso a VPS nem uso de dados reais.
+A PR verifica o código no PostgreSQL e no navegador. A validação divide os fluxos de interface em quatro grupos e mantém um resultado obrigatório que reúne todos os testes. O executável Windows é produzido em develop quando seus insumos mudam. O ZIP é gerado na release estável.
+
+Após o merge em develop, o pipeline confere a PR de origem, os pais do commit, a árvore Git testada e o digest de PostgreSQL. A mudança nas definições de CI exige uma validação independente em develop. Quando falta comprovação ou o conteúdo diverge, a suíte completa é executada.
+
+O Docker Buildx Bake constrói os seis candidatos GHCR em paralelo. O smoke verifica os digests publicados e a identificação do frontend da versão. A promoção existente cria ou reutiliza a PR de develop para main. Para a composição do merge e a release correlacionada, a árvore e o banco precisam coincidir com a validação aprovada. Cada canal verifica seus próprios candidatos antes de promover os aliases.
 
 O incremento automático é `patch`. Se já houver uma PR válida com título `release(minor): ...` ou `release(major): ...`, o título, o incremento e a descrição humanos são preservados. Uma PR em rascunho, conflitante ou inválida interrompe a promoção com erro visível. O fluxo nunca aprova reviews nem altera proteção de branch.
 

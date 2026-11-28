@@ -285,11 +285,14 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn('ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}', text)
         self.assertNotIn('ref: ${{ inputs.target_sha', text)
 
-    def test_ci_artifacts_and_image_revision_follow_checked_out_sha(self):
-        text = (ROOT / '.github/workflows/ci.yml').read_text()
-        self.assertIn('name: ci-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.ref || github.sha }}', text)
-        self.assertNotIn('SOURCE_REVISION="$GITHUB_SHA"', text)
-        self.assertIn('SOURCE_REVISION="$(git rev-parse HEAD)"', text)
+    def test_pr_has_no_distribution_and_candidate_uses_checked_out_revision(self):
+        ci = (ROOT / '.github/workflows/ci.yml').read_text()
+        self.assertNotIn('scripts/ci/package.py', ci)
+        self.assertNotRegex(ci, r'\bdocker\s+(?:build\b|buildx\s+(?:build|bake)\b)')
+        self.assertNotIn('PyInstaller', ci)
+        publisher = (ROOT / '.github/workflows/publish-image.yml').read_text()
+        self.assertIn('SOURCE_REVISION: ${{ inputs.ref }}', publisher)
+        self.assertIn('ref: ${{ inputs.ref }}', publisher)
 
     def test_finalization_rechecks_current_main_and_all_three_images(self):
         text = (ROOT / 'scripts/ci/finalize-release.sh').read_text()
