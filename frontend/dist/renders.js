@@ -3323,13 +3323,13 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                                 key: 0,
                                 class: "btn btn-primary",
                                 onClick: $event => (newStudent())
-                              }, "+ Cadastrar aluno", 8, ["onClick"]))
+                              }, [_createElementVNode("span", { "aria-hidden": "true" }, "+ "), _createTextVNode("Cadastrar aluno")], 8, ["onClick"]))
                             : _createCommentVNode("", true), (can('enrollments.write'))
                             ? (_openBlock(), _createElementBlock("button", {
                                 key: 1,
                                 class: "btn btn-secondary",
                                 onClick: newEnrollment
-                              }, "Nova matrícula →", 8, ["onClick"]))
+                              }, [_createTextVNode("Nova matrícula"), _createElementVNode("span", { "aria-hidden": "true" }, " →")], 8, ["onClick"]))
                             : _createCommentVNode("", true)])
                         ])]), _createElementVNode("div", {
                           class: "stats-grid",

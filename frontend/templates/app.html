@@ -282,7 +282,7 @@
           </details>
         </section>
         <section v-if="state.page==='dashboard' && !isProfileRole()" class="dashboard" aria-label="Painel da escola" :aria-busy="state.loading">
-          <div class="welcome-card"><div><p class="eyebrow">ROTINA ESCOLAR EM DIA</p><h2>Rotina da escola</h2><p>Cadastros, matrículas e pendências em um só lugar.</p><div class="actions"><button v-if="can('people.write')" class="btn btn-primary" @click="newStudent()">+ Cadastrar aluno</button><button v-if="can('enrollments.write')" class="btn btn-secondary" @click="newEnrollment">Nova matrícula →</button></div></div></div>
+          <div class="welcome-card"><div><p class="eyebrow">ROTINA ESCOLAR EM DIA</p><h2>Rotina da escola</h2><p>Cadastros, matrículas e pendências em um só lugar.</p><div class="actions"><button v-if="can('people.write')" class="btn btn-primary" @click="newStudent()"><span aria-hidden="true">+ </span>Cadastrar aluno</button><button v-if="can('enrollments.write')" class="btn btn-secondary" @click="newEnrollment">Nova matrícula<span aria-hidden="true"> →</span></button></div></div></div>
           <div class="stats-grid" role="group" aria-label="Indicadores escolares">
             <div class="stat-card"><span>Alunos cadastrados</span><strong>{{ state.dashboard.students ?? '—' }}</strong><small>Cadastros ativos na escola</small><i><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#students"></use></svg></i></div>
             <div class="stat-card"><span>Matrículas ativas</span><strong>{{ state.dashboard.enrollments ?? '—' }}</strong><small>Vínculos confirmados</small><i><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#enrollment"></use></svg></i></div>
