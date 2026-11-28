@@ -3,6 +3,7 @@ on:
   workflow_call:
     inputs:
       ref: {type: string, default: ''}
+      verify_windows_binary: {type: boolean, default: false}
       verified_tree: {type: string, default: ''}
       verified_postgres: {type: string, default: ''}
       postgres_ref: {type: string, default: 'ghcr.io/wkarts/pige360-self-postgres:17-bookworm'}
@@ -82,9 +83,9 @@ jobs:
       - uses: ./.github/actions/setup-smoke
   deployer_binary:
     needs: plan
-    if: needs.plan.outputs.reuse == 'false'
+    if: needs.plan.outputs.reuse == 'false' || inputs.verify_windows_binary
     runs-on: windows-2022
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
@@ -94,6 +95,13 @@ jobs:
           python-version: '3.13'
       - name: Testar o deployer no Windows
         run: python -m unittest discover -s tests/ci -p test_deployer_windows.py -v
+      - name: Compilar e conferir o executável Windows após o merge
+        if: inputs.ref != '' || github.event_name != 'pull_request'
+        run: |
+          python -m pip install pyinstaller==6.22.3
+          python -m PyInstaller --onefile --windowed --clean --noconfirm --name pige360-deployer-windows-amd64 scripts/deployer_windows.py
+          $binary = Start-Process -FilePath '.\dist\pige360-deployer-windows-amd64.exe' -ArgumentList '--self-test' -Wait -PassThru
+          if ($binary.ExitCode -ne 0) { throw "Falhou verificação do executável: $($binary.ExitCode)" }
   minio_source:
     needs: plan
     if: needs.plan.outputs.reuse == 'false'
@@ -265,14 +273,18 @@ jobs:
       - name: Exigir que todas as validações tenham passado
         env:
           JOBS: ${{ toJSON(needs) }}
+          VERIFY_WINDOWS_BINARY: ${{ inputs.verify_windows_binary }}
         run: |
           python - <<'PYTHON'
           import json, os
           jobs = json.loads(os.environ['JOBS'])
           plan = jobs.pop('plan')
           assert plan['result'] == 'success'
-          expected = 'skipped' if plan['outputs']['reuse'] == 'true' else 'success'
+          reuse = plan['outputs']['reuse'] == 'true'
+          require_windows = os.environ.get('VERIFY_WINDOWS_BINARY', '').lower() == 'true'
           for name, result in jobs.items():
+              reused = reuse and not (name == 'deployer_binary' and require_windows)
+              expected = 'skipped' if reused else 'success'
               if result['result'] != expected:
                   raise SystemExit(f"{name}: {result['result']} (esperado {expected})")
           PYTHON

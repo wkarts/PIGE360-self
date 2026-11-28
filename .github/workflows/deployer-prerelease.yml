@@ -2,11 +2,6 @@ name: Develop - deployer visual Windows
 on:
   push:
     branches: [develop]
-    paths:
-      - scripts/deployer_windows.py
-      - tests/ci/test_deployer_windows.py
-      - .github/workflows/deployer-prerelease.yml
-      - VERSION
   workflow_dispatch:
 permissions:
   contents: write

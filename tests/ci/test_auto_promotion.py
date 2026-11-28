@@ -289,10 +289,27 @@ class WorkflowContractTests(unittest.TestCase):
         ci = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertNotIn('scripts/ci/package.py', ci)
         self.assertNotRegex(ci, r'\bdocker\s+(?:build\b|buildx\s+(?:build\b|bake\b(?! --print)))')
-        self.assertNotIn('PyInstaller', ci)
+        compile_step = ci.split('      - name: Compilar e conferir o executável Windows após o merge', 1)[1].split('  minio_source:', 1)[0]
+        self.assertIn("if: inputs.ref != '' || github.event_name != 'pull_request'", compile_step)
+        self.assertIn('python -m PyInstaller', compile_step)
+        self.assertIn("'--self-test'", compile_step)
+        self.assertEqual(ci.count('python -m PyInstaller'), 1)
         publisher = (ROOT / '.github/workflows/publish-image.yml').read_text()
         self.assertIn('SOURCE_REVISION: ${{ inputs.ref }}', publisher)
         self.assertIn('ref: ${{ inputs.ref }}', publisher)
+
+    def test_every_develop_push_still_publishes_windows_and_requires_a_working_binary(self):
+        workflows = ROOT / '.github/workflows'
+        deployer = (workflows/'deployer-prerelease.yml').read_text()
+        self.assertIn('  push:\n    branches: [develop]\n  workflow_dispatch:', deployer)
+        self.assertIn('gh release upload', deployer)
+        develop = (workflows/'develop-image.yml').read_text()
+        self.assertIn('  push:\n    branches: [develop]\n  workflow_dispatch:', develop)
+        self.assertIn('verify_windows_binary: true', develop)
+        ci = (workflows/'ci.yml').read_text()
+        self.assertIn("if: needs.plan.outputs.reuse == 'false' || inputs.verify_windows_binary", ci)
+        self.assertIn('VERIFY_WINDOWS_BINARY: ${{ inputs.verify_windows_binary }}', ci)
+        self.assertIn("reused = reuse and not (name == 'deployer_binary' and require_windows)", ci)
 
     def test_finalization_rechecks_current_main_and_all_three_images(self):
         text = (ROOT / 'scripts/ci/finalize-release.sh').read_text()

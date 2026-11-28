@@ -42,6 +42,7 @@ jobs:
     needs: [version, bases]
     uses: ./.github/workflows/ci.yml
     with:
+      verify_windows_binary: true
       verified_tree: ${{ needs.version.outputs.verified_tree }}
       verified_postgres: ${{ needs.version.outputs.verified_postgres }}
       ref: ${{ needs.version.outputs.sha }}

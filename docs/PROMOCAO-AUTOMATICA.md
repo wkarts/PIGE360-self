@@ -2,7 +2,7 @@
 
 ## Resultado e limites
 
-A PR verifica o código no PostgreSQL e no navegador. A validação divide os fluxos de interface em quatro grupos e mantém um resultado obrigatório que reúne todos os testes. O executável Windows é produzido em develop quando seus insumos mudam. O ZIP é gerado na release estável.
+A PR verifica o código no PostgreSQL e no navegador. A validação divide os fluxos de interface em quatro grupos e mantém um resultado obrigatório que reúne todos os testes. Cada push em develop aciona a pré-release do deployer Windows. O pipeline de develop também exige que o executável compile e passe no autoteste antes de publicar as imagens e promover a PR para main, inclusive quando reaproveita os testes de aplicação. O ZIP é gerado na release estável.
 
 Após o merge em develop, o pipeline confere a PR de origem, os pais do commit, a árvore Git testada e o digest de PostgreSQL. A mudança nas definições de CI exige uma validação independente em develop. Quando falta comprovação ou o conteúdo diverge, a suíte completa é executada.
 
