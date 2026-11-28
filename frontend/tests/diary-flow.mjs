@@ -15,7 +15,7 @@ for(const file of ['vendor/vue-3.5.13.global.prod.js','renders.js'])vm.runInCont
 sandbox.Vue.onMounted=()=>{};sandbox.Vue.createApp=()=>({mount(){}});
 vm.runInContext(fs.readFileSync(process.env.PIGE_TEST_APP_JS||path.join(root,'dist/app.js'),'utf8'),sandbox);
 const permissions=['diary.read','diary.write','diary.attendance','diary.assessments','diary.reports','communications.send'];
-const ctx=sandbox.PigeDiary.component.setup({schoolId:'school-one',permissions});
+const ctx=sandbox.PigeDiary.component.setup({schoolId:'school-one',permissions},{emit(){}});
 const calls=[];
 let diary={id:'diary-one',academic_year_id:'year-one',class_group_id:'class-one',component_id:'component-one',teacher_assignment_id:'assignment-one',year_name:'2026',class_name:'Turma A',component_name:'Matemática',teacher_name:'Professor de Teste',status:'open',version:1,lessons:[],roster:[]};
 let gradePayload,attendancePayload,lessonUpdate,planUpdate;
@@ -175,7 +175,7 @@ for(const [caption,target,expectedTab] of [['Fazer chamada','attendance','diarie
     assert.ok(url.startsWith('/teacher/schools/school-one/'),'Portal usa a API de professor');
     return mockRequest(url.replace('/teacher',''),options);
   };
-  const workspace=teacherApp.components['school-diary'].setup({schoolId:'school-one',permissions,teacherPortal:true,requestedDiary:teacherContext.s.requestedDiary});
+  const workspace=teacherApp.components['school-diary'].setup({schoolId:'school-one',permissions,teacherPortal:true,requestedDiary:teacherContext.s.requestedDiary},{emit(){}});
   await mounted();await new Promise(resolve=>setTimeout(resolve,0));
   assert.equal(workspace.state.error,'');
   assert.equal(workspace.state.selected.id,'diary-one');
@@ -184,7 +184,7 @@ for(const [caption,target,expectedTab] of [['Fazer chamada','attendance','diarie
 console.log('Portal independente do professor: botões de chamada e planejamento fora do piloto acionam o diário e usam a API docente.');
 
 // A coordenação cria a atribuição por pessoa e vincula um diário já aberto, preservando as aulas.
-const manager=sandbox.PigeDiary.component.setup({schoolId:'school-one',permissions:['diary.read','diary.configure','staff.assignments.read','staff.assignments.write','people.read']});
+const manager=sandbox.PigeDiary.component.setup({schoolId:'school-one',permissions:['diary.read','diary.configure','staff.assignments.read','staff.assignments.write','people.read']},{emit(){}});
 let linkedAssignment=null,assignmentBody,diaryUpdate;
 sandbox.PigeAPI.request=async(url,options={})=>{
   if(url.includes('/teachers?q=')){

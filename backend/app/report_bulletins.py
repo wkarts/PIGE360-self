@@ -136,7 +136,7 @@ def bulletin_sections(enrollments, model):
     return sections
 
 
-def render_bulletin(db, student, info, enrollments, issuer, *, preview=None, signing=False):
+def render_bulletin(db, student, info, enrollments, issuer, *, preview=None, signing=False, teacher_copy=False):
     school = db.get(m.School, student.school_id)
     pref = preview or preferences(school)
     model = pref['bulletin']
@@ -150,6 +150,8 @@ def render_bulletin(db, student, info, enrollments, issuer, *, preview=None, sig
         fail(409, 'O boletim ficará disponível após a escola publicar o fechamento do período.')
     person = db.get(m.Person, student.person_id)
     note = 'Boletim com assinatura digital institucional' if signing else 'Prévia da Secretaria' if preview is not None else 'Boletim de consulta'
+    if teacher_copy:
+        note = 'Consulta docente · resultados do componente'
     terms = [t for e in enrollments for s in e['subjects'] for t in s['periods']]
     profile = {'name': info['student_name'], 'registration': info['student_number'], 'detail': 'Registro escolar ' + info['student_number'] + ' · ' + note,
                'facts': [('Aulas publicadas', str(sum(t['attendance']['total'] for t in terms))),
@@ -163,7 +165,7 @@ def render_bulletin(db, student, info, enrollments, issuer, *, preview=None, sig
         module='Escrituração escolar', profile=profile, report_family='bulletins', preview_copy=preview is not None,
         signed_bulletin=signing,
         notes_title='', notes=['¹ Nota ou conceito. Faltas = sem justificativa. Justif. = faltas justificadas. S/ chamada = aulas sem registro. O traço indica ausência de resultado publicado.'],
-        circulation='Uso restrito ao aluno e aos responsáveis autorizados', issuer=issuer, db=db, kit=True,
+        circulation='Uso pedagógico restrito ao docente' if teacher_copy else 'Uso restrito ao aluno e aos responsáveis autorizados', issuer=issuer, db=db, kit=True,
         layout=model, report_color=pref['color'], reserve_photo=True, photo=student_photo(db, school.id, person), orientation='landscape')
 
 

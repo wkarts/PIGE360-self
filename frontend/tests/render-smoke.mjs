@@ -302,7 +302,7 @@ sandbox.PigeDiagnostics.component.render.call(diagnosticContext,diagnosticContex
 console.log('Portal vazio, falha de API e render do diagnóstico OK.');
 
 const diaryComponent=sandbox.PigeDiary.component;
-const diaryContext=sandbox.Vue.proxyRefs(diaryComponent.setup({schoolId:'school-test',permissions:['diary.read','diary.configure']}));
+const diaryContext=sandbox.Vue.proxyRefs(diaryComponent.setup({schoolId:'school-test',permissions:['diary.read','diary.configure']},{emit(){}}));
 const renderDiary=()=>diaryComponent.render.call(diaryContext,diaryContext,[]);
 let diaryCalls=[];
 sandbox.PigeAPI.request=async path=>{diaryCalls.push(path);if(path.endsWith('/academic-years'))return[{id:'year-test',name:'2026',status:'active',starts_on:'2026-01-01',ends_on:'2026-12-31'}];if(path.endsWith('/diary-dashboard'))return{items:[],totals:{}};if(path.endsWith('/diary-entry-fields'))return{version:0,fields:[],standard_columns:{}};return[];};

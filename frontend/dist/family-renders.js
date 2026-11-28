@@ -200,12 +200,13 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                   "aria-hidden": "true",
                   class: "sidebar-brand-mark"
                 }, _toDisplayString(initials(identity.short_name)), 1))
-              : _createCommentVNode("", true), _createElementVNode("span", {
-              "aria-hidden": "true",
-              class: "sidebar-brand-details"
-            }, [(!identity.logo_url || rail.brand.wide!==identity.logo_url)
-              ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(identity.short_name), 1))
-              : _createCommentVNode("", true), _createElementVNode("small", null, _toDisplayString(portalName()), 1)])], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [(student()?.academic_authorized!==false)
+              : _createCommentVNode("", true), (!identity.logo_url || rail.brand.failed===identity.logo_url)
+              ? (_openBlock(), _createElementBlock("span", {
+                  key: 2,
+                  "aria-hidden": "true",
+                  class: "sidebar-brand-details"
+                }, [_createElementVNode("strong", null, _toDisplayString(identity.short_name), 1)]))
+              : _createCommentVNode("", true)], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [(student()?.academic_authorized!==false)
               ? (_openBlock(), _createElementBlock("nav", {
                   key: 0,
                   "aria-label": "Página inicial"
@@ -234,7 +235,19 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
               }, [(_openBlock(), _createElementBlock("svg", {
                 class: "ui-icon",
                 "aria-hidden": "true"
-              }, [_createElementVNode("use", { href: '/ui-icons.svg#'+group.icon }, null, 8, ["href"])]))], 10, ["aria-label", "title", "aria-controls", "aria-expanded"]), [[_vShow, rail.enabled()]]), _withDirectives(_createElementVNode("p", { class: "family-nav-label" }, _toDisplayString(group.label), 513), [[_vShow, !rail.enabled()]]), _withDirectives(_createElementVNode("nav", {
+              }, [_createElementVNode("use", { href: '/ui-icons.svg#'+group.icon }, null, 8, ["href"])]))], 10, ["aria-label", "title", "aria-controls", "aria-expanded"]), [[_vShow, rail.enabled()]]), _withDirectives(_createElementVNode("button", {
+                type: "button",
+                class: "portal-group-toggle",
+                "aria-controls": group.id,
+                "aria-expanded": rail.groupOpen(group.id),
+                onClick: $event => (rail.toggleGroup(group.id))
+              }, [(_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: '/ui-icons.svg#'+group.icon }, null, 8, ["href"])])), _createTextVNode(_toDisplayString(group.label) + " ", 1), (_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon portal-group-chevron",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#chevron" })]))], 8, ["aria-controls", "aria-expanded", "onClick"]), [[_vShow, !rail.enabled()]]), _withDirectives(_createElementVNode("nav", {
                 id: group.id,
                 "aria-label": group.label,
                 class: "sidebar-flyout",
@@ -270,7 +283,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                     }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
                       ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(s.students.length), 1))
                       : _createCommentVNode("", true)], 8, ["title", "aria-label", "aria-current", "onClick"]))], 64))
-              }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, !rail.enabled() || rail.state.active===group.id]])]))
+              }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, rail.groupOpen(group.id)]])]))
             }), 128))]), _createElementVNode("footer", { class: "family-sidebar-footer" }, [_createTextVNode(_toDisplayString(identity.short_name), 1), _createElementVNode("small", null, _toDisplayString(portalName()), 1)])], 16),
             _createElementVNode("button", {
               class: "icon-button family-rail-toggle sidebar-edge-toggle",
@@ -301,7 +314,25 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                   class: "ui-icon",
                   "aria-hidden": "true"
                 }, [_createElementVNode("use", { href: "/ui-icons.svg#menu" })]))], 8, ["onClick", "aria-expanded"]),
-                _createElementVNode("div", { class: "family-header-school" }, [_createElementVNode("small", null, _toDisplayString(portalName()), 1), _createElementVNode("strong", null, _toDisplayString(identity.display_name), 1)]),
+                _createElementVNode("div", { class: "family-header-school" }, [_createElementVNode("small", null, "INSTITUIÇÃO ATIVA"), (s.account.school_ids.length>1)
+                  ? (_openBlock(), _createElementBlock("div", {
+                      key: 0,
+                      class: "school-switch"
+                    }, [_createElementVNode("label", {
+                      class: "sr-only",
+                      for: "family-school"
+                    }, "Instituição"), _createElementVNode("select", {
+                      id: "family-school",
+                      value: s.schoolId,
+                      onChange: selectSchool,
+                      disabled: s.busy
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.account.school_ids, (id) => {
+                      return (_openBlock(), _createElementBlock("option", {
+                        key: id,
+                        value: id
+                      }, _toDisplayString(s.schools[id]||id), 9, ["value"]))
+                    }), 128))], 40, ["value", "onChange", "disabled"])]))
+                  : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(s.schools[s.schoolId] || identity.display_name), 1))]),
                 _createElementVNode("div", { class: "family-account" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.account.name), 1), _createElementVNode("small", null, _toDisplayString(s.account.role==='student'?'Aluno':'Responsável'), 1)]), _createElementVNode("span", {
                   class: "family-avatar",
                   "aria-hidden": "true"
@@ -372,7 +403,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                 role: "tabpanel",
                 "aria-labelledby": s.tabs.length?'family-tab-'+s.section:'family-title'
               }, [
-                _createElementVNode("div", { class: "family-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "family-breadcrumb" }, _toDisplayString(portalName()) + " / " + _toDisplayString(title()), 1), _createElementVNode("h1", {
+                _createElementVNode("div", { class: "page-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "breadcrumb" }, _toDisplayString(portalName()) + " / " + _toDisplayString(title()), 1), _createElementVNode("h1", {
                   id: "family-title",
                   tabindex: "-1"
                 }, _toDisplayString(title()), 1)]), _createElementVNode("button", {
@@ -395,24 +426,9 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                       role: "status"
                     }, "Atualizando os dados do portal…"))
                   : _createCommentVNode("", true),
-                _createElementVNode("div", { class: "family-context" }, [(s.account.school_ids.length>1)
+                _createElementVNode("div", { class: "family-context" }, [(s.section!=='webmail' && s.students.length && (!studentView() || s.students.length>1))
                   ? (_openBlock(), _createElementBlock("div", {
                       key: 0,
-                      class: "field"
-                    }, [_createElementVNode("label", { for: "family-school" }, "Instituição"), _createElementVNode("select", {
-                      id: "family-school",
-                      value: s.schoolId,
-                      onChange: selectSchool,
-                      disabled: s.busy
-                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.account.school_ids, (id) => {
-                      return (_openBlock(), _createElementBlock("option", {
-                        key: id,
-                        value: id
-                      }, _toDisplayString(s.schools[id]||id), 9, ["value"]))
-                    }), 128))], 40, ["value", "onChange", "disabled"])]))
-                  : _createCommentVNode("", true), (s.section!=='webmail' && s.students.length && (!studentView() || s.students.length>1))
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 1,
                       class: "field"
                     }, [_createElementVNode("label", { for: "family-student" }, _toDisplayString(studentView()?'Aluno':'Você está acompanhando'), 1), _createElementVNode("select", {
                       id: "family-student",
@@ -444,85 +460,90 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                             key: 0,
                             class: "family-overview"
                           }, [
-                            _createElementVNode("section", { class: "family-welcome" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Olá, " + _toDisplayString(s.account.name.split(' ')[0]) + ".", 1), (activeEnrollments().length)
-                              ? (_openBlock(), _createElementBlock("p", {
-                                  key: 0,
-                                  class: "family-class-summary"
-                                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(activeEnrollments(), (item) => {
-                                  return (_openBlock(), _createElementBlock("span", { key: item.id }, _toDisplayString(item.class_name) + " · " + _toDisplayString(item.year_name), 1))
-                                }), 128))]))
-                              : (student())
+                            _createElementVNode("section", { class: "welcome-card" }, [_createElementVNode("div", null, [
+                              _createElementVNode("p", { class: "eyebrow" }, "ACOMPANHAMENTO ESCOLAR"),
+                              _createElementVNode("h2", null, "Olá, " + _toDisplayString(s.account.name.split(' ')[0]) + ".", 1),
+                              (activeEnrollments().length)
                                 ? (_openBlock(), _createElementBlock("p", {
-                                    key: 1,
-                                    class: "muted"
-                                  }, _toDisplayString(studentView()?'Nenhuma matrícula ativa no momento.':'O aluno selecionado está sem matrícula ativa.'), 1))
-                                : _createCommentVNode("", true)]), (student())
-                              ? (_openBlock(), _createElementBlock("div", {
-                                  key: 0,
-                                  class: "actions"
-                                }, [_createElementVNode("button", {
-                                  class: "btn btn-primary",
-                                  onClick: $event => (section('academic'))
-                                }, "Consultar boletim", 8, ["onClick"]), _createElementVNode("button", {
-                                  class: "btn btn-secondary",
-                                  onClick: $event => (section('materials'))
-                                }, "Ver atividades", 8, ["onClick"])]))
-                              : _createCommentVNode("", true)]),
+                                    key: 0,
+                                    class: "family-class-summary"
+                                  }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(activeEnrollments(), (item) => {
+                                    return (_openBlock(), _createElementBlock("span", { key: item.id }, _toDisplayString(item.class_name) + " · " + _toDisplayString(item.year_name), 1))
+                                  }), 128))]))
+                                : (student())
+                                  ? (_openBlock(), _createElementBlock("p", {
+                                      key: 1,
+                                      class: "muted"
+                                    }, _toDisplayString(studentView()?'Nenhuma matrícula ativa no momento.':'O aluno selecionado está sem matrícula ativa.'), 1))
+                                  : _createCommentVNode("", true),
+                              (student())
+                                ? (_openBlock(), _createElementBlock("div", {
+                                    key: 2,
+                                    class: "actions"
+                                  }, [_createElementVNode("button", {
+                                    class: "btn btn-primary",
+                                    onClick: $event => (section('academic'))
+                                  }, "Consultar boletim", 8, ["onClick"]), _createElementVNode("button", {
+                                    class: "btn btn-secondary",
+                                    onClick: $event => (section('materials'))
+                                  }, "Ver atividades", 8, ["onClick"])]))
+                                : _createCommentVNode("", true)
+                            ])]),
                             (student())
                               ? (_openBlock(), _createElementBlock("div", {
                                   key: 0,
-                                  class: "family-stats"
+                                  class: "stats-grid portal-stats"
                                 }, [
                                   (!studentView())
                                     ? (_openBlock(), _createElementBlock("button", {
                                         key: 0,
-                                        class: "family-stat",
+                                        class: "stat-card",
                                         onClick: $event => (section('students'))
                                       }, [
                                         _createElementVNode("span", null, "Alunos vinculados"),
-                                        (_openBlock(), _createElementBlock("svg", {
+                                        _createElementVNode("i", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", {
                                           class: "ui-icon",
                                           "aria-hidden": "true"
-                                        }, [_createElementVNode("use", { href: "/ui-icons.svg#students" })])),
+                                        }, [_createElementVNode("use", { href: "/ui-icons.svg#students" })]))]),
                                         _createElementVNode("strong", null, _toDisplayString(s.students.length), 1),
                                         _createElementVNode("small", null, "Ver cadastros escolares")
                                       ], 8, ["onClick"]))
                                     : _createCommentVNode("", true),
                                   _createElementVNode("button", {
-                                    class: "family-stat",
+                                    class: "stat-card",
                                     onClick: $event => (section('academic'))
                                   }, [
                                     _createElementVNode("span", null, "Matrículas ativas"),
-                                    (_openBlock(), _createElementBlock("svg", {
+                                    _createElementVNode("i", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", {
                                       class: "ui-icon",
                                       "aria-hidden": "true"
-                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#academic" })])),
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#academic" })]))]),
                                     _createElementVNode("strong", null, _toDisplayString(activeEnrollments().length), 1),
                                     _createElementVNode("small", null, "Consultar vida escolar")
                                   ], 8, ["onClick"]),
                                   _createElementVNode("button", {
-                                    class: "family-stat",
+                                    class: "stat-card",
                                     onClick: $event => (section('documents'))
                                   }, [
                                     _createElementVNode("span", null, "Documentos pendentes"),
-                                    (_openBlock(), _createElementBlock("svg", {
+                                    _createElementVNode("i", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", {
                                       class: "ui-icon",
                                       "aria-hidden": "true"
-                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#documents" })])),
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#documents" })]))]),
                                     _createElementVNode("strong", null, _toDisplayString(student().document_pendencies ? pendingDocuments().length : '—'), 1),
                                     _createElementVNode("small", null, "Conferir documentação")
                                   ], 8, ["onClick"]),
                                   (student().financial_authorized)
                                     ? (_openBlock(), _createElementBlock("button", {
                                         key: 1,
-                                        class: "family-stat",
+                                        class: "stat-card",
                                         onClick: $event => (section('finance'))
                                       }, [
                                         _createElementVNode("span", null, "Financeiro"),
-                                        (_openBlock(), _createElementBlock("svg", {
+                                        _createElementVNode("i", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", {
                                           class: "ui-icon",
                                           "aria-hidden": "true"
-                                        }, [_createElementVNode("use", { href: "/ui-icons.svg#billing" })])),
+                                        }, [_createElementVNode("use", { href: "/ui-icons.svg#billing" })]))]),
                                         _createElementVNode("strong", { class: "family-stat-word" }, _toDisplayString(s.financeError?'Indisponível':!s.financeLoaded?'Carregando':s.financeOverdue?s.financeOverdue+' vencida(s)':'Sem vencidas'), 1),
                                         _createElementVNode("small", null, "Consultar cobranças")
                                       ], 8, ["onClick"]))
@@ -534,7 +555,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                                   key: 1,
                                   class: "panel",
                                   "aria-labelledby": "family-recent-materials"
-                                }, [_createElementVNode("header", { class: "family-panel-heading" }, [_createElementVNode("h2", { id: "family-recent-materials" }, "Atividades recentes"), _createElementVNode("button", {
+                                }, [_createElementVNode("header", { class: "panel-header" }, [_createElementVNode("h2", { id: "family-recent-materials" }, "Atividades recentes"), _createElementVNode("button", {
                                   class: "link-button",
                                   onClick: $event => (section('materials'))
                                 }, "Ver todas as atividades →", 8, ["onClick"])]), (recentMaterials.loading)
@@ -576,7 +597,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                                   class: "alert error"
                                 }, _toDisplayString(s.overviewFeedError), 1))
                               : _createCommentVNode("", true),
-                            _createElementVNode("div", { class: "family-dashboard-grid" }, [_createElementVNode("section", { class: "panel" }, [_createElementVNode("div", { class: "family-panel-heading" }, [_createElementVNode("h2", null, "Comunicados da escola"), _createElementVNode("button", {
+                            _createElementVNode("div", { class: "dashboard-grid" }, [_createElementVNode("section", { class: "panel" }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Comunicados da escola"), _createElementVNode("button", {
                               class: "link-button",
                               onClick: $event => (section('news'))
                             }, "Ver todos →", 8, ["onClick"])]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.news, (post) => {
@@ -596,7 +617,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                                   class: "family-empty"
                                 }, "Nenhum comunicado publicado para seu acesso."))
                               : _createCommentVNode("", true)]), _createElementVNode("section", { class: "panel" }, [
-                              _createElementVNode("div", { class: "family-panel-heading" }, [_createElementVNode("h2", null, "Acompanhamento escolar")]),
+                              _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Acompanhamento escolar")]),
                               _createElementVNode("div", { class: "family-attention" }, [_createElementVNode("h3", null, "Secretaria"), _createElementVNode("button", {
                                 class: "link-button",
                                 onClick: $event => (section('support'))
@@ -620,7 +641,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                                   }, "Consultar financeiro →", 8, ["onClick"])]))
                                 : _createCommentVNode("", true)
                             ])]),
-                            _createElementVNode("section", { class: "panel" }, [_createElementVNode("div", { class: "family-panel-heading" }, [_createElementVNode("h2", null, "Próximos compromissos"), _createElementVNode("button", {
+                            _createElementVNode("section", { class: "panel" }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Próximos compromissos"), _createElementVNode("button", {
                               class: "link-button",
                               onClick: $event => (section('agenda'))
                             }, "Ver agenda →", 8, ["onClick"])]), _createElementVNode("div", { class: "family-events" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.events, (post) => {
@@ -1305,7 +1326,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                             class: "panel family-detail-panel family-post-detail",
                             "aria-label": "Publicação selecionada"
                           }, [
-                            _createElementVNode("div", { class: "family-panel-heading" }, [_createElementVNode("h2", null, _toDisplayString(s.selectedPost.title), 1), _createElementVNode("button", {
+                            _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, _toDisplayString(s.selectedPost.title), 1), _createElementVNode("button", {
                               class: "btn btn-secondary",
                               onClick: closePost
                             }, "Fechar leitura", 8, ["onClick"])]),

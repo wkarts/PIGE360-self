@@ -205,6 +205,9 @@ var PigeSidebarRail;
     function use(collapsed) {
         const media = window.matchMedia?.('(width > 800px)');
         const state = Vue.reactive({ desktop: media?.matches ?? true, active: '' });
+        const folded = Vue.reactive({});
+        function groupOpen(id) { return enabled() ? state.active === id : !folded[id]; }
+        function toggleGroup(id) { folded[id] = !folded[id]; }
         const brand = Vue.reactive({ failed: '', wide: '' });
         let trigger = null, panel = null, pinned = false, suppressFocus = false;
         let leaveTimer;
@@ -364,7 +367,7 @@ var PigeSidebarRail;
         function changeViewport() { close(); state.desktop = media?.matches ?? true; }
         function mount() { changeViewport(); media?.addEventListener('change', changeViewport); }
         function dispose() { close(); media?.removeEventListener('change', changeViewport); }
-        return { state, brand, enabled, close, mount, dispose, brandLoad, brandError, events: { pointerover, pointerout, focusin, keydown, click } };
+        return { state, brand, groupOpen, toggleGroup, enabled, close, mount, dispose, brandLoad, brandError, events: { pointerover, pointerout, focusin, keydown, click } };
     }
     PigeSidebarRail.use = use;
 })(PigeSidebarRail || (PigeSidebarRail = {}));
@@ -1964,7 +1967,7 @@ var PigeFamily;
         event.preventDefault();
         closeMenu();
     } if (event.key === 'Tab') {
-        const elements = Array.from(window.document.querySelectorAll('#family-navigation button:not(:disabled),#family-navigation a[href]'));
+        const elements = Array.from(window.document.querySelectorAll('#family-navigation button:not(:disabled),#family-navigation a[href]')).filter(item => item.getClientRects().length);
         const first = elements[0], last = elements[elements.length - 1];
         if (event.shiftKey && window.document.activeElement === first) {
             event.preventDefault();

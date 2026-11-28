@@ -88,7 +88,12 @@ try:
         record('Confirmação, aviso e justificativa próprios, foco sobre formulário e validação dos campos conferidos')
         wait_until(lambda: page.locator('.sidebar-logo').evaluate('el=>el.complete && el.naturalWidth>0'), 'Logotipo institucional não carregou')
         crest=page.locator('.sidebar-logo').bounding_box();brand=page.locator('.sidebar-brand').bounding_box()
-        assert crest and brand and 32 <= crest['height'] <= brand['height'] <= 85, (crest, brand)
+        assert crest and brand and 150 <= crest['height'] <= 164 and brand['height'] >= crest['height'] + 40, (crest, brand)
+        assert abs(crest['x'] + crest['width']/2 - brand['x'] - brand['width']/2) <= 1, (crest, brand)
+        expect(page.locator('.sidebar-brand .institution-name')).to_have_count(0)
+        for selector, edge in [('.sidebar', 'borderRightWidth'), ('.sidebar-brand', 'borderBottomWidth'),
+                               ('.topbar', 'borderBottomWidth'), ('.work-tabs', 'borderBottomWidth')]:
+            assert page.locator(selector).evaluate('(el, edge) => getComputedStyle(el)[edge]', edge) == '1px', selector
         assert crest['x'] >= brand['x'] and crest['y'] >= brand['y']
         assert crest['x'] + crest['width'] <= brand['x'] + brand['width']
         assert crest['y'] + crest['height'] <= brand['y'] + brand['height']
@@ -98,7 +103,7 @@ try:
         assert guide_box and heading and guide_box['x']>=1666*.7 and guide_box['y']<=heading['y']+heading['height'],{'guide':guide_box,'heading':heading}
         assert guide_box['height']>=43.5,guide_box
         assert guide.evaluate("el=>parseFloat(getComputedStyle(el).borderTopWidth)>=1 && parseFloat(getComputedStyle(el).paddingLeft)>=10 && getComputedStyle(el).textDecorationLine==='none'"),'Guia precisa preservar o botão com borda, espaçamento e texto sem sublinhado'
-        record('Brasão institucional inteiro no cabeçalho compacto; Guia de uso à direita do título')
+        record('Brasão institucional ampliado e centralizado no menu aberto, com divisórias discretas e sem nome duplicado; Guia de uso à direita do título')
         nav=page.locator('.sidebar-scroll');main=page.locator('#main-content')
         def top(el):return el.evaluate('el=>el.scrollTop')
         def fixed():return page.evaluate("JSON.stringify(['.sidebar-brand','.topbar'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))")
@@ -160,12 +165,16 @@ try:
             edge = side['x'] + side['width']
             assert abs(toggle['x'] + toggle['width'] / 2 - edge) <= 2, (side, toggle)
             assert abs(header['x'] - edge) <= 2, (side, header)
-        check_sidebar_edge(collapse, 228)
+            assert toggle['width'] == toggle['height'] == 44, toggle
+            circle = control.evaluate("el => parseFloat(getComputedStyle(el, '::before').width)")
+            assert circle == 24, circle
+        check_sidebar_edge(collapse, 260)
         collapse.click()
         expect(expand).to_have_attribute('aria-expanded','false')
         check_sidebar_edge(expand, 64)
         compact_crest = page.locator('.sidebar-logo').bounding_box()
-        assert 24 <= compact_crest['width'] <= 38 and 24 <= compact_crest['height'] <= 38, compact_crest
+        assert compact_crest and compact_crest['width'] == compact_crest['height'] == 42, compact_crest
+        assert abs(compact_crest['x'] + compact_crest['width']/2 - sidebar.bounding_box()['width']/2) <= 1
         page.screenshot(path=str(OUT/'05-menu-recolhido.png'),full_page=True)
         expect(button).to_have_attribute('aria-expanded','false')
         sidebar.get_by_role('link',name='Matrículas',exact=True).click()
@@ -188,7 +197,8 @@ try:
         check_sidebar_edge(expand, 64)
         expect(cadastro).not_to_be_visible()
         expand.click()
-        check_sidebar_edge(collapse, 228)
+        check_sidebar_edge(collapse, 260)
+        assert page.locator('.sidebar-logo').bounding_box() == crest
         record('Trilho mantém a tela no lugar, abre os cadastros por mouse ou teclado e navega sem expandir')
         page.get_by_role('button',name='+ Nova pessoa',exact=True).click()
         page.get_by_role('dialog').get_by_role('textbox').first.fill('Cadastro em edição')

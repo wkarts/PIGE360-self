@@ -89,6 +89,11 @@ Selecione a instituição no gestor. Em **Alunos**, **Pais e responsáveis** ou 
 
 Em **Usuários e acessos**, clique em **Editar** no cadastro docente. Em **Rotinas do Portal do Professor**, selecione as atividades que ele exercerá nesta escola. **Atividades e trabalhos** depende de **Diário de classe**. O professor sempre tem acesso à **Visão geral**. Para alterar um acesso existente, preencha **Motivo da alteração** e salve.
 
+No Portal do Professor, **Ensino e aprendizagem** reúne registro de aulas, planejamento, chamada, avaliações, notas e boletins. Quando há um só diário, o atalho abre o componente diretamente. Com mais de um, o professor escolhe turma, disciplina e ano. Em **Boletins da turma**, selecione o aluno para consultar a nota ou conceito, a frequência e as faltas publicadas. O PDF docente contém somente aquele componente. Reabrir o período interrompe a consulta aos resultados desse fechamento até a nova publicação.
+
+Em **Rotina docente → Atividades e trabalhos**, o professor publica materiais para a turma ou para um aluno. Em **Comunicação → E-mail**, abre a própria caixa SOGo quando a escola libera a rotina e vincula a conta institucional.
+
+
 Para atribuir a turma, abra **Diário Escolar → Configuração → Abrir diário ou vincular professor**. Escolha turma, componente e professor. Clique em **Abrir diário** para um novo diário ou em **Salvar vínculo docente** para um existente. Atribua a mesma pessoa que consta no login. Na visão geral do professor, **Minhas turmas** apresenta o componente atribuído. **Planejar aula** e **Fazer chamada** aparecem conforme as permissões de lançamento do perfil.
 
 ### Liberar e-mail institucional
@@ -123,9 +128,7 @@ Em **Editar dados**, a etapa **Matrícula Inicial** permite ajustar o nome, o c�
 
 ## Ler a Visão geral da escola
 
-O painel abre na instituição selecionada. Os quatro indicadores mostram cadastros ativos, vínculos efetivados, matrículas em rascunho e vagas disponíveis. Em **O que precisa de atenção?**, confira documentos em análise, protocolos vencidos, inscrições em conferência e, conforme seu acesso, aulas sem chamada e títulos em atraso. A ocupação considera também as reservas vigentes.
-
-Em **Movimentação da escola**, escolha os últimos 7, 30 ou 90 dias. O painel exibe até seis registros em ordem de data. Selecione uma matrícula ou protocolo para abrir sua ficha. A **Agenda da escola** mantém seu próprio intervalo de sete dias e reúne eventos publicados, avaliações publicadas e prazos de protocolos em aberto. **Atualizar painel** consulta o estado atual da instituição.
+A Visão geral mostra alunos cadastrados, matrículas ativas, matrículas aguardando ativação e vagas disponíveis na instituição selecionada. Em **Matrículas recentes**, selecione o nome do aluno para abrir a matrícula ou use **Ver todas**. Em **O que precisa de atenção?**, abra documentos recebidos, protocolos abertos ou turmas disponíveis conforme suas permissões.
 
 ## Guia dentro da aplicação
 

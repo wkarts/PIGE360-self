@@ -5,6 +5,9 @@ var PigeSidebarRail;
     function use(collapsed) {
         const media = window.matchMedia?.('(width > 800px)');
         const state = Vue.reactive({ desktop: media?.matches ?? true, active: '' });
+        const folded = Vue.reactive({});
+        function groupOpen(id) { return enabled() ? state.active === id : !folded[id]; }
+        function toggleGroup(id) { folded[id] = !folded[id]; }
         const brand = Vue.reactive({ failed: '', wide: '' });
         let trigger = null, panel = null, pinned = false, suppressFocus = false;
         let leaveTimer;
@@ -164,7 +167,7 @@ var PigeSidebarRail;
         function changeViewport() { close(); state.desktop = media?.matches ?? true; }
         function mount() { changeViewport(); media?.addEventListener('change', changeViewport); }
         function dispose() { close(); media?.removeEventListener('change', changeViewport); }
-        return { state, brand, enabled, close, mount, dispose, brandLoad, brandError, events: { pointerover, pointerout, focusin, keydown, click } };
+        return { state, brand, groupOpen, toggleGroup, enabled, close, mount, dispose, brandLoad, brandError, events: { pointerover, pointerout, focusin, keydown, click } };
     }
     PigeSidebarRail.use = use;
 })(PigeSidebarRail || (PigeSidebarRail = {}));
@@ -3067,6 +3070,7 @@ var PigeDiary;
             ] },
         { label: 'Fechamento', pages: [
                 { id: 'review', label: 'Conferência e retificações', tab: 'diaries' }, { id: 'results', label: 'Consolidação', tab: 'assessments' },
+                { id: 'bulletins', label: 'Boletins da turma', tab: 'bulletins', permission: 'diary.reports' },
                 { id: 'reports', label: 'Relatórios', tab: 'diaries', permission: 'diary.reports' }
             ] },
         { label: 'Configuração', pages: [
@@ -3092,7 +3096,7 @@ var PigeDiary;
         history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
     PigeDiary.clearPilotContext = clearPilotContext;
-    PigeDiary.component = { props: ['schoolId', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, setup(props) {
+    PigeDiary.component = { props: ['schoolId', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, emits: ['busy-change'], setup(props, { emit }) {
             const state = Vue.reactive({
                 busy: false, error: '', notice: '', tab: 'diaries', page: 'diaries', diaryFilter: '', lessonPeriod: '', dirty: false,
                 diaries: [], selected: null, academicYears: [], periods: [], components: [], groups: [], assignments: [], plans: [],
@@ -3122,8 +3126,10 @@ var PigeDiary;
                 communicationRecipients: [], communications: [],
                 communicationForm: { enrollment_id: '', academic_period_id: '', occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() },
                 occurrenceForm: { academic_period_id: '', enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' },
+                bulletinEnrollment: '', bulletin: null,
                 reportFrom: '', reportTo: '', reportType: 'class_diary', reportPeriod: '', reportEnrollment: ''
             });
+            Vue.watch(() => state.busy, busy => emit('busy-change', busy));
             const base = () => (props.teacherPortal ? '/teacher' : '') + '/schools/' + props.schoolId;
             const can = (p) => props.permissions.includes(p);
             const catalog = Vue.reactive({ drafts: [], name: '', code: '', hours: 0, reason: '', target: '',
@@ -3177,7 +3183,7 @@ var PigeDiary;
             const initial = new URLSearchParams(location.search);
             const pilot = props.catalogEnabled === true || pilotForSchool(props.schoolId);
             const materialsAllowed = () => !props.teacherPortal || props.allowMaterials !== false;
-            const navigation = Vue.computed(() => groups.map(group => ({ ...group, pages: group.pages.filter(page => (page.id !== 'materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id !== 'catalog' || props.catalogEnabled === true)) })).filter(group => group.pages.length));
+            const navigation = Vue.computed(() => groups.map(group => ({ ...group, pages: group.pages.filter(page => (page.id !== 'bulletins' || props.teacherPortal === true) && (page.id !== 'materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id !== 'catalog' || props.catalogEnabled === true)) })).filter(group => group.pages.length));
             const activeGroup = Vue.computed(() => navigation.value.find(group => group.pages.some(page => page.id === state.page)));
             const filteredDiaries = Vue.computed(() => {
                 const term = state.diaryFilter.trim().toLocaleLowerCase('pt-BR');
@@ -3813,6 +3819,24 @@ var PigeDiary;
             }
             async function printMaterial(id) { if (state.selected)
                 await run(() => PigeAPI.download(base() + '/diaries/' + state.selected.id + '/materials/' + id + '/print.pdf', 'material-escolar.pdf')); }
+            Vue.watch(() => state.selected?.id, () => { state.bulletinEnrollment = ''; state.bulletin = null; });
+            function readBulletin(pdf = false) {
+                const enrollment = state.bulletinEnrollment, diary = state.selected?.id;
+                if (!pdf)
+                    state.bulletin = null;
+                if (!props.teacherPortal || !diary || !enrollment || !can('diary.reports'))
+                    return;
+                const url = base() + '/diaries/' + diary + '/bulletin/' + enrollment;
+                return run(async () => {
+                    if (pdf) {
+                        await PigeAPI.download(url + '?pdf=true', 'boletim-do-componente.pdf');
+                        return;
+                    }
+                    const data = await PigeAPI.request(url);
+                    if (active && state.selected?.id === diary && state.bulletinEnrollment === enrollment)
+                        state.bulletin = data;
+                });
+            }
             async function report() { if (state.selected)
                 await run(() => { const q = new URLSearchParams(); if (['attendance', 'pedagogical_register'].includes(state.reportType)) {
                     if (state.reportFrom)
@@ -3838,12 +3862,15 @@ var PigeDiary;
                 }
                 else if (!request.discardApproved && workspaceDirty.value && state.page !== request.tab && !await confirmLeave())
                     return;
+                const target = request.tab === 'grades' ? 'assessments' : request.tab || 'diaries';
                 if (pilot) {
-                    navigatePage(request.tab || 'diaries');
+                    navigatePage(target);
                     syncLink();
                 }
                 else
-                    state.tab = request.tab === 'attendance' ? 'diaries' : request.tab || 'diaries';
+                    state.tab = target === 'attendance' ? 'diaries' : target;
+                if (request.tab === 'grades')
+                    focusHeading('diary-grade-heading');
                 if (request.tab === 'attendance')
                     focusHeading('diary-lessons-heading');
             }
@@ -3871,8 +3898,8 @@ var PigeDiary;
                         syncLink();
                 }
             });
-            Vue.onUnmounted(() => { active = false; });
-            return { props, state, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
+            Vue.onUnmounted(() => { active = false; emit('busy-change', false); });
+            return { props, state, readBulletin, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
         } };
 })(PigeDiary || (PigeDiary = {}));
 var PigeEducacenso;
@@ -6500,11 +6527,11 @@ var PigeUI;
             alt: 'Menu do gestor recolhido, com o painel Cadastros aberto e a opção Alunos ao lado dos ícones.',
             caption: 'Gestor da escola de demonstração com o grupo Cadastros aberto. Selecione Alunos no painel para abrir a lista.' },
         { id: 'dashboard', page: 'dashboard', title: 'Acompanhar a rotina da escola', image: 'visao-geral',
-            steps: ['Confira a instituição selecionada e os totais de alunos, matrículas e vagas. Consulte a ocupação para entender quantas vagas já estão comprometidas.',
-                'Escolha um período de 7, 30 ou 90 dias em Movimentação da escola. Clique em uma matrícula ou protocolo para abrir o registro correspondente.',
-                'Consulte as filas em O que precisa de atenção? e os prazos, eventos e avaliações na Agenda da escola. A agenda mostra a semana atual a partir de hoje. O botão Atualizar painel consulta os dados da escola novamente.'],
-            alt: 'Visão geral do gestor com movimentações datadas, inscrições, aulas sem chamada, ocupação das turmas e agenda de sete dias.',
-            caption: 'A movimentação segue o período escolhido. Os compromissos seguem os próximos sete dias.' },
+            steps: ['Confira os quatro indicadores da instituição ativa.',
+                'Em Matrículas recentes, selecione o aluno para abrir a matrícula ou use Ver todas para consultar a lista.',
+                'Em O que precisa de atenção?, abra a fila de documentos, protocolos ou turmas.'],
+            alt: 'Visão geral com os quatro indicadores da escola, matrículas recentes e acompanhamento da Secretaria.',
+            caption: 'Os atalhos de cadastro, matrícula e acompanhamento respeitam o acesso do operador.' },
         { id: 'users', page: 'users', title: 'Criar o acesso ao portal', image: 'usuarios',
             steps: ['Cadastre a pessoa em Alunos, Professores ou Pais e responsáveis. Na ficha do aluno, use Responsáveis para registrar os vínculos legal e financeiro que se aplicam àquela pessoa.',
                 'Abra Gerenciar acesso ao portal na ficha ou entre em Usuários e acessos e escolha + Criar usuário. Confira o e-mail que receberá o convite, o Perfil base e a Pessoa vinculada.',
@@ -6667,8 +6694,11 @@ var PigeUI;
                 existing.changed.clear();
                 existing.context.state.portalTarget = portalTarget;
             }
+            const returning = existing !== currentDesk;
             activateDesk(existing);
             existing.context.state.menuOpen = false;
+            if (returning && page === 'dashboard')
+                await existing.context.safe(existing.context.loadPage);
             return;
         }
         const desk = mountDesk(page, primaryDesk.context, portalTarget);
@@ -6803,7 +6833,7 @@ var PigeUI;
             ready: false, configured: true, embedded: window.self !== window.top, online: navigator.onLine, loginBusy: false, busy: false, loading: false,
             error: '', success: '', menuOpen: false, loginPasswordVisible: false, registryFiltersOpen: false, user: null, userPhotoUrl: '', profilePhotoPreview: '', cameraTarget: '', captureName: '',
             schools: [], schoolId: '', page: 'dashboard', q: '', pageNumber: 1, total: 0,
-            rows: [], dashboard: {}, dashboardDays: 7, catalogs: {}, catalog: 'class-groups',
+            rows: [], dashboard: {}, catalogs: {}, catalog: 'class-groups',
             recordOrientation: '', personRecord: null, recordTab: 'general', recordArchived: false, familyBusy: false,
             selectedStudent: null, studentTab: 'cadastro', contractEnrollmentId: '', contractReviewIssuedId: '', profileContext: {}, studentDocs: { items: [], checklist: [], issued: [] }, history: [],
             studentChoices: [], personChoices: [], studentSearchQuery: '', studentSearchBusy: false, studentSearchMessage: 'Digite ao menos 2 caracteres para pesquisar.', personSearchQuery: '', personSearchBusy: false, personSearchMessage: 'Digite ao menos 2 caracteres para pesquisar.', photoUrls: {}, companies: [], reportClass: '', reportRows: [],
@@ -6931,19 +6961,6 @@ var PigeUI;
             return names[text(value)] || label(value);
         }
         function label(value) { const key = text(value); return statusLabels[key] || key || '—'; }
-        function dashboardIcon(page) {
-            const icons = { enrollments: 'enrollment', online: 'online', diary: 'academic', protocols: 'protocols', community: 'bell', documents: 'documents' };
-            return icons[page] || 'clock';
-        }
-        async function openDashboardItem(item) {
-            if (!pageAllowed(item.page))
-                return;
-            if (item.page === 'protocols')
-                return viewProtocol(item.id);
-            if (item.page === 'enrollments')
-                return viewEnrollment(item.record_id || item.id);
-            await navigate(item.page);
-        }
         function date(value) { const v = text(value); return v ? new Intl.DateTimeFormat('pt-BR', { timeZone: v.length === 10 ? 'UTC' : 'America/Bahia' }).format(new Date(v.length === 10 ? v + 'T12:00:00Z' : v)) : '—'; }
         function cpf(value) { const v = text(value); return v.length === 11 ? `***.${v.slice(3, 6)}.${v.slice(6, 9)}-**` : 'Não informado'; }
         function initials(value) { return text(value).split(' ').filter(Boolean).slice(0, 2).map(v => v[0]).join('').toUpperCase(); }
@@ -7541,7 +7558,7 @@ var PigeUI;
                             state.profileContext = data;
                     }
                     else {
-                        const data = await PigeAPI.request(base() + '/dashboard' + (state.dashboardDays === 7 ? '' : '?days=' + state.dashboardDays));
+                        const data = await PigeAPI.request(base() + '/dashboard');
                         if (current === sequence)
                             state.dashboard = data;
                     }
@@ -9250,7 +9267,7 @@ var PigeUI;
             clearPhotos();
             clearProfilePreview();
         }
-        return { rail, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, dashboardIcon, openDashboardItem, pageLabels, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
+        return { rail, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
     }
     const components = { 'educacenso-panel': PigeEducacenso.component, 'contract-value-field': PigeContractFields.component, 'enrollment-workflow': PigeEnrollmentWorkflow.component, 'academic-preparation': PigeAcademicPreparation.component, 'notification-email': PigeNotificationEmail.component, 'camera-capture': PigeCamera.component, 'users-panel': PigeUsers.component, 'institutional-email': PigeEmail.component, 'audit-panel': PigeAudit.component, 'lifecycle-panel': PigeLifecycle.component, 'mailcow-panel': PigeMailcow.component, 'school-community': PigeCommunity.component, 'learning-panel': PigeLearning.component, 'reports-panel': PigeReports.component, 'legacy-import-panel': PigeLegacyImport.component, 'diagnostics-panel': PigeDiagnostics.component, 'expansion-panel': PigeExpansion.component, 'diary-panel': PigeDiary.component, 'contracts-panel': PigeContracts.component, 'signing-panel': PigeSigning.component, 'assist-panel': PigeAssist.component };
     function mountDesk(page, shared, portalTarget) {

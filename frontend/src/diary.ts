@@ -28,6 +28,7 @@ namespace PigeDiary {
       {id:'communications',label:'Comunicações',tab:'communications',permission:'communications.send'}]},
     {label:'Fechamento',pages:[
       {id:'review',label:'Conferência e retificações',tab:'diaries'}, {id:'results',label:'Consolidação',tab:'assessments'},
+      {id:'bulletins',label:'Boletins da turma',tab:'bulletins',permission:'diary.reports'},
       {id:'reports',label:'Relatórios',tab:'diaries',permission:'diary.reports'}]},
     {label:'Configuração',pages:[
       {id:'setup',label:'Períodos',tab:'setup',permission:'diary.configure'},
@@ -46,7 +47,7 @@ namespace PigeDiary {
     if(url.hash==='#diario')url.hash='';
     history.replaceState(history.state,'',url.pathname+url.search+url.hash);
   }
-  export const component={props:['schoolId','schoolName','catalogEnabled','permissions','teacherPortal','allowMaterials','requestedDiary'],render:PigeRenders.diary,setup(props:Props){
+  export const component={props:['schoolId','schoolName','catalogEnabled','permissions','teacherPortal','allowMaterials','requestedDiary'],render:PigeRenders.diary,emits:['busy-change'],setup(props:Props,{emit}:{emit:(event:'busy-change',busy:boolean)=>void}){
     const state=Vue.reactive({
       busy:false,error:'',notice:'',tab:'diaries',page:'diaries',diaryFilter:'',lessonPeriod:'',dirty:false,
       diaries:[] as Diary[],selected:null as Diary|null,academicYears:[] as Row[],periods:[] as Row[],components:[] as Row[],groups:[] as Row[],assignments:[] as Row[],plans:[] as Row[],
@@ -76,8 +77,10 @@ namespace PigeDiary {
       communicationRecipients:[] as CommunicationRecipient[],communications:[] as Row[],
       communicationForm:{enrollment_id:'',academic_period_id:'',occurrence_id:'',recipient_guardian_link_ids:[] as string[],title:'',message:'',client_key:PigeOnline.newId()},
       occurrenceForm:{academic_period_id:'',enrollment_id:'',occurrence_date:today(),kind:'pedagogical',title:'',description:'',status:'draft'},
+      bulletinEnrollment:'',bulletin:null as {student_name:string;subjects:{component_name:string;periods:{period_id:string;period_name:string;grade_display:string;result_label:string;attendance:{percentage:number|null;absent:number;justified_absence:number}}[]}[]}|null,
       reportFrom:'',reportTo:'',reportType:'class_diary',reportPeriod:'',reportEnrollment:''
     });
+    Vue.watch(()=>state.busy,busy=>emit('busy-change',busy));
     const base=()=>(props.teacherPortal?'/teacher':'')+'/schools/'+props.schoolId;
     const can=(p:string)=>props.permissions.includes(p);
     type Impact={id:string;version:number;catalog_status:string;effective_on:string|null;
@@ -117,7 +120,7 @@ namespace PigeDiary {
     const pilot=props.catalogEnabled===true || pilotForSchool(props.schoolId);
     const materialsAllowed=()=>!props.teacherPortal || props.allowMaterials!==false;
     const navigation=Vue.computed(()=>groups.map(group=>({...group,pages:group.pages.filter(
-      page=>(page.id!=='materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id!=='catalog' || props.catalogEnabled===true)
+      page=>(page.id!=='bulletins' || props.teacherPortal===true) && (page.id!=='materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id!=='catalog' || props.catalogEnabled===true)
     )})).filter(group=>group.pages.length));
     const activeGroup=Vue.computed(()=>navigation.value.find(group=>group.pages.some(page=>page.id===state.page)));
     const filteredDiaries=Vue.computed(()=>{
@@ -566,6 +569,18 @@ namespace PigeDiary {
       state.notice='Material publicado no portal do aluno e do responsável.';
     });}
     async function printMaterial(id:string){if(state.selected)await run(()=>PigeAPI.download(base()+'/diaries/'+state.selected!.id+'/materials/'+id+'/print.pdf','material-escolar.pdf'));}
+    Vue.watch(()=>state.selected?.id,()=>{state.bulletinEnrollment='';state.bulletin=null;});
+    function readBulletin(pdf=false){
+      const enrollment=state.bulletinEnrollment,diary=state.selected?.id;
+      if(!pdf)state.bulletin=null;
+      if(!props.teacherPortal || !diary || !enrollment || !can('diary.reports'))return;
+      const url=base()+'/diaries/'+diary+'/bulletin/'+enrollment;
+      return run(async()=>{
+        if(pdf){await PigeAPI.download(url+'?pdf=true','boletim-do-componente.pdf');return;}
+        const data=await PigeAPI.request<NonNullable<typeof state.bulletin>>(url);
+        if(active && state.selected?.id===diary && state.bulletinEnrollment===enrollment)state.bulletin=data;
+      });
+    }
     async function report(){if(state.selected)await run(()=>{const q=new URLSearchParams();if(['attendance','pedagogical_register'].includes(state.reportType)){if(state.reportFrom)q.set('date_from',state.reportFrom);if(state.reportTo)q.set('date_to',state.reportTo);}if(state.reportPeriod)q.set('academic_period_id',state.reportPeriod);if(state.reportType==='student_record'&&state.reportEnrollment)q.set('enrollment_id',state.reportEnrollment);const query=q.toString();return PigeAPI.download(base()+'/diaries/'+state.selected!.id+'/reports/'+state.reportType+'.pdf'+(query?'?'+query:''),'diario-'+state.reportType+'.pdf');});}
     let handled:Props['requestedDiary'];
     async function openRequestedDiary():Promise<void> {
@@ -578,7 +593,9 @@ namespace PigeDiary {
         await selectDiary(diary,request.discardApproved===true);
         if(!active || props.requestedDiary!==request || state.selected?.id!==diary.id)return;
       }else if(!request.discardApproved && workspaceDirty.value && state.page!==request.tab && !await confirmLeave())return;
-      if(pilot){navigatePage(request.tab||'diaries');syncLink();}else state.tab=request.tab==='attendance'?'diaries':request.tab||'diaries';
+      const target=request.tab==='grades'?'assessments':request.tab||'diaries';
+      if(pilot){navigatePage(target);syncLink();}else state.tab=target==='attendance'?'diaries':target;
+      if(request.tab==='grades')focusHeading('diary-grade-heading');
       if(request.tab==='attendance')focusHeading('diary-lessons-heading');
     }
     Vue.watch(()=>props.requestedDiary,openRequestedDiary);
@@ -599,7 +616,7 @@ namespace PigeDiary {
         else syncLink();
       }
     });
-    Vue.onUnmounted(()=>{active=false;});
-    return{props,state,workspaceDirty,existingDiary,matchingAssignments,configureTeacher,syncDiaryAssignment,resetTeacherSearch,searchTeachers,compositionDirty,setComposition,restorableFields,restoreField,addField,moveField,saveFields,editComponent,resetComponent,removeComponent,editLesson,resetLesson,removeLesson,editPlan,resetPlan,storedFields,markPendingPresent,pendingAttendance,changedAttendance,closeAttendance,periodsFor,loadCalendar,saveCalendar,pilot,catalog,catalogImpact,suggest,decide,lessons,filterPeriod,save,navigation,activeGroup,filteredDiaries,pageLink,go,show,chooseAnother,markDraft,publishMaterial,printMaterial,can,str,date,label,load,selectDiary,loadCommunicationRecipients,communicationOccurrenceChanged,sendCommunication,createPeriod,createComponent,createDiary,createPlan,createLesson,openAttendance,saveAttendance,createAssessment,editAssessment,cancelAssessmentEdit,openAssessment,saveAssessmentResults,saveOpinion,createPedagogicalRecord,submitDiary,reviewDiary,closeDiary,resumeDiary,reopenDiary,report,selectRulePeriod,saveAssessmentRule,loadPeriodResults,consolidatePeriod,saveOccurrence};
+    Vue.onUnmounted(()=>{active=false;emit('busy-change',false);});
+    return{props,state,readBulletin,workspaceDirty,existingDiary,matchingAssignments,configureTeacher,syncDiaryAssignment,resetTeacherSearch,searchTeachers,compositionDirty,setComposition,restorableFields,restoreField,addField,moveField,saveFields,editComponent,resetComponent,removeComponent,editLesson,resetLesson,removeLesson,editPlan,resetPlan,storedFields,markPendingPresent,pendingAttendance,changedAttendance,closeAttendance,periodsFor,loadCalendar,saveCalendar,pilot,catalog,catalogImpact,suggest,decide,lessons,filterPeriod,save,navigation,activeGroup,filteredDiaries,pageLink,go,show,chooseAnother,markDraft,publishMaterial,printMaterial,can,str,date,label,load,selectDiary,loadCommunicationRecipients,communicationOccurrenceChanged,sendCommunication,createPeriod,createComponent,createDiary,createPlan,createLesson,openAttendance,saveAttendance,createAssessment,editAssessment,cancelAssessmentEdit,openAssessment,saveAssessmentResults,saveOpinion,createPedagogicalRecord,submitDiary,reviewDiary,closeDiary,resumeDiary,reopenDiary,report,selectRulePeriod,saveAssessmentRule,loadPeriodResults,consolidatePeriod,saveOccurrence};
   }};
 }

@@ -33,6 +33,14 @@ def test_teacher_portal_is_scoped_and_reads_the_same_diary(api, client, admin, s
     assert client.get(prefix+"/diaries/"+other, headers=principal).status_code == 403
     assert client.post(prefix+"/diaries/"+other+"/lessons", headers=principal,
                        json={"lesson_date":"2027-02-04","content":"Outra turma"}).status_code == 403
+    outside = api.enroll(api.student("Aluno da outra turma"), other_group)
+    draft = api.enroll(api.student("Aluno ainda em matrícula"), catalog["group"])
+    for suffix in ("", "?pdf=true"):
+        for enrollment in (outside, draft):
+            response = client.get(f"{prefix}/diaries/{own}/bulletin/{enrollment['id']}{suffix}", headers=principal)
+            assert response.status_code == 404
+        response = client.get(f"{prefix}/diaries/{other}/bulletin/{outside['id']}{suffix}", headers=principal)
+        assert response.status_code == 403
     assert client.get(prefix+"/diaries/"+own, headers=admin).status_code == 403
     api.call("PATCH","/teacher-assignments/"+assignment["id"],{"version":assignment["version"],"data":{"active":False,"teacher_user_id":teacher["id"],"class_group_id":catalog["group"]["id"],"subject_name":"História"}})
     assert client.get(agenda, headers=principal).json()["events"] == []
