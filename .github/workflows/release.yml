@@ -172,6 +172,13 @@ jobs:
           # O guard aceita um único ID; extrair o lock diretamente em ci-evidence.
           merge-multiple: true
           path: ci-evidence
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: scripts/ci/requirements-release.txt
+      - name: Preparar verificação offline dos certificados do ZIP
+        run: python -m pip install -r scripts/ci/requirements-release.txt
       - name: Preparar Node para compilar o ZIP de distribuição
         uses: actions/setup-node@v6
         with:
