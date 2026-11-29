@@ -3070,11 +3070,12 @@ var PigeDiagnostics;
             const failures = (items) => Object.entries(items).filter(([k]) => ['failed', 'error', 'dead'].includes(k)).reduce((n, [, v]) => n + v, 0);
             const statusName = (key) => ({ ok: 'Operacional', attention: 'Requer atenção', critical: 'Falha detectada', recent: 'Atividade recente', stale: 'Sinal vencido', not_observed: 'Sem amostra', failed: 'Falha registrada', healthy: 'Saudável', unhealthy: 'Falha na sonda', running: 'Em execução · sem sonda', starting: 'Inicializando', missing: 'Contêiner ausente', restarting: 'Reiniciando', paused: 'Pausado', exited: 'Encerrado', dead: 'Inativo', created: 'Criado', removing: 'Em remoção', unknown: 'Indeterminado', unreadable: 'Falha de leitura' }[key] || key);
             const badge = (key) => ['healthy', 'recent', 'ok'].includes(key) ? 'is-ok' : ['unhealthy', 'failed', 'dead', 'exited', 'missing', 'critical'].includes(key) ? 'is-error' : 'is-warning';
+            const probeName = (code) => ({ timeout: 'Tempo da sonda esgotado', probe_failed: 'A sonda retornou falha', heartbeat_missing: 'Sinal de vida ausente', process_missing: 'PID do OCR ausente', probe_io_error: 'Falha ao ler ou consultar o processo', heartbeat_invalid: 'Sinal de vida inválido', clock_mismatch: 'Relógio divergente', heartbeat_stale: 'Sinal de vida vencido' }[code] || '');
             const duration = (seconds) => seconds < 60 ? seconds + ' s' : Math.floor(seconds / 60) + ' min';
             Vue.onUnmounted(() => { disposed = true; window.clearInterval(timer); });
             Vue.onMounted(() => { timer = window.setInterval(() => { void poll(); }, 60000); const reference = sessionStorage.getItem('pige-diagnostic-reference') || ''; sessionStorage.removeItem('pige-diagnostic-reference'); if (/^[a-f0-9]{24}$/.test(reference))
                 state.reference = reference; void load(); });
-            return { state, load, search, page, download, pretty, date, reset, preset, correlate, recurrence, serviceName, levelName, queueName, failures, statusName, badge, duration };
+            return { state, load, search, page, download, pretty, date, reset, preset, correlate, recurrence, serviceName, levelName, queueName, failures, statusName, badge, duration, probeName };
         } };
 })(PigeDiagnostics || (PigeDiagnostics = {}));
 var PigeDiary;

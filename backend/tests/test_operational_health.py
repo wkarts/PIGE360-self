@@ -80,3 +80,22 @@ def test_ocr_shared_signal_uses_same_deadline(tmp_path, monkeypatch):
     instant=datetime.now(timezone.utc)
     (tmp_path/'worker-ocr.state.json').write_text(json.dumps({'timestamp':(instant-timedelta(seconds=180)).isoformat()}))
     assert diagnostics.service_observation('worker-ocr',180,instant)['reason']=='heartbeat_stale'
+
+
+def test_host_probe_reports_timeout_or_known_reason_without_logging_raw_output(monkeypatch):
+    cid='a'*64
+    last={'ExitCode':1,'Output':'heartbeat_stale: algum detalhe privado'}
+    def docker(args, **kwargs):
+        assert args[:2] == ['docker','inspect']
+        return subprocess.CompletedProcess(args, 0, stdout=cid+' 2 true '+json.dumps([last])+'\n')
+    monkeypatch.setattr(subprocess,'run',docker)
+    details=stack_monitor.inspection({cid[:12]:'worker-ocr'})
+    assert details == {'worker-ocr':{'restarts':2,'oom_killed':True,'exit_code':1,'reason':'heartbeat_stale'}}
+    assert stack_monitor.probe_code('worker-ocr',-1,'Health check exceeded timeout (5s)') == 'timeout'
+    assert stack_monitor.probe_code('app',1,'private traceback') == 'probe_failed'
+    sample=stack_monitor.sanitize({'observed_at':datetime.now(timezone.utc).isoformat(),
+                                   'services':{'worker-ocr':'unhealthy'},'details':details})
+    assert sample['details']==details
+    details['worker-ocr']['reason']='conteúdo livre'
+    with pytest.raises(ValueError):
+        stack_monitor.sanitize({'observed_at':sample['observed_at'],'services':sample['services'],'details':details})

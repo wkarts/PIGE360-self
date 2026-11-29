@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -20,6 +21,45 @@ MAX_BYTES = 8192
 FRESH_SECONDS = 180
 
 
+PROBE_CODES = ('ok', 'timeout', 'probe_failed', 'heartbeat_missing', 'process_missing',
+               'probe_io_error', 'heartbeat_invalid', 'clock_mismatch', 'heartbeat_stale')
+
+
+def probe_code(service, exit_code, output):
+    if exit_code == 0:
+        return 'ok'
+    if 'health check exceeded timeout' in output.lower() or 'context deadline exceeded' in output.lower():
+        return 'timeout'
+    code = output.strip().split(':', 1)[0]
+    if service == 'worker-ocr' and code in PROBE_CODES[3:]:
+        return code
+    return 'probe_failed'
+
+
+def inspection(containers):
+    if not containers:
+        return {}
+    template = '{{.Id}} {{.RestartCount}} {{.State.OOMKilled}} {{with .State.Health}}{{json .Log}}{{else}}[]{{end}}'
+    try:
+        result = subprocess.run(['docker','inspect','--format',template,*containers],
+                                capture_output=True, text=True, timeout=20, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    details = {}
+    for line in result.stdout.splitlines():
+        ident, count, oom, history = line.split(' ', 3)
+        service = containers.get(ident) or containers.get(ident[:12])
+        if not service:
+            continue
+        item = {'restarts':int(count), 'oom_killed':oom == 'true'}
+        logs = json.loads(history)
+        if logs:
+            last = logs[-1]
+            item.update(exit_code=last['ExitCode'], reason=probe_code(service, last['ExitCode'], last['Output']))
+        details[service] = item
+    return details
+
+
 def collect(compose):
     def read(*args):
         return subprocess.run([*compose, *args], capture_output=True, text=True,
@@ -28,6 +68,7 @@ def collect(compose):
     raw = read('ps', '--all', '--format', 'json').strip()
     rows = json.loads(raw) if raw.startswith('[') else [json.loads(line) for line in raw.splitlines()]
     observed = {}
+    selected = {}
     for row in rows:
         service = row['Service']
         if service not in SERVICES:
@@ -39,21 +80,36 @@ def collect(compose):
             state = 'unknown'
         if service not in observed or PRIORITY.index(state) > PRIORITY.index(observed[service]):
             observed[service] = state
+            selected[service] = row.get('ID', '')
     for service in expected:
         observed.setdefault(service, 'missing')
     if not observed:
         raise ValueError('Nenhum serviço PIGE360 encontrado no projeto Compose.')
-    return {'observed_at': datetime.now(timezone.utc).isoformat(), 'services': observed}
+    containers = {ident:service for service,ident in selected.items() if re.fullmatch('[a-f0-9]{12}|[a-f0-9]{64}',ident)}
+    return {'observed_at': datetime.now(timezone.utc).isoformat(), 'services': observed,
+            'details':inspection(containers)}
 
 
 def sanitize(data):
     stamp = datetime.fromisoformat(data['observed_at'])
-    if stamp.tzinfo is None or not isinstance(data['services'], dict):
+    if stamp.tzinfo is None or not isinstance(data['services'], dict) or not isinstance(data.get('details', {}), dict):
         raise ValueError('Formato de amostra inválido.')
     services = {k:v for k,v in data['services'].items() if k in SERVICES and v in STATES}
     if not services or len(services) != len(data['services']):
         raise ValueError('Serviços ou estados inválidos.')
-    return {'observed_at': stamp.astimezone(timezone.utc).isoformat(), 'services': services}
+    details = {}
+    for service,item in data.get('details', {}).items():
+        if service not in services or not isinstance(item, dict):
+            raise ValueError('Detalhe de serviço inválido.')
+        if type(item.get('restarts')) is not int or item['restarts'] < 0 or type(item.get('oom_killed')) is not bool:
+            raise ValueError('Contadores de contêiner inválidos.')
+        clean = {'restarts':item['restarts'], 'oom_killed':item['oom_killed']}
+        if 'exit_code' in item:
+            if type(item['exit_code']) is not int or item.get('reason') not in PROBE_CODES:
+                raise ValueError('Código de sonda inválido.')
+            clean.update(exit_code=item['exit_code'], reason=item['reason'])
+        details[service] = clean
+    return {'observed_at': stamp.astimezone(timezone.utc).isoformat(), 'services': services, 'details':details}
 
 
 def store(sample, folder):

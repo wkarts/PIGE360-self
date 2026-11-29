@@ -14100,7 +14100,19 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       key: 3,
                       class: "admin-service-list health-stack"
                     }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.stack.services, (value, name) => {
-                      return (_openBlock(), _createElementBlock("li", { key: name }, [_createElementVNode("strong", null, _toDisplayString(name), 1), _createElementVNode("span", { class: _normalizeClass(["admin-badge", state.summary.stack.status==='recent'?badge(value):'is-info']) }, _toDisplayString(statusName(value)), 3)]))
+                      return (_openBlock(), _createElementBlock("li", { key: name }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(name), 1), (state.summary.stack.details?.[name])
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("small", null, "Reinícios: " + _toDisplayString(state.summary.stack.details[name].restarts), 1), (state.summary.stack.details[name].oom_killed)
+                            ? (_openBlock(), _createElementBlock("small", {
+                                key: 0,
+                                class: "health-action"
+                              }, "Docker registrou encerramento por falta de memória."))
+                            : _createCommentVNode("", true), (probeName(state.summary.stack.details[name].reason||''))
+                            ? (_openBlock(), _createElementBlock("small", {
+                                key: 1,
+                                class: "health-action"
+                              }, _toDisplayString(probeName(state.summary.stack.details[name].reason||'')) + " · saída " + _toDisplayString(state.summary.stack.details[name].exit_code), 1))
+                            : _createCommentVNode("", true)], 64))
+                        : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", state.summary.stack.status==='recent'?badge(value):'is-info']) }, _toDisplayString(statusName(value)), 3)]))
                     }), 128))]))
                   : _createCommentVNode("", true)]))
               : _createCommentVNode("", true),

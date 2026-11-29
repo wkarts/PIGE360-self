@@ -58,7 +58,7 @@ docker compose exec -T app cat /app/backend/app/stack_monitor.py > "$coletor" &&
   python3 "$coletor" --watch --publish
 ```
 
-O operador também pode executar diretamente o arquivo `backend/app/stack_monitor.py` do pacote instalado. Uma execução sem argumentos exibe o inventário em JSON no terminal, inclusive quando a aplicação está parada. Use `--publish` para gravar uma única amostra ou mantenha `--watch --publish` em execução no supervisor do host. Interrompa com Ctrl+C. O painel sinaliza amostras com três minutos ou mais como vencidas. Serviços em execução sem sonda aparecem com essa indicação. O painel disponibiliza somente serviço, estado e horário.
+O operador também pode executar diretamente o arquivo `backend/app/stack_monitor.py` do pacote instalado. Uma execução sem argumentos exibe o inventário em JSON no terminal, inclusive quando a aplicação está parada. Use `--publish` para gravar uma única amostra ou mantenha `--watch --publish` em execução no supervisor do host. Interrompa com Ctrl+C. O painel sinaliza amostras com três minutos ou mais como vencidas. Serviços em execução sem sonda aparecem com essa indicação. Quando o Docker fornece detalhes, o painel informa reinícios, encerramento por falta de memória e um motivo padronizado da última falha da sonda. Em serviços com réplicas, exibe a instância com o pior estado. O texto bruto do Docker fica no host.
 
 Para investigar **Leitura de documentos**, confira o último sinal de vida e depois o estado do contêiner. A fila vazia também gera sinal. O limite padrão é de 180 segundos, calculado a partir do timeout de processamento do OCR acrescido de 60 segundos. A sonda verifica processo e atividade sem carregar o motor ou abrir conexão com o banco.
 

@@ -2,7 +2,7 @@
 """Portal sem campanha, autenticação e diagnóstico no Chromium HTTP real."""
 import io,json,os,re,socket,subprocess,sys,tempfile,time,zipfile,shutil
 from pathlib import Path
-from datetime import date,timedelta
+from datetime import date,datetime,timedelta,timezone
 import httpx
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
@@ -75,10 +75,17 @@ try:
         record('Secretaria recebe diagnóstico do processo não publicado e acesso à configuração existente.')
         administration=page.get_by_role('button',name='Administração do sistema',exact=True)
         if administration.get_attribute('aria-expanded')!='true':administration.click()
+        host_sample = {'observed_at':datetime.now(timezone.utc).isoformat(),
+            'services':{'app':'healthy','db':'healthy','worker-ocr':'unhealthy'},
+            'details':{'worker-ocr':{'restarts':2,'oom_killed':False,'exit_code':1,'reason':'heartbeat_stale'}}}
+        subprocess.run([sys.executable,'-m','app.stack_monitor','--receive'],cwd=ROOT/'backend',env=env,
+                       input=json.dumps(host_sample),text=True,check=True)
         page.get_by_role('link',name='Diagnóstico',exact=True).click()
         expect(page.get_by_role('heading',name='Investigar eventos',exact=True)).to_be_visible()
         expect(page.get_by_role('heading',name='Serviços',exact=True)).to_be_visible()
         expect(page.get_by_role('heading',name='Contêineres da instalação')).to_be_visible()
+        expect(page.get_by_text('Falha na sonda',exact=True)).to_be_visible()
+        expect(page.get_by_text('Sinal de vida vencido · saída 1',exact=True)).to_be_visible()
         automatic=page.get_by_role('checkbox',name='Atualizar a cada minuto')
         expect(automatic).to_be_checked()
         automatic.uncheck()
