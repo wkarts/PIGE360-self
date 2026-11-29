@@ -84,6 +84,8 @@ try:
         if menu.get_attribute('aria-expanded')=='false':menu.click()
 
         def open_editor(area, person='Alice Modelo'):
+            # Salvar fecha o diálogo antes de completar a atualização da guia.
+            expect(page.locator('.app-root:visible')).to_have_attribute('aria-busy','false')
             page.locator('aside').get_by_role('link',name=area,exact=True).click()
             row=page.get_by_role('row',name=person,exact=False)
             row.get_by_role('button',name='Editar cadastro' if area=='Alunos' else 'Editar →',exact=True).click()
