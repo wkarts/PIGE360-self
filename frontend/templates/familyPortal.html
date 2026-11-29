@@ -12,7 +12,7 @@
         <div class="field"><label for="family-password">Senha</label><div class="password-control"><input id="family-password" v-model="s.password" :type="s.passwordVisible?'text':'password'" required maxlength="128" autocomplete="current-password" enterkeyhint="go" placeholder="Sua senha de acesso" :disabled="s.busy"><button class="password-toggle" type="button" :aria-label="s.passwordVisible?'Ocultar senha':'Mostrar senha'" :aria-pressed="s.passwordVisible" aria-controls="family-password" @click="s.passwordVisible=!s.passwordVisible">{{s.passwordVisible?'Ocultar':'Mostrar'}}</button></div></div>
         <button class="btn btn-primary full" :disabled="s.busy">{{s.busy?'Autenticando…':'Entrar no portal'}} <span aria-hidden="true">→</span></button>
         <p class="auth-help muted"><a href="/family/recuperar-senha">Esqueci minha senha</a></p>
-        <details class="family-first-access"><summary>Primeiro acesso?</summary><p>Utilize o convite enviado ao e-mail do seu cadastro. A conta da inscrição é independente do acesso escolar.</p><a href="/online">Inscrição e matrícula online →</a></details>
+        <details class="family-first-access"><summary>Primeiro acesso?</summary><p>Utilize o convite enviado ao e-mail do seu cadastro. Se precisar de um novo convite, fale com a secretaria da escola.</p></details>
       </form>
     </section>
   </main>
@@ -37,12 +37,9 @@
           <nav :id="group.id" :aria-label="group.label" class="sidebar-flyout" :popover="rail.enabled()?'manual':undefined"
             :data-rail-open="rail.enabled() && rail.state.active===group.id?'':undefined" v-show="rail.groupOpen(group.id)">
             <strong v-if="rail.enabled()" class="sidebar-flyout-title">{{group.label}}</strong>
-            <template v-for="item in group.items" :key="item.id">
-              <a v-if="item.id==='online'" href="/online" @click="openRegistration" :title="item.label" :aria-label="item.label"><svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+tabIcon(item.id)"/></svg><span>{{item.label}} ↗</span></a>
-              <button v-else type="button" :title="item.label" :aria-label="item.label" :aria-current="s.section===item.id?'page':undefined" @click="section(item.id)">
-                <svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+tabIcon(item.id)"/></svg><span>{{item.label}}</span><small v-if="item.id==='students'&&!studentView()&&s.students.length">{{s.students.length}}</small>
-              </button>
-            </template>
+            <button v-for="item in group.items" :key="item.id" type="button" :title="item.label" :aria-label="item.label" :aria-current="s.section===item.id?'page':undefined" @click="section(item.id)">
+              <svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+tabIcon(item.id)"/></svg><span>{{item.label}}</span><small v-if="item.id==='students'&&!studentView()&&s.students.length">{{s.students.length}}</small>
+            </button>
           </nav>
         </div>
       </div>
@@ -128,7 +125,7 @@
               <p v-else-if="!schoolwork.absences.length">Nenhuma justificativa enviada por você para este aluno.</p><template v-else><article class="family-line" v-for="item in schoolwork.absences" :key="item.number"><strong>{{item.number}}</strong><span>{{date(item.absence_date)}} · {{label(item.status)}}</span></article></template>
             </section>
             <section v-if="isOpen('academic')" v-show="s.section==='academic'"><learning-portal :identity="identity" :key="s.schoolId+':'+s.studentId" :request="request" :download="download" :school-id="s.schoolId" :student-id="s.studentId"/></section>
-            <section v-if="s.section==='documents'" class="panel family-detail-panel"><h2>Documentos de {{student().name}}</h2><p class="muted">Anexos da inscrição são enviados em Inscrição e contratos.</p>
+            <section v-if="s.section==='documents'" class="panel family-detail-panel"><h2>Documentos de {{student().name}}</h2>
               <h3>Pendências atuais</h3>
               <p v-if="!student().document_pendencies" role="status">Consulta de pendências indisponível. Atualize o portal ou consulte a Secretaria.</p>
               <p v-else-if="!pendingDocuments().length">Nenhuma pendência documental registrada.</p>

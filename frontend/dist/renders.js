@@ -1938,13 +1938,16 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     class: "btn btn-primary full",
                     disabled: state.loginBusy || !state.online
                   }, [_createTextVNode(_toDisplayString(state.loginBusy ? 'Autenticando…' : 'Entrar na aplicação') + " ", 1), _createElementVNode("span", null, "→")], 8, ["disabled"]),
-                  _createElementVNode("nav", {
-                    class: "auth-help",
-                    "aria-label": "Portais escolares"
-                  }, [_createElementVNode("a", { href: "/professor" }, "Portal do Professor"), _createTextVNode(" · "), _createElementVNode("a", { href: "/family" }, "Portal do Aluno e Responsável")]),
+                  (identity.show_login_portal_links)
+                    ? (_openBlock(), _createElementBlock("nav", {
+                        key: 2,
+                        class: "auth-help",
+                        "aria-label": "Portais escolares"
+                      }, [_createElementVNode("a", { href: "/professor" }, "Portal do Professor"), _createTextVNode(" · "), _createElementVNode("a", { href: "/family" }, "Portal do Aluno e Responsável")]))
+                    : _createCommentVNode("", true),
                   (state.embedded)
                     ? (_openBlock(), _createElementBlock("p", {
-                        key: 2,
+                        key: 3,
                         class: "small muted"
                       }, [_createTextVNode("Se não conseguir entrar nesta janela, "), _createElementVNode("a", {
                         href: "/",
@@ -1953,17 +1956,9 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       }, "abra a escola no navegador"), _createTextVNode(".")]))
                     : _createCommentVNode("", true),
                   _createElementVNode("p", { class: "auth-help muted" }, "Precisa recuperar seu acesso? Fale com a secretaria da escola.")
-                ], 40, ["onSubmit"])), (state.configured && !mfa.state.challenge && identity.show_preenrollment_button)
-            ? (_openBlock(), _createElementBlock("div", {
-                key: 3,
-                class: "auth-enrollment"
-              }, [_createElementVNode("p", null, "Ainda não faz parte da escola?"), _createElementVNode("a", {
-                class: "btn btn-secondary full",
-                href: "/online"
-              }, "Sou responsável · Pré-matrícula online →")]))
-            : _createCommentVNode("", true), (!state.online)
+                ], 40, ["onSubmit"])), (!state.online)
             ? (_openBlock(), _createElementBlock("p", {
-                key: 4,
+                key: 3,
                 class: "alert warning"
               }, "Sem conexão com o servidor. O acesso aos dados exige conexão."))
             : _createCommentVNode("", true)])]))
@@ -2678,6 +2673,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
               _createElementVNode("button", {
                 type: "button",
                 class: "icon-button",
+                disabled: state.busy || state.loading || state.schoolLoading,
                 onClick: requestLogout,
                 title: "Sair",
                 "aria-label": "Sair"
@@ -2685,7 +2681,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                 class: "ui-icon",
                 "aria-hidden": "true",
                 focusable: "false"
-              }, [_createElementVNode("use", { href: "/ui-icons.svg#logout" })]))], 8, ["onClick"])
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#logout" })]))], 8, ["disabled", "onClick"])
             ])]), (taskState.pages.length)
               ? (_openBlock(), _createElementBlock("div", {
                   key: 0,
@@ -6112,20 +6108,34 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       ]))
                     : _createCommentVNode("", true),
                   (state.modal.kind==='identity')
-                    ? (_openBlock(), _createElementBlock("p", {
+                    ? (_openBlock(), _createElementBlock("section", {
                         key: 14,
+                        class: "institution-access-links"
+                      }, [_createElementVNode("h3", null, "Endereços dos portais"), _createElementVNode("dl", null, [_createElementVNode("div", null, [_createElementVNode("dt", null, "Portal do Professor"), _createElementVNode("dd", null, [_createElementVNode("a", {
+                        href: state.modal.target.teacher,
+                        target: "_blank",
+                        rel: "noopener"
+                      }, _toDisplayString(state.modal.target.teacher), 9, ["href"])])]), _createElementVNode("div", null, [_createElementVNode("dt", null, "Portal do Aluno e Responsável"), _createElementVNode("dd", null, [_createElementVNode("a", {
+                        href: state.modal.target.family,
+                        target: "_blank",
+                        rel: "noopener"
+                      }, _toDisplayString(state.modal.target.family), 9, ["href"])])])]), _createElementVNode("p", { class: "small muted" }, "Para divulgar a inscrição, copie o link do processo em Inscrições online.")]))
+                    : _createCommentVNode("", true),
+                  (state.modal.kind==='identity')
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 15,
                         class: "alert info"
                       }, "O nome deve ter até 160 caracteres e o nome curto até 30. Logotipo e fonte: até 2 MB cada. Nenhuma fonte externa é necessária. Use uma fonte TTF ou WOFF2 estática licenciada para tela e incorporação em PDF. Sem arquivo próprio, o PDF usa uma fonte equivalente serifada ou sem serifa."))
                     : _createCommentVNode("", true),
                   (state.modal.kind==='upload')
                     ? (_openBlock(), _createElementBlock("p", {
-                        key: 15,
+                        key: 16,
                         class: "alert info"
                       }, "Limite padrão de 10 MB. O recebimento não substitui a validação documental pela Secretaria."))
                     : _createCommentVNode("", true),
                   (state.modal.kind==='support-hub')
                     ? (_openBlock(), _createElementBlock("fieldset", {
-                        key: 16,
+                        key: 17,
                         class: "panel"
                       }, [
                         _createElementVNode("legend", null, "Onde exibir o atendimento"),
@@ -6150,7 +6160,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     : _createCommentVNode("", true),
                   (familyRelevant())
                     ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                        key: 17,
+                        key: 18,
                         class: "family-editor",
                         "data-form-section": "links"
                       }, [
@@ -8491,7 +8501,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                   disabled: s.busy
                 }, [_createTextVNode(_toDisplayString(s.busy?'Autenticando…':'Entrar no portal') + " ", 1), _createElementVNode("span", { "aria-hidden": "true" }, "→")], 8, ["disabled"]),
                 _createElementVNode("p", { class: "auth-help muted" }, [_createElementVNode("a", { href: "/family/recuperar-senha" }, "Esqueci minha senha")]),
-                _createElementVNode("details", { class: "family-first-access" }, [_createElementVNode("summary", null, "Primeiro acesso?"), _createElementVNode("p", null, "Utilize o convite enviado ao e-mail do seu cadastro. A conta da inscrição é independente do acesso escolar."), _createElementVNode("a", { href: "/online" }, "Inscrição e matrícula online →")])
+                _createElementVNode("details", { class: "family-first-access" }, [_createElementVNode("summary", null, "Primeiro acesso?"), _createElementVNode("p", null, "Utilize o convite enviado ao e-mail do seu cadastro. Se precisar de um novo convite, fale com a secretaria da escola.")])
               ], 40, ["onSubmit"]))])]))
         : (_openBlock(), _createElementBlock("div", {
             key: 2,
@@ -8598,30 +8608,19 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     class: "sidebar-flyout-title"
                   }, _toDisplayString(group.label), 1))
                 : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(group.items, (item) => {
-                return (_openBlock(), _createElementBlock(_Fragment, { key: item.id }, [(item.id==='online')
-                  ? (_openBlock(), _createElementBlock("a", {
-                      key: 0,
-                      href: "/online",
-                      onClick: openRegistration,
-                      title: item.label,
-                      "aria-label": item.label
-                    }, [(_openBlock(), _createElementBlock("svg", {
-                      class: "ui-icon",
-                      "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(item.id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label) + " ↗", 1)], 8, ["onClick", "title", "aria-label"]))
-                  : (_openBlock(), _createElementBlock("button", {
-                      key: 1,
-                      type: "button",
-                      title: item.label,
-                      "aria-label": item.label,
-                      "aria-current": s.section===item.id?'page':undefined,
-                      onClick: $event => (section(item.id))
-                    }, [(_openBlock(), _createElementBlock("svg", {
-                      class: "ui-icon",
-                      "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(item.id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
-                      ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(s.students.length), 1))
-                      : _createCommentVNode("", true)], 8, ["title", "aria-label", "aria-current", "onClick"]))], 64))
+                return (_openBlock(), _createElementBlock("button", {
+                  key: item.id,
+                  type: "button",
+                  title: item.label,
+                  "aria-label": item.label,
+                  "aria-current": s.section===item.id?'page':undefined,
+                  onClick: $event => (section(item.id))
+                }, [(_openBlock(), _createElementBlock("svg", {
+                  class: "ui-icon",
+                  "aria-hidden": "true"
+                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(item.id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
+                  ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(s.students.length), 1))
+                  : _createCommentVNode("", true)], 8, ["title", "aria-label", "aria-current", "onClick"]))
               }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, rail.groupOpen(group.id)]])]))
             }), 128))]), _createElementVNode("footer", { class: "family-sidebar-footer" }, [_createTextVNode(_toDisplayString(identity.short_name), 1), _createElementVNode("small", null, _toDisplayString(portalName()), 1)])], 16),
             _createElementVNode("button", {
@@ -9186,7 +9185,6 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                                   class: "panel family-detail-panel"
                                 }, [
                                   _createElementVNode("h2", null, "Documentos de " + _toDisplayString(student().name), 1),
-                                  _createElementVNode("p", { class: "muted" }, "Anexos da inscrição são enviados em Inscrição e contratos."),
                                   _createElementVNode("h3", null, "Pendências atuais"),
                                   (!student().document_pendencies)
                                     ? (_openBlock(), _createElementBlock("p", {
@@ -13973,7 +13971,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
   }
 },diagnostics:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, renderList: _renderList, Fragment: _Fragment, vModelSelect: _vModelSelect, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelText: _vModelText, withModifiers: _withModifiers } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, vModelCheckbox: _vModelCheckbox, withDirectives: _withDirectives, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelSelect: _vModelSelect, vModelText: _vModelText, withModifiers: _withModifiers } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       class: "admin-console",
@@ -13994,9 +13992,22 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
       disabled: state.busy,
       class: "portal-fieldset"
     }, [
-      _createElementVNode("header", { class: "admin-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Saúde da instalação"), _createElementVNode("p", null, "Acompanhe serviços e investigue falhas por período ou referência."), (state.summary)
-        ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Atualizado em " + _toDisplayString(date(state.summary.generated_at)), 1))
-        : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+      _createElementVNode("header", { class: "admin-heading" }, [_createElementVNode("div", null, [
+        _createElementVNode("h2", null, "Saúde da instalação"),
+        (state.summary)
+          ? (_openBlock(), _createElementBlock("span", {
+              key: 0,
+              class: _normalizeClass(["admin-badge", badge(state.summary.health_status)])
+            }, _toDisplayString(statusName(state.summary.health_status)), 3))
+          : _createCommentVNode("", true),
+        _createElementVNode("p", null, "Acompanhe serviços e investigue falhas por período ou referência."),
+        (state.summary)
+          ? (_openBlock(), _createElementBlock("small", { key: 1 }, "Atualizado em " + _toDisplayString(date(state.summary.generated_at)), 1))
+          : _createCommentVNode("", true)
+      ]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("label", { class: "health-auto" }, [_withDirectives(_createElementVNode("input", {
+        type: "checkbox",
+        "onUpdate:modelValue": $event => ((state.auto) = $event)
+      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.auto]]), _createTextVNode(" Atualizar a cada minuto")]), _createElementVNode("button", {
         class: "btn btn-secondary",
         onClick: load
       }, "Atualizar", 8, ["onClick"]), _createElementVNode("button", {
@@ -14010,34 +14021,106 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
           }, "Consultando diagnóstico…"))
         : _createCommentVNode("", true),
       (state.summary)
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("div", { class: "admin-metrics" }, [
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Dados"), _createElementVNode("strong", { class: _normalizeClass({'admin-danger':state.summary.database.status!=='ok'}) }, _toDisplayString(state.summary.database.status==='ok'?'Disponíveis':'Indisponíveis'), 3)]),
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Armazenamento local"), _createElementVNode("strong", null, _toDisplayString(state.summary.storage.status==='ok'?'Disponível':'Indisponível'), 1)]),
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Registro de eventos"), _createElementVNode("strong", null, _toDisplayString(state.summary.logging.status==='ok'?'Ativo':'Requer atenção'), 1)]),
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Versão instalada"), _createElementVNode("strong", { class: "admin-version" }, _toDisplayString(state.summary.version), 1)])
-          ]), _createElementVNode("div", { class: "admin-grid" }, [_createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Serviços"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.services, (item) => {
-            return (_openBlock(), _createElementBlock("li", { key: item.service }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(serviceName(item.service)), 1), _createElementVNode("small", null, _toDisplayString(date(item.last_seen||'')), 1)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", item.status==='recent'?'is-ok':'is-warning']) }, _toDisplayString(item.status==='recent'?'Atividade recente':item.status==='stale'?'Verificar':'Não observado'), 3)]))
-          }), 128))]), _createElementVNode("details", { class: "admin-help" }, [_createElementVNode("summary", null, "Como interpretar"), _createElementVNode("p", null, "A atividade recente confirma que o serviço executou tarefas. Se não houver registros recentes, confira sua execução no servidor.")])]), _createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Filas de processamento"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.queues, (items, key) => {
-            return (_openBlock(), _createElementBlock("li", { key: key }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(queueName(key)), 1), _createElementVNode("small", null, _toDisplayString((items.queued||0)+(items.pending||0)) + " aguardando · " + _toDisplayString(items.running||items.processing||0) + " em execução", 1)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", failures(items)?'is-error':'is-ok']) }, _toDisplayString(failures(items)) + " falhas", 3)]))
-          }), 128))]), _createElementVNode("button", {
-            class: "btn btn-secondary",
-            onClick: $event => (preset('errors'))
-          }, "Investigar erros", 8, ["onClick"])])]), (state.summary.portal.some(s=>!s.ready))
-            ? (_openBlock(), _createElementBlock("section", {
-                key: 0,
-                class: "panel admin-card"
-              }, [_createElementVNode("h3", null, "Matrícula online: pendências"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.portal.filter(s=>!s.ready), (school) => {
-                return (_openBlock(), _createElementBlock("div", {
-                  key: school.school_name,
-                  class: "admin-issue"
-                }, [_createElementVNode("strong", null, _toDisplayString(school.school_name), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(school.issues, (issue) => {
-                  return (_openBlock(), _createElementBlock("p", { key: issue.code }, _toDisplayString(issue.message), 1))
-                }), 128))]))
-              }), 128)), _createElementVNode("a", {
-                class: "btn btn-secondary",
-                href: "#/online"
-              }, "Abrir inscrições online")]))
-            : _createCommentVNode("", true)], 64))
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+            (state.refreshError)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 0,
+                  class: "alert warning",
+                  role: "status"
+                }, "A atualização falhou. Os dados exibidos são da última consulta concluída."))
+              : _createCommentVNode("", true),
+            (state.summary.collection_errors?.length)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 1,
+                  class: "alert warning",
+                  role: "status"
+                }, "Coleta parcial. Confira as áreas afetadas: " + _toDisplayString(state.summary.collection_errors.map(queueName).join(', ')) + ".", 1))
+              : _createCommentVNode("", true),
+            _createElementVNode("div", { class: "admin-metrics" }, [
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Dados"), _createElementVNode("strong", { class: _normalizeClass({'admin-danger':state.summary.database.status!=='ok'}) }, _toDisplayString(state.summary.database.status==='ok'?'Disponíveis':'Indisponíveis'), 3)]),
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Armazenamento local"), _createElementVNode("strong", null, _toDisplayString(state.summary.storage.status==='ok'?'Disponível':'Indisponível'), 1), (state.summary.storage.total_bytes)
+                ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(Math.round(100*Number(state.summary.storage.free_bytes)/Number(state.summary.storage.total_bytes))) + "% livre no volume", 1))
+                : _createCommentVNode("", true)]),
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Registro de eventos"), _createElementVNode("strong", null, _toDisplayString(state.summary.logging.status==='ok'?'Ativo':'Requer atenção'), 1)]),
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Versão instalada"), _createElementVNode("strong", { class: "admin-version" }, _toDisplayString(state.summary.version), 1)])
+            ]),
+            _createElementVNode("div", { class: "admin-grid" }, [_createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Serviços"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.services, (item) => {
+              return (_openBlock(), _createElementBlock("li", { key: item.service }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(serviceName(item.service)), 1), _createElementVNode("small", null, [_createTextVNode(_toDisplayString(date(item.last_seen||'')), 1), (item.age_seconds!=null && item.age_seconds>=0)
+                ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createTextVNode(" · há " + _toDisplayString(duration(item.age_seconds)), 1)], 64))
+                : _createCommentVNode("", true)]), (item.action)
+                ? (_openBlock(), _createElementBlock("small", {
+                    key: 0,
+                    class: "health-action"
+                  }, _toDisplayString(item.action), 1))
+                : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", badge(item.status)]) }, _toDisplayString(statusName(item.status)), 3)]))
+            }), 128))]), _createElementVNode("details", { class: "admin-help" }, [_createElementVNode("summary", null, "Como interpretar"), _createElementVNode("p", null, "A aplicação e os workers registram atividade no volume compartilhado. O OCR também registra atividade com a fila vazia. Compare o sinal com a sonda do contêiner abaixo.")])]), _createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Filas de processamento"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.queues, (items, key) => {
+              return (_openBlock(), _createElementBlock("li", { key: key }, [_createElementVNode("div", null, [
+                _createElementVNode("strong", null, _toDisplayString(queueName(key)), 1),
+                _createElementVNode("small", null, _toDisplayString((items.queued||0)+(items.pending||0)+(items.retry||0)) + " aguardando · " + _toDisplayString(items.running||items.processing||0) + " em execução", 1),
+                (state.summary.queue_health?.[key]?.waiting_seconds!=null)
+                  ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Maior espera para iniciar: " + _toDisplayString(duration(state.summary.queue_health[key].waiting_seconds)), 1))
+                  : _createCommentVNode("", true),
+                (state.summary.queue_health?.[key]?.expired_leases)
+                  ? (_openBlock(), _createElementBlock("small", {
+                      key: 1,
+                      class: "health-action"
+                    }, _toDisplayString(state.summary.queue_health[key].expired_leases) + " tarefa(s) com prazo de execução expirado", 1))
+                  : _createCommentVNode("", true),
+                (items.uncertain)
+                  ? (_openBlock(), _createElementBlock("small", {
+                      key: 2,
+                      class: "health-action"
+                    }, _toDisplayString(items.uncertain) + " aguardando conferência do resultado", 1))
+                  : _createCommentVNode("", true)
+              ]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", failures(items)?'is-error':'is-ok']) }, _toDisplayString(failures(items)) + " falhas", 3)]))
+            }), 128))]), _createElementVNode("button", {
+              class: "btn btn-secondary",
+              onClick: $event => (preset('errors'))
+            }, "Investigar erros", 8, ["onClick"])])]),
+            (state.summary.stack)
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 2,
+                  class: "panel admin-card"
+                }, [_createElementVNode("div", { class: "admin-heading" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, "Contêineres da instalação"), (state.summary.stack.observed_at)
+                  ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Coleta no host em " + _toDisplayString(date(state.summary.stack.observed_at)), 1))
+                  : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", badge(state.summary.stack.status)]) }, _toDisplayString(statusName(state.summary.stack.status)), 3)]), (state.summary.stack.status==='not_observed')
+                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Para incluir os estados do Docker, inicie o coletor no host da stack conforme o guia de administração."))
+                  : (state.summary.stack.status==='stale')
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 1,
+                        class: "alert warning"
+                      }, "A coleta do host está atrasada. Estes estados pertencem à última amostra."))
+                    : (state.summary.stack.status==='unreadable')
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 2,
+                          class: "alert warning"
+                        }, "Verifique o arquivo de coleta no volume da aplicação."))
+                      : _createCommentVNode("", true), (Object.keys(state.summary.stack.services).length)
+                  ? (_openBlock(), _createElementBlock("ul", {
+                      key: 3,
+                      class: "admin-service-list health-stack"
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.stack.services, (value, name) => {
+                      return (_openBlock(), _createElementBlock("li", { key: name }, [_createElementVNode("strong", null, _toDisplayString(name), 1), _createElementVNode("span", { class: _normalizeClass(["admin-badge", state.summary.stack.status==='recent'?badge(value):'is-info']) }, _toDisplayString(statusName(value)), 3)]))
+                    }), 128))]))
+                  : _createCommentVNode("", true)]))
+              : _createCommentVNode("", true),
+            (state.summary.portal.some(s=>!s.ready))
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 3,
+                  class: "panel admin-card"
+                }, [_createElementVNode("h3", null, "Matrícula online: pendências"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.portal.filter(s=>!s.ready), (school) => {
+                  return (_openBlock(), _createElementBlock("div", {
+                    key: school.school_name,
+                    class: "admin-issue"
+                  }, [_createElementVNode("strong", null, _toDisplayString(school.school_name), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(school.issues, (issue) => {
+                    return (_openBlock(), _createElementBlock("p", { key: issue.code }, _toDisplayString(issue.message), 1))
+                  }), 128))]))
+                }), 128)), _createElementVNode("a", {
+                  class: "btn btn-secondary",
+                  href: "#/online"
+                }, "Abrir inscrições online")]))
+              : _createCommentVNode("", true)
+          ], 64))
         : _createCommentVNode("", true),
       _createElementVNode("section", { class: "panel admin-card" }, [
         _createElementVNode("div", { class: "admin-heading" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, "Investigar eventos"), _createElementVNode("p", null, "Filtre uma ocorrência e acompanhe as operações com a mesma referência.")]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {

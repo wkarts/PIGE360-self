@@ -183,7 +183,7 @@ var PigeInstitution;
         }
     })();
     let hydrated = Boolean(initial);
-    PigeInstitution.state = Vue.reactive({ display_name: 'Sua escola', short_name: 'Escola', primary_color: '#006D77', secondary_color: '#0D1B2A', font_family: 'system', logo_url: '', font_configured: false, show_preenrollment_button: true, version: 1, ...(initial || {}) });
+    PigeInstitution.state = Vue.reactive({ display_name: 'Sua escola', short_name: 'Escola', primary_color: '#006D77', secondary_color: '#0D1B2A', font_family: 'system', logo_url: '', font_configured: false, show_login_portal_links: false, version: 1, ...(initial || {}) });
     function apply(value) {
         Object.assign(PigeInstitution.state, value);
         const surface = document.documentElement?.dataset?.institutionSurface;
@@ -3010,7 +3010,7 @@ var PigeAssist;
 var PigeDiagnostics;
 (function (PigeDiagnostics) {
     PigeDiagnostics.component = { render: PigeRenders.diagnostics, setup() {
-            const state = Vue.reactive({ filtersOpen: window.innerWidth > 600, busy: false, error: '', notice: '', summary: null, rows: [], statistics: null, page: 1, total: 0, truncated: false, unreadable: 0, service: '', level: '', reference: '', since: '', until: '', event: '', code: '', route: '', job: '', minStatus: '', selected: null });
+            const state = Vue.reactive({ filtersOpen: window.innerWidth > 600, busy: false, auto: true, refreshError: false, error: '', notice: '', summary: null, rows: [], statistics: null, page: 1, total: 0, truncated: false, unreadable: 0, service: '', level: '', reference: '', since: '', until: '', event: '', code: '', route: '', job: '', minStatus: '', selected: null });
             const query = () => { const q = new URLSearchParams(); for (const [k, v] of Object.entries({ service: state.service, level: state.level, request_id: state.reference.trim(), since: state.since ? new Date(state.since).toISOString() : '', until: state.until ? new Date(state.until).toISOString() : '', event: state.event.trim(), code: state.code.trim(), route: state.route.trim(), job_id: state.job.trim(), min_status: state.minStatus }))
                 if (v)
                     q.set(k, v); return q.toString(); };
@@ -3025,7 +3025,31 @@ var PigeDiagnostics;
                 state.busy = false;
             } }
             async function events() { const r = await PigeAPI.request('/diagnostics/events?' + query() + '&page=' + state.page); state.rows = r.items; state.total = r.total; state.truncated = r.truncated; state.unreadable = r.unreadable_records; state.statistics = r.statistics; }
-            async function load() { await run(async () => { state.summary = await PigeAPI.request('/diagnostics/summary'); await events(); }); }
+            let timer;
+            let disposed = false;
+            let polling = false;
+            let revision = 0;
+            async function poll() {
+                if (disposed || polling || state.busy || !state.auto || document.hidden || !state.summary)
+                    return;
+                polling = true;
+                const current = revision;
+                try {
+                    const summary = await PigeAPI.request('/diagnostics/health');
+                    if (!disposed && current === revision) {
+                        state.summary = summary;
+                        state.refreshError = false;
+                    }
+                }
+                catch {
+                    if (!disposed && current === revision)
+                        state.refreshError = true;
+                }
+                finally {
+                    polling = false;
+                }
+            }
+            async function load() { ++revision; await run(async () => { state.summary = await PigeAPI.request('/diagnostics/summary'); state.refreshError = false; await events(); }); }
             async function search() { state.page = 1; state.selected = null; await run(events); }
             async function page(delta) { const previous = state.page; state.page = Math.max(1, state.page + delta); await run(events); if (state.error)
                 state.page = previous; }
@@ -3044,9 +3068,13 @@ var PigeDiagnostics;
             const levelName = (v) => ({ 'INFO': 'Informação', 'WARNING': 'Atenção', 'ERROR': 'Erro' }[v] || v);
             const queueName = (v) => ({ 'integrations': 'Integrações', 'communication': 'Comunicações', 'ocr': 'Leitura de documentos' }[v] || v);
             const failures = (items) => Object.entries(items).filter(([k]) => ['failed', 'error', 'dead'].includes(k)).reduce((n, [, v]) => n + v, 0);
-            Vue.onMounted(() => { const reference = sessionStorage.getItem('pige-diagnostic-reference') || ''; sessionStorage.removeItem('pige-diagnostic-reference'); if (/^[a-f0-9]{24}$/.test(reference))
+            const statusName = (key) => ({ ok: 'Operacional', attention: 'Requer atenção', critical: 'Falha detectada', recent: 'Atividade recente', stale: 'Sinal vencido', not_observed: 'Sem amostra', failed: 'Falha registrada', healthy: 'Saudável', unhealthy: 'Falha na sonda', running: 'Em execução · sem sonda', starting: 'Inicializando', missing: 'Contêiner ausente', restarting: 'Reiniciando', paused: 'Pausado', exited: 'Encerrado', dead: 'Inativo', created: 'Criado', removing: 'Em remoção', unknown: 'Indeterminado', unreadable: 'Falha de leitura' }[key] || key);
+            const badge = (key) => ['healthy', 'recent', 'ok'].includes(key) ? 'is-ok' : ['unhealthy', 'failed', 'dead', 'exited', 'missing', 'critical'].includes(key) ? 'is-error' : 'is-warning';
+            const duration = (seconds) => seconds < 60 ? seconds + ' s' : Math.floor(seconds / 60) + ' min';
+            Vue.onUnmounted(() => { disposed = true; window.clearInterval(timer); });
+            Vue.onMounted(() => { timer = window.setInterval(() => { void poll(); }, 60000); const reference = sessionStorage.getItem('pige-diagnostic-reference') || ''; sessionStorage.removeItem('pige-diagnostic-reference'); if (/^[a-f0-9]{24}$/.test(reference))
                 state.reference = reference; void load(); });
-            return { state, load, search, page, download, pretty, date, reset, preset, correlate, recurrence, serviceName, levelName, queueName, failures };
+            return { state, load, search, page, download, pretty, date, reset, preset, correlate, recurrence, serviceName, levelName, queueName, failures, statusName, badge, duration };
         } };
 })(PigeDiagnostics || (PigeDiagnostics = {}));
 var PigeDiary;
@@ -8618,9 +8646,10 @@ var PigeUI;
         async function editIdentity() {
             await safe(async () => {
                 await PigeInstitution.load();
-                const fields = [field('display_name', 'Nome de apresentação da escola', 'text', true), field('short_name', 'Nome curto no aplicativo', 'text', true), field('primary_color', 'Cor principal', 'color', true), field('secondary_color', 'Cor dos títulos', 'color', true), field('font_family', 'Tipografia', 'select', true, [{ value: 'system', label: 'Padrão do dispositivo' }, { value: 'arial', label: 'Arial' }, { value: 'verdana', label: 'Verdana' }, { value: 'georgia', label: 'Georgia' }, { value: 'times', label: 'Times New Roman' }, { value: 'custom', label: 'Fonte própria da escola (tela e PDF)' }]), field('logo', 'Logotipo da escola (PNG, JPEG ou WebP)', 'identity-logo', false, undefined, true), field('font', 'Fonte da escola para tela e PDF (TTF ou WOFF2)', 'identity-font', false, undefined, true), field('font_license_confirmed', 'Confirmo a licença de uso web e incorporação em PDF da fonte enviada', 'checkbox'), field('remove_logo', 'Remover o logotipo atual', 'checkbox'), field('remove_font', 'Remover a fonte enviada anteriormente', 'checkbox'), field('show_preenrollment_button', 'Exibir botão de pré-matrícula na tela de login', 'checkbox', false, undefined, true)];
+                const fields = [field('display_name', 'Nome de apresentação da escola', 'text', true), field('short_name', 'Nome curto no aplicativo', 'text', true), field('primary_color', 'Cor principal', 'color', true), field('secondary_color', 'Cor dos títulos', 'color', true), field('font_family', 'Tipografia', 'select', true, [{ value: 'system', label: 'Padrão do dispositivo' }, { value: 'arial', label: 'Arial' }, { value: 'verdana', label: 'Verdana' }, { value: 'georgia', label: 'Georgia' }, { value: 'times', label: 'Times New Roman' }, { value: 'custom', label: 'Fonte própria da escola (tela e PDF)' }]), field('logo', 'Logotipo da escola (PNG, JPEG ou WebP)', 'identity-logo', false, undefined, true), field('font', 'Fonte da escola para tela e PDF (TTF ou WOFF2)', 'identity-font', false, undefined, true), field('font_license_confirmed', 'Confirmo a licença de uso web e incorporação em PDF da fonte enviada', 'checkbox'), field('remove_logo', 'Remover o logotipo atual', 'checkbox'), field('remove_font', 'Remover a fonte enviada anteriormente', 'checkbox'), field('show_login_portal_links', 'Exibir atalhos dos portais do professor e da família no login do gestor', 'checkbox', false, undefined, true)];
+                const links = await PigeAPI.request('/institution/access-links');
                 const identity = PigeInstitution.state;
-                openModal('identity', 'Identidade visual da escola', fields, { display_name: identity.display_name, short_name: identity.short_name, primary_color: identity.primary_color, secondary_color: identity.secondary_color, font_family: identity.font_family, show_preenrollment_button: identity.show_preenrollment_button }, { id: '1', version: identity.version });
+                openModal('identity', 'Identidade visual da escola', fields, { display_name: identity.display_name, short_name: identity.short_name, primary_color: identity.primary_color, secondary_color: identity.secondary_color, font_family: identity.font_family, show_login_portal_links: identity.show_login_portal_links }, { id: '1', version: identity.version, ...links });
             });
         }
         async function editEmbedding() {

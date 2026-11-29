@@ -78,6 +78,11 @@ try:
         page.get_by_role('link',name='Diagnóstico',exact=True).click()
         expect(page.get_by_role('heading',name='Investigar eventos',exact=True)).to_be_visible()
         expect(page.get_by_role('heading',name='Serviços',exact=True)).to_be_visible()
+        expect(page.get_by_role('heading',name='Contêineres da instalação')).to_be_visible()
+        automatic=page.get_by_role('checkbox',name='Atualizar a cada minuto')
+        expect(automatic).to_be_checked()
+        automatic.uncheck()
+        expect(automatic).not_to_be_checked()
         page.screenshot(path=str(OUT/'03-diagnostico.png'),full_page=True)
         with page.expect_download() as download:page.get_by_role('button',name='Baixar diagnóstico',exact=True).click()
         assert re.fullmatch(r'diagnostico-colegio-exemplo-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-UTC-[a-f0-9]{6}\.zip',download.value.suggested_filename),download.value.suggested_filename

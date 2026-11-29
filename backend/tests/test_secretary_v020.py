@@ -6,7 +6,7 @@ import json
 import subprocess
 import sys
 import os
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 import pytest
 from pypdf import PdfReader
@@ -138,14 +138,33 @@ def test_protocol_timeline_concurrency_and_receipt(api):
     assert detail['history'][-1]['before']['status']=='open'
 
 
-def test_protocol_filters_and_student_query(api):
-    st=api.student();a=api.post('/protocols',{'kind':'Histórico antigo','student_id':st['id'],'due_on':(date.today()-timedelta(days=1)).isoformat()})
-    api.post('/protocols',{'kind':'Retirada','status':'completed','due_on':(date.today()-timedelta(days=1)).isoformat()})
-    assert api.get('/protocols?overdue=true')['total']==1
+def test_protocol_filters_and_student_query(api, monkeypatch):
+    # Na Bahia ainda é 30/06 às 23:59:59, embora em UTC já seja 01/07.
+    instant = datetime(2027, 7, 1, 2, 59, 59, tzinfo=UTC)
+    monkeypatch.setattr('app.reports.now', lambda: instant)
+    st = api.student()
+    a = api.post('/protocols', {'kind':'Histórico antigo', 'student_id':st['id'], 'due_on':'2027-06-29'})
+    due_today = api.post('/protocols', {'kind':'Aguardando resposta', 'status':'waiting', 'due_on':'2027-06-30'})
+    api.post('/protocols', {'kind':'Retirada', 'status':'completed', 'due_on':'2027-06-29'})
+    api.post('/protocols', {'kind':'Cancelado', 'status':'cancelled', 'due_on':'2027-06-29'})
+    api.post('/protocols', {'kind':'Sem prazo', 'status':'in_progress'})
+    api.post('/protocols', {'kind':'Prazo futuro', 'status':'open', 'due_on':'2027-07-01'})
+
+    def check_overdue(expected_ids):
+        rows = api.get('/protocols')['items']
+        assert {row['id'] for row in rows if row['overdue']} == expected_ids
+        filtered = api.get('/protocols?overdue=true')
+        assert {row['id'] for row in filtered['items']} == expected_ids
+        assert filtered['total'] == api.get('/dashboard')['overdue_protocols'] == len(expected_ids)
+        detail = api.get('/protocols/' + due_today['id'])
+        assert detail['overdue'] == (due_today['id'] in expected_ids)
+
+    check_overdue({a['id']})
+    instant += timedelta(seconds=1)
+    check_overdue({a['id'], due_today['id']})
     assert api.get('/protocols?status=completed')['total']==1
     assert api.get('/protocols?q='+a['number'])['total']==1
     assert api.get('/protocols?student_id='+st['id'])['total']==1
-    assert api.get('/dashboard')['overdue_protocols']==1
     api.call('GET','/protocols?status=invalid',expect=422)
 
 

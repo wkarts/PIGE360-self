@@ -65,6 +65,8 @@ def test_diagnostics_logs_queues_and_export_are_active_school_only(client, admin
     assert response.status_code == 200, response.text
     summary = response.json()
     assert summary['queues']['integrations'] == {'failed': 1}
+    assert summary['queue_health']['integrations'] == {'waiting_seconds': None, 'expired_leases': 0}
+    assert client.get('/api/v1/diagnostics/health', headers=active).json()['queues'] == summary['queues']
     assert [row['school_name'] for row in summary['portal']] == [api.school['name']]
     response = client.get('/api/v1/diagnostics/events?event=scope.synthetic', headers=active)
     assert [row['job_id'] for row in response.json()['items']] == [own_job]
