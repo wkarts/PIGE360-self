@@ -8608,7 +8608,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     }, [(_openBlock(), _createElementBlock("svg", {
                       class: "ui-icon",
                       "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label) + " ↗", 1)], 8, ["onClick", "title", "aria-label"]))
+                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(item.id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label) + " ↗", 1)], 8, ["onClick", "title", "aria-label"]))
                   : (_openBlock(), _createElementBlock("button", {
                       key: 1,
                       type: "button",
@@ -8619,7 +8619,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     }, [(_openBlock(), _createElementBlock("svg", {
                       class: "ui-icon",
                       "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
+                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(item.id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
                       ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(s.students.length), 1))
                       : _createCommentVNode("", true)], 8, ["title", "aria-label", "aria-current", "onClick"]))], 64))
               }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, rail.groupOpen(group.id)]])]))

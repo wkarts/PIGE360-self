@@ -339,28 +339,29 @@ namespace PigeFamily {
   function openMenu():void{s.menuOpen=true;void Vue.nextTick(()=>{if(s.menuOpen)window.document.getElementById('family-menu-close')?.focus();});}
   function menuKeys(event:KeyboardEvent):void{if(!s.menuOpen)return;if(event.key==='Escape'){event.preventDefault();closeMenu();}if(event.key==='Tab'){const elements=Array.from(window.document.querySelectorAll<HTMLElement>('#family-navigation button:not(:disabled),#family-navigation a[href]')).filter(item=>item.getClientRects().length);const first=elements[0],last=elements[elements.length-1];if(event.shiftKey&&window.document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&window.document.activeElement===last){event.preventDefault();first?.focus();}}}
   function allowedSection(name:string):string{if(name==='webmail'&&mail.state.available)return name;if(name==='webmail'||(name==='absences'&&s.account?.role!=='guardian'))name='overview';return student()?.academic_authorized===false&&name!=='support'?(student()?.financial_authorized?'finance':'support'):name;}
+  const sectionIcons:Record<string,string> = {
+    overview:'dashboard', materials:'documents', absences:'documents', news:'bell',
+    agenda:'clock', finance:'billing', support:'school', webmail:'email',
+  };
+  const tabIcon = (id:string) => sectionIcons[id] || id;
   function sidebarGroups(){
     const academic=student()?.academic_authorized!==false;
     const groups=[];
     if(academic)groups.push({id:'family-learning-menu',label:'Acompanhamento escolar',icon:'academic',items:[
-      {id:'students',label:title('students'),icon:'students'},
-      {id:'materials',label:'Atividades',icon:'documents'},
-      {id:'academic',label:title('academic'),icon:'academic'},
-      {id:'agenda',label:'Agenda escolar',icon:'clock'},
-      {id:'news',label:'Comunicados',icon:'bell'},
+      {id:'students',label:title('students')},
+      {id:'materials',label:'Atividades'},
+      {id:'academic',label:title('academic')},
+      {id:'agenda',label:'Agenda escolar'},
+      {id:'news',label:'Comunicados'},
     ]});
     const services=[];
-    if(mail.state.available)services.push({id:'webmail',label:'E-mail',icon:'email'});
-    if(s.account?.role==='guardian'&&academic)services.push({id:'absences',label:'Justificativas de ausência',icon:'documents'});
-    if(student()?.financial_authorized)services.push({id:'finance',label:'Financeiro',icon:'billing'});
-    if(academic)services.push({id:'documents',label:'Documentos',icon:'documents'});
-    services.push({id:'support',label:'Atendimento',icon:'school'},{id:'online',label:'Inscrição e contratos',icon:'online'});
+    if(mail.state.available)services.push({id:'webmail',label:'E-mail'});
+    if(s.account?.role==='guardian'&&academic)services.push({id:'absences',label:'Justificativas de ausência'});
+    if(student()?.financial_authorized)services.push({id:'finance',label:'Financeiro'});
+    if(academic)services.push({id:'documents',label:'Documentos'});
+    services.push({id:'support',label:'Atendimento'},{id:'online',label:'Inscrição e contratos'});
     groups.push({id:'family-services-menu',label:'Serviços escolares',icon:'school',items:services});
     return groups;
-  }
-  function tabIcon(id:string):string {
-    if(id==='overview')return 'dashboard';
-    return sidebarGroups().flatMap(group=>group.items).find(item=>item.id===id)?.icon || 'academic';
   }
   const isFeed=(key:string)=>key==='news'||key==='agenda';
   type FeedTab={query:string;term:string;items:Post[];total:number;page:number;post:Post|null;loaded:boolean};

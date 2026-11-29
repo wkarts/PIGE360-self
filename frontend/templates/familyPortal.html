@@ -38,9 +38,9 @@
             :data-rail-open="rail.enabled() && rail.state.active===group.id?'':undefined" v-show="rail.groupOpen(group.id)">
             <strong v-if="rail.enabled()" class="sidebar-flyout-title">{{group.label}}</strong>
             <template v-for="item in group.items" :key="item.id">
-              <a v-if="item.id==='online'" href="/online" @click="openRegistration" :title="item.label" :aria-label="item.label"><svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+item.icon"/></svg><span>{{item.label}} ↗</span></a>
+              <a v-if="item.id==='online'" href="/online" @click="openRegistration" :title="item.label" :aria-label="item.label"><svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+tabIcon(item.id)"/></svg><span>{{item.label}} ↗</span></a>
               <button v-else type="button" :title="item.label" :aria-label="item.label" :aria-current="s.section===item.id?'page':undefined" @click="section(item.id)">
-                <svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+item.icon"/></svg><span>{{item.label}}</span><small v-if="item.id==='students'&&!studentView()&&s.students.length">{{s.students.length}}</small>
+                <svg class="ui-icon" aria-hidden="true"><use :href="'/ui-icons.svg#'+tabIcon(item.id)"/></svg><span>{{item.label}}</span><small v-if="item.id==='students'&&!studentView()&&s.students.length">{{s.students.length}}</small>
               </button>
             </template>
           </nav>
