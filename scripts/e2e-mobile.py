@@ -115,7 +115,7 @@ try:
     logo.save(stream, format="PNG")
     identity = client.get("/api/v1/institution/identity").json()
     payload = {key: identity[key] for key in ("version", "display_name", "short_name", "primary_color", "secondary_color", "font_family")}
-    payload.update(primary_color="#84754f", secondary_color="#172a45", font_family="custom", font_license_confirmed=True, show_preenrollment_button=False)
+    payload.update(primary_color="#84754f", secondary_color="#172a45", font_family="custom", font_license_confirmed=True, show_login_portal_links=False)
     response = client.put("/api/v1/institution/identity", headers=headers, data={"payload": json.dumps(payload)}, files={
         "logo": ("synthetic-school.png", stream.getvalue(), "image/png"),
         "font": ("synthetic-school.ttf", (Path(reportlab.__file__).parent / "fonts/Vera.ttf").read_bytes(), "font/ttf"),
@@ -205,12 +205,12 @@ try:
 
         # O atalho opcional não pode recriar o bloco vazio nem encobrir o acesso.
         current = client.get("/api/v1/institution/identity").json()
-        payload.update(version=current["version"], show_preenrollment_button=True)
+        payload.update(version=current["version"], show_login_portal_links=True)
         response = client.put("/api/v1/institution/identity", headers=headers, data={"payload": json.dumps(payload)})
         assert response.status_code == 200, response.text
         page.set_viewport_size({"width": 390, "height": 844})
         page.reload()
-        expect(page.get_by_role("link", name="Sou responsável · Pré-matrícula online")).to_be_visible()
+        expect(page.get_by_role("link", name="Portal do Professor")).to_be_visible()
         in_view(page.get_by_role("button", name="Entrar na aplicação"), {"width": 390, "height": 844})
         record("Pré-matrícula opcional aparece sem deslocar o botão de acesso para fora da tela")
 
