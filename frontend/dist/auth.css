@@ -61,9 +61,6 @@
 .password-control input:focus { outline: none; }
 .password-toggle { align-self: stretch; flex: 0 0 auto; min-width: 64px; padding: 8px 12px; border: 0; border-radius: 0 9px 9px 0; background: transparent; color: var(--primary-readable, #005b63); font-size: 12px; font-weight: 650; }
 .password-toggle:hover { background: var(--surface-subtle, #f3f7f7); }
-.auth-enrollment { width: 100%; max-width: 420px; border-top: 1px solid var(--border); margin-top: 28px; padding-top: 22px; }
-.auth-enrollment p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
-.auth-enrollment .btn { white-space: normal; line-height: 1.5; min-height: 48px; }
 .auth-panel > .alert { width: 100%; max-width: 420px; margin: 20px 0 0; }
 .setup-form .form-grid { gap: 16px 20px; }
 .setup-form > .muted { font-size: 14px; line-height: 1.6; }
@@ -84,7 +81,6 @@
   .auth-form { gap: 18px; }
   .auth-heading { margin: 0; }
   .auth-form h2 { font-size: 26px; }
-  .auth-enrollment { margin-top: 24px; padding-top: 20px; }
 }
 @media (max-width: 340px), (max-height: 600px) and (max-width: 800px) {
   .auth-intro { padding: max(16px, env(safe-area-inset-top)) 20px 8px; }

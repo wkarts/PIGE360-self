@@ -18,9 +18,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from . import models as m
 from .common import audit, output
+from .config import settings
 from .db import Base
 from .schemas import CompanyInput, Edit
-from .security import Actor, DB, fail, require
+from .security import Actor, DB, fail, portal_origin, require
 
 router = APIRouter(tags=['Identidade institucional'])
 MAX_ASSET = 2 * 1024 * 1024
@@ -59,7 +60,8 @@ class IdentityInput(BaseModel):
     remove_logo: bool = False
     remove_font: bool = False
     font_license_confirmed: bool = False
-    show_preenrollment_button: bool = Field(default=True, strict=True)
+    show_preenrollment_button: bool = Field(default=False, strict=True)  # Compatibilidade com clientes anteriores.
+    show_login_portal_links: bool = Field(default=False, strict=True)
 
 
 def identity_data(db):
@@ -73,7 +75,8 @@ def identity_data(db):
         'primary_color': saved.get('primary_color', '#006D77'),
         'secondary_color': saved.get('secondary_color', '#0D1B2A'),
         'font_family': saved.get('font_family', 'system'),
-        'show_preenrollment_button': saved.get('show_preenrollment_button', True),
+        'show_preenrollment_button': saved.get('show_preenrollment_button', False),
+        'show_login_portal_links': saved.get('show_login_portal_links', False),
         'logo_asset_id': saved.get('logo_asset_id', ''),
         'font_asset_id': saved.get('font_asset_id', ''),
         'version': install.identity_version if install else 1,
@@ -98,6 +101,18 @@ def _admin(user):
     require(user, 'schools.manage')
     if user.role != 'admin':
         fail(403, 'Somente o administrador da instalação pode alterar a identidade institucional.')
+
+
+@router.get('/api/v1/institution/access-links')
+def access_links(user: Actor):
+    _admin(user)
+    manager = settings().app_url.rstrip('/')
+    teacher = portal_origin('teacher')
+    family = portal_origin('student')
+    return {
+        'teacher': teacher + '/' if teacher else manager + '/professor',
+        'family': (family or manager) + '/family',
+    }
 
 
 def _asset_content(upload: UploadFile, kind: str) -> tuple[bytes, str, str]:
@@ -147,8 +162,9 @@ def save_identity(
     for key in ('display_name', 'short_name', 'primary_color', 'secondary_color', 'font_family'):
         saved[key] = getattr(data, key)
     # Clientes antigos não enviam este campo; preservar o valor já salvo.
-    if 'show_preenrollment_button' in data.model_fields_set:
-        saved['show_preenrollment_button'] = data.show_preenrollment_button
+    for key in ('show_preenrollment_button', 'show_login_portal_links'):
+        if key in data.model_fields_set:
+            saved[key] = getattr(data, key)
     for kind, upload, remove in (('logo', logo, data.remove_logo), ('font', font, data.remove_font)):
         if remove and upload:
             fail(422, 'Não remova e envie o mesmo ativo na mesma operação.')
@@ -171,6 +187,7 @@ def save_identity(
         'display_name': saved['display_name'], 'version': install.identity_version,
         'logo_configured': bool(saved.get('logo_asset_id')), 'font_family': data.font_family,
         'show_preenrollment_button': saved['show_preenrollment_button'],
+        'show_login_portal_links': saved['show_login_portal_links'],
     })
     # Ativos não referenciados são públicos de marca, mas não precisam crescer indefinidamente.
     keep = {saved.get('logo_asset_id'), saved.get('font_asset_id')} - {'', None}
@@ -249,7 +266,7 @@ def icon(db: DB, size: int = Query(192)):
 def manifest(db: DB, surface: Literal['manager','portal','website']='manager'):
     data = identity_data(db)
     shortcuts={'manager':[{'name':'Alunos','url':'/#/students'},{'name':'Matrículas','url':'/#/enrollments'},{'name':'Protocolos','url':'/#/protocols'}],
-        'portal':[{'name':'Boletim','url':'/academic'},{'name':'Documentos','url':'/documents'},{'name':'Inscrição','url':'/online'}],
+        'portal':[{'name':'Boletim','url':'/academic'},{'name':'Documentos','url':'/documents'}],
         'website':[{'name':'A escola','url':'/#escola'},{'name':'Novidades','url':'/#novidades'},{'name':'Contato','url':'/#contato'}]}
     descriptions={'manager':'Gestão escolar e atendimento da instituição.','portal':'Portal do aluno e responsável.','website':'Site institucional da escola.'}
     return JSONResponse({

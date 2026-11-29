@@ -406,6 +406,17 @@ console.log('Portal da família: navegação e histórico por vínculo, adesão 
  const count=calls.length;await ctx.showChargeDocuments(crm);assert.equal(calls.length,count);
 }
 
+// Nenhum portal escolar divulga inscrições na entrada ou na navegação autenticada.
+for(const path of ['/family','/professor']){
+ const {ctx,render}=fixture(path);
+ ctx.s.ready=true;
+ const hasAdmission=()=>nodes(render()).some(n=>n.type==='a'&&/\/online(?:[/?#.]|$)/.test(n.props?.href||''));
+ assert.equal(hasAdmission(),false);
+ if(path==='/family'){ctx.s.account=account; ctx.s.students=[student('a')]; ctx.s.studentId='a';}
+ else {ctx.s.user={id:'teacher',role:'teacher',name:'Docente',teacher_routines:[],permissions:[]};}
+ assert.equal(hasAdmission(),false);
+}
+
 // Decisões assíncronas sobre rascunhos ficam vinculadas ao aluno, à guia e à sessão que as iniciaram.
 {
  const {ctx,sandbox}=fixture();
@@ -417,11 +428,6 @@ console.log('Portal da família: navegação e histórico por vínculo, adesão 
  const cancel=ctx.selectStudent({currentTarget:input});
  assert.equal(input.value,'a');assert.equal(ctx.s.studentId,'a');answer(false);await cancel;
  assert.equal(ctx.s.studentId,'a');assert.equal(ctx.schoolwork.reason,'Rascunho da família');
- let assigned='';sandbox.location.assign=url=>{assigned=url;};
- let prevented=false;const external=ctx.openRegistration({button:0,preventDefault(){prevented=true;}});
- assert.ok(prevented);answer(false);await external;assert.equal(assigned,'');
- const modified=ctx.openRegistration({button:0,ctrlKey:true,preventDefault(){throw new Error('Gesto nativo do navegador interceptado');}});
- await modified;assert.equal(assigned,'');
  const oldTab=ctx.closeTabs('absences');
  ctx.s.account={...account,id:'outro'};answer(true);await oldTab;
  assert.ok(ctx.s.tabs.includes('absences'));assert.equal(ctx.schoolwork.reason,'Rascunho da família');

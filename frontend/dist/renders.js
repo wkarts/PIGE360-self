@@ -1938,13 +1938,16 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     class: "btn btn-primary full",
                     disabled: state.loginBusy || !state.online
                   }, [_createTextVNode(_toDisplayString(state.loginBusy ? 'Autenticando…' : 'Entrar na aplicação') + " ", 1), _createElementVNode("span", null, "→")], 8, ["disabled"]),
-                  _createElementVNode("nav", {
-                    class: "auth-help",
-                    "aria-label": "Portais escolares"
-                  }, [_createElementVNode("a", { href: "/professor" }, "Portal do Professor"), _createTextVNode(" · "), _createElementVNode("a", { href: "/family" }, "Portal do Aluno e Responsável")]),
+                  (identity.show_login_portal_links)
+                    ? (_openBlock(), _createElementBlock("nav", {
+                        key: 2,
+                        class: "auth-help",
+                        "aria-label": "Portais escolares"
+                      }, [_createElementVNode("a", { href: "/professor" }, "Portal do Professor"), _createTextVNode(" · "), _createElementVNode("a", { href: "/family" }, "Portal do Aluno e Responsável")]))
+                    : _createCommentVNode("", true),
                   (state.embedded)
                     ? (_openBlock(), _createElementBlock("p", {
-                        key: 2,
+                        key: 3,
                         class: "small muted"
                       }, [_createTextVNode("Se não conseguir entrar nesta janela, "), _createElementVNode("a", {
                         href: "/",
@@ -1953,17 +1956,9 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       }, "abra a escola no navegador"), _createTextVNode(".")]))
                     : _createCommentVNode("", true),
                   _createElementVNode("p", { class: "auth-help muted" }, "Precisa recuperar seu acesso? Fale com a secretaria da escola.")
-                ], 40, ["onSubmit"])), (state.configured && !mfa.state.challenge && identity.show_preenrollment_button)
-            ? (_openBlock(), _createElementBlock("div", {
-                key: 3,
-                class: "auth-enrollment"
-              }, [_createElementVNode("p", null, "Ainda não faz parte da escola?"), _createElementVNode("a", {
-                class: "btn btn-secondary full",
-                href: "/online"
-              }, "Sou responsável · Pré-matrícula online →")]))
-            : _createCommentVNode("", true), (!state.online)
+                ], 40, ["onSubmit"])), (!state.online)
             ? (_openBlock(), _createElementBlock("p", {
-                key: 4,
+                key: 3,
                 class: "alert warning"
               }, "Sem conexão com o servidor. O acesso aos dados exige conexão."))
             : _createCommentVNode("", true)])]))
@@ -2679,6 +2674,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
               _createElementVNode("button", {
                 type: "button",
                 class: "icon-button",
+                disabled: state.busy || state.loading || state.schoolLoading,
                 onClick: requestLogout,
                 title: "Sair",
                 "aria-label": "Sair"
@@ -2686,7 +2682,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                 class: "ui-icon",
                 "aria-hidden": "true",
                 focusable: "false"
-              }, [_createElementVNode("use", { href: "/ui-icons.svg#logout" })]))], 8, ["onClick"])
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#logout" })]))], 8, ["disabled", "onClick"])
             ])]), (taskState.pages.length)
               ? (_openBlock(), _createElementBlock("div", {
                   key: 0,
@@ -6097,20 +6093,34 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       ]))
                     : _createCommentVNode("", true),
                   (state.modal.kind==='identity')
-                    ? (_openBlock(), _createElementBlock("p", {
+                    ? (_openBlock(), _createElementBlock("section", {
                         key: 14,
+                        class: "institution-access-links"
+                      }, [_createElementVNode("h3", null, "Endereços dos portais"), _createElementVNode("dl", null, [_createElementVNode("div", null, [_createElementVNode("dt", null, "Portal do Professor"), _createElementVNode("dd", null, [_createElementVNode("a", {
+                        href: state.modal.target.teacher,
+                        target: "_blank",
+                        rel: "noopener"
+                      }, _toDisplayString(state.modal.target.teacher), 9, ["href"])])]), _createElementVNode("div", null, [_createElementVNode("dt", null, "Portal do Aluno e Responsável"), _createElementVNode("dd", null, [_createElementVNode("a", {
+                        href: state.modal.target.family,
+                        target: "_blank",
+                        rel: "noopener"
+                      }, _toDisplayString(state.modal.target.family), 9, ["href"])])])]), _createElementVNode("p", { class: "small muted" }, "Para divulgar a inscrição, copie o link do processo em Inscrições online.")]))
+                    : _createCommentVNode("", true),
+                  (state.modal.kind==='identity')
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 15,
                         class: "alert info"
                       }, "O nome deve ter até 160 caracteres e o nome curto até 30. Logotipo e fonte: até 2 MB cada. Nenhuma fonte externa é necessária. Use uma fonte TTF ou WOFF2 estática licenciada para tela e incorporação em PDF. Sem arquivo próprio, o PDF usa uma fonte equivalente serifada ou sem serifa."))
                     : _createCommentVNode("", true),
                   (state.modal.kind==='upload')
                     ? (_openBlock(), _createElementBlock("p", {
-                        key: 15,
+                        key: 16,
                         class: "alert info"
                       }, "Limite padrão de 10 MB. O recebimento não substitui a validação documental pela Secretaria."))
                     : _createCommentVNode("", true),
                   (state.modal.kind==='support-hub')
                     ? (_openBlock(), _createElementBlock("fieldset", {
-                        key: 16,
+                        key: 17,
                         class: "panel"
                       }, [
                         _createElementVNode("legend", null, "Onde exibir o atendimento"),
@@ -6135,7 +6145,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     : _createCommentVNode("", true),
                   (familyRelevant())
                     ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                        key: 17,
+                        key: 18,
                         class: "family-editor",
                         "data-form-section": "links"
                       }, [
@@ -8476,7 +8486,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                   disabled: s.busy
                 }, [_createTextVNode(_toDisplayString(s.busy?'Autenticando…':'Entrar no portal') + " ", 1), _createElementVNode("span", { "aria-hidden": "true" }, "→")], 8, ["disabled"]),
                 _createElementVNode("p", { class: "auth-help muted" }, [_createElementVNode("a", { href: "/family/recuperar-senha" }, "Esqueci minha senha")]),
-                _createElementVNode("details", { class: "family-first-access" }, [_createElementVNode("summary", null, "Primeiro acesso?"), _createElementVNode("p", null, "Utilize o convite enviado ao e-mail do seu cadastro. A conta da inscrição é independente do acesso escolar."), _createElementVNode("a", { href: "/online" }, "Inscrição e matrícula online →")])
+                _createElementVNode("details", { class: "family-first-access" }, [_createElementVNode("summary", null, "Primeiro acesso?"), _createElementVNode("p", null, "Utilize o convite enviado ao e-mail do seu cadastro. Se precisar de um novo convite, fale com a secretaria da escola.")])
               ], 40, ["onSubmit"]))])]))
         : (_openBlock(), _createElementBlock("div", {
             key: 2,
@@ -8584,30 +8594,19 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     class: "sidebar-flyout-title"
                   }, _toDisplayString(group.label), 1))
                 : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(group.items, (item) => {
-                return (_openBlock(), _createElementBlock(_Fragment, { key: item.id }, [(item.id==='online')
-                  ? (_openBlock(), _createElementBlock("a", {
-                      key: 0,
-                      href: "/online",
-                      onClick: openRegistration,
-                      title: item.label,
-                      "aria-label": item.label
-                    }, [(_openBlock(), _createElementBlock("svg", {
-                      class: "ui-icon",
-                      "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label) + " ↗", 1)], 8, ["onClick", "title", "aria-label"]))
-                  : (_openBlock(), _createElementBlock("button", {
-                      key: 1,
-                      type: "button",
-                      title: item.label,
-                      "aria-label": item.label,
-                      "aria-current": s.section===item.id?'page':undefined,
-                      onClick: $event => (section(item.id))
-                    }, [(_openBlock(), _createElementBlock("svg", {
-                      class: "ui-icon",
-                      "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
-                      ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(s.students.length), 1))
-                      : _createCommentVNode("", true)], 8, ["title", "aria-label", "aria-current", "onClick"]))], 64))
+                return (_openBlock(), _createElementBlock("button", {
+                  key: item.id,
+                  type: "button",
+                  title: item.label,
+                  "aria-label": item.label,
+                  "aria-current": s.section===item.id?'page':undefined,
+                  onClick: $event => (section(item.id))
+                }, [(_openBlock(), _createElementBlock("svg", {
+                  class: "ui-icon",
+                  "aria-hidden": "true"
+                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
+                  ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(s.students.length), 1))
+                  : _createCommentVNode("", true)], 8, ["title", "aria-label", "aria-current", "onClick"]))
               }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, rail.groupOpen(group.id)]])]))
             }), 128))]), _createElementVNode("footer", { class: "family-sidebar-footer" }, [_createTextVNode(_toDisplayString(identity.short_name), 1), _createElementVNode("small", null, _toDisplayString(portalName()), 1)])], 16),
             _createElementVNode("button", {
@@ -9164,7 +9163,6 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                                   class: "panel family-detail-panel"
                                 }, [
                                   _createElementVNode("h2", null, "Documentos de " + _toDisplayString(student().name), 1),
-                                  _createElementVNode("p", { class: "muted" }, "Anexos da inscrição são enviados em Inscrição e contratos."),
                                   _createElementVNode("h3", null, "Pendências atuais"),
                                   (!student().document_pendencies)
                                     ? (_openBlock(), _createElementBlock("p", {
