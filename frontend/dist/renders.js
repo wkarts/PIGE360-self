@@ -1672,6 +1672,137 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
           }, "Nenhum e-mail na fila recente desta escola."))
     ], 8, ["aria-busy"]))
   }
+},assistantCore:function render(_ctx, _cache) {
+  with (_ctx) {
+    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, withModifiers: _withModifiers } = _Vue
+
+    return (_openBlock(), _createElementBlock("section", {
+      class: "assistant-section",
+      "aria-label": "Painel Assistant Core",
+      "aria-busy": state.busy
+    }, [
+      (status.can_configure)
+        ? (_openBlock(), _createElementBlock("div", {
+            key: 0,
+            class: "panel assistant-options"
+          }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Disponibilidade na escola"), (!status.configured)
+            ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Peça à administração da instalação para provisionar o serviço. Nenhum segredo é configurado nesta tela."))
+            : (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(status.enabled?'Ativo nesta escola. As ações exigem o perfil permitido no PIGE360 e no Core.':'Desativado nesta escola. A habilitação é voluntária e pode ser revertida.'), 1))]), (status.configured)
+            ? (_openBlock(), _createElementBlock("button", {
+                key: 0,
+                type: "button",
+                class: "btn btn-secondary",
+                disabled: state.busy,
+                onClick: toggle
+              }, _toDisplayString(status.enabled?'Desativar nesta escola':'Habilitar nesta escola'), 9, ["disabled", "onClick"]))
+            : _createCommentVNode("", true)]))
+        : _createCommentVNode("", true),
+      (state.error)
+        ? (_openBlock(), _createElementBlock("p", {
+            key: 1,
+            role: "alert",
+            class: "alert error"
+          }, _toDisplayString(state.error), 1))
+        : _createCommentVNode("", true),
+      (status.enabled)
+        ? (_openBlock(), _createElementBlock("div", {
+            key: 2,
+            class: "panel assistant-options"
+          }, [_createElementVNode("div", { class: "assistant-identity" }, [_createElementVNode("div", {
+            class: "assistant-avatar",
+            "aria-hidden": "true"
+          }, [(_openBlock(), _createElementBlock("svg", {
+            class: "ui-icon",
+            viewBox: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            "stroke-width": "1.6"
+          }, [_createElementVNode("circle", {
+            cx: "12",
+            cy: "12",
+            r: "7"
+          }), _createElementVNode("circle", {
+            cx: "12",
+            cy: "12",
+            r: "2"
+          }), _createElementVNode("path", { d: "M12 2v3m0 14v3M2 12h3m14 0h3" })]))]), _createElementVNode("div", null, [_createElementVNode("h2", null, "Consultas assistidas"), _createElementVNode("p", null, "O Core verifica as ações liberadas; as consultas usam dados da escola ativa dentro do PIGE360.")])]), _createElementVNode("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            disabled: state.busy,
+            onClick: load
+          }, _toDisplayString(state.checked?'Atualizar ações':'Consultar ações liberadas'), 9, ["disabled", "onClick"])]))
+        : _createCommentVNode("", true),
+      (status.enabled && state.checked && !state.actions.length)
+        ? (_openBlock(), _createElementBlock("p", {
+            key: 3,
+            role: "status",
+            class: "muted"
+          }, "Nenhuma ação liberada para seu perfil no Assistant Core."))
+        : _createCommentVNode("", true),
+      (status.enabled && state.actions.includes('summary'))
+        ? (_openBlock(), _createElementBlock("div", {
+            key: 4,
+            class: "panel assistant-action"
+          }, [
+            _createElementVNode("h2", null, "Matrículas e documentos"),
+            _createElementVNode("p", null, "Resumo da escola ativa, sem abrir fichas individuais. Você vê apenas os módulos que pode consultar."),
+            _createElementVNode("button", {
+              type: "button",
+              class: "btn btn-primary",
+              disabled: state.busy,
+              onClick: summary
+            }, "Consultar resumo", 8, ["disabled", "onClick"]),
+            (state.summary)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 0,
+                  role: "status",
+                  class: "assistant-result"
+                }, [(state.summary.enrollments)
+                  ? (_openBlock(), _createElementBlock("dl", { key: 0 }, [_createElementVNode("div", null, [_createElementVNode("dt", null, "Rascunhos"), _createElementVNode("dd", null, _toDisplayString(state.summary.enrollments.draft), 1)]), _createElementVNode("div", null, [_createElementVNode("dt", null, "Matrículas efetivadas"), _createElementVNode("dd", null, _toDisplayString(state.summary.enrollments.active), 1)]), _createElementVNode("div", null, [_createElementVNode("dt", null, "Suspensas"), _createElementVNode("dd", null, _toDisplayString(state.summary.enrollments.suspended), 1)])]))
+                  : _createCommentVNode("", true), (state.summary.documents)
+                  ? (_openBlock(), _createElementBlock("dl", { key: 1 }, [_createElementVNode("div", null, [_createElementVNode("dt", null, "Alunos com pendências"), _createElementVNode("dd", null, _toDisplayString(state.summary.documents.students_pending), 1)]), _createElementVNode("div", null, [_createElementVNode("dt", null, "Documentos pendentes"), _createElementVNode("dd", null, _toDisplayString(state.summary.documents.documents_pending), 1)])]))
+                  : _createCommentVNode("", true), (state.summary.documents?.truncated)
+                  ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Resultado parcial: " + _toDisplayString(state.summary.documents.scanned_students) + " alunos verificados. Use os filtros da tela Pendências documentais para detalhar.", 1))
+                  : _createCommentVNode("", true)]))
+              : _createCommentVNode("", true)
+          ]))
+        : _createCommentVNode("", true),
+      (status.enabled && state.actions.includes('charge_preview'))
+        ? (_openBlock(), _createElementBlock("div", {
+            key: 5,
+            class: "panel assistant-action"
+          }, [
+            _createElementVNode("h2", null, "Simular prévia de cobrança"),
+            _createElementVNode("p", null, "Somente conferência: não cria cobrança, não gera Pix ou boleto e não envia mensagens."),
+            _createElementVNode("form", {
+              class: "assistant-preview",
+              onSubmit: _withModifiers(preview, ["prevent"])
+            }, [_createElementVNode("label", null, [_createTextVNode("Valor fictício (R$)"), _withDirectives(_createElementVNode("input", {
+              "onUpdate:modelValue": $event => ((state.amount) = $event),
+              inputmode: "decimal",
+              placeholder: "100,00",
+              maxlength: "12",
+              autocomplete: "off",
+              required: ""
+            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.amount]])]), _createElementVNode("label", null, [_createTextVNode("Vencimento"), _withDirectives(_createElementVNode("input", {
+              "onUpdate:modelValue": $event => ((state.due) = $event),
+              type: "date",
+              required: ""
+            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.due]])]), _createElementVNode("button", {
+              class: "btn btn-secondary",
+              type: "submit",
+              disabled: state.busy
+            }, "Simular", 8, ["disabled"])], 40, ["onSubmit"]),
+            (state.preview)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 0,
+                  role: "status"
+                }, [_createElementVNode("strong", null, "Simulação:"), _createTextVNode(" " + _toDisplayString(brl(state.preview.amount_cents)) + " · " + _toDisplayString(state.preview.due_on.split('-').reverse().join('/')) + ". Nada foi enviado ou emitido.", 1)]))
+              : _createCommentVNode("", true)
+          ]))
+        : _createCommentVNode("", true)
+    ], 8, ["aria-busy"]))
+  }
 },app:function render(_ctx, _cache) {
   with (_ctx) {
     const { openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, vModelText: _vModelText, withDirectives: _withDirectives, resolveComponent: _resolveComponent, createVNode: _createVNode, renderList: _renderList, Fragment: _Fragment, vModelDynamic: _vModelDynamic, withModifiers: _withModifiers, withKeys: _withKeys, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, createBlock: _createBlock, normalizeStyle: _normalizeStyle, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox } = _Vue
@@ -1687,6 +1818,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
     const _component_educacenso_panel = _resolveComponent("educacenso-panel")
     const _component_diary_panel = _resolveComponent("diary-panel")
     const _component_contracts_panel = _resolveComponent("contracts-panel")
+    const _component_assistant_core_panel = _resolveComponent("assistant-core-panel")
     const _component_school_community = _resolveComponent("school-community")
     const _component_learning_panel = _resolveComponent("learning-panel")
     const _component_academic_preparation = _resolveComponent("academic-preparation")
@@ -2425,9 +2557,23 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                                     focusable: "false"
                                   }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })])), _createElementVNode("span", { class: "nav-label" }, "Parâmetros de e-mail")], 10, ["aria-current", "onClick"]))
                                 : _createCommentVNode("", true),
-                              (can('integrations.manage'))
+                              (state.user?.role==='admin' && pageAllowed('assistant'))
                                 ? (_openBlock(), _createElementBlock("a", {
                                     key: 4,
+                                    href: "#/assistant",
+                                    class: _normalizeClass({active:state.page==='assistant'}),
+                                    "aria-current": state.page==='assistant'?'page':undefined,
+                                    onClick: _withModifiers($event => (navigate('assistant')), ["prevent"]),
+                                    title: "Assistant Core"
+                                  }, [(_openBlock(), _createElementBlock("svg", {
+                                    class: "nav-icon",
+                                    "aria-hidden": "true",
+                                    focusable: "false"
+                                  }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })])), _createElementVNode("span", { class: "nav-label" }, "Assistant Core")], 10, ["aria-current", "onClick"]))
+                                : _createCommentVNode("", true),
+                              (can('integrations.manage'))
+                                ? (_openBlock(), _createElementBlock("a", {
+                                    key: 5,
                                     href: "#/integrations",
                                     class: _normalizeClass({active:state.page==='integrations'}),
                                     "aria-current": state.page==='integrations'?'page':undefined,
@@ -2634,9 +2780,34 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                 value: s.id
               }, _toDisplayString(s.name), 9, ["value"]))
             }), 128))], 40, ["value", "onChange", "disabled"])]), _createElementVNode("div", { class: "topbar-actions" }, [
+              (assistantVisible())
+                ? (_openBlock(), _createElementBlock("button", {
+                    key: 0,
+                    type: "button",
+                    class: "icon-button assistant-launch",
+                    onClick: $event => (navigate('assistant')),
+                    "aria-label": "Abrir Assistant Core",
+                    title: "Abrir Assistant Core"
+                  }, [(_openBlock(), _createElementBlock("svg", {
+                    class: "ui-icon",
+                    viewBox: "0 0 24 24",
+                    fill: "none",
+                    stroke: "currentColor",
+                    "stroke-width": "1.6",
+                    "aria-hidden": "true"
+                  }, [_createElementVNode("circle", {
+                    cx: "12",
+                    cy: "12",
+                    r: "7"
+                  }), _createElementVNode("circle", {
+                    cx: "12",
+                    cy: "12",
+                    r: "2"
+                  }), _createElementVNode("path", { d: "M12 2v3m0 14v3M2 12h3m14 0h3" })]))], 8, ["onClick"]))
+                : _createCommentVNode("", true),
               (state.certificateAlerts.length)
                 ? (_openBlock(), _createElementBlock("details", {
-                    key: 0,
+                    key: 1,
                     class: "notice-menu"
                   }, [_createElementVNode("summary", { "aria-label": state.certificateAlerts.length+' aviso de certificado' }, [(_openBlock(), _createElementBlock("svg", {
                     class: "ui-icon",
@@ -2652,7 +2823,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
               _createElementVNode("span", { class: _normalizeClass(["online-chip", {offline:!state.online}]) }, [_createElementVNode("i", { class: "dot" }), _createTextVNode(_toDisplayString(state.online?'Online':'Sem conexão'), 1)], 2),
               (state.canInstall)
                 ? (_openBlock(), _createElementBlock("button", {
-                    key: 1,
+                    key: 2,
                     class: "btn btn-secondary small-button",
                     onClick: install
                   }, "Instalar aplicativo", 8, ["onClick"]))
@@ -3319,9 +3490,17 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                             : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("p", null, "Se o formulário indicar um campo obrigatório ou inválido, corrija o campo destacado e tente salvar novamente."), _createElementVNode("p", null, "Se outra pessoa tiver alterado o cadastro, atualize a tela e confira os dados antes de repetir a operação.")], 64)), _createElementVNode("p", null, "Se a dificuldade continuar, informe à equipe de suporte a mensagem e o código de referência exibidos na tela, quando houver.")])])
                         ]))
                       : _createCommentVNode("", true),
+                    (state.page==='assistant' && pageAllowed('assistant'))
+                      ? (_openBlock(), _createBlock(_component_assistant_core_panel, {
+                          key: state.schoolId,
+                          root: base(),
+                          status: assistantStatus.value,
+                          onChanged: updateAssistantStatus
+                        }, null, 8, ["root", "status", "onChanged"]))
+                      : _createCommentVNode("", true),
                     (state.page==='dashboard' && !isProfileRole())
                       ? (_openBlock(), _createElementBlock("section", {
-                          key: 16,
+                          key: 17,
                           class: "dashboard",
                           "aria-label": "Painel da escola",
                           "aria-busy": state.loading
@@ -3440,7 +3619,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       : _createCommentVNode("", true),
                     (state.page==='dashboard' && isProfileRole())
                       ? (_openBlock(), _createElementBlock("section", {
-                          key: 17,
+                          key: 18,
                           class: "dashboard"
                         }, [(_openBlock(), _createBlock(_component_school_community, {
                           key: state.schoolId+'-feed',
@@ -3581,7 +3760,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       : _createCommentVNode("", true),
                     (state.personRecord)
                       ? (_openBlock(), _createElementBlock("section", {
-                          key: 18,
+                          key: 19,
                           class: "student-detail",
                           "aria-label": "Ficha cadastral"
                         }, [_createElementVNode("div", { class: "student-banner" }, [
@@ -3661,7 +3840,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       : _createCommentVNode("", true),
                     (state.page==='students' && state.selectedStudent)
                       ? (_openBlock(), _createElementBlock("section", {
-                          key: 19,
+                          key: 20,
                           class: "student-detail"
                         }, [
                           _createElementVNode("div", { class: "student-banner" }, [
@@ -4013,7 +4192,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                         ]))
                       : _createCommentVNode("", true),
                     (['people','students','teachers','employees','guardians','suppliers','providers','customers','partners','academic','enrollments','documents','protocols'].includes(state.page) && !state.selectedStudent && !state.personRecord)
-                      ? (_openBlock(), _createElementBlock("section", { key: 20 }, [
+                      ? (_openBlock(), _createElementBlock("section", { key: 21 }, [
                           (state.page==='academic' && can('academic.write'))
                             ? (_openBlock(), _createBlock(_component_academic_preparation, {
                                 key: state.schoolId+':year-preparation',
@@ -5245,7 +5424,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       : _createCommentVNode("", true),
                     (state.page==='settings')
                       ? (_openBlock(), _createElementBlock("section", {
-                          key: 26,
+                          key: 27,
                           class: "institution-workspace"
                         }, [
                           _createElementVNode("header", { class: "institution-summary" }, [_createElementVNode("div", { class: "institution-mark" }, [(identity.logo_url)
@@ -5437,7 +5616,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       : _createCommentVNode("", true),
                     (state.page!=='webmail')
                       ? (_openBlock(), _createElementBlock("footer", {
-                          key: 28,
+                          key: 29,
                           class: "content-footer"
                         }, [_createElementVNode("span", null, _toDisplayString(identity.display_name), 1), _createElementVNode("a", {
                           href: '/news?school='+state.schoolId,

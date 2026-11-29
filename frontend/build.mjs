@@ -23,7 +23,7 @@ execFileSync(compiler,['-p',path.join(root,'tsconfig.news.json')],{stdio:'inheri
 execFileSync(compiler,['-p',path.join(root,'tsconfig.family.json')],{stdio:'inherit'});
 execFileSync(compiler,['-p',path.join(root,'tsconfig.teacher.json')],{stdio:'inherit'});
 const renders={};
-for(const name of ['asaas','contractValue','enrollmentWorkflow','academicPreparation','notificationEmail','app','portal','familyPortal','teacherPortal','portalMail','portalProtocols','actionDialog','expansion','camera','users','assist','diagnostics','diary','educacenso','contracts','signing','reports','legacyImport','learning','community','news','mailcow','audit','email','lifecycle']){
+for(const name of ['asaas','contractValue','enrollmentWorkflow','academicPreparation','notificationEmail','assistantCore','app','portal','familyPortal','teacherPortal','portalMail','portalProtocols','actionDialog','expansion','camera','users','assist','diagnostics','diary','educacenso','contracts','signing','reports','legacyImport','learning','community','news','mailcow','audit','email','lifecycle']){
  const fragment=key=>fs.readFileSync(path.join(root,'templates',key+'.html'),'utf8');
  const template=fs.readFileSync(path.join(root,'templates',name+'.html'),'utf8').replaceAll('<!-- MFA-MANAGE -->',fragment('mfa-manage')).replaceAll('<!-- MFA-CHALLENGE -->',fragment('mfa-challenge')).replaceAll('<!-- FAMILY -->',fragment('family')).replaceAll('<!-- FAMILY-AUTO-PIX -->',fragment('family-auto-pix')).replaceAll('<!-- FAMILY-CARD -->',fragment('family-card')).replaceAll('<!-- FORM-FIELDS -->',fragment('form-fields'));
  const errors=[];

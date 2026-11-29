@@ -1,0 +1,12 @@
+.assistant-section { display: grid; gap: 14px; }
+.assistant-section h2 { font-size: 1.1rem; margin: 0 0 4px; }
+.assistant-section p { margin-block: 4px; }
+.assistant-options, .assistant-identity { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.assistant-action { display: grid; gap: 12px; justify-items: start; }
+.assistant-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--primary); background: var(--primary-soft); }
+.assistant-avatar svg { width: 23px; height: 23px; }
+.assistant-result dl, .assistant-preview { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; }
+.assistant-result dd { font-size: 1.25rem; margin: 0; font-weight: 700; }
+.assistant-preview label { display: grid; gap: 4px; min-width: 0; }
+.assistant-preview input { max-width: 100%; font-size: 16px; min-height: 40px; }
+@media (max-width: 600px) { .assistant-preview { display: grid; width: 100%; } }

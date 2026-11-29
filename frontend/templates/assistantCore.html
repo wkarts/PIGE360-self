@@ -1,0 +1,46 @@
+<section class="assistant-section" aria-label="Painel Assistant Core" :aria-busy="state.busy">
+  <div v-if="status.can_configure" class="panel assistant-options">
+    <div>
+      <h2>Disponibilidade na escola</h2>
+      <p v-if="!status.configured">Peça à administração da instalação para provisionar o serviço. Nenhum segredo é configurado nesta tela.</p>
+      <p v-else>{{ status.enabled?'Ativo nesta escola. As ações exigem o perfil permitido no PIGE360 e no Core.':'Desativado nesta escola. A habilitação é voluntária e pode ser revertida.' }}</p>
+    </div>
+    <button v-if="status.configured" type="button" class="btn btn-secondary" :disabled="state.busy" @click="toggle">{{ status.enabled?'Desativar nesta escola':'Habilitar nesta escola' }}</button>
+  </div>
+  <p v-if="state.error" role="alert" class="alert error">{{ state.error }}</p>
+  <div v-if="status.enabled" class="panel assistant-options">
+    <div class="assistant-identity"><div class="assistant-avatar" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></div><div>
+      <h2>Consultas assistidas</h2>
+      <p>O Core verifica as ações liberadas; as consultas usam dados da escola ativa dentro do PIGE360.</p>
+    </div></div>
+    <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="load">{{state.checked?'Atualizar ações':'Consultar ações liberadas'}}</button>
+  </div>
+  <p v-if="status.enabled && state.checked && !state.actions.length" role="status" class="muted">Nenhuma ação liberada para seu perfil no Assistant Core.</p>
+  <div v-if="status.enabled && state.actions.includes('summary')" class="panel assistant-action">
+    <h2>Matrículas e documentos</h2>
+    <p>Resumo da escola ativa, sem abrir fichas individuais. Você vê apenas os módulos que pode consultar.</p>
+    <button type="button" class="btn btn-primary" :disabled="state.busy" @click="summary">Consultar resumo</button>
+    <div v-if="state.summary" role="status" class="assistant-result">
+      <dl v-if="state.summary.enrollments">
+        <div><dt>Rascunhos</dt><dd>{{state.summary.enrollments.draft}}</dd></div>
+        <div><dt>Matrículas efetivadas</dt><dd>{{state.summary.enrollments.active}}</dd></div>
+        <div><dt>Suspensas</dt><dd>{{state.summary.enrollments.suspended}}</dd></div>
+      </dl>
+      <dl v-if="state.summary.documents">
+        <div><dt>Alunos com pendências</dt><dd>{{state.summary.documents.students_pending}}</dd></div>
+        <div><dt>Documentos pendentes</dt><dd>{{state.summary.documents.documents_pending}}</dd></div>
+      </dl>
+      <p v-if="state.summary.documents?.truncated">Resultado parcial: {{state.summary.documents.scanned_students}} alunos verificados. Use os filtros da tela Pendências documentais para detalhar.</p>
+    </div>
+  </div>
+  <div v-if="status.enabled && state.actions.includes('charge_preview')" class="panel assistant-action">
+    <h2>Simular prévia de cobrança</h2>
+    <p>Somente conferência: não cria cobrança, não gera Pix ou boleto e não envia mensagens.</p>
+    <form class="assistant-preview" @submit.prevent="preview">
+      <label>Valor fictício (R$)<input v-model="state.amount" inputmode="decimal" placeholder="100,00" maxlength="12" autocomplete="off" required></label>
+      <label>Vencimento<input v-model="state.due" type="date" required></label>
+      <button class="btn btn-secondary" type="submit" :disabled="state.busy">Simular</button>
+    </form>
+    <p v-if="state.preview" role="status"><strong>Simulação:</strong> {{brl(state.preview.amount_cents)}} · {{state.preview.due_on.split('-').reverse().join('/')}}. Nada foi enviado ou emitido.</p>
+  </div>
+</section>
