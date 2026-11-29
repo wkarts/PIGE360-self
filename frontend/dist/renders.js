@@ -1997,7 +1997,6 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
               href: "#/dashboard",
               class: "brand-line",
               "aria-label": identity.display_name,
-              title: identity.display_name,
               inert: state.schoolLoading,
               onClick: _withModifiers($event => (navigate('dashboard')), ["prevent"])
             }, [(identity.logo_url && rail.brand.failed!==identity.logo_url)
@@ -2021,7 +2020,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                   class: "sidebar-brand-details institution-name",
                   "aria-hidden": "true"
                 }, _toDisplayString(identity.short_name), 1))
-              : _createCommentVNode("", true)], 8, ["aria-label", "title", "inert", "onClick"])]), (state.schoolLoading)
+              : _createCommentVNode("", true)], 8, ["aria-label", "inert", "onClick"])]), (state.schoolLoading)
               ? (_openBlock(), _createElementBlock("div", {
                   key: 0,
                   class: "sidebar-scroll"
@@ -2694,7 +2693,11 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     class: "work-tabs-step",
                     "aria-label": "Rolar guias para a esquerda",
                     onClick: $event => (scrollTabs($event,-1))
-                  }, "‹", 8, ["onClick"]),
+                  }, [(_openBlock(), _createElementBlock("svg", {
+                    class: "ui-icon",
+                    "aria-hidden": "true",
+                    focusable: "false"
+                  }, [_createElementVNode("use", { href: "/ui-icons.svg#chevron" })]))], 8, ["onClick"]),
                   _createElementVNode("div", {
                     class: "work-tabs-list",
                     role: "tablist",
@@ -2723,14 +2726,22 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       title: key===taskState.home && taskState.pages.length>1 ? 'Duplo clique para fechar as outras guias' : undefined,
                       onClick: $event => (selectWorkspaceTab(key,$event)),
                       onDblclick: $event => (key===taskState.home && closeOtherDesks())
-                    }, _toDisplayString(pageLabels[key]), 41, ["aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (key!==taskState.home)
+                    }, [(_openBlock(), _createElementBlock("svg", {
+                      class: "ui-icon",
+                      "aria-hidden": "true",
+                      focusable: "false"
+                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(key) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 40, ["aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (key!==taskState.home)
                       ? (_openBlock(), _createElementBlock("button", {
                           key: 0,
                           type: "button",
                           class: "work-tab-close",
                           "aria-label": 'Fechar guia '+pageLabels[key],
                           onClick: $event => (closeDesk(key))
-                        }, "×", 8, ["aria-label", "onClick"]))
+                        }, [(_openBlock(), _createElementBlock("svg", {
+                          class: "ui-icon",
+                          "aria-hidden": "true",
+                          focusable: "false"
+                        }, [_createElementVNode("use", { href: "/ui-icons.svg#close" })]))], 8, ["aria-label", "onClick"]))
                       : _createCommentVNode("", true)], 2))
                   }), 128))], 40, ["onKeydown"]),
                   _createElementVNode("button", {
@@ -2738,7 +2749,11 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                     class: "work-tabs-step",
                     "aria-label": "Rolar guias para a direita",
                     onClick: $event => (scrollTabs($event,1))
-                  }, "›", 8, ["onClick"]),
+                  }, [(_openBlock(), _createElementBlock("svg", {
+                    class: "ui-icon",
+                    "aria-hidden": "true",
+                    focusable: "false"
+                  }, [_createElementVNode("use", { href: "/ui-icons.svg#chevron" })]))], 8, ["onClick"]),
                   (taskState.pages.length>1)
                     ? (_openBlock(), _createElementBlock("button", {
                         key: 0,
@@ -8518,8 +8533,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
             }, [_createElementVNode("use", { href: "/ui-icons.svg#close" })]))], 8, ["onClick"]), _createElementVNode("a", {
               href: "/family",
               onClick: _withModifiers($event => (section('overview')), ["prevent"]),
-              "aria-label": identity.display_name+' · '+portalName(),
-              title: identity.display_name
+              "aria-label": identity.display_name+' · '+portalName()
             }, [(identity.logo_url && rail.brand.failed!==identity.logo_url)
               ? (_openBlock(), _createElementBlock("img", {
                   key: 0,
@@ -8541,7 +8555,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                   "aria-hidden": "true",
                   class: "sidebar-brand-details"
                 }, [_createElementVNode("strong", null, _toDisplayString(identity.short_name), 1)]))
-              : _createCommentVNode("", true)], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [(student()?.academic_authorized!==false)
+              : _createCommentVNode("", true)], 8, ["onClick", "aria-label"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [(student()?.academic_authorized!==false)
               ? (_openBlock(), _createElementBlock("nav", {
                   key: 0,
                   "aria-label": "Página inicial"
@@ -8604,7 +8618,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                 }, [(_openBlock(), _createElementBlock("svg", {
                   class: "ui-icon",
                   "aria-hidden": "true"
-                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+item.icon }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
+                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(item.id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(item.label), 1), (item.id==='students'&&!studentView()&&s.students.length)
                   ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(s.students.length), 1))
                   : _createCommentVNode("", true)], 8, ["title", "aria-label", "aria-current", "onClick"]))
               }), 128))], 8, ["id", "aria-label", "popover", "data-rail-open"]), [[_vShow, rail.groupOpen(group.id)]])]))
@@ -8696,14 +8710,22 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       title: id===s.tabs[0] && s.tabs.length>1?'Duplo clique para fechar as outras guias':undefined,
                       onClick: $event => (section(id,'',false)),
                       onDblclick: $event => (id===s.tabs[0] && closeTabs())
-                    }, _toDisplayString(title(id)), 41, ["id", "aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (id!==s.tabs[0])
+                    }, [(_openBlock(), _createElementBlock("svg", {
+                      class: "ui-icon",
+                      "aria-hidden": "true",
+                      focusable: "false"
+                    }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(title(id)), 1)], 40, ["id", "aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (id!==s.tabs[0])
                       ? (_openBlock(), _createElementBlock("button", {
                           key: 0,
                           class: "work-tab-close",
                           type: "button",
                           "aria-label": 'Fechar guia '+title(id),
                           onClick: $event => (closeTabs(id))
-                        }, "×", 8, ["aria-label", "onClick"]))
+                        }, [(_openBlock(), _createElementBlock("svg", {
+                          class: "ui-icon",
+                          "aria-hidden": "true",
+                          focusable: "false"
+                        }, [_createElementVNode("use", { href: "/ui-icons.svg#close" })]))], 8, ["aria-label", "onClick"]))
                       : _createCommentVNode("", true)], 2))
                   }), 128))], 40, ["onKeydown"]), (s.tabs.length>1)
                     ? (_openBlock(), _createElementBlock("button", {
@@ -9850,8 +9872,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
             }, [_createElementVNode("use", { href: "/ui-icons.svg#close" })]))], 8, ["onClick"]), _createElementVNode("a", {
               href: "#teacher-content",
               onClick: _withModifiers($event => (navigate('overview')), ["prevent"]),
-              "aria-label": identity.display_name+' · Portal do Professor',
-              title: identity.display_name
+              "aria-label": identity.display_name+' · Portal do Professor'
             }, [(identity.logo_url && rail.brand.failed!==identity.logo_url)
               ? (_openBlock(), _createElementBlock("img", {
                   key: 0,
@@ -9873,7 +9894,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                   "aria-hidden": "true",
                   class: "sidebar-brand-details"
                 }, [_createElementVNode("strong", null, _toDisplayString(identity.short_name), 1)]))
-              : _createCommentVNode("", true)], 8, ["onClick", "aria-label", "title"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [_createElementVNode("nav", { "aria-label": "Página inicial" }, [_createElementVNode("button", {
+              : _createCommentVNode("", true)], 8, ["onClick", "aria-label"])]), _createElementVNode("div", { class: "family-sidebar-scroll" }, [_createElementVNode("nav", { "aria-label": "Página inicial" }, [_createElementVNode("button", {
               type: "button",
               title: "Visão geral",
               "aria-label": "Visão geral",
@@ -10009,14 +10030,22 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                   title: id==='overview' && s.tabs.length>1?'Duplo clique para fechar as outras guias':undefined,
                   onClick: $event => (navigate(id,false)),
                   onDblclick: $event => (id==='overview' && closeTabs())
-                }, _toDisplayString(title(id)), 41, ["id", "aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (id!=='overview')
+                }, [(_openBlock(), _createElementBlock("svg", {
+                  class: "ui-icon",
+                  "aria-hidden": "true",
+                  focusable: "false"
+                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+tabIcon(id) }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(title(id)), 1)], 40, ["id", "aria-selected", "tabindex", "title", "onClick", "onDblclick"]), (id!=='overview')
                   ? (_openBlock(), _createElementBlock("button", {
                       key: 0,
                       type: "button",
                       class: "work-tab-close",
                       "aria-label": 'Fechar guia '+title(id),
                       onClick: $event => (closeTabs(id))
-                    }, "×", 8, ["aria-label", "onClick"]))
+                    }, [(_openBlock(), _createElementBlock("svg", {
+                      class: "ui-icon",
+                      "aria-hidden": "true",
+                      focusable: "false"
+                    }, [_createElementVNode("use", { href: "/ui-icons.svg#close" })]))], 8, ["aria-label", "onClick"]))
                   : _createCommentVNode("", true)], 2))
               }), 128))], 40, ["onKeydown"]), (s.tabs.length>1)
                 ? (_openBlock(), _createElementBlock("button", {
@@ -13942,7 +13971,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
   }
 },diagnostics:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, renderList: _renderList, Fragment: _Fragment, vModelSelect: _vModelSelect, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelText: _vModelText, withModifiers: _withModifiers } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, vModelCheckbox: _vModelCheckbox, withDirectives: _withDirectives, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelSelect: _vModelSelect, vModelText: _vModelText, withModifiers: _withModifiers } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       class: "admin-console",
@@ -13963,9 +13992,22 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
       disabled: state.busy,
       class: "portal-fieldset"
     }, [
-      _createElementVNode("header", { class: "admin-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Saúde da instalação"), _createElementVNode("p", null, "Acompanhe serviços e investigue falhas por período ou referência."), (state.summary)
-        ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Atualizado em " + _toDisplayString(date(state.summary.generated_at)), 1))
-        : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+      _createElementVNode("header", { class: "admin-heading" }, [_createElementVNode("div", null, [
+        _createElementVNode("h2", null, "Saúde da instalação"),
+        (state.summary)
+          ? (_openBlock(), _createElementBlock("span", {
+              key: 0,
+              class: _normalizeClass(["admin-badge", badge(state.summary.health_status)])
+            }, _toDisplayString(statusName(state.summary.health_status)), 3))
+          : _createCommentVNode("", true),
+        _createElementVNode("p", null, "Acompanhe serviços e investigue falhas por período ou referência."),
+        (state.summary)
+          ? (_openBlock(), _createElementBlock("small", { key: 1 }, "Atualizado em " + _toDisplayString(date(state.summary.generated_at)), 1))
+          : _createCommentVNode("", true)
+      ]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("label", { class: "health-auto" }, [_withDirectives(_createElementVNode("input", {
+        type: "checkbox",
+        "onUpdate:modelValue": $event => ((state.auto) = $event)
+      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.auto]]), _createTextVNode(" Atualizar a cada minuto")]), _createElementVNode("button", {
         class: "btn btn-secondary",
         onClick: load
       }, "Atualizar", 8, ["onClick"]), _createElementVNode("button", {
@@ -13979,34 +14021,118 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
           }, "Consultando diagnóstico…"))
         : _createCommentVNode("", true),
       (state.summary)
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("div", { class: "admin-metrics" }, [
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Dados"), _createElementVNode("strong", { class: _normalizeClass({'admin-danger':state.summary.database.status!=='ok'}) }, _toDisplayString(state.summary.database.status==='ok'?'Disponíveis':'Indisponíveis'), 3)]),
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Armazenamento local"), _createElementVNode("strong", null, _toDisplayString(state.summary.storage.status==='ok'?'Disponível':'Indisponível'), 1)]),
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Registro de eventos"), _createElementVNode("strong", null, _toDisplayString(state.summary.logging.status==='ok'?'Ativo':'Requer atenção'), 1)]),
-            _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Versão instalada"), _createElementVNode("strong", { class: "admin-version" }, _toDisplayString(state.summary.version), 1)])
-          ]), _createElementVNode("div", { class: "admin-grid" }, [_createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Serviços"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.services, (item) => {
-            return (_openBlock(), _createElementBlock("li", { key: item.service }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(serviceName(item.service)), 1), _createElementVNode("small", null, _toDisplayString(date(item.last_seen||'')), 1)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", item.status==='recent'?'is-ok':'is-warning']) }, _toDisplayString(item.status==='recent'?'Atividade recente':item.status==='stale'?'Verificar':'Não observado'), 3)]))
-          }), 128))]), _createElementVNode("details", { class: "admin-help" }, [_createElementVNode("summary", null, "Como interpretar"), _createElementVNode("p", null, "A atividade recente confirma que o serviço executou tarefas. Se não houver registros recentes, confira sua execução no servidor.")])]), _createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Filas de processamento"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.queues, (items, key) => {
-            return (_openBlock(), _createElementBlock("li", { key: key }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(queueName(key)), 1), _createElementVNode("small", null, _toDisplayString((items.queued||0)+(items.pending||0)) + " aguardando · " + _toDisplayString(items.running||items.processing||0) + " em execução", 1)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", failures(items)?'is-error':'is-ok']) }, _toDisplayString(failures(items)) + " falhas", 3)]))
-          }), 128))]), _createElementVNode("button", {
-            class: "btn btn-secondary",
-            onClick: $event => (preset('errors'))
-          }, "Investigar erros", 8, ["onClick"])])]), (state.summary.portal.some(s=>!s.ready))
-            ? (_openBlock(), _createElementBlock("section", {
-                key: 0,
-                class: "panel admin-card"
-              }, [_createElementVNode("h3", null, "Matrícula online: pendências"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.portal.filter(s=>!s.ready), (school) => {
-                return (_openBlock(), _createElementBlock("div", {
-                  key: school.school_name,
-                  class: "admin-issue"
-                }, [_createElementVNode("strong", null, _toDisplayString(school.school_name), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(school.issues, (issue) => {
-                  return (_openBlock(), _createElementBlock("p", { key: issue.code }, _toDisplayString(issue.message), 1))
-                }), 128))]))
-              }), 128)), _createElementVNode("a", {
-                class: "btn btn-secondary",
-                href: "#/online"
-              }, "Abrir inscrições online")]))
-            : _createCommentVNode("", true)], 64))
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+            (state.refreshError)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 0,
+                  class: "alert warning",
+                  role: "status"
+                }, "A atualização falhou. Os dados exibidos são da última consulta concluída."))
+              : _createCommentVNode("", true),
+            (state.summary.collection_errors?.length)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 1,
+                  class: "alert warning",
+                  role: "status"
+                }, "Coleta parcial. Confira as áreas afetadas: " + _toDisplayString(state.summary.collection_errors.map(queueName).join(', ')) + ".", 1))
+              : _createCommentVNode("", true),
+            _createElementVNode("div", { class: "admin-metrics" }, [
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Dados"), _createElementVNode("strong", { class: _normalizeClass({'admin-danger':state.summary.database.status!=='ok'}) }, _toDisplayString(state.summary.database.status==='ok'?'Disponíveis':'Indisponíveis'), 3)]),
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Armazenamento local"), _createElementVNode("strong", null, _toDisplayString(state.summary.storage.status==='ok'?'Disponível':'Indisponível'), 1), (state.summary.storage.total_bytes)
+                ? (_openBlock(), _createElementBlock("small", { key: 0 }, _toDisplayString(Math.round(100*Number(state.summary.storage.free_bytes)/Number(state.summary.storage.total_bytes))) + "% livre no volume", 1))
+                : _createCommentVNode("", true)]),
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Registro de eventos"), _createElementVNode("strong", null, _toDisplayString(state.summary.logging.status==='ok'?'Ativo':'Requer atenção'), 1)]),
+              _createElementVNode("article", { class: "panel" }, [_createElementVNode("span", null, "Versão instalada"), _createElementVNode("strong", { class: "admin-version" }, _toDisplayString(state.summary.version), 1)])
+            ]),
+            _createElementVNode("div", { class: "admin-grid" }, [_createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Serviços"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.services, (item) => {
+              return (_openBlock(), _createElementBlock("li", { key: item.service }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(serviceName(item.service)), 1), _createElementVNode("small", null, [_createTextVNode(_toDisplayString(date(item.last_seen||'')), 1), (item.age_seconds!=null && item.age_seconds>=0)
+                ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createTextVNode(" · há " + _toDisplayString(duration(item.age_seconds)), 1)], 64))
+                : _createCommentVNode("", true)]), (item.action)
+                ? (_openBlock(), _createElementBlock("small", {
+                    key: 0,
+                    class: "health-action"
+                  }, _toDisplayString(item.action), 1))
+                : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", badge(item.status)]) }, _toDisplayString(statusName(item.status)), 3)]))
+            }), 128))]), _createElementVNode("details", { class: "admin-help" }, [_createElementVNode("summary", null, "Como interpretar"), _createElementVNode("p", null, "A aplicação e os workers registram atividade no volume compartilhado. O OCR também registra atividade com a fila vazia. Compare o sinal com a sonda do contêiner abaixo.")])]), _createElementVNode("section", { class: "panel admin-card" }, [_createElementVNode("h3", null, "Filas de processamento"), _createElementVNode("ul", { class: "admin-service-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.queues, (items, key) => {
+              return (_openBlock(), _createElementBlock("li", { key: key }, [_createElementVNode("div", null, [
+                _createElementVNode("strong", null, _toDisplayString(queueName(key)), 1),
+                _createElementVNode("small", null, _toDisplayString((items.queued||0)+(items.pending||0)+(items.retry||0)) + " aguardando · " + _toDisplayString(items.running||items.processing||0) + " em execução", 1),
+                (state.summary.queue_health?.[key]?.waiting_seconds!=null)
+                  ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Maior espera para iniciar: " + _toDisplayString(duration(state.summary.queue_health[key].waiting_seconds)), 1))
+                  : _createCommentVNode("", true),
+                (state.summary.queue_health?.[key]?.expired_leases)
+                  ? (_openBlock(), _createElementBlock("small", {
+                      key: 1,
+                      class: "health-action"
+                    }, _toDisplayString(state.summary.queue_health[key].expired_leases) + " tarefa(s) com prazo de execução expirado", 1))
+                  : _createCommentVNode("", true),
+                (items.uncertain)
+                  ? (_openBlock(), _createElementBlock("small", {
+                      key: 2,
+                      class: "health-action"
+                    }, _toDisplayString(items.uncertain) + " aguardando conferência do resultado", 1))
+                  : _createCommentVNode("", true)
+              ]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", failures(items)?'is-error':'is-ok']) }, _toDisplayString(failures(items)) + " falhas", 3)]))
+            }), 128))]), _createElementVNode("button", {
+              class: "btn btn-secondary",
+              onClick: $event => (preset('errors'))
+            }, "Investigar erros", 8, ["onClick"])])]),
+            (state.summary.stack)
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 2,
+                  class: "panel admin-card"
+                }, [_createElementVNode("div", { class: "admin-heading" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, "Contêineres da instalação"), (state.summary.stack.observed_at)
+                  ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Coleta no host em " + _toDisplayString(date(state.summary.stack.observed_at)), 1))
+                  : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", badge(state.summary.stack.status)]) }, _toDisplayString(statusName(state.summary.stack.status)), 3)]), (state.summary.stack.status==='not_observed')
+                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Para incluir os estados do Docker, inicie o coletor no host da stack conforme o guia de administração."))
+                  : (state.summary.stack.status==='stale')
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 1,
+                        class: "alert warning"
+                      }, "A coleta do host está atrasada. Estes estados pertencem à última amostra."))
+                    : (state.summary.stack.status==='unreadable')
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 2,
+                          class: "alert warning"
+                        }, "Verifique o arquivo de coleta no volume da aplicação."))
+                      : _createCommentVNode("", true), (Object.keys(state.summary.stack.services).length)
+                  ? (_openBlock(), _createElementBlock("ul", {
+                      key: 3,
+                      class: "admin-service-list health-stack"
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.stack.services, (value, name) => {
+                      return (_openBlock(), _createElementBlock("li", { key: name }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(name), 1), (state.summary.stack.details?.[name])
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("small", null, "Reinícios: " + _toDisplayString(state.summary.stack.details[name].restarts), 1), (state.summary.stack.details[name].oom_killed)
+                            ? (_openBlock(), _createElementBlock("small", {
+                                key: 0,
+                                class: "health-action"
+                              }, "Docker registrou encerramento por falta de memória."))
+                            : _createCommentVNode("", true), (probeName(state.summary.stack.details[name].reason||''))
+                            ? (_openBlock(), _createElementBlock("small", {
+                                key: 1,
+                                class: "health-action"
+                              }, _toDisplayString(probeName(state.summary.stack.details[name].reason||'')) + " · saída " + _toDisplayString(state.summary.stack.details[name].exit_code), 1))
+                            : _createCommentVNode("", true)], 64))
+                        : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["admin-badge", state.summary.stack.status==='recent'?badge(value):'is-info']) }, _toDisplayString(statusName(value)), 3)]))
+                    }), 128))]))
+                  : _createCommentVNode("", true)]))
+              : _createCommentVNode("", true),
+            (state.summary.portal.some(s=>!s.ready))
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 3,
+                  class: "panel admin-card"
+                }, [_createElementVNode("h3", null, "Matrícula online: pendências"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.summary.portal.filter(s=>!s.ready), (school) => {
+                  return (_openBlock(), _createElementBlock("div", {
+                    key: school.school_name,
+                    class: "admin-issue"
+                  }, [_createElementVNode("strong", null, _toDisplayString(school.school_name), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(school.issues, (issue) => {
+                    return (_openBlock(), _createElementBlock("p", { key: issue.code }, _toDisplayString(issue.message), 1))
+                  }), 128))]))
+                }), 128)), _createElementVNode("a", {
+                  class: "btn btn-secondary",
+                  href: "#/online"
+                }, "Abrir inscrições online")]))
+              : _createCommentVNode("", true)
+          ], 64))
         : _createCommentVNode("", true),
       _createElementVNode("section", { class: "panel admin-card" }, [
         _createElementVNode("div", { class: "admin-heading" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, "Investigar eventos"), _createElementVNode("p", null, "Filtre uma ocorrência e acompanhe as operações com a mesma referência.")]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {

@@ -18,7 +18,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, func, text
-from . import models as m, telemetry
+from . import models as m, telemetry, stack_monitor
+from .ocr_health import GRACE_SECONDS
 from .config import settings
 from .db import SessionLocal
 from .security import DB, Actor, fail, request_csrf, utc
@@ -33,16 +34,87 @@ def admin_only(user):
     require_admin(user)
 
 
+OCR_REASONS = {
+    'ocr_tools_missing': 'Conferir a presença de tesseract e pdftoppm na imagem.',
+    'ocr_portuguese_missing': 'Conferir o idioma por em tesseract --list-langs.',
+    'ocr_engine_start_failed': 'Conferir a inicialização do Tesseract nos logs do worker-ocr.',
+    'ocr_loop_failed': 'Consultar os logs do worker-ocr e a disponibilidade do banco.',
+}
+
+
+def service_observation(service, limit, instant):
+    result = {'service':service, 'status':'not_observed', 'last_seen':None,
+              'age_seconds':None, 'limit_seconds':limit, 'reason':'heartbeat_missing',
+              'action':'Verificar se o serviço iniciou e se compartilha o volume de diagnósticos.'}
+    path = telemetry.directory() / (service + '.state.json')
+    try:
+        if path.is_symlink():
+            raise ValueError
+        with path.open('rb') as source:
+            state = json.loads(source.read(2048))
+        stamp = datetime.fromisoformat(state['timestamp'])
+        if stamp.tzinfo is None:
+            raise ValueError
+        age = (instant - stamp).total_seconds()
+        result.update(last_seen=stamp.isoformat(), age_seconds=int(age))
+        reason = state.get('reason')
+        if service == 'worker-ocr' and reason in OCR_REASONS:
+            result.update(status='failed', reason=reason, action=OCR_REASONS[reason])
+        elif age < 0:
+            result.update(status='stale', reason='clock_mismatch', action='Conferir o relógio dos serviços.')
+        elif age >= limit:
+            result.update(status='stale', reason='heartbeat_stale',
+                          action='Consultar a última verificação de saúde e os logs do serviço no host.')
+        else:
+            result.update(status='recent', reason='ok', action='')
+    except FileNotFoundError:
+        pass
+    except (OSError, KeyError, TypeError, ValueError, OverflowError):
+        result.update(reason='heartbeat_unreadable', action='Conferir leitura e integridade do arquivo de atividade.')
+    return result
+
+
+def queue_health(db, model, school_id, instant):
+    from .assisted_models import OcrJob
+    scope = [model.school_id == school_id]
+    if model is OcrJob:
+        scope.append(model.expires_at > instant)
+    oldest = db.scalar(select(func.min(model.available_at)).where(
+        *scope, model.status.in_(('queued','pending','retry')), model.available_at <= instant))
+    expired = db.scalar(select(func.count()).select_from(model).where(
+        *scope, model.status == 'processing', model.lease_until < instant))
+    return {'waiting_seconds':int((instant-utc(oldest)).total_seconds()) if oldest else None,
+            'expired_leases':expired}
+
+
+def health_status(info):
+    if info['database']['status'] != 'ok' or any(s['status'] == 'failed' for s in info['services']):
+        return 'critical'
+    stack = info['stack']
+    if stack['status'] == 'recent':
+        if any(s in {'dead','unhealthy','exited','missing','restarting'} for s in stack['services'].values()):
+            return 'critical'
+        if any(s not in {'healthy','running'} for s in stack['services'].values()):
+            return 'attention'
+    if (info['collection_errors'] or info['storage']['status'] != 'ok' or info['logging']['status'] != 'ok'
+            or stack['status'] in {'stale','unreadable'} or any(s['status'] != 'recent' for s in info['services'])
+            or any(q['expired_leases'] for q in info['queue_health'].values())):
+        return 'attention'
+    return 'ok'
+
+
 def snapshot(db, school_id=None):
     cfg=settings()
-    info={'generated_at':datetime.now(timezone.utc).isoformat(),'version':cfg.app_version,
+    instant = datetime.now(timezone.utc)
+    info={'generated_at':instant.isoformat(),'version':cfg.app_version,
           'database':{'status':'unavailable'},'build':{},'storage':{},'services':[],
           'logging':{'status':'degraded' if telemetry.LAST_WRITE_ERROR else 'ok',
                      'retention_days':telemetry.RETENTION_DAYS,'max_bytes_per_service':telemetry.MAX_BYTES*(telemetry.BACKUPS+1),
                      'scope':'app, worker e worker-ocr; sem logs do host/proxy/PostgreSQL'},
           'configuration':{'https':cfg.app_url.startswith('https://'),'secure_cookies':cfg.cookie_secure,
                            'storage_backend':cfg.storage_backend,'smtp_configured':bool(cfg.smtp_host and cfg.smtp_from)},
-          'queues':{},'portal':[], 'installation_slug': installation_slug(db, school_id), 'school_id': school_id}
+          'queues':{}, 'queue_health':{}, 'portal':[], 'installation_slug':'escola', 'school_id':school_id,
+          'stack':stack_monitor.report(telemetry.directory()), 'collection_errors':[]}
     try:
         data=json.loads((cfg.frontend_path/'build-info.json').read_text())
         info['build']={k:data.get(k) for k in ('version','build_id','pipeline')}
@@ -53,30 +125,42 @@ def snapshot(db, school_id=None):
                          'note':'Disco local do volume; não mede a disponibilidade de S3 remoto.'}
     except OSError:info['storage']={'status':'unavailable'}
     for service in telemetry.SERVICES:
-        item={'service':service,'status':'not_observed','last_seen':None}
-        try:
-            path=telemetry.directory()/(service+'.state.json')
-            if not path.is_symlink():
-                state=json.loads(path.read_text()[:1024]);dt=utc(datetime.fromisoformat(state['timestamp']))
-                age=time.time()-dt.timestamp()
-                item.update(last_seen=dt.isoformat(),status='recent' if 0<=age<=360 else 'stale')
-        except (OSError,KeyError,TypeError,ValueError):pass
-        info['services'].append(item)
+        limit = cfg.ocr_timeout_seconds + GRACE_SECONDS if service == 'worker-ocr' else 360
+        info['services'].append(service_observation(service, limit, instant))
     try:
         db.execute(text('SELECT 1'))
         revision=list(db.scalars(text('SELECT version_num FROM alembic_version')))
         info['database']={'status':'ok','dialect':db.bind.dialect.name,'migrations':revision}
+    except Exception as exc:
+        db.rollback()
+        info['database']['error_type'] = type(exc).__name__
+        info['health_status'] = health_status(info)
+        return info
+    try:
+        info['installation_slug'] = installation_slug(db, school_id)
+    except Exception:
+        db.rollback()
+        info['collection_errors'].append('institution')
+    if school_id:
         from .assisted_models import OcrJob
-        if school_id:
-            from .notification_email import available
+        from .notification_email import available
+        for label, model in [('integrations', m.IntegrationJob), ('communication', m.ConnectMessageJob), ('ocr', OcrJob)]:
+            try:
+                info['queues'][label] = dict(db.execute(select(model.status, func.count()).where(
+                    model.school_id == school_id).group_by(model.status)).all())
+                info['queue_health'][label] = queue_health(db, model, school_id, instant)
+            except Exception:
+                db.rollback()
+                info['collection_errors'].append(label)
+        try:
             info['configuration']['smtp_configured'] = available(db, school_id)
-            for label,model in [('integrations',m.IntegrationJob),('communication',m.ConnectMessageJob),('ocr',OcrJob)]:
-                info['queues'][label]=dict(db.execute(select(model.status,func.count()).where(model.school_id == school_id).group_by(model.status)).all())
             school = db.get(m.School, school_id)
             if school:
-                info['portal'].append({'school_name':school.name,**readiness(db,school)})
-    except Exception as exc:
-        db.rollback();info['database']={'status':'unavailable','error_type':type(exc).__name__}
+                info['portal'].append({'school_name':school.name, **readiness(db, school)})
+        except Exception:
+            db.rollback()
+            info['collection_errors'].append('configuration')
+    info['health_status'] = health_status(info)
     return info
 
 
@@ -127,6 +211,12 @@ def summary(db:DB,user:Actor,request:Request):
     return snapshot(db, school_id)
 
 
+@router.get('/health')
+def health(db:DB, user:Actor):
+    admin_only(user)
+    return snapshot(db, getattr(user, '_active_school_id', None))
+
+
 @router.get('/events')
 def events(user:Actor,db:DB,request:Request,options:dict=Depends(event_filters),
            page:int=Query(1,ge=1,le=100),page_size:int=Query(50,ge=1,le=100)):
@@ -151,7 +241,7 @@ def bundle(db,options,school_id=None):
            'LEIA-ME.txt':('Diagnóstico da instalação escolar. Horários em UTC.\n'
                'Logs técnicos sanitizados do período retido, sem senhas, cookies, CPF, OCR, anexos, corpos de requisições ou SQL.\n'
                'Ausência de evento não comprova ausência de erro. Logs anteriores a esta atualização não são reconstruídos.\n'
-               'Recent/stale identifica atividade do processo, não é o estado Docker. Host, proxy e PostgreSQL não são coletados.\n'
+               'Recent/stale identifica atividade do processo, não é o estado Docker. O campo stack contém a última amostra opcional do host; confira a data e o estado da coleta.\n'
                'Não publique este pacote: compartilhe somente com suporte autorizado.\n').encode(),
            'resumo.html':('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Diagnóstico da escola</title>'
               '<h1>Diagnóstico da instalação</h1><p>Arquivo local, sem scripts ou recursos externos.</p><pre>'+html.escape(json.dumps(summary,ensure_ascii=False,indent=2))+'</pre></html>').encode()}

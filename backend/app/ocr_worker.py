@@ -1,4 +1,11 @@
 """Consumidor independente: uma leitura por processo, leases e retry limitados."""
+import sys
+
+# Stacks já instaladas chamam este módulo diretamente em um prazo de cinco segundos.
+if __name__ == '__main__' and sys.argv[1:] == ['--health']:
+    from .ocr_health import main as check_health
+    raise SystemExit(check_health())
+
 from datetime import timedelta
 import hashlib
 import json
@@ -7,7 +14,6 @@ from pathlib import Path
 import secrets
 import signal
 import subprocess
-import sys
 import tempfile
 import time
 from sqlalchemy import or_, select, update, delete
@@ -19,22 +25,21 @@ from .security import utc
 from .ocr import seal
 from .telemetry import emit, heartbeat as diagnostic_heartbeat
 
-STATE=Path('/tmp/ocr-worker-health.json')
+from .ocr_health import GRACE_SECONDS, STATE, probe
+
 STOP=False
 
 
 def heartbeat():
-    diagnostic_heartbeat('worker-ocr')
     temporary=STATE.with_suffix('.part')
-    temporary.write_text(json.dumps({'pid':os.getpid(),'time':time.time()}))
+    temporary.write_text(json.dumps({'pid':os.getpid(),'time':time.time(),
+                                     'max_age':settings().ocr_timeout_seconds + GRACE_SECONDS}))
     temporary.chmod(0o600);temporary.replace(STATE)
+    diagnostic_heartbeat('worker-ocr')
 
 
 def healthy():
-    try:
-        data=json.loads(STATE.read_text());os.kill(int(data['pid']),0)
-        return 0<=time.time()-float(data['time'])<settings().ocr_timeout_seconds+60
-    except (OSError,ValueError,KeyError):return False
+    return probe(STATE)[0]
 
 
 def claim(db):
@@ -114,14 +119,23 @@ def stop(*_):
 def main():
     from .queue_notifications import install, wait_for_ocr
     install()
-    if '--health' in sys.argv:raise SystemExit(0 if healthy() else 1)
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
     # Falha explícita se a imagem não contém o motor; não anuncia worker saudável.
     import shutil
-    if not all(shutil.which(c) for c in ('tesseract','pdftoppm')):raise SystemExit('OCR tools unavailable')
-    languages=subprocess.check_output(['tesseract','--list-langs'],text=True)
-    if 'por' not in languages:raise SystemExit('Portuguese OCR model unavailable')
+    missing = [tool for tool in ('tesseract', 'pdftoppm') if not shutil.which(tool)]
+    if missing:
+        diagnostic_heartbeat('worker-ocr', force=True, reason='ocr_tools_missing')
+        raise SystemExit('OCR tools unavailable: ' + ', '.join(missing))
+    try:
+        languages = subprocess.check_output(['tesseract', '--list-langs'], text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        diagnostic_heartbeat('worker-ocr', force=True, reason='ocr_engine_start_failed')
+        raise SystemExit('OCR engine language check failed')
+    if 'por' not in languages.splitlines():
+        diagnostic_heartbeat('worker-ocr', force=True, reason='ocr_portuguese_missing')
+        raise SystemExit('Portuguese OCR model unavailable')
     emit('service.started', service='worker-ocr')
+    diagnostic_heartbeat('worker-ocr', force=True)
     ticks=0
     try:
         while not STOP:
@@ -131,6 +145,7 @@ def main():
             worked=process_one();ticks+=1;heartbeat()
             if not worked:wait_for_ocr(2)
     except Exception as exc:
+        diagnostic_heartbeat('worker-ocr', force=True, reason='ocr_loop_failed')
         emit('worker.loop_failed', service='worker-ocr', level='ERROR', error_type=type(exc).__name__)
         raise
     finally:STATE.unlink(missing_ok=True)

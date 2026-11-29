@@ -37,6 +37,7 @@ A interface Vue 3 com TypeScript atende ao navegador e à PWA. A API FastAPI usa
 
 - **Secretaria e direção.** Para conferir documentos, emitir relatórios e preparar o próximo ano, consulte o [manual de operação](docs/MANUAL-SECRETARIA.md) e o [guia de leitura assistida de documentos](docs/OCR-E-CONSULTAS-CADASTRAIS.md).
 - **Administração.** Para configurar ferramentas administrativas, identidade institucional e acesso em duas etapas, consulte [Administração do sistema](docs/ADMINISTRACAO-DO-SISTEMA.md), [identidade visual](docs/IFRAME-WHITELABEL-PERFIL.md) e [contas e 2FA](docs/ACESSO-CADASTRO-2FA.md).
+- **Saúde da instalação.** Em Administração → Diagnóstico, consulte o estado do OCR, dos serviços e das filas da escola. O [guia de operação](docs/ADMINISTRACAO-DO-SISTEMA.md#monitoramento-da-stack-e-do-ocr) explica como incluir as sondas do Docker.
 - **Atendimento.** Se o site ou um portal não abrir, comece pelo domínio afetado, registre o código de atendimento exibido e siga o [roteiro de diagnóstico](docs/site-portal-incident.md).
 
 ## Qual versão estou consultando?
