@@ -6,6 +6,7 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-management.py
     python scripts/e2e-community.py
     python scripts/e2e-cadastres.py
+    PIGE_PHOTO_EVIDENCE=ci-evidence/student-photo python scripts/e2e-dossier-photo.py
     python scripts/e2e-workspace.py
     python scripts/e2e-mobile.py
     python scripts/e2e-email-client.py

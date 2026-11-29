@@ -2323,7 +2323,7 @@ var PigeDossier;
 (function (PigeDossier) {
     const emptyDraft = () => ({ direction: 'guardian', person_id: '', relationship: 'Responsável', legal: false, financial: false, pickup: false, primary_contact: false, active: true, newMode: false, name: '', cpf: '', birth_date: '', phone: '', email: '', rg: '', rg_issuer: '', birth_certificate: '', mother_name: '', father_name: '', postal_code: '', street: '', address_number: '', address_complement: '', district: '', city: '', state: '', country: '', address: '' });
     function create() {
-        const state = Vue.reactive({ active: false, loading: false, error: '', personId: '', personVersion: 0, profiles: {}, rows: [], operations: {}, editor: false, editId: '', query: '', matches: [], searching: false, draft: emptyDraft(), page: 1, total: 0 });
+        const state = Vue.reactive({ active: false, loading: false, error: '', personId: '', personVersion: 0, photoFileId: undefined, profiles: {}, rows: [], operations: {}, editor: false, editId: '', query: '', matches: [], searching: false, draft: emptyDraft(), page: 1, total: 0 });
         let root = '', sequence = 0, searchSequence = 0, draftId = 0;
         let pending = Promise.resolve();
         let timer = null;
@@ -2343,6 +2343,7 @@ var PigeDossier;
             state.editor = false;
             state.personId = '';
             state.personVersion = 0;
+            state.photoFileId = undefined;
             state.page = 1;
             state.total = 0;
             state.matches = [];
@@ -2360,6 +2361,7 @@ var PigeDossier;
                 if (current !== sequence)
                     return;
                 state.personVersion = result.person.version;
+                state.photoFileId = result.person.photo_file_id;
                 state.profiles = result.profiles;
                 state.rows = result.family.items;
                 state.total = result.family.total;
@@ -2447,7 +2449,7 @@ var PigeDossier;
         finally {
             state.loading = false;
         } }
-        async function save(kind, form, photo) {
+        async function save(kind, form, photo, removePhoto = false) {
             await pending;
             if (state.error)
                 throw new Error(state.error);
@@ -2482,7 +2484,7 @@ var PigeDossier;
             for (const key of ['cpf', 'birth_date', 'rg_issued_on'])
                 person[key] = person[key] || null;
             const family = Object.values(state.operations).map(r => ({ ...(r.local ? {} : { link_id: r.id, version: r.version }), direction: r.direction, person_id: r.new_person ? null : r.peer.id, new_person: r.new_person || null, relationship: r.relationship, legal: r.legal, financial: r.financial, pickup: r.pickup, primary_contact: r.primary_contact, active: r.active }));
-            const payload = { person_id: state.personId || null, version: state.personVersion || null, person, profiles, family };
+            const payload = { person_id: state.personId || null, version: state.personVersion || null, person, profiles, family, ...(removePhoto ? { remove_photo: true } : {}) };
             if (photo) {
                 const body = new FormData();
                 body.set('payload', JSON.stringify(payload));
@@ -6867,7 +6869,7 @@ var PigeUI;
             webmailDefault: 'sogo',
             webmailOverride: 'inherit',
             ready: false, configured: true, embedded: window.self !== window.top, online: navigator.onLine, loginBusy: false, busy: false, loading: false,
-            error: '', success: '', menuOpen: false, loginPasswordVisible: false, registryFiltersOpen: false, user: null, userPhotoUrl: '', profilePhotoPreview: '', cameraTarget: '', captureName: '',
+            error: '', success: '', menuOpen: false, loginPasswordVisible: false, registryFiltersOpen: false, user: null, userPhotoUrl: '', profilePhotoPreview: '', cameraTarget: '', captureName: '', personPhotoRemoved: false, personPhotoViewer: false,
             schools: [], schoolId: '', page: 'dashboard', q: '', pageNumber: 1, total: 0,
             rows: [], dashboard: {}, catalogs: {}, catalog: 'class-groups',
             recordOrientation: '', personRecord: null, recordTab: 'general', recordArchived: false, familyBusy: false,
@@ -8009,6 +8011,8 @@ var PigeUI;
             for (const f of fields)
                 form[f.key] = values[f.key] ?? (f.key === 'entity_kind' ? 'individual' : f.type === 'checkbox' ? (f.key === 'active') : f.type === 'number' ? 30 : f.type === 'multiselect' ? [] : '');
             state.modal = { kind, title, fields, form, target, action: '', error: '' };
+            state.personPhotoRemoved = false;
+            state.personPhotoViewer = false;
             selectedFile = null;
             state.cameraTarget = '';
             state.captureName = '';
@@ -8051,7 +8055,7 @@ var PigeUI;
             if (!sidebarRail())
                 state[key] = !state[key];
         }
-        function modalDirty() { return dossier.dirty() || JSON.stringify(state.modal.form) !== state.modalInitial || Boolean(selectedFile) || Boolean(identityFiles.logo) || Boolean(identityFiles.font); }
+        function modalDirty() { return dossier.dirty() || JSON.stringify(state.modal.form) !== state.modalInitial || Boolean(selectedFile) || state.personPhotoRemoved || Boolean(identityFiles.logo) || Boolean(identityFiles.font); }
         async function closeModal(discard = false) {
             if (state.busy || PigeMFA.state.busy)
                 return;
@@ -8071,6 +8075,9 @@ var PigeUI;
             clearProfilePreview();
             state.cameraTarget = '';
             state.captureName = '';
+            selectedFile = null;
+            state.personPhotoRemoved = false;
+            state.personPhotoViewer = false;
             state.modal = blankModal();
         }
         function valuesFrom(row, fields) { const map = {}; for (const f of fields)
@@ -8600,14 +8607,54 @@ var PigeUI;
         }
         function uploadDocument() { openModal('upload', 'Receber documento', [field('document_type_id', 'Tipo de documento', 'select', true, options('document-types')), field('expires_on', 'Validade (opcional)', 'date'), field('file', 'Arquivo PDF, PNG ou JPEG', 'file', true, undefined, true), field('notes', 'Observações', 'textarea', false, undefined, true)]); }
         function fileChange(event) { selectedFile = event.target.files?.[0] || null; state.captureName = selectedFile?.name || ''; }
+        function hasSidebarPhoto() {
+            return isPersonModal() && state.modal.fields.some(f => f.type === 'photo') && modalSections().length > 1;
+        }
+        function storedPersonPhoto() {
+            const target = state.modal.target?.person || state.modal.target;
+            return hasSidebarPhoto() && dossier.state.personId === String(target?.id || '') && dossier.state.photoFileId !== undefined
+                ? { photo_file_id: dossier.state.photoFileId } : target;
+        }
+        function canEditSidebarPhoto() { return can('people.write') && !state.busy && !dossier.state.loading && !dossier.state.error; }
         function personPhotoChange(event) {
+            const input = event.target;
             fileChange(event);
             clearProfilePreview();
-            if (selectedFile)
+            if (selectedFile) {
                 state.profilePhotoPreview = URL.createObjectURL(selectedFile);
+                state.personPhotoRemoved = false;
+            }
+            if (hasSidebarPhoto())
+                input.value = '';
         }
         function editorPhoto() {
-            return state.profilePhotoPreview || photoSrc(state.modal.target?.person || state.modal.target);
+            return state.personPhotoRemoved ? '' : state.profilePhotoPreview || photoSrc(storedPersonPhoto());
+        }
+        function personPhotoExists() { return !state.personPhotoRemoved && (Boolean(state.profilePhotoPreview) || Boolean(photoFileId(storedPersonPhoto()))); }
+        async function removeSidebarPhoto(event) {
+            if (!hasSidebarPhoto() || !canEditSidebarPhoto() || !personPhotoExists())
+                return;
+            const modal = state.modal, scope = schoolSequence;
+            const fallback = event.currentTarget.closest('.dossier-photo-editor')?.querySelector('[data-photo-upload]');
+            const storedPhoto = Boolean(photoFileId(storedPersonPhoto()));
+            if (!await PigeDialogs.confirm(storedPhoto ? 'O cadastro ficará sem foto somente quando você salvar.' : 'A foto selecionada será descartada.', { title: 'Excluir foto?', confirmLabel: storedPhoto ? 'Marcar para excluir' : 'Descartar foto', cancelLabel: 'Voltar', destructive: true }))
+                return;
+            if (state.modal !== modal || schoolSequence !== scope || !canEditSidebarPhoto())
+                return;
+            state.personPhotoRemoved = storedPhoto;
+            selectedFile = null;
+            state.captureName = '';
+            clearProfilePreview();
+            await Vue.nextTick();
+            fallback?.focus({ preventScroll: true });
+        }
+        function openPhotoViewer() { if (editorPhoto())
+            state.personPhotoViewer = true; }
+        function closePhotoViewer(event) {
+            const photoButton = event.currentTarget.closest('[data-photo-viewer]')?.parentElement?.querySelector('[data-photo-enlarge]');
+            state.personPhotoViewer = false;
+            requestAnimationFrame(() => { if (photoButton?.isConnected)
+                photoButton.focus({ preventScroll: true }); });
         }
         function openCamera(target) { if (!state.busy)
             state.cameraTarget = target; }
@@ -8617,6 +8664,8 @@ var PigeUI;
             state.profilePhotoPreview = URL.createObjectURL(file);
             if (target === 'user-photo')
                 state.modal.form.remove_photo = false;
+            if (target === 'photo')
+                state.personPhotoRemoved = false;
         } state.cameraTarget = ''; }
         function reviewDocument(doc, status) { openModal('review', status === 'validated' ? 'Validar documento' : status === 'archived' ? 'Arquivar documento' : 'Rejeitar documento', [field('notes', 'Justificativa da análise', 'textarea', true, undefined, true)], {}, doc); state.modal.action = status; }
         function waiveDocument() { openModal('waiver', 'Dispensar documento obrigatório', [field('document_type_id', 'Tipo de documento', 'select', true, options('document-types')), field('reason', 'Motivo da dispensa', 'textarea', true, undefined, true)]); }
@@ -8819,7 +8868,7 @@ var PigeUI;
                     return;
                 }
                 if (dossier.eligible(modal.kind)) {
-                    const saved = await dossier.save(modal.kind, form, photo);
+                    const saved = await dossier.save(modal.kind, form, photo, state.personPhotoRemoved);
                     savedPersonId = saved.person.id;
                     if (modal.kind === 'student' && saved.profiles.student)
                         createdStudent = { ...saved.profiles.student, person: saved.person };
@@ -8836,7 +8885,7 @@ var PigeUI;
                         savedPersonId = target.id;
                     }
                     else if (target) {
-                        await PigeAPI.patch(endpoint + '/' + target.id, { version: target.version, person: form, details });
+                        await PigeAPI.patch(endpoint + '/' + target.id, { version: target.version, person: form, details, ...(state.personPhotoRemoved ? { remove_photo: true } : {}) });
                         savedPersonId = target.id;
                     }
                     else {
@@ -9117,6 +9166,12 @@ var PigeUI;
                 }
                 else if (modal.kind === 'archive')
                     await PigeAPI.post(base() + '/students/' + studentId + '/archive', { version: target.version, data: { reason: form.reason } });
+                if (photo || state.personPhotoRemoved) {
+                    selectedFile = null;
+                    state.captureName = '';
+                    clearProfilePreview();
+                }
+                state.personPhotoRemoved = false;
                 state.modal = blankModal();
                 state.success = modal.kind === 'enrollment' ? (activate ? 'Matrícula efetivada. A vaga está ocupada.' : 'Rascunho salvo. A vaga continua disponível.') : 'Operação concluída com sucesso.';
                 if (!['protocol', 'protocol-note'].includes(modal.kind))
@@ -9304,7 +9359,7 @@ var PigeUI;
             clearPhotos();
             clearProfilePreview();
         }
-        return { tabIcon, rail, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
+        return { tabIcon, rail, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
     }
     const components = { 'educacenso-panel': PigeEducacenso.component, 'contract-value-field': PigeContractFields.component, 'enrollment-workflow': PigeEnrollmentWorkflow.component, 'academic-preparation': PigeAcademicPreparation.component, 'notification-email': PigeNotificationEmail.component, 'camera-capture': PigeCamera.component, 'users-panel': PigeUsers.component, 'institutional-email': PigeEmail.component, 'audit-panel': PigeAudit.component, 'lifecycle-panel': PigeLifecycle.component, 'mailcow-panel': PigeMailcow.component, 'school-community': PigeCommunity.component, 'learning-panel': PigeLearning.component, 'reports-panel': PigeReports.component, 'legacy-import-panel': PigeLegacyImport.component, 'diagnostics-panel': PigeDiagnostics.component, 'expansion-panel': PigeExpansion.component, 'diary-panel': PigeDiary.component, 'contracts-panel': PigeContracts.component, 'signing-panel': PigeSigning.component, 'assist-panel': PigeAssist.component };
     function mountDesk(page, shared, portalTarget) {
