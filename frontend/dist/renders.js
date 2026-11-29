@@ -5814,17 +5814,91 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       key: 0,
                       class: "form-section-nav",
                       "aria-label": "Seções do cadastro"
-                    }, [_createElementVNode("div", { class: "form-profile" }, [(editorPhoto())
-                      ? (_openBlock(), _createElementBlock("img", {
+                    }, [(hasSidebarPhoto())
+                      ? (_openBlock(), _createElementBlock("div", {
                           key: 0,
-                          class: "avatar",
-                          src: editorPhoto(),
-                          alt: "Foto do cadastro"
-                        }, null, 8, ["src"]))
-                      : (_openBlock(), _createElementBlock("span", {
+                          class: "dossier-photo-editor",
+                          role: "group",
+                          "aria-label": state.modal.form.entity_kind==='organization'?'Imagem do cadastro':'Foto do cadastro'
+                        }, [(editorPhoto())
+                          ? (_openBlock(), _createElementBlock("button", {
+                              key: 0,
+                              type: "button",
+                              class: "dossier-photo-frame",
+                              "data-photo-enlarge": "",
+                              onClick: openPhotoViewer,
+                              "aria-label": "Ampliar foto do cadastro",
+                              "aria-haspopup": "dialog"
+                            }, [_createElementVNode("img", {
+                              src: editorPhoto(),
+                              alt: ""
+                            }, null, 8, ["src"]), _createElementVNode("span", { "aria-hidden": "true" }, "Ampliar")], 8, ["onClick"]))
+                          : (_openBlock(), _createElementBlock("div", {
+                              key: 1,
+                              class: "dossier-photo-frame dossier-photo-placeholder"
+                            }, [_createElementVNode("span", { "aria-hidden": "true" }, _toDisplayString(initials(state.modal.form.name || state.modal.title)), 1), _createElementVNode("small", null, "Sem foto")])), _createElementVNode("div", { class: "dossier-photo-controls" }, [
+                          _createElementVNode("strong", null, _toDisplayString(state.modal.form.entity_kind==='organization'?'Imagem do cadastro':'Foto do cadastro'), 1),
+                          _createElementVNode("small", {
+                            id: "dossier-photo-format",
+                            class: "muted"
+                          }, "PNG ou JPEG"),
+                          (can('people.write'))
+                            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                                _createElementVNode("input", {
+                                  id: "modal-field-photo",
+                                  type: "file",
+                                  accept: ".png,.jpg,.jpeg",
+                                  class: "sr-only",
+                                  tabindex: "-1",
+                                  "aria-label": "Escolher arquivo de foto",
+                                  "aria-describedby": "dossier-photo-format",
+                                  disabled: !canEditSidebarPhoto(),
+                                  onChange: personPhotoChange
+                                }, null, 40, ["disabled", "onChange"]),
+                                _createElementVNode("button", {
+                                  type: "button",
+                                  class: "btn btn-secondary",
+                                  "data-photo-upload": "",
+                                  "aria-describedby": "dossier-photo-format",
+                                  disabled: !canEditSidebarPhoto(),
+                                  onClick: $event => ($event.currentTarget.parentElement.querySelector('input').click())
+                                }, "Escolher arquivo", 8, ["disabled", "onClick"]),
+                                _createElementVNode("button", {
+                                  type: "button",
+                                  class: "btn btn-secondary",
+                                  disabled: !canEditSidebarPhoto(),
+                                  onClick: $event => (openCamera('photo'))
+                                }, "Tirar foto", 8, ["disabled", "onClick"]),
+                                (personPhotoExists())
+                                  ? (_openBlock(), _createElementBlock("button", {
+                                      key: 0,
+                                      type: "button",
+                                      class: "link-button dossier-photo-remove",
+                                      disabled: !canEditSidebarPhoto(),
+                                      onClick: removeSidebarPhoto
+                                    }, "Excluir foto", 8, ["disabled", "onClick"]))
+                                  : _createCommentVNode("", true)
+                              ], 64))
+                            : _createCommentVNode("", true),
+                          _createElementVNode("small", {
+                            class: "dossier-photo-status muted",
+                            role: "status"
+                          }, _toDisplayString(state.personPhotoRemoved?'A foto será removida ao salvar.':state.captureName?'Nova foto ao salvar: '+state.captureName:''), 1)
+                        ])], 8, ["aria-label"]))
+                      : (_openBlock(), _createElementBlock("div", {
                           key: 1,
-                          class: "avatar"
-                        }, _toDisplayString(initials(state.modal.form.name || state.modal.target?.name || state.modal.title)), 1)), _createElementVNode("strong", null, _toDisplayString(state.modal.form.name || state.modal.target?.name || 'Novo cadastro'), 1), _createElementVNode("small", null, _toDisplayString(state.modal.form.entity_kind==='organization'?'Pessoa jurídica':'Ficha cadastral'), 1)]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(modalSections(), (section, i) => {
+                          class: "form-profile"
+                        }, [(editorPhoto())
+                          ? (_openBlock(), _createElementBlock("img", {
+                              key: 0,
+                              class: "avatar",
+                              src: editorPhoto(),
+                              alt: "Foto do cadastro"
+                            }, null, 8, ["src"]))
+                          : (_openBlock(), _createElementBlock("span", {
+                              key: 1,
+                              class: "avatar"
+                            }, _toDisplayString(initials(state.modal.form.name || state.modal.target?.name || state.modal.title)), 1)), _createElementVNode("strong", null, _toDisplayString(state.modal.form.name || state.modal.target?.name || 'Novo cadastro'), 1), _createElementVNode("small", null, _toDisplayString(state.modal.form.entity_kind==='organization'?'Pessoa jurídica':'Ficha cadastral'), 1)])), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(modalSections(), (section, i) => {
                       return (_openBlock(), _createElementBlock("button", {
                         key: section.id,
                         type: "button",
@@ -6418,7 +6492,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                       : _createCommentVNode("", true), _createElementVNode("h3", null, _toDisplayString(section.title), 1), _createElementVNode("p", null, _toDisplayString(section.hint), 1)]), _createElementVNode("fieldset", {
                       class: "dossier-fieldset",
                       disabled: state.busy || (dossier.eligible(state.modal.kind) && dossier.state.loading)
-                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList([section.fields.filter(f=>!advancedPersonField(f))], (fieldGroup) => {
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList([section.fields.filter(f=>!advancedPersonField(f) && !(hasSidebarPhoto() && f.type==='photo'))], (fieldGroup) => {
                       return (_openBlock(), _createElementBlock("div", { class: "form-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(fieldGroup, (f, index) => {
                         return (_openBlock(), _createElementBlock("div", {
                           key: index+'-'+f.key,
@@ -6909,7 +6983,30 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                         onClick: $event => (saveModal(true))
                       }, "Efetivar matrícula", 8, ["disabled", "onClick"]))
                     : _createCommentVNode("", true)
-                ])], 40, ["onSubmit"]))], 2)], 8, ["onClick"]))
+                ])], 40, ["onSubmit"]))], 2), (state.personPhotoViewer && state.modal.kind && editorPhoto())
+          ? (_openBlock(), _createElementBlock("div", {
+              key: 0,
+              class: "modal-backdrop dossier-photo-backdrop",
+              "data-photo-viewer": "",
+              onClick: _withModifiers(closePhotoViewer, ["self"])
+            }, [_createElementVNode("section", {
+              class: "modal dossier-photo-viewer",
+              role: "dialog",
+              "aria-modal": "true",
+              "aria-labelledby": "dossier-photo-viewer-title"
+            }, [_createElementVNode("header", { class: "dossier-photo-viewer-heading" }, [_createElementVNode("h2", {
+              id: "dossier-photo-viewer-title",
+              "data-dialog-title": ""
+            }, "Foto do cadastro"), _createElementVNode("button", {
+              class: "btn btn-secondary",
+              type: "button",
+              "data-dialog-close": "",
+              onClick: closePhotoViewer
+            }, "Fechar foto", 8, ["onClick"])]), _createElementVNode("img", {
+              src: editorPhoto(),
+              alt: "Foto do cadastro em tamanho ampliado"
+            }, null, 8, ["src"])])], 8, ["onClick"]))
+          : _createCommentVNode("", true)], 8, ["onClick"]))
       : _createCommentVNode("", true), (state.cameraTarget && state.modal.kind)
       ? (_openBlock(), _createBlock(_component_camera_capture, {
           key: state.schoolId+':'+state.modal.kind+':'+state.cameraTarget,

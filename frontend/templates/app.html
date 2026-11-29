@@ -482,7 +482,28 @@
       <form v-else @submit.prevent="saveModal()" class="modal-form" novalidate>
         <div class="modal-workspace" :class="{sectioned:modalSections().length>1 && !isEnrollmentForm(),'enrollment-workspace':isEnrollmentForm()}">
           <nav v-if="modalSections().length>1 && !isEnrollmentForm()" class="form-section-nav" aria-label="Seções do cadastro">
-            <div class="form-profile"><img v-if="editorPhoto()" class="avatar" :src="editorPhoto()" alt="Foto do cadastro"><span v-else class="avatar">{{initials(state.modal.form.name || state.modal.target?.name || state.modal.title)}}</span><strong>{{state.modal.form.name || state.modal.target?.name || 'Novo cadastro'}}</strong><small>{{state.modal.form.entity_kind==='organization'?'Pessoa jurídica':'Ficha cadastral'}}</small></div>
+            <div v-if="hasSidebarPhoto()" class="dossier-photo-editor" role="group" :aria-label="state.modal.form.entity_kind==='organization'?'Imagem do cadastro':'Foto do cadastro'">
+              <button v-if="editorPhoto()" type="button" class="dossier-photo-frame" data-photo-enlarge @click="openPhotoViewer" aria-label="Ampliar foto do cadastro" aria-haspopup="dialog">
+                <img :src="editorPhoto()" alt="">
+                <span aria-hidden="true">Ampliar</span>
+              </button>
+              <div v-else class="dossier-photo-frame dossier-photo-placeholder">
+                <span aria-hidden="true">{{initials(state.modal.form.name || state.modal.title)}}</span>
+                <small>Sem foto</small>
+              </div>
+              <div class="dossier-photo-controls">
+                <strong>{{state.modal.form.entity_kind==='organization'?'Imagem do cadastro':'Foto do cadastro'}}</strong>
+                <small id="dossier-photo-format" class="muted">PNG ou JPEG</small>
+                <template v-if="can('people.write')">
+                  <input id="modal-field-photo" type="file" accept=".png,.jpg,.jpeg" class="sr-only" tabindex="-1" aria-label="Escolher arquivo de foto" aria-describedby="dossier-photo-format" :disabled="!canEditSidebarPhoto()" @change="personPhotoChange">
+                  <button type="button" class="btn btn-secondary" data-photo-upload aria-describedby="dossier-photo-format" :disabled="!canEditSidebarPhoto()" @click="$event.currentTarget.parentElement.querySelector('input').click()">Escolher arquivo</button>
+                  <button type="button" class="btn btn-secondary" :disabled="!canEditSidebarPhoto()" @click="openCamera('photo')">Tirar foto</button>
+                  <button v-if="personPhotoExists()" type="button" class="link-button dossier-photo-remove" :disabled="!canEditSidebarPhoto()" @click="removeSidebarPhoto">Excluir foto</button>
+                </template>
+                <small class="dossier-photo-status muted" role="status">{{state.personPhotoRemoved?'A foto será removida ao salvar.':state.captureName?'Nova foto ao salvar: '+state.captureName:''}}</small>
+              </div>
+            </div>
+            <div v-else class="form-profile"><img v-if="editorPhoto()" class="avatar" :src="editorPhoto()" alt="Foto do cadastro"><span v-else class="avatar">{{initials(state.modal.form.name || state.modal.target?.name || state.modal.title)}}</span><strong>{{state.modal.form.name || state.modal.target?.name || 'Novo cadastro'}}</strong><small>{{state.modal.form.entity_kind==='organization'?'Pessoa jurídica':'Ficha cadastral'}}</small></div>
             <button v-for="(section,i) in modalSections()" :key="section.id" type="button" :data-section-target="section.id" @click="modalTab(section.id)" :class="{active:visibleSection(section.id)}" :aria-current="visibleSection(section.id)?'step':undefined"><span>{{String(i+1).padStart(2,'0')}}</span>{{section.title}}<i aria-hidden="true">›</i></button>
             <p class="small muted">Os dados permanecem preenchidos ao trocar de seção. Salve para confirmar.</p>
           </nav>
@@ -548,7 +569,7 @@
           <section v-for="section in modalSections().filter(s=>s.id!=='links')" :key="section.id" :data-form-section="section.id" v-show="visibleSection(section.id)" class="form-section">
           <div class="form-section-heading"><p v-if="!isEnrollmentForm()" class="eyebrow">{{ state.modal.kind==='my-profile'?'CONTA':isPersonModal()?'FICHA CADASTRAL':'LANÇAMENTO' }}</p><h3>{{section.title}}</h3><p>{{section.hint}}</p></div>
           <fieldset class="dossier-fieldset" :disabled="state.busy || (dossier.eligible(state.modal.kind) && dossier.state.loading)">
-            <div class="form-grid" v-for="fieldGroup in [section.fields.filter(f=>!advancedPersonField(f))]"><!-- FORM-FIELDS --></div>
+            <div class="form-grid" v-for="fieldGroup in [section.fields.filter(f=>!advancedPersonField(f) && !(hasSidebarPhoto() && f.type==='photo'))]"><!-- FORM-FIELDS --></div>
             <details v-if="section.fields.some(f=>advancedPersonField(f))" class="person-complements"><summary>Dados complementares</summary><p class="small muted">Documentação complementar e informações históricas preservadas. Para associar familiares cadastrados, utilize Vínculos.</p><div class="form-grid" v-for="fieldGroup in [section.fields.filter(f=>advancedPersonField(f))]"><!-- FORM-FIELDS --></div></details>
           </fieldset></section>
         </div>
@@ -556,6 +577,15 @@
         <footer class="modal-footer"><span class="small muted">{{modalDirty()?'Alterações ainda não salvas':'Preencha os campos e confirme ao salvar'}}<small class="block">* Campo obrigatório</small></span><button type="button" class="btn btn-secondary" :disabled="state.busy" @click="closeModal">Cancelar</button><button class="btn btn-primary" :disabled="state.busy || !state.online || (dossier.eligible(state.modal.kind) && dossier.state.loading)">{{ state.busy?'Salvando…':state.modal.kind==='issue'?'Gerar e baixar PDF':state.modal.kind==='enrollment'?'Salvar rascunho':state.modal.kind==='protocol-reply'?'Publicar resposta':state.modal.kind==='protocol-contact'?'Iniciar atendimento':'Salvar' }}</button><button v-if="state.modal.kind==='enrollment'" type="button" class="btn btn-primary" :disabled="state.busy || !state.online" @click="saveModal(true)">Efetivar matrícula</button></footer>
       </form>
     </section>
+    <div v-if="state.personPhotoViewer && state.modal.kind && editorPhoto()" class="modal-backdrop dossier-photo-backdrop" data-photo-viewer @click.self="closePhotoViewer">
+      <section class="modal dossier-photo-viewer" role="dialog" aria-modal="true" aria-labelledby="dossier-photo-viewer-title">
+        <header class="dossier-photo-viewer-heading">
+          <h2 id="dossier-photo-viewer-title" data-dialog-title>Foto do cadastro</h2>
+          <button class="btn btn-secondary" type="button" data-dialog-close @click="closePhotoViewer">Fechar foto</button>
+        </header>
+        <img :src="editorPhoto()" alt="Foto do cadastro em tamanho ampliado">
+      </section>
+    </div>
   </div>
   <camera-capture v-if="state.cameraTarget &amp;&amp; state.modal.kind" :key="state.schoolId+':'+state.modal.kind+':'+state.cameraTarget" :context-key="state.schoolId+':'+state.modal.kind" :mode="state.cameraTarget==='file'?'document':'portrait'" :max-bytes="state.cameraTarget==='file'?10485760:2097152" @captured="photoCaptured" @close="state.cameraTarget=''"></camera-capture>
 </div>

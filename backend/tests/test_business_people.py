@@ -103,3 +103,20 @@ def test_business_patch_preserves_other_roles_and_rolls_back(api):
     current=api.get('/persons')['items'][0]
     assert current['business_profiles']['partner']['category']=='Fundador'
     assert current['version']==person['version']
+
+
+def test_remove_photo_through_existing_business_profile(api):
+    from io import BytesIO
+    from PIL import Image
+
+    customer=api.post('/business-persons/customer',{'person':{'name':'Cliente com imagem'},'details':{'contact_name':'Contato teste'}})
+    png=BytesIO()
+    Image.new('RGB',(10,10),'navy').save(png,format='PNG')
+    customer=api.call('POST',f'/persons/{customer["id"]}/photo',files={'file':('profile.png',png.getvalue(),'image/png')})
+    endpoint='/business-persons/customer/'+customer['id']
+    payload={'version':customer['version'],'person':{},'details':{'contact_name':'Contato teste'},'remove_photo':True}
+    api.patch(endpoint,{**payload,'version':customer['version']-1},expect=409)
+    assert api.get('/persons/'+customer['id']+'/dossier')['person']['photo_file_id']==customer['photo_file_id']
+    edited=api.patch(endpoint,payload)
+    assert edited['photo_file_id'] is None
+    assert edited['business_profiles']['customer']['contact_name']=='Contato teste'
