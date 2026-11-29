@@ -150,3 +150,27 @@ def test_unique_dossier_rejects_business_data_for_unselected_type_and_rolls_back
     },422)
     assert api.get('/persons?q=Vínculo comercial incompatível')['total']==0
 
+
+
+def test_remove_dossier_photo_preserves_file_and_respects_version_and_rollback(api):
+    from io import BytesIO
+    from PIL import Image
+
+    person=api.student()['person']
+    png=BytesIO()
+    Image.new('RGB',(10,10),'navy').save(png,format='PNG')
+    file=('portrait.png',png.getvalue(),'image/png')
+    person=api.call('POST',f'/persons/{person["id"]}/photo',files={'file':file})
+    pid,version,photo=person['id'],person['version'],person['photo_file_id']
+    payload={'person_id':pid,'version':version,'person':{'name':'Alteração teste'},'remove_photo':True}
+    save(api,{**payload,'version':version-1},409)
+    save(api,{**payload,'profiles':{'student':{'version':999,'data':{'allergies':'Inválida'}}}},409)
+    api.call('POST','/person-dossiers/with-photo',expect=422,data={'payload':json.dumps(payload)},files={'file':file})
+    unchanged=api.get('/persons/'+pid+'/dossier')['person']
+    assert unchanged['photo_file_id']==photo and unchanged['name']==person['name']
+    saved=save(api,payload)['person']
+    assert saved['photo_file_id'] is None and saved['name']=='Alteração teste'
+    with SessionLocal() as db:
+        assert db.get(m.FileRecord,photo) is not None
+        event=db.scalar(select(m.AuditEvent).where(m.AuditEvent.entity_id==pid,m.AuditEvent.action=='person.photo_removed'))
+        assert event and event.details['file_id']==photo

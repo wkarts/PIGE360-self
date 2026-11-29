@@ -51,6 +51,7 @@ class DossierInput(s.Input):
     person_id: str | None = None
     version: int | None = Field(default=None, ge=1)
     person: dict
+    remove_photo: bool = False
     profiles: dict[Literal['student','teacher','employee','supplier','service_provider','customer','partner'],ProfileEdit] = Field(default_factory=dict)
     family: list[FamilyEdit] = Field(default_factory=list, max_length=50)
 
@@ -151,6 +152,7 @@ def save_dossier(data:DossierInput,db:DB,user:Actor,school:Scope,request:Request
             if change.link_id and not change.active:save_family(db,person,change,user,school,request)
         people.update_person(person.id,s.Edit(version=data.version,data=data.person),db,user,school,request)
     else:
+        if data.remove_photo:fail(422,'Não há foto para remover em um novo cadastro.')
         result=people.create_person(validate(s.PersonInput,data.person),db,user,school,request)
         person=db.get(m.Person,result['id'])
     desired=people.active_person_types(db,person.id)|people.derived_person_types(db,person.id)
@@ -182,6 +184,8 @@ def save_dossier(data:DossierInput,db:DB,user:Actor,school:Scope,request:Request
     for change in data.family:
         if data.person_id and change.link_id and not change.active:continue
         save_family(db,person,change,user,school,request)
+    if data.remove_photo:
+        people.remove_photo(person.id,db,user,school,request)
     db.flush()
     # Mesmo commit do cadastro: rollback integral se qualquer perfil/vínculo falha.
     return {'person':people.person_output(db,person),'profiles':profile_data(db,person),'family':family_page(db,person)}
@@ -193,6 +197,7 @@ def save_with_photo(db:DB,user:Actor,school:Scope,request:Request,
     from pydantic import ValidationError
     try:data=DossierInput.model_validate_json(payload)
     except ValidationError:fail(422,'Revise os campos da ficha cadastral e dos vínculos.')
+    if data.remove_photo:fail(422,'Escolha remover a foto ou enviar uma nova.')
     result=save_dossier(data,db,user,school,request)
     result['person']=people.upload_photo(result['person']['id'],db,user,school,request,file)
     return result

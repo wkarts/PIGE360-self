@@ -4,7 +4,7 @@ from fastapi import APIRouter, Request
 from pydantic import Field, model_validator
 from sqlalchemy import select
 from . import models as m, schemas as s
-from .people import create_person, update_person, ensure_person_type, person_output
+from .people import create_person, update_person, remove_photo, ensure_person_type, person_output
 from .common import audit
 from .security import Actor, DB, Scope, require, scoped, lock_school, check_version, fail
 from .lifecycle_models import require_available
@@ -39,6 +39,7 @@ class BusinessEdit(s.Input):
     version: int = Field(ge=1)
     person: dict = Field(default_factory=dict)
     details: BusinessDetails
+    remove_photo: bool = False
 
 
 def save_details(db, person, type_code, details):
@@ -94,6 +95,8 @@ def edit_business_person(type_code: BusinessType, person_id: str, data: Business
         fail(422, 'Gerencie os tipos pelo Cadastro Único; esta tela preserva os demais vínculos.')
     update_person(person_id, s.Edit(version=data.version, data=data.person), db, user, school, request)
     save_details(db, person, type_code, data.details)
+    if data.remove_photo:
+        remove_photo(person.id, db, user, school, request)
     audit(db, request, user, 'person.business.updated', person, school.id, {'type_code': type_code})
     return person_output(db, person)
 

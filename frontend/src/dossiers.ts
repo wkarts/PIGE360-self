@@ -4,7 +4,7 @@ namespace PigeDossier {
   export interface Reply {person:Row;profiles:Record<string,Row>;family:{items:FamilyRow[];page:number;total:number}}
   const emptyDraft=()=>({direction:'guardian' as 'guardian'|'student',person_id:'',relationship:'Responsável',legal:false,financial:false,pickup:false,primary_contact:false,active:true,newMode:false,name:'',cpf:'',birth_date:'',phone:'',email:'',rg:'',rg_issuer:'',birth_certificate:'',mother_name:'',father_name:'',postal_code:'',street:'',address_number:'',address_complement:'',district:'',city:'',state:'',country:'',address:''});
   export function create(){
-    const state=Vue.reactive({active:false,loading:false,error:'',personId:'',personVersion:0,profiles:{} as Record<string,Row>,rows:[] as FamilyRow[],operations:{} as Record<string,FamilyRow>,editor:false,editId:'',query:'',matches:[] as Row[],searching:false,draft:emptyDraft(),page:1,total:0});
+    const state=Vue.reactive({active:false,loading:false,error:'',personId:'',personVersion:0,photoFileId:undefined as PigeAPI.Value|undefined,profiles:{} as Record<string,Row>,rows:[] as FamilyRow[],operations:{} as Record<string,FamilyRow>,editor:false,editId:'',query:'',matches:[] as Row[],searching:false,draft:emptyDraft(),page:1,total:0});
     let root='',sequence=0,searchSequence=0,draftId=0;
     let pending:Promise<void>=Promise.resolve();
     let timer:ReturnType<typeof setTimeout>|null=null;
@@ -13,12 +13,12 @@ namespace PigeDossier {
     function eligible(kind:string):boolean{return ['person','guardian','student','student-edit','teacher','teacher-edit','employee','employee-edit'].includes(kind);}
     function primaryKind(kind:string):string{return kind.startsWith('student')?'student':kind.startsWith('teacher')?'teacher':kind.startsWith('employee')?'employee':'';}
     function start(base:string,kind:string,form:PigeAPI.FormDataMap,target:Row|null):Promise<void>{
-      const current=++sequence;root=base;state.active=eligible(kind);state.loading=false;state.error='';state.rows=[];state.operations={};state.profiles={};state.editor=false;state.personId='';state.personVersion=0;state.page=1;state.total=0;state.matches=[];state.query='';state.draft=emptyDraft();
+      const current=++sequence;root=base;state.active=eligible(kind);state.loading=false;state.error='';state.rows=[];state.operations={};state.profiles={};state.editor=false;state.personId='';state.personVersion=0;state.photoFileId=undefined;state.page=1;state.total=0;state.matches=[];state.query='';state.draft=emptyDraft();
       const person=(target?.person as Row|undefined)||target;
       if(!state.active||!person?.id){pending=Promise.resolve();return pending;}
       state.personId=person.id;state.personVersion=person.version;state.loading=true;
       pending=PigeAPI.request<Reply>(root+'/persons/'+person.id+'/dossier').then(result=>{
-        if(current!==sequence)return;state.personVersion=result.person.version;state.profiles=result.profiles;state.rows=result.family.items;state.total=result.family.total;
+        if(current!==sequence)return;state.personVersion=result.person.version;state.photoFileId=result.person.photo_file_id as PigeAPI.Value|undefined;state.profiles=result.profiles;state.rows=result.family.items;state.total=result.family.total;
         const primary=primaryKind(kind);
         for(const key of Object.keys(form)){
           if(key.includes('__')){const [profile,field]=key.split('__');if(result.profiles[profile])form[key]=(result.profiles[profile][field]??'') as PigeAPI.Value;}
@@ -48,7 +48,7 @@ namespace PigeDossier {
     }
     function cancelEditor():void{state.editor=false;state.draft=emptyDraft();state.editId='';state.error='';}
     async function more():Promise<void>{if(!state.personId||state.loading)return;state.loading=true;try{const result=await PigeAPI.request<Reply['family']>(root+'/persons/'+state.personId+'/family?page='+(state.page+1));state.rows.push(...result.items.map(x=>state.operations[x.id]||x));state.page=result.page;state.total=result.total;}finally{state.loading=false;}}
-    async function save(kind:string,form:PigeAPI.FormDataMap,photo:File|null):Promise<Reply>{
+    async function save(kind:string,form:PigeAPI.FormDataMap,photo:File|null,removePhoto=false):Promise<Reply>{
       await pending;if(state.error)throw new Error(state.error);if(state.editor)throw new Error('Conclua o vínculo em edição com “Adicionar à ficha”, ou cancele essa edição.');
       const person:Record<string,unknown>={...form};delete person.photo;
       const profiles:Record<string,{version?:number;data:Record<string,unknown>}>={};const primary=primaryKind(kind);
@@ -61,7 +61,7 @@ namespace PigeDossier {
       if(primary&&!types.includes(primary))types.push(primary);if(kind==='guardian'&&!types.includes('guardian'))types.push('guardian');person.person_types=types;
       for(const key of ['cpf','birth_date','rg_issued_on'])person[key]=person[key]||null;
       const family=Object.values(state.operations).map(r=>({...(r.local?{}:{link_id:r.id,version:r.version}),direction:r.direction,person_id:r.new_person?null:r.peer.id,new_person:r.new_person||null,relationship:r.relationship,legal:r.legal,financial:r.financial,pickup:r.pickup,primary_contact:r.primary_contact,active:r.active}));
-      const payload={person_id:state.personId||null,version:state.personVersion||null,person,profiles,family};
+      const payload={person_id:state.personId||null,version:state.personVersion||null,person,profiles,family,...(removePhoto?{remove_photo:true}:{})};
       if(photo){const body=new FormData();body.set('payload',JSON.stringify(payload));body.set('file',photo);return PigeAPI.request<Reply>(root+'/person-dossiers/with-photo',{method:'POST',body});}
       return PigeAPI.post<Reply>(root+'/person-dossiers',payload);
     }
