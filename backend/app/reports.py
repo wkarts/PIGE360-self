@@ -137,12 +137,13 @@ def protocol_output(db, obj):
     student = db.get(m.Student, obj.student_id) if obj.student_id else None
     person = db.get(m.Person, student.person_id) if student else None
     requester = db.get(m.User, obj.requester_user_id) if obj.requester_user_id else None
-    return _protocol_fields(obj, person.name if person else '', requester.name if requester else '')
+    return _protocol_fields(obj, person.name if person else '', requester.name if requester else '',
+                            now().astimezone(SCHOOL_ZONE).date())
 
 
-def _protocol_fields(obj, student_name, requester_name):
+def _protocol_fields(obj, student_name, requester_name, school_day: date):
     return {**output(obj), 'student_name':student_name or '', 'subject':obj.kind, 'requester_name':requester_name or '',
-            'overdue':bool(obj.due_on and obj.due_on < date.today() and obj.status not in ('completed','cancelled'))}
+            'overdue':bool(obj.due_on and obj.due_on < school_day and obj.status in OPEN_PROTOCOLS)}
 
 
 def protocol_event(db, obj, user, action, message, before=None):
@@ -169,15 +170,16 @@ def protocols(db: DB, user: Actor, school: Scope, q: str = Query('', max_length=
     if student_id:
         scoped(db, m.Student, student_id, school.id)
         stmt = stmt.where(m.Protocol.student_id == student_id)
+    school_day = now().astimezone(SCHOOL_ZONE).date()
     if overdue:
-        stmt = stmt.where(m.Protocol.due_on < date.today(), m.Protocol.status.not_in(['completed','cancelled']))
+        stmt = stmt.where(m.Protocol.due_on < school_day, m.Protocol.status.in_(OPEN_PROTOCOLS))
     if q.strip():
         term=q.strip()
         stmt = stmt.where(or_(*(column.icontains(term, autoescape=True) for column in
                                 (m.Protocol.number,m.Protocol.kind,m.Protocol.description,m.User.name,m.Person.name))))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = db.execute(stmt.order_by(m.Protocol.updated_at.desc(), m.Protocol.id.desc()).offset((page-1)*page_size).limit(page_size))
-    return {'items':[_protocol_fields(obj, student, requester) for obj,student,requester in rows],
+    return {'items':[_protocol_fields(obj, student, requester, school_day) for obj,student,requester in rows],
             'total':total, 'page':page, 'page_size':page_size}
 
 
