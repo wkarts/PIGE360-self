@@ -114,7 +114,7 @@ def emit(event, *, service='app', level='INFO', **data):
     return item
 
 
-def heartbeat(service, force=False):
+def heartbeat(service, force=False, reason=None):
     if service not in SERVICES:return
     if not force and time.monotonic()-_LAST_BEAT.get(service,0)<20:return
     try:
@@ -124,7 +124,10 @@ def heartbeat(service, force=False):
                 if not old.is_symlink() and old.is_file() and old.stat().st_mtime < time.time()-RETENTION_DAYS*86400:old.unlink()
             temp=root/(service+'.'+str(os.getpid())+'.part')
             fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC|getattr(os,'O_NOFOLLOW',0),0o600)
-            with os.fdopen(fd,'w') as f:json.dump({'service':service,'timestamp':datetime.now(timezone.utc).isoformat()},f)
+            state = {'service':service, 'timestamp':datetime.now(timezone.utc).isoformat()}
+            if reason:
+                state['reason'] = _word(reason)
+            with os.fdopen(fd,'w') as f:json.dump(state,f)
             temp.replace(root/(service+'.state.json'))
         _LAST_BEAT[service]=time.monotonic()
     except Exception:pass

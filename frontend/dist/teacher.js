@@ -2423,6 +2423,7 @@ var PigeTeacher;
             { id: 'teacher-services-menu', label: 'Comunicação', icon: 'bell', items: links.filter(item => ['news', 'support', 'webmail'].includes(item.id)) },
         ].filter(group => group.items.length);
     }
+    const tabIcon = (id) => pages.find(item => item.id === id)?.icon || 'academic';
     function title(section) {
         return section === 'help' ? 'Guia de uso' : pages.find(item => item.id === section)?.label || '';
     }
@@ -2632,6 +2633,6 @@ var PigeTeacher;
                     s.menuOpen = false; PigePortalTabs.reveal(); });
                 void start();
             });
-            return { s, rail, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
+            return { s, rail, tabIcon, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
         } }).mount('#teacher');
 })(PigeTeacher || (PigeTeacher = {}));

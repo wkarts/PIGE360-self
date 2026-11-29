@@ -45,3 +45,34 @@ A exportação CSV respeita os filtros, aplica proteção contra fórmulas e omi
 - `scripts/e2e-diagnostics.py`: navegação administrativa, diagnóstico e auditoria, downloads reais e larguras de 320 a 1440 pixels.
 
 Sem migração de dados neste conjunto de alterações. A revogação da portabilidade exige somente desabilitar a variável em imagens estáveis e recriar o serviço; nenhum histórico ou arquivo é removido por essa alteração.
+
+## Monitoramento da stack e do OCR
+
+No gestor, abra **Administração → Diagnóstico**. A tela reúne banco, volume local, registros, workers e filas da escola selecionada. Enquanto a tela estiver visível, o resumo atualiza a cada minuto. Desmarque a opção para pausar. O horário em tela identifica a última consulta concluída. **Baixar diagnóstico** inclui a mesma visão em `system.json`, junto dos eventos filtrados. Se o banco impedir o login, o operador ainda pode consultar a stack no host.
+
+A seção **Contêineres da instalação** recebe uma amostra opcional do Docker Compose. No terminal do host, entre no diretório da stack correta. Use o mesmo projeto, arquivos e perfis usados para subir essa stack. O comando a seguir copia o coletor da imagem instalada para um arquivo temporário e inicia a coleta enquanto o terminal estiver aberto. Requer a imagem desta versão, Python 3 e o mesmo acesso ao Docker usado pelo operador.
+
+```sh
+coletor=$(mktemp)
+docker compose exec -T app cat /app/backend/app/stack_monitor.py > "$coletor" &&
+  python3 "$coletor" --watch --publish
+```
+
+O operador também pode executar diretamente o arquivo `backend/app/stack_monitor.py` do pacote instalado. Uma execução sem argumentos exibe o inventário em JSON no terminal, inclusive quando a aplicação está parada. Use `--publish` para gravar uma única amostra ou mantenha `--watch --publish` em execução no supervisor do host. Interrompa com Ctrl+C. O painel sinaliza amostras com três minutos ou mais como vencidas. Serviços em execução sem sonda aparecem com essa indicação. Quando o Docker fornece detalhes, o painel informa reinícios, encerramento por falta de memória e um motivo padronizado da última falha da sonda. Em serviços com réplicas, exibe a instância com o pior estado. O texto bruto do Docker fica no host.
+
+Para investigar **Leitura de documentos**, confira o último sinal de vida e depois o estado do contêiner. A fila vazia também gera sinal. O limite padrão é de 180 segundos, calculado a partir do timeout de processamento do OCR acrescido de 60 segundos. A sonda verifica processo e atividade sem carregar o motor ou abrir conexão com o banco.
+
+```sh
+cid=$(docker compose ps --all -q worker-ocr)
+docker inspect --format '{{range .State.Health.Log}}{{println .End .ExitCode .Output}}{{end}}' "$cid"
+docker compose logs --tail=80 worker-ocr
+```
+
+| Indicação | O que conferir |
+| --- | --- |
+| `heartbeat_missing` | Inicialização do processo, permissões em /tmp e mensagens de verificação do Tesseract. |
+| `heartbeat_stale` | Horário da última atividade, banco, carga do contêiner e tarefas com prazo de execução expirado. |
+| `process_missing` | Encerramento ou reinício do processo registrado. |
+| `clock_mismatch`, `heartbeat_invalid` ou `probe_io_error` | Relógio do host, integridade ou permissão de leitura do arquivo local. |
+| Falha de motor no gestor | A orientação especifica executáveis, modelo de português ou falha de inicialização. |
+| Espera ou execução expirada nas filas | Confira a escola selecionada, o worker responsável e os eventos do período antes de reenviar operações. |

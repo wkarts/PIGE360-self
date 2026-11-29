@@ -57,3 +57,8 @@
 .admin-filter-panel>summary{font-size:1rem;font-weight:650;cursor:pointer;min-height:44px;display:list-item;padding:10px 0;line-height:1.5}
 .admin-filter-panel.panel{padding-top:14px;padding-bottom:14px}
 @media(max-width:600px){.admin-filter-panel.panel{padding-top:8px;padding-bottom:8px}.admin-filter-panel .admin-filter{margin-top:10px}}
+
+.health-auto{display:inline-flex;align-items:center;gap:.5rem;min-height:44px}
+.health-auto input{width:auto}
+.health-action{display:block;overflow-wrap:anywhere}
+.health-stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));column-gap:1.5rem}

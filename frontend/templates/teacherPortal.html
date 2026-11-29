@@ -20,7 +20,7 @@
     <aside id="teacher-navigation" class="family-sidebar" v-on="rail.events" :class="{visible:s.menuOpen}" aria-label="Navegação do professor">
       <div class="family-sidebar-brand">
         <button id="teacher-menu-close" type="button" class="icon-button family-menu-close" aria-label="Fechar menu" @click="toggleMenu(false)"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#close"/></svg></button>
-        <a href="#teacher-content" @click.prevent="navigate('overview')" :aria-label="identity.display_name+' · Portal do Professor'" :title="identity.display_name">
+        <a href="#teacher-content" @click.prevent="navigate('overview')" :aria-label="identity.display_name+' · Portal do Professor'">
           <img v-if="identity.logo_url && rail.brand.failed!==identity.logo_url" :class="{'sidebar-brand-wordmark':rail.brand.wide===identity.logo_url}" :src="identity.logo_url" alt="" @load="rail.brandLoad" @error="rail.brandError">
           <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url || rail.brand.wide===identity.logo_url" aria-hidden="true" class="sidebar-brand-mark">{{initials(identity.short_name)}}</span>
           <span v-if="!identity.logo_url || rail.brand.failed===identity.logo_url" aria-hidden="true" class="sidebar-brand-details"><strong>{{identity.short_name}}</strong></span>
@@ -72,8 +72,8 @@
           <div v-for="id in s.tabs" :key="id" class="work-tab" :class="{current:s.section===id}">
             <button type="button" role="tab" :id="'teacher-tab-'+id" :aria-selected="s.section===id" :tabindex="s.section===id?0:-1"
               aria-controls="teacher-view" :title="id==='overview' && s.tabs.length>1?'Duplo clique para fechar as outras guias':undefined"
-              @click="navigate(id,false)" @dblclick="id==='overview' && closeTabs()">{{title(id)}}</button>
-            <button v-if="id!=='overview'" type="button" class="work-tab-close" :aria-label="'Fechar guia '+title(id)" @click="closeTabs(id)">×</button>
+              @click="navigate(id,false)" @dblclick="id==='overview' && closeTabs()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use :href="'/ui-icons.svg#'+tabIcon(id)"></use></svg><span>{{title(id)}}</span></button>
+            <button v-if="id!=='overview'" type="button" class="work-tab-close" :aria-label="'Fechar guia '+title(id)" @click="closeTabs(id)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/ui-icons.svg#close"></use></svg></button>
           </div>
         </div>
         <button v-if="s.tabs.length>1" type="button" class="icon-button teacher-close-others" aria-label="Fechar outras guias" title="Fechar outras guias" @click="closeTabs()"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#close-tabs"/></svg></button>

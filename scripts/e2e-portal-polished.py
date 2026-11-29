@@ -100,6 +100,9 @@ try:
                 return getComputedStyle(el).fontFamily.includes('InstitutionFont')
                     && [...document.fonts].some(face=>face.family==='InstitutionFont' && face.status==='loaded');
             }"""), (surface,selector)
+        overview = page.get_by_role('tab', name='Visão geral', exact=True)
+        expect(overview.locator('svg use')).to_have_attribute('href', '/ui-icons.svg#dashboard')
+        assert page.locator('aside :is(.sidebar-brand, .family-sidebar-brand)').evaluate("el => getComputedStyle(el).borderBottomWidth") == '0px'
         page.screenshot(path=str(OUT/f'painel-{surface}.png'))
 
     site_config={'enabled':True,'theme':'campus','headline':'Site da Escola Exemplo','introduction':'Conteúdo de teste por domínio.',
@@ -806,10 +809,20 @@ try:
         expect(familyPage.get_by_role('button',name='Abrir menu',exact=True)).to_have_attribute('aria-expanded','false')
         family_nav('Minha vida escolar');expect(familyPage.get_by_role('table', name=re.compile('^Rendimento e frequência'))).to_contain_text('Matemática')
         family_nav('Documentos');expect(familyPage.get_by_role('heading',name='Documentos de Lucas Almeida — Teste')).to_be_visible()
+        def wait_for_tab_assets():
+            # Trocar o documento antes de concluir o SVG cancela a requisição do navegador.
+            # Confere a guia renderizada e mantém a verificação de todas as falhas de rede.
+            familyPage.wait_for_load_state('networkidle')
+            active_icon = familyPage.get_by_role('tab', selected=True).locator('svg use')
+            assert active_icon.evaluate('icon => icon.getBBox().width > 0')
+
+        wait_for_tab_assets()
         familyPage.goto(PORTAL_URL+'/family?view=finance&student='+student_id)
         expect(familyPage.get_by_role('heading',name='Financeiro de Lucas Almeida — Teste')).to_be_visible()
         expect(familyPage.get_by_text('Seu vínculo não autoriza a consulta financeira.',exact=False)).to_be_visible()
+        wait_for_tab_assets()
         familyPage.go_back();expect(familyPage.locator('#family-title')).to_have_text('Documentos')
+        wait_for_tab_assets()
         familyPage.go_forward();expect(familyPage.locator('#family-title')).to_have_text('Financeiro')
         family_nav('Comunicados');expect(familyPage.get_by_text('Nenhuma publicação disponível.',exact=True)).to_be_visible()
         family_nav('Agenda escolar');expect(familyPage.get_by_text('Nenhuma publicação disponível.',exact=True)).to_be_visible()

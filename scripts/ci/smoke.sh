@@ -132,6 +132,9 @@ printf '{"services":["db","storage-init","app","mail-agent","sogo","worker","wor
 # PDF multipágina e rejeições. A métrica registra erros; foto ruim não vira
 # reconhecimento bem-sucedido por o processo simplesmente terminar.
 compose exec -T worker-ocr python -c 'import os; assert os.getuid()==10001'
+compose exec -T worker-ocr python -S -m app.ocr_worker --health
+COMPOSE_FILE="$STACK_DIR/compose.yaml" COMPOSE_ENV_FILES="$ENVFILE" python backend/app/stack_monitor.py --publish > ci-evidence/stack-health.json
+compose exec -T app python -c 'from app.telemetry import directory; from app.stack_monitor import report; s=report(directory()); assert s["status"] == "recent" and s["services"]["worker-ocr"] == "healthy", s'
 compose exec -T worker-ocr python - < scripts/evaluate-ocr.py > ci-evidence/docker-ocr-evaluation.json
 python - <<'PYOCR'
 import json

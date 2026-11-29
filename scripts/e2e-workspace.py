@@ -91,9 +91,14 @@ try:
         assert crest and brand and 150 <= crest['height'] <= 164 and brand['height'] >= crest['height'] + 40, (crest, brand)
         assert abs(crest['x'] + crest['width']/2 - brand['x'] - brand['width']/2) <= 1, (crest, brand)
         expect(page.locator('.sidebar-brand .institution-name')).to_have_count(0)
-        for selector, edge in [('.sidebar', 'borderRightWidth'), ('.sidebar-brand', 'borderBottomWidth'),
+        for selector, edge in [('.sidebar', 'borderRightWidth'),
                                ('.topbar', 'borderBottomWidth'), ('.work-tabs', 'borderBottomWidth')]:
             assert page.locator(selector).evaluate('(el, edge) => getComputedStyle(el)[edge]', edge) == '1px', selector
+        assert page.locator('.sidebar-brand').evaluate("el => getComputedStyle(el).borderBottomWidth") == '0px'
+        selected_tab = page.get_by_role('tab', name='Visão geral', exact=True)
+        expect(selected_tab.locator('svg use')).to_have_attribute('href', '/ui-icons.svg#dashboard')
+        assert selected_tab.locator('..').evaluate("el => getComputedStyle(el).boxShadow.includes('inset')")
+        assert abs(page.locator('.work-tabs').bounding_box()['height'] - 43) <= 1
         assert crest['x'] >= brand['x'] and crest['y'] >= brand['y']
         assert crest['x'] + crest['width'] <= brand['x'] + brand['width']
         assert crest['y'] + crest['height'] <= brand['y'] + brand['height']
@@ -103,7 +108,7 @@ try:
         assert guide_box and heading and guide_box['x']>=1666*.7 and guide_box['y']<=heading['y']+heading['height'],{'guide':guide_box,'heading':heading}
         assert guide_box['height']>=43.5,guide_box
         assert guide.evaluate("el=>parseFloat(getComputedStyle(el).borderTopWidth)>=1 && parseFloat(getComputedStyle(el).paddingLeft)>=10 && getComputedStyle(el).textDecorationLine==='none'"),'Guia precisa preservar o botão com borda, espaçamento e texto sem sublinhado'
-        record('Brasão institucional ampliado e centralizado no menu aberto, com divisórias discretas e sem nome duplicado; Guia de uso à direita do título')
+        record('Brasão institucional ampliado e centralizado no menu aberto, sem linha sob a marca nem nome duplicado; Guia de uso à direita do título')
         nav=page.locator('.sidebar-scroll');main=page.locator('#main-content')
         def top(el):return el.evaluate('el=>el.scrollTop')
         def fixed():return page.evaluate("JSON.stringify(['.sidebar-brand','.topbar'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))")
@@ -167,7 +172,10 @@ try:
             assert abs(header['x'] - edge) <= 2, (side, header)
             assert toggle['width'] == toggle['height'] == 44, toggle
             circle = control.evaluate("el => parseFloat(getComputedStyle(el, '::before').width)")
-            assert circle == 24, circle
+            assert circle == 26, circle
+            center_y = toggle['y'] + toggle['height'] / 2
+            expected_y = header['y'] + (header['height'] - 27 if control == collapse else header['height'] / 2)
+            assert abs(center_y - expected_y) <= 2, (center_y, expected_y)
         check_sidebar_edge(collapse, 260)
         collapse.click()
         expect(expand).to_have_attribute('aria-expanded','false')
