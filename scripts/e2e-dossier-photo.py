@@ -142,6 +142,13 @@ try:
         assert editor.evaluate('e => e.scrollWidth === e.clientWidth')
         expect(editor.get_by_role('button',name='Salvar',exact=True)).to_be_in_viewport()
         page.screenshot(path=str(OUT/'pessoas-mobile.png'))
+        page.set_viewport_size({'width':390,'height':400})
+        expect(editor.locator('..')).to_have_css('height','400px')
+        expect(editor.get_by_role('button',name='Salvar',exact=True)).to_be_in_viewport()
+        expect(editor.locator('.form-section-nav')).to_have_css('overflow-y','auto')
+        assert editor.locator('.modal-body').bounding_box()['height']>60
+        expect(thumb).to_be_in_viewport()
+        page.set_viewport_size({'width':390,'height':844})
         thumb.click()
         expect(viewer).to_be_visible()
         viewer.get_by_role('button',name='Fechar foto').click()
