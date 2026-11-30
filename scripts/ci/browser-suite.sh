@@ -15,6 +15,7 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-record-lifecycle.py
     python scripts/e2e-manual-billing.py
     python scripts/e2e-enrollment-workspace.py
+    python scripts/e2e-workshops.py
     python scripts/e2e-fiscal-signing.py
     python scripts/e2e-whitelabel.py
     ;;

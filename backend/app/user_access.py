@@ -12,7 +12,7 @@ from .security import Actor, DB, Scope, PERMISSIONS, ROLE_LABELS, check_version,
 from .common import output, audit
 
 router = APIRouter(prefix='/schools/{school_id}', tags=['Usuários e perfis'])
-PORTAL_ROLES = {'teacher', 'student', 'guardian'}
+PORTAL_ROLES = {'instructor', 'teacher', 'student', 'guardian'}
 
 
 class ProfileInput(Input):

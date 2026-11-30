@@ -36,6 +36,10 @@ O checklist considera o recebimento mais recente não arquivado por tipo. Um arq
 
 Não faça upload de dados de saúde sem definir previamente permissões, finalidade, retenção e controles específicos da instituição. O perfil Consulta tem leitura dos documentos da escola autorizada; não existe separação por sensibilidade do documento nesta versão.
 
+## Atividades Complementares
+
+Use **Secretaria → Atividades Complementares** para inscrever pelo balcão ou publicar uma campanha online. O cadastro utiliza o aluno e os responsáveis já vinculados. Reservas e chamadas têm histórico próprio. [Operação das oficinas, portais e cobrança](ATIVIDADES-COMPLEMENTARES.md)
+
 ## Matrículas e movimentações
 
 Em **Nova matrícula**, selecione aluno, turma e data. A turma determina ano, série, turno e unidade. **Salvar rascunho** guarda os dados para continuar em Detalhes. **Efetivar matrícula** pede confirmação e ocupa a vaga na mesma operação. Se a efetivação for recusada, corrija a pendência ou escolha salvar um rascunho. Para aluno menor de 18 anos, é exigido vínculo legal ativo. Vagas e documentação são verificadas no servidor.
