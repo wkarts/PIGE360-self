@@ -2,6 +2,44 @@
 
 No Gestor, abra **Secretaria → Atividades Complementares**. Uma instalação nova exibe o catálogo vazio. Cada cadastro, oferta e publicação depende de uma ação do operador na escola selecionada.
 
+## A tela deve guiar a operação, não expor a estrutura do banco
+
+O Gestor deve permitir achar cada cadastro sem adivinhar em um seletor genérico. Use cabeçalho, navegação, barra de ações, filtros, tabelas, paginação quando disponível e estados vazios do próprio Gestor. Mostre uma ação principal com o nome do que será criado. O estado vazio explica o próximo passo e, quando houver permissão, oferece a ação que resolve o pré-requisito. Se não há tipo cadastrado, por exemplo, indique **Cadastrar tipo** antes de abrir uma atividade nova. Nunca cadastre tipos, turmas, ofertas ou campanhas automaticamente.
+
+Criação e edição usam o modal compartilhado do Gestor. Use título específico, campos com rótulo, validação ao lado do campo ou no modal, foco inicial e fechamento pelo mecanismo nativo. Mantenha o contexto da listagem quando cancelar, minimizar ou salvar. A matriz de permissões do Gestor continua valendo tanto na tela quanto na API. Não use `window.alert`, `confirm`, novos temas ou um conjunto paralelo de componentes para substituir o padrão do produto.
+
+### Modelo e sequência de trabalho
+
+| Elemento | O que é e quando usar | Exemplo apenas ilustrativo |
+| --- | --- | --- |
+| Tipo | Classificação exigida no cadastro da atividade. Não é turma nem inscrição. | Esporte, Arte |
+| Programa | Agrupamento institucional opcional. | Contraturno |
+| Atividade ou oficina | O que se ensina ou pratica. A mesma atividade pode ter várias turmas. | Karatê |
+| Espaço compartilhado | Local físico usado por uma ou mais turmas, com limite simultâneo quando informado. | Sala multiuso |
+| Turma | Execução da atividade com horário, período e capacidade. Pode ser organizada antes de vincular instrutor. | Karatê de terça, 14h |
+| Oferta | O que o participante pode selecionar. Define turmas, elegibilidade, escolhas e tratamento financeiro. | Karatê avulso ou combo com Música |
+| Campanha | Janela e página de divulgação que reúne ofertas existentes; só fica pública após revisão e publicação explícitas. | Contraturno do primeiro semestre |
+| Inscrição | O protocolo de uma pessoa em uma oferta, com componentes e condições registrados. Não é matrícula escolar. | Inscrição avulsa feita no balcão |
+
+Uma oferta pode exigir turmas fixas e permitir escolha individual em grupos. Exemplo: um grupo com Música ou Karatê e mínimo/máximo 1 permite escolher uma das duas; outro grupo com dois itens e mínimo/máximo 2 exige ambos. A escolha não é automática e é validada pelo servidor. A última vaga de uma turma continua sendo a mesma vaga para avulsa, todos os combos e ambos os canais. A confirmação do combo depende de todos os componentes; nenhuma escolha pode criar vaga extra. Vagas, fila de espera, reserva temporária, troca e cancelamento seguem as regras da turma e mantêm histórico.
+
+### O que a escola pode fazer sem publicar ou cobrar
+
+- Criar tipos, atividades, turmas e ofertas em rascunho operacional, conforme suas etapas. Nenhuma campanha, turma, pessoa, grupo ou dado de exemplo deve ser criado em instalações reais.
+- Usar o Gestor para inscrever sem campanha, se a oferta estiver elegível. A inscrição online exige campanha publicada e vigente, com as ofertas expostas pela escola. Revisar a prévia não publica.
+- Receber dados sem emitir cobrança. A oferta pode até exibir um valor, mas o modo **Somente coleta de dados** não cria título, pedido financeiro, boleto, Pix, bolsa ou gratuidade. A entidade decide sobre benefícios ou acerto separado. Emissão, quando configurada e autorizada, é uma ação financeira distinta.
+- Montar a turma antes de atribuir instrutor. No Cadastro Único, o profissional independente é uma pessoa física e pode atuar como instrutor; isso não o transforma em funcionário ou docente regular. O Portal do Professor mostra apenas turmas vinculadas conforme vigência e permissões. Troca e substituição não apagam a atribuição anterior nem a chamada registrada.
+- O aluno e seus responsáveis autorizados consultam as atividades, agenda, inscrições e frequência conforme o vínculo. O ingresso ocorre pela campanha online ou pelo Gestor. Não é necessário criar outra matrícula, alterar o contrato escolar principal, lançar no diário regular ou enviar ao Educacenso.
+
+### Aceite que exige navegar, não apenas abrir a rota
+
+1. Com uma escola fictícia vazia, localizar o primeiro cadastro, criar tipo e retornar a atividades. Em seguida criar uma turma sem instrutor e uma oferta com escolha entre duas turmas.
+2. Inscrever pelo Gestor sem campanha no modo de coleta, mantendo o financeiro sem novos títulos. Conferir protocolo, status e filtros da listagem.
+3. Revisar a campanha fictícia e confirmar que a prévia não se torna pública. Publicar somente no teste descartável e conferir as escolhas online.
+4. Disputar a última vaga entre balcão, avulsa e combo; conferir reserva, expiração e confirmação sem exceder a capacidade da turma.
+5. Vincular e substituir instrutores por vigência, abrir a chamada no Portal do Professor e validar o acompanhamento no Portal da Família. Outro operador, professor, aluno ou responsável não pode acessar turmas e pessoas fora do vínculo ou permissão.
+6. Conferir com mouse e teclado em desktop e em tela estreita: nomes das ações, ordem dos campos, foco do modal, mensagens, filtros, fechamento e listagem. Comparar as interações com os cadastros já existentes no Gestor antes de aprovar.
+
 ## Montar a operação
 
 1. Em **Cadastros e campanhas**, crie os tipos de atividade utilizados pela entidade. Programas são opcionais. Cadastre cada atividade uma vez.
