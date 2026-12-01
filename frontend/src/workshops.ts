@@ -154,6 +154,41 @@ namespace PigeWorkshops {
         conditionAmount: '',
         settlementRef: '',
       });
+      const dialogTarget = Vue.inject<HTMLElement|string>('school-dialog-host','body') || 'body';
+      const names: Record<string,string> = {activities:'atividade',types:'tipo de atividade',programs:'programa',spaces:'espaço',groups:'turma',offers:'oferta',campaigns:'campanha'};
+      const operations: Record<string,string> = {history:'Histórico da inscrição',decision:'Analisar inscrição',transfer:'Trocar turma',invoice:'Faturar pelo CRM',condition:'Condição especial',settlement:'Registrar acerto financeiro','approve-billing':'Autorizar cobrança posterior'};
+      function dialogTitle(): string {
+        if(state.form)return (state.editId?'Editar ':'Cadastrar ')+names[state.kind];
+        if(state.instructorGroup)return 'Instrutores · '+(list('groups').find(row=>row.id===state.instructorGroup)?.name || 'Turma');
+        return operations[state.action] || '';
+      }
+      let initialDialog = '';
+      function dialogValues(): string {
+        if(state.form)return JSON.stringify([state.form, state.priceText]);
+        if(state.instructorGroup)return JSON.stringify(state.assignment);
+        if(!state.action || state.action==='history')return '';
+        return JSON.stringify([state.reason,state.selected,state.day,state.decision,state.clientId,state.due,state.crm,
+          state.condition,state.conditionFrom,state.conditionUntil,state.conditionAmount,state.settlementRef]);
+      }
+      function dialogDirty(): boolean {
+        return admin && Boolean(dialogTitle()) && dialogValues()!==initialDialog;
+      }
+      async function closeDialog(): Promise<void> {
+        if(state.busy)return;
+        if(dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
+          title:'Descartar alterações?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true,
+        }))return;
+        if(ctrl.signal.aborted || state.busy)return;
+        state.form=null;
+        state.instructorGroup='';
+        state.action='';
+        state.error=state.notice='';
+      }
+      async function submitDialog(): Promise<void> {
+        if(state.form)await save();
+        else if(state.instructorGroup)await saveAssignment();
+        else if(state.action && state.action!=='history')await execute();
+      }
       const ctrl = new AbortController();
       Vue.onUnmounted(() => ctrl.abort());
       const call = <T = Row>(path: string, method = 'GET', body?: unknown) =>
@@ -232,6 +267,9 @@ namespace PigeWorkshops {
         });
       });
       function edit(row?: Row) {
+        state.error=state.notice='';
+        state.extraDate=state.exceptDate=state.limitDate='';
+        state.limit=0;
         state.instructorGroup = '';
         state.preview = null;
         state.editId = row?.id || '';
@@ -242,6 +280,7 @@ namespace PigeWorkshops {
         delete state.form!.benefit_author;
         delete state.form!.benefit_approved_at;
         state.priceText = state.form!.price == null ? '' : String(state.form!.price / 100);
+        initialDialog=dialogValues();
       }
       function kindChanged() {
         state.form = null;
@@ -284,6 +323,7 @@ namespace PigeWorkshops {
         });
       }
       function assign(group: Row) {
+        state.error=state.notice='';
         state.form = null;
         state.instructorGroup = group.id;
         state.people = [];
@@ -296,6 +336,7 @@ namespace PigeWorkshops {
           replace_id: null,
           reason: '',
         };
+        initialDialog=dialogValues();
       }
       async function findPeople() {
         await run(async () => {
@@ -404,6 +445,7 @@ namespace PigeWorkshops {
         });
       }
       function action(reg: Row, name: string) {
+        state.error=state.notice='';
         state.conditionAmount = '';
         state.conditionFrom = today();
         state.conditionUntil = '';
@@ -418,6 +460,7 @@ namespace PigeWorkshops {
           state.selected = [...reg.groups];
           state.day = reg.day || '';
         }
+        initialDialog=dialogValues();
         if (name === 'history')
           void run(async () => {
             state.history = await call<Row[]>(base + '/registrations/' + reg.id + '/history');
@@ -527,6 +570,7 @@ namespace PigeWorkshops {
         admin,
         teacher,
         guest,
+        dialogTarget, dialogTitle, dialogDirty, closeDialog, submitDialog,
         uploadPoster,
         kinds,
         statuses,
