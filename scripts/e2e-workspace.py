@@ -122,7 +122,8 @@ try:
         expect(page.get_by_role('heading',name='Guia de uso',exact=True)).to_be_visible()
         page.set_viewport_size({'width':1280,'height':640})
         assert main.evaluate('el=>el.scrollHeight > el.clientHeight'), 'O cenário requer conteúdo rolável'
-        button.click();expect(page.locator('#cadastres-menu a')).to_have_count(9)
+        button.click();expect(page.locator('#cadastres-menu a')).to_have_count(10)
+        expect(page.locator('#cadastres-menu').get_by_role('link',name='Produtos e materiais',exact=True)).to_have_attribute('href','#/products')
         before=fixed();main_before=top(main)
         nav.hover();page.mouse.wheel(0,900)
         wait_until(lambda: top(nav)>0, 'O menu deve rolar independentemente')
