@@ -8,7 +8,7 @@ namespace PigeFamily {
   type ChargeDocuments={source:PaymentSource;billing_type:string;invoice_url?:string;bank_slip_url?:string;pix_copy_paste?:string;pix_expires_at?:string;identification_field?:string;bar_code?:string};
   type Post={id:string;title:string;summary:string;content:string;kind:string;publish_at:string|null;event_start:string|null;event_end:string|null;location:string};
   type Feed={items:Post[];total:number};
-  const titles:Record<string,string>={webmail:'E-mail',materials:'Atividades',absences:'Justificativas de ausência',overview:'Visão geral',students:'Alunos que acompanho',academic:'Vida acadêmica',news:'Comunicados',agenda:'Agenda escolar',finance:'Financeiro',documents:'Documentos',support:'Atendimento'};
+  const titles:Record<string,string>={supplies:'Lista de material',webmail:'E-mail',materials:'Atividades',absences:'Justificativas de ausência',overview:'Visão geral',students:'Alunos que acompanho',academic:'Vida acadêmica',news:'Comunicados',agenda:'Agenda escolar',finance:'Financeiro',documents:'Documentos',support:'Atendimento'};
   function routeSection():string{const view=new URLSearchParams(location.search).get('view');return view&&titles[view]?view:location.pathname.includes('documents')?'documents':location.pathname.includes('finance')?'finance':location.pathname.includes('academic')?'academic':'overview';}
   function savedSidebarPreference():boolean {
     try { return window.localStorage.getItem('pige-family-sidebar-collapsed')==='true'; }
@@ -344,7 +344,7 @@ namespace PigeFamily {
     const groups=[];
     if(academic)groups.push({id:'family-learning-menu',label:'Acompanhamento escolar',icon:'academic',items:[
       {id:'students',label:title('students')},
-      {id:'materials',label:'Atividades'},
+      {id:'materials',label:'Atividades'},{id:'supplies',label:'Lista de material'},
       {id:'academic',label:title('academic')},
       {id:'agenda',label:'Agenda escolar'},
       {id:'news',label:'Comunicados'},
@@ -489,7 +489,15 @@ namespace PigeFamily {
     setView(requested);
     if(s.section!==requested || (id && id!==s.studentId))updateLocation();
   }
-  Vue.createApp({components:{'portal-protocols':PigePortalProtocols.component,'portal-mail':PigePortalMail.component,'learning-portal':PigeLearning.component},render:PigeRenders.familyPortal,setup(){
+  const operationPortal={props:['id','mode'],render:PigeRenders.operationPortal,setup(props:{id:string;mode:string}){
+    const data=Vue.reactive({rows:[] as Record<string,any>[],error:'',busy:true});
+    const base='/family/students/'+encodeURIComponent(props.id);
+    async function loadOperations(){data.error='';data.busy=true;try{data.rows=await request(base+(props.mode==='supplies'?'/supply-lists':'/school-finance'));}catch(e){data.error=e instanceof Error?e.message:String(e);}finally{data.busy=false;}}
+    Vue.onMounted(loadOperations);
+    return {data,money:(v:number)=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),loadOperations,
+      receipt:(kind:string,id:string)=>run(()=>download(base+'/operation-receipts/'+kind+'/'+id+'.pdf','comprovante.pdf'))};
+  }};
+  Vue.createApp({components:{'operation-portal':operationPortal,'portal-protocols':PigePortalProtocols.component,'portal-mail':PigePortalMail.component,'learning-portal':PigeLearning.component},render:PigeRenders.familyPortal,setup(){
     Vue.watch(()=>[s.schoolId,s.account?.id,s.studentId,student()?.academic_authorized,student()?.financial_authorized,mail.state.available].join('|'),()=>rail.close());
     Vue.watch(()=>[s.ready,s.account?.id,s.account?.role,s.schoolId].join('|'),()=>{
       if(s.account&&s.schoolId)void PigeSupport.load(s.schoolId,s.account.role==='student'?'student_portal':'guardian_portal',s.account.id);

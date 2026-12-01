@@ -1,9 +1,59 @@
 /* Vue pré-compilado; sem eval em runtime. */
-var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
+var _Vue=Vue; var PigeRenders={operationPortal:function render(_ctx, _cache) {
+  with (_ctx) {
+    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, createTextVNode: _createTextVNode } = _Vue
+
+    return (_openBlock(), _createElementBlock("section", { class: "panel family-detail-panel" }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h3", null, _toDisplayString(mode==='supplies'?'Lista e entrega de material':'Faturas e recebimentos'), 1), _createElementVNode("button", {
+      type: "button",
+      class: "link-button",
+      onClick: loadOperations
+    }, "Atualizar", 8, ["onClick"])]), (data.error)
+      ? (_openBlock(), _createElementBlock("p", {
+          key: 0,
+          class: "alert error",
+          role: "alert"
+        }, _toDisplayString(data.error), 1))
+      : (data.busy)
+        ? (_openBlock(), _createElementBlock("p", {
+            key: 1,
+            role: "status"
+          }, "Carregando…"))
+        : (!data.rows.length)
+          ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Nenhum registro disponível para este aluno."))
+          : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(data.rows, (r) => {
+      return (_openBlock(), _createElementBlock("article", {
+        class: "panel",
+        key: r.id
+      }, [(mode==='supplies')
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("h4", null, _toDisplayString(r.name) + " · " + _toDisplayString(r.period), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.items, (i) => {
+            return (_openBlock(), _createElementBlock("div", null, [_createElementVNode("strong", null, _toDisplayString(i.description), 1), _createTextVNode(" · " + _toDisplayString(i.optional?'Opcional':'Previsto') + " " + _toDisplayString(i.expected/1000) + " " + _toDisplayString(i.unit) + " · Recebido " + _toDisplayString(i.received/1000) + " · Dispensado " + _toDisplayString(i.waived/1000) + " · Pendente " + _toDisplayString(i.pending/1000), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(i.history, (h) => {
+              return (_openBlock(), _createElementBlock("p", null, [_createTextVNode(_toDisplayString(h.day) + " · " + _toDisplayString(h.kind) + " · " + _toDisplayString(h.quantity) + " ", 1), _createElementVNode("button", {
+                class: "link-button",
+                onClick: $event => (receipt('delivery',h.id))
+              }, "Comprovante", 8, ["onClick"])]))
+            }), 256))]))
+          }), 256))], 64))
+        : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+            _createElementVNode("h4", null, _toDisplayString(r.invoice||r.label), 1),
+            _createElementVNode("p", null, "Vencimento " + _toDisplayString(r.due) + " · Valor " + _toDisplayString(money(r.amount)) + " · Recebido " + _toDisplayString(money(r.paid)) + " · Saldo " + _toDisplayString(money(r.balance)), 1),
+            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.items, (i) => {
+              return (_openBlock(), _createElementBlock("div", null, _toDisplayString(i.label) + " · " + _toDisplayString(i.quantity) + " × " + _toDisplayString(money(i.price)), 1))
+            }), 256)),
+            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.receipts, (e) => {
+              return (_openBlock(), _createElementBlock("div", null, [_createTextVNode(_toDisplayString(e.day) + " · " + _toDisplayString(e.kind) + " · " + _toDisplayString(money(e.amount)) + " ", 1), _createElementVNode("button", {
+                class: "link-button",
+                onClick: $event => (receipt('cash',e.id))
+              }, "Comprovante", 8, ["onClick"])]))
+            }), 256))
+          ], 64))]))
+    }), 128))]))
+  }
+},familyPortal:function render(_ctx, _cache) {
   with (_ctx) {
     const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withModifiers: _withModifiers, withKeys: _withKeys, withDirectives: _withDirectives, vModelDynamic: _vModelDynamic, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, resolveComponent: _resolveComponent, createBlock: _createBlock, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox } = _Vue
 
     const _component_portal_mail = _resolveComponent("portal-mail")
+    const _component_operation_portal = _resolveComponent("operation-portal")
     const _component_learning_portal = _resolveComponent("learning-portal")
     const _component_portal_protocols = _resolveComponent("portal-protocols")
 
@@ -698,9 +748,16 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (student())
                         ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
+                            (s.section==='supplies' && student()?.academic_authorized!==false)
+                              ? (_openBlock(), _createBlock(_component_operation_portal, {
+                                  key: s.schoolId+':'+s.studentId,
+                                  id: s.studentId,
+                                  mode: "supplies"
+                                }, null, 8, ["id"]))
+                              : _createCommentVNode("", true),
                             (s.section==='materials')
                               ? (_openBlock(), _createElementBlock("section", {
-                                  key: 0,
+                                  key: 1,
                                   class: "panel family-detail-panel"
                                 }, [_createElementVNode("h2", null, "Materiais de " + _toDisplayString(student().name), 1), (schoolwork.materialNotice)
                                   ? (_openBlock(), _createElementBlock("p", {
@@ -820,7 +877,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                                 ])), [[_vShow, s.section==='absences']])
                               : _createCommentVNode("", true),
                             (isOpen('academic'))
-                              ? _withDirectives((_openBlock(), _createElementBlock("section", { key: 2 }, [(_openBlock(), _createBlock(_component_learning_portal, {
+                              ? _withDirectives((_openBlock(), _createElementBlock("section", { key: 3 }, [(_openBlock(), _createBlock(_component_learning_portal, {
                                   identity: identity,
                                   key: s.schoolId+':'+s.studentId,
                                   request: request,
@@ -831,7 +888,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (s.section==='documents')
                               ? (_openBlock(), _createElementBlock("section", {
-                                  key: 3,
+                                  key: 4,
                                   class: "panel family-detail-panel"
                                 }, [
                                   _createElementVNode("h2", null, "Documentos de " + _toDisplayString(student().name), 1),
@@ -874,7 +931,7 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (isOpen('finance'))
                               ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                                  key: 4,
+                                  key: 5,
                                   class: "panel family-detail-panel"
                                 }, [_createElementVNode("h2", null, "Financeiro de " + _toDisplayString(student().name), 1), (!student().financial_authorized)
                                   ? (_openBlock(), _createElementBlock("p", {
@@ -898,9 +955,16 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                                               role: "status"
                                             }, "Carregando cobranças…"))
                                           : _createCommentVNode("", true),
+                                      (s.section==='finance' && student()?.financial_authorized)
+                                        ? (_openBlock(), _createBlock(_component_operation_portal, {
+                                            key: s.schoolId+':'+s.studentId,
+                                            id: s.studentId,
+                                            mode: "finance"
+                                          }, null, 8, ["id"]))
+                                        : _createCommentVNode("", true),
                                       (s.financeNote)
                                         ? (_openBlock(), _createElementBlock("p", {
-                                            key: 2,
+                                            key: 3,
                                             class: "muted"
                                           }, _toDisplayString(s.financeNote), 1))
                                         : _createCommentVNode("", true),
@@ -1193,13 +1257,13 @@ var _Vue=Vue; var PigeRenders={familyPortal:function render(_ctx, _cache) {
                                       }), 128)),
                                       (s.financeLoaded&&!s.charges.length)
                                         ? (_openBlock(), _createElementBlock("p", {
-                                            key: 3,
+                                            key: 4,
                                             class: "family-empty"
                                           }, "Nenhuma cobrança registrada para estas matrículas."))
                                         : _createCommentVNode("", true),
                                       (s.financeLoaded&&s.financeTotal>s.financePageSize)
                                         ? (_openBlock(), _createElementBlock("nav", {
-                                            key: 4,
+                                            key: 5,
                                             "aria-label": "Páginas de cobranças"
                                           }, [
                                             _createElementVNode("button", {

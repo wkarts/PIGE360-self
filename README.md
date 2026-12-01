@@ -7,7 +7,7 @@
 
 O PIGE360 Self é uma aplicação web de gestão escolar instalada na infraestrutura da instituição. A secretaria acompanha o aluno da inscrição à matrícula, o professor registra o trabalho da turma no Diário e a família consulta os resultados publicados. A escola também administra seus documentos, canais de comunicação e site institucional.
 
-**[Instalar ou atualizar o PIGE360 Self](instalacao.md)** · [Última versão estável e notas da release](https://github.com/wkarts/PIGE360-self/releases/latest) · [Manual da Secretaria](docs/MANUAL-SECRETARIA.md)
+**[Instalar ou atualizar o PIGE360 Self](instalacao.md)** · [Última versão estável e notas da release](https://github.com/wkarts/PIGE360-self/releases/latest) · [Manual da Secretaria](docs/MANUAL-SECRETARIA.md) · [Financeiro, materiais e almoxarifado](docs/FINANCEIRO-MATERIAIS.md)
 
 ## Por onde começar
 

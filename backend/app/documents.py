@@ -178,6 +178,8 @@ def download(file_id: str, db: DB, user: Actor, school: Scope, request: Request)
             fail(404, 'Arquivo não encontrado.')
         if not access_state(db, document)['downloadable']:
             fail(409, 'Esta via substituída não está disponível para download.')
+    if obj.file_kind.startswith('ops_'):
+        fail(404,'Consulte o anexo no lançamento de origem.')
     if obj.file_kind == 'bulletin_source':
         fail(404, 'Utilize a via assinada do boletim.')
     if obj.file_kind == 'educacenso_evidence':

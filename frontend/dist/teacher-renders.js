@@ -1,7 +1,7 @@
 /* Vue pré-compilado; sem eval em runtime. */
 var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
   with (_ctx) {
-    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withModifiers: _withModifiers, withKeys: _withKeys, withDirectives: _withDirectives, vModelDynamic: _vModelDynamic, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
+    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withModifiers: _withModifiers, withKeys: _withKeys, withDirectives: _withDirectives, vModelDynamic: _vModelDynamic, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, vModelSelect: _vModelSelect, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
 
     const _component_school_diary = _resolveComponent("school-diary")
     const _component_portal_mail = _resolveComponent("portal-mail")
@@ -477,9 +477,56 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                       ]))
                     }), 128))]))
                   : _createCommentVNode("", true),
+                (s.section==='overview'&&s.supplyPlaces.length&&s.agenda?.assignments.length)
+                  ? (_openBlock(), _createElementBlock("details", {
+                      key: 4,
+                      class: "panel"
+                    }, [_createElementVNode("summary", null, "Solicitar material para minha turma"), _createElementVNode("form", {
+                      class: "form-grid",
+                      onSubmit: _withModifiers($event => (run(requestSupply)), ["prevent"]),
+                      onInput: $event => {s.supply.key='';s.supplyProtocol=''}
+                    }, [
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Turma"), _withDirectives(_createElementVNode("select", {
+                        "onUpdate:modelValue": $event => ((s.supply.class_id) = $event),
+                        required: ""
+                      }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.agenda.assignments, (a) => {
+                        return (_openBlock(), _createElementBlock("option", { value: a.class_group_id }, _toDisplayString(a.class_name) + " · " + _toDisplayString(a.subject_name), 9, ["value"]))
+                      }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.supply.class_id]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Almoxarifado"), _withDirectives(_createElementVNode("select", {
+                        required: "",
+                        "onUpdate:modelValue": $event => ((s.supply.location_id) = $event)
+                      }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.supplyPlaces, (l) => {
+                        return (_openBlock(), _createElementBlock("option", { value: l.id }, _toDisplayString(l.name), 9, ["value"]))
+                      }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.supply.location_id]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Descrição do material"), _withDirectives(_createElementVNode("input", {
+                        required: "",
+                        "onUpdate:modelValue": $event => ((s.supply.description) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.supply.description]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Quantidade"), _withDirectives(_createElementVNode("input", {
+                        required: "",
+                        type: "number",
+                        min: "0.001",
+                        step: "0.001",
+                        "onUpdate:modelValue": $event => ((s.supply.quantity) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.supply.quantity]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Finalidade"), _withDirectives(_createElementVNode("input", {
+                        required: "",
+                        "onUpdate:modelValue": $event => ((s.supply.reason) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.supply.reason]])]),
+                      _createElementVNode("button", {
+                        class: "btn btn-primary",
+                        disabled: s.busy
+                      }, "Enviar solicitação", 8, ["disabled"])
+                    ], 40, ["onSubmit", "onInput"]), (s.supplyProtocol)
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 0,
+                          role: "status"
+                        }, "Protocolo " + _toDisplayString(s.supplyProtocol), 1))
+                      : _createCommentVNode("", true)]))
+                  : _createCommentVNode("", true),
                 (s.agenda && ['overview','agenda','materials'].includes(s.section))
                   ? (_openBlock(), _createElementBlock("div", {
-                      key: 4,
+                      key: 5,
                       class: _normalizeClass(["teacher-overview", {'dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}])
                     }, [(available('diary') && s.section!=='agenda')
                       ? (_openBlock(), _createElementBlock("section", {
@@ -573,7 +620,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                 }), 128)),
                 (s.tabs.includes('diary') && s.agenda?.diaries.length && available('diary'))
                   ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                      key: 5,
+                      key: 6,
                       id: "teacher-diary",
                       "aria-label": "Diário de classe"
                     }, [(_openBlock(), _createBlock(_component_school_diary, {
@@ -589,7 +636,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='news' && available('news'))
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 6,
+                      key: 7,
                       class: "panel"
                     }, [
                       _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Comunicados da escola")]),
@@ -626,7 +673,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.tabs.includes('webmail') && available('webmail'))
                   ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                      key: 7,
+                      key: 8,
                       "aria-label": "E-mail institucional"
                     }, [(_openBlock(), _createBlock(_component_portal_mail, {
                       key: s.schoolId,
@@ -636,7 +683,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.tabs.includes('support') && available('support'))
                   ? _withDirectives((_openBlock(), _createElementBlock("div", {
-                      key: 8,
+                      key: 9,
                       id: "teacher-protocols"
                     }, [(_openBlock(), _createBlock(_component_portal_protocols, {
                       key: s.user.id+':'+s.schoolId,
@@ -648,7 +695,7 @@ var _Vue=Vue; var PigeRenders={teacherPortal:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='help')
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 9,
+                      key: 10,
                       class: "panel family-detail-panel teacher-guide"
                     }, [_createElementVNode("h2", null, "Guia de uso do diário"), _createElementVNode("div", { class: "teacher-guide-content" }, [_createElementVNode("ol", null, [
                       _createElementVNode("li", null, [_createTextVNode("Na Visão geral, localize a turma e a disciplina em "), _createElementVNode("strong", null, "Minhas turmas"), _createTextVNode(". A coordenação confere o vínculo no Diário Escolar.")]),

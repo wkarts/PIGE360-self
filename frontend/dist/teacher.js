@@ -2250,6 +2250,7 @@ var PigeTeacher;
     }
     const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
     const s = Vue.reactive({ ready: false, busy: false, diaryLoading: false, error: '', email: '', password: '', passwordVisible: false,
+        supplyPlaces: [], supply: { location_id: '', class_id: '', description: '', quantity: '', reason: '', key: '' }, supplyProtocol: '',
         user: null, schools: [], schoolId: '',
         requestedDiary: undefined, section: 'overview', tabs: ['overview'], sidebarCollapsed: savedSidebar(), menuOpen: false,
         news: [], newsPage: 1, newsTotal: 0, week: today(), agenda: null });
@@ -2308,6 +2309,9 @@ var PigeTeacher;
         rail.close();
         if (s.schoolId && s.schoolId !== id)
             PigeDiary.clearPilotContext(s.schoolId);
+        s.supplyPlaces = [];
+        s.supplyProtocol = '';
+        s.supply = { location_id: '', class_id: '', description: '', quantity: '', reason: '', key: '' };
         loadedSchoolId = '';
         mail.clear();
         s.agenda = null;
@@ -2325,7 +2329,18 @@ var PigeTeacher;
             return;
         s.user = await PigeAPI.request('/auth/me');
         loadedSchoolId = id;
+        const places = s.user.permissions.includes('teacher.classes.read') ? await PigeAPI.request('/teacher/schools/' + id + '/supply-requests') : [];
+        if (s.schoolId !== id)
+            return;
+        s.supplyPlaces = places;
         await Promise.all([agenda(), s.user.teacher_routines?.includes('mail') ? mail.load(id) : Promise.resolve()]);
+    }
+    async function requestSupply() {
+        if (!s.supply.key)
+            s.supply.key = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+        const result = await PigeAPI.post('/teacher/schools/' + s.schoolId + '/supply-requests', s.supply);
+        s.supplyProtocol = result.id;
+        s.supply = { location_id: '', class_id: '', description: '', quantity: '', reason: '', key: '' };
     }
     async function workspace() {
         s.schools = await PigeAPI.request('/teacher/schools');
@@ -2633,6 +2648,6 @@ var PigeTeacher;
                     s.menuOpen = false; PigePortalTabs.reveal(); });
                 void start();
             });
-            return { s, rail, tabIcon, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
+            return { s, rail, requestSupply, tabIcon, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
         } }).mount('#teacher');
 })(PigeTeacher || (PigeTeacher = {}));

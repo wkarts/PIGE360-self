@@ -1,7 +1,10 @@
 """Agenda semanal do docente a partir das atribuições e dos registros do Diário."""
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+from pydantic import Field
+from .operations_common import Action, add_doc, docs, execute
+from .material_catalog import Qty
 from fastapi.responses import Response
 from sqlalchemy import and_, or_, select
 
@@ -105,7 +108,63 @@ def published_bulletin(diary_id: str, enrollment_id: str, db: DB, user: Actor, s
         if not subjects:
             fail(409, "O componente ainda não tem resultados publicados.")
         content = render_bulletin(db, student, info, info["enrollments"], user.name, teacher_copy=True)
-        return Response(content, media_type="application/pdf", headers={
-            "Content-Disposition": 'attachment; filename="boletim-do-componente.pdf"', "Cache-Control": "no-store",
-        })
+        return Response(
+            content,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": 'attachment; filename="boletim-do-componente.pdf"',
+                "Cache-Control": "no-store",
+            },
+        )
     return {"student_name": info["student_name"], "subjects": subjects}
+
+
+class SupplyRequest(Action):
+    location_id: str
+    class_id: str
+    description: str = Field(min_length=1, max_length=240)
+    quantity: Qty
+    reason: str = Field(min_length=1, max_length=500)
+
+
+@router.get("/schools/{school_id}/supply-requests")
+def supply_request_places(school_id: str, db: DB, user: Actor):
+    from .access_security import permissions_for
+
+    school = allowed_school(db, user, school_id)
+    if "teacher.classes.read" not in permissions_for(user, db, school.id):
+        return []
+    return [
+        dict(id=v.id, name=v.name)
+        for v in docs(db, school.id, "location")
+        if user.id in v.data.get("requesters", [])
+    ]
+
+
+@router.post("/schools/{school_id}/supply-requests", status_code=201)
+def submit_supply_request(school_id: str, data: SupplyRequest, db: DB, user: Actor, request: Request):
+    from .operations_models import Product
+    from .text_normalization import normalized_name
+
+    school = allowed_school(db, user, school_id)
+
+    def apply():
+        if data.location_id not in {v["id"] for v in supply_request_places(school_id, db, user)}:
+            fail(403, "Solicitação não autorizada neste local.")
+        assignments = teaching_week(db, user, school, date.today(), include_events=False)["assignments"]
+        if data.class_id not in {a["class_group_id"] for a in assignments}:
+            fail(403, "Turma fora da atribuição docente.")
+        product = db.scalar(
+            select(Product).where(
+                Product.school_id == school_id,
+                Product.active.is_(True),
+                Product.normalized == normalized_name(data.description),
+            )
+        )
+        if not product:
+            fail(422, "Confira a descrição do material com o almoxarifado.")
+        cfg = dict(data.model_dump(mode="json"), product_id=product.id, author=user.id)
+        row = add_doc(db, school.id, "teacher_requisition", product.description, cfg, state="requested")
+        return {"id": row.id, "state": row.state}
+
+    return execute(db, school, user, request, "teacher-requisition", data, apply)
