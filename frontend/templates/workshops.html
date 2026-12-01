@@ -1,18 +1,18 @@
-<section class="panel" :aria-busy="state.busy">
-  <nav v-if="admin" class="actions" aria-label="Áreas de atividades complementares">
-    <button class="btn btn-secondary" @click="tab('catalog')">Cadastros e campanhas</button>
-    <button v-if="can('workshops.enroll')" class="btn btn-secondary" @click="tab('order')">Inscrever pelo Gestor</button>
-    <button v-if="can('workshops.enroll')||can('workshops.bill')" class="btn btn-secondary" @click="tab('records')">Inscrições</button>
-    <button class="btn btn-secondary" @click="tab('agenda')">Agenda e presença</button>
+<section :class="{panel:!admin}" :aria-busy="state.busy" :data-workspace-dirty="dialogDirty()">
+  <nav v-if="admin" class="institution-tabs" aria-label="Áreas de atividades complementares">
+    <button type="button" :class="{active:state.tab==='catalog'}" :aria-pressed="state.tab==='catalog'" :disabled="state.busy" @click="tab('catalog')">Cadastros e campanhas</button>
+    <button v-if="can('workshops.enroll')" type="button" :class="{active:state.tab==='order'}" :aria-pressed="state.tab==='order'" :disabled="state.busy" @click="tab('order')">Inscrever pelo Gestor</button>
+    <button v-if="can('workshops.enroll')||can('workshops.bill')" type="button" :class="{active:state.tab==='records'}" :aria-pressed="state.tab==='records'" :disabled="state.busy" @click="tab('records')">Inscrições</button>
+    <button type="button" :class="{active:state.tab==='agenda'}" :aria-pressed="state.tab==='agenda'" :disabled="state.busy" @click="tab('agenda')">Agenda e presença</button>
   </nav>
-  <p v-if="state.error" class="alert error" role="alert">{{state.error}}</p>
-  <p v-if="state.notice" class="alert success" role="status">{{state.notice}}</p>
-  <fieldset :disabled="state.busy" style="border:0;padding:0;min-width:0">
+  <p v-if="state.error && !(admin && dialogTitle())" class="alert error" role="alert">{{state.error}}</p>
+  <p v-if="state.notice && !(admin && dialogTitle())" class="alert success" role="status">{{state.notice}}</p>
+  <fieldset :disabled="state.busy" :class="admin ? 'panel x-card' : 'dialog-fields'">
   <template v-if="state.tab==='catalog'">
-    <div class="actions"><label class="field">Cadastro<select aria-label="Cadastro" v-model="state.kind" @change="kindChanged"><option v-for="(label,k) in kinds" :value="k">{{label}}</option></select></label>
+    <div class="x-heading"><label class="field">Cadastro<select aria-label="Cadastro" v-model="state.kind" @change="kindChanged"><option v-for="(label,k) in kinds" :value="k">{{label}}</option></select></label>
       <button v-if="can('workshops.manage')" class="btn btn-primary" @click="edit()">Novo cadastro</button></div>
     <p v-if="!list(state.kind).length" class="empty-state">Nenhum registro em {{kinds[state.kind]}}.</p>
-    <article v-for="row in list(state.kind)" :key="row.id" class="list-row"><div><strong>{{row.name}}</strong>
+    <article v-for="row in list(state.kind)" :key="row.id" class="x-record"><div><strong>{{row.name}}</strong>
       <small v-if="row.kind==='campaigns'">{{({draft:'Rascunho',published:'Publicada',paused:'Pausada',closed:'Encerrada'})[row.state]}}</small>
       <small v-if="row.kind==='groups' && !state.instructors.some(i=>i.group_id===row.id)">Instrutor a definir</small></div>
       <div class="actions"><button v-if="can('workshops.manage')" class="link-button" @click="edit(row)">Editar</button>
@@ -27,67 +27,6 @@
     <article v-if="state.preview" class="panel"><h3>Prévia · {{state.preview.name}}</h3><p>{{state.preview.description}}</p><a v-if="state.preview.poster" :href="state.preview.poster" target="_blank" rel="noopener">Ver cartaz externo</a><img v-if="state.preview.image" :src="state.preview.image" alt="Cartaz da campanha" style="max-width:100%">
       <p>{{dayLabel(state.preview.starts)}} a {{dayLabel(state.preview.ends)}}</p>
       <details v-for="o in state.preview.offers"><summary>{{o.name}}</summary><p>{{o.public_text}}</p><p v-if="o.price!=null">{{money(o.price)}} · {{o.frequency}}</p><p v-for="g in o.groups">{{g.name}} · {{g.minimum}} a {{g.maximum}} · {{g.options.map(x=>x.name).join(', ')}}</p><p>{{o.term}}</p></details></article>
-    <form v-if="state.form" class="panel form-grid" @submit.prevent="save"><h3 class="wide">{{state.editId?'Editar':'Criar'}} · {{kinds[state.kind]}}</h3>
-      <label class="field">Nome<input required v-model.trim="state.form.name" maxlength="160"></label>
-      <template v-if="state.kind==='activities'"><label class="field">Tipo<select aria-label="Tipo" required v-model="state.form.type_id"><option value="">Selecione</option><option v-for="r in list('types')" :value="r.id">{{r.name}}</option></select></label>
-      <label class="field">Programa<select aria-label="Programa" v-model="state.form.program_id"><option :value="null">Sem programa</option><option v-for="r in list('programs')" :value="r.id">{{r.name}}</option></select></label></template>
-      <label v-if="['spaces','groups'].includes(state.kind)" class="field">Capacidade<input type="number" min="1" required v-model.number="state.form.capacity"></label>
-      <template v-if="['groups','offers','campaigns'].includes(state.kind)">
-        <label class="field">Início da vigência<input type="date" required v-model="state.form.starts"></label><label class="field">Fim da vigência<input type="date" required v-model="state.form.ends"></label></template>
-      <template v-if="state.kind==='groups'">
-        <label class="field">Atividade<select aria-label="Atividade" required v-model="state.form.activity_id"><option value="">Selecione</option><option v-for="r in list('activities')" :value="r.id">{{r.name}}</option></select></label>
-        <label class="field">Local<input required v-model.trim="state.form.location"></label><label class="field">Espaço com limite compartilhado<select aria-label="Espaço com limite compartilhado" v-model="state.form.space_id"><option :value="null">Sem compartilhamento</option><option v-for="r in list('spaces')" :value="r.id">{{r.name}}</option></select></label>
-        <label class="field">Das<input required type="time" v-model="state.form.begin"></label><label class="field">Às<input required type="time" v-model="state.form.finish"></label>
-        <fieldset class="wide"><legend>Dias de aula</legend><label v-for="(d,i) in ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']"><input type="checkbox" v-model="state.form.weekdays" :value="i">{{d}} </label></fieldset>
-        <div><label class="field">Data avulsa<input type="date" v-model="state.extraDate"></label><button type="button" @click="dateAdd('extra')">Adicionar data</button><p v-for="d in state.form.extra">{{dayLabel(d)}} <button type="button" @click="state.form.extra=state.form.extra.filter(x=>x!==d)">Retirar</button></p></div>
-        <div><label class="field">Exceção de calendário<input type="date" v-model="state.exceptDate"></label><button type="button" @click="dateAdd('excluded')">Excluir dia da agenda</button><p v-for="d in state.form.excluded">{{dayLabel(d)}} <button type="button" @click="state.form.excluded=state.form.excluded.filter(x=>x!==d)">Retirar exceção</button></p></div>
-        <div class="wide"><label class="field">Data com lotação específica<input type="date" v-model="state.limitDate"></label><label class="field">Vagas nessa data<input type="number" min="0" v-model.number="state.limit"></label>
-          <button type="button" :disabled="!state.limitDate" @click="state.form.capacities[state.limitDate]=state.limit">Aplicar limite à data</button>
-          <p v-for="(n,d) in state.form.capacities">{{dayLabel(d)}} · {{n}} vagas <button type="button" @click="delete state.form.capacities[d]">Retirar limite</button></p></div>
-        <label class="field">Aviso para a turma<textarea v-model="state.form.notice"></textarea></label></template>
-      <template v-if="state.kind==='offers'">
-        <label class="field">Formato<select aria-label="Formato" v-model="state.form.kind"><option v-for="v in ['oficina','combo','adicional','diária']">{{v}}</option></select></label>
-        <label class="field">Condições e requisitos<textarea v-model="state.form.public_text"></textarea></label>
-        <fieldset class="wide" v-for="(c,i) in state.form.groups"><legend>Grupo de escolha {{i+1}}</legend>
-          <label class="field">Nome do grupo<input required v-model="c.name"></label><label class="field">Mínimo de escolhas<input required type="number" min="0" v-model.number="c.minimum"></label><label class="field">Máximo de escolhas<input required type="number" min="1" v-model.number="c.maximum"></label>
-          <label><input type="checkbox" v-model="c.container">Período de permanência que contém as oficinas deste pacote</label>
-          <div v-for="r in list('groups')"><label><input type="checkbox" v-model="c.groups" :value="r.id">{{r.name}}</label></div>
-          <button type="button" v-if="state.form.groups.length>1" @click="state.form.groups.splice(i,1)">Remover grupo</button></fieldset>
-        <button type="button" class="btn btn-secondary" @click="state.form.groups.push(choice())">Adicionar grupo de escolha</button>
-        <label class="field">Público<select aria-label="Público" v-model="state.form.audience"><option value="escolar">Alunos da escola</option><option value="aberto">Também participantes externos</option></select></label>
-        <label class="field">Idade mínima<input type="number" min="0" v-model.number="state.form.age_min"></label><label class="field">Idade máxima<input type="number" min="0" v-model.number="state.form.age_max"></label><label class="field">Data de referência da idade<input type="date" v-model="state.form.age_date"></label>
-        <label><input type="checkbox" v-model="state.form.combinable">Permitir combinação com outras ofertas</label>
-        <label class="field">Política financeira<select aria-label="Política financeira" v-model="state.form.billing"><option value="coleta">Somente coleta de dados</option><option value="externo">Acerto separado pela entidade</option><option value="crm">Emitir pelo CRM em ação financeira</option></select></label>
-        <label class="field">Valor em reais<input type="number" min="0" step=".01" v-model="state.priceText" placeholder="Sem valor informado"></label>
-        <label v-if="['oficina','adicional'].includes(state.form.kind)"><input type="checkbox" v-model="state.form.per_activity">Preço por oficina selecionada</label>
-        <label><input type="checkbox" v-model="state.form.disclose">Divulgar o preço informado</label>
-        <label class="field">Periodicidade<select aria-label="Periodicidade" v-model="state.form.frequency" :disabled="state.form.kind==='diária'"><option v-for="v in ['única','mensal','por data']">{{v}}</option></select></label>
-        <label v-if="state.form.billing==='crm'" class="field">Permitir emissão a partir da etapa<select v-model="state.form.issue_stage"><option v-for="v in ['solicitada','reservada','confirmada']">{{v}}</option></select></label>
-        <label><input type="checkbox" v-model="state.form.require_paid">Exigir recebimento confirmado para confirmar a vaga</label>
-        <label class="field">Ao receber o pedido<select aria-label="Ao receber o pedido" v-model="state.form.on_submit"><option v-for="v in ['solicitada','reservada','confirmada']">{{v}}</option></select></label>
-        <label v-if="state.form.audience==='aberto'" class="field">Ao receber a identificação externa<select v-model="state.form.external_on_submit"><option v-for="v in ['solicitada','reservada','confirmada']">{{v}}</option></select></label>
-        <label class="field">Validade da reserva em minutos<input type="number" min="1" v-model.number="state.form.hold_minutes"></label>
-        <label><input type="checkbox" v-model="state.form.waitlist">Habilitar lista de espera</label><label><input type="checkbox" v-model="state.form.changes">Receber pedidos de troca e cancelamento</label>
-        <label class="field">Tratamento de títulos já emitidos em troca ou cancelamento<select v-model="state.form.settlement"><option v-for="v in ['análise','encerramento','proporcionalidade','devolução']">{{v}}</option></select></label>
-        <label class="field wide">Política de troca, cancelamento e acerto financeiro<textarea v-model="state.form.cancellation_policy"></textarea></label>
-        <div class="wide" v-if="state.form.billing==='crm' && can('workshops.bill') && can('banking.write')">
-          <button type="button" v-if="!state.form.benefit" @click="state.form.benefit={kind:'desconto',amount:0,starts:'',ends:null,reason:''}">Aprovar condição especial da oferta</button>
-          <fieldset v-else><legend>Condição aprovada pela entidade</legend><label class="field">Condição<select v-model="state.form.benefit.kind"><option v-for="v in ['gratuidade','desconto','isenção','bolsa']">{{v}}</option></select></label>
-            <label class="field">Valor final em reais<input required min="0" type="number" step=".01" :value="state.form.benefit.amount/100" @input="state.form.benefit.amount=Math.round(Number($event.target.value)*100)"></label>
-            <label class="field">Vigente desde<input type="date" required v-model="state.form.benefit.starts"></label><label class="field">Vigente até<input type="date" :value="state.form.benefit.ends" @input="state.form.benefit.ends=$event.target.value||null"></label>
-            <label class="field">Motivo da aprovação<input required v-model="state.form.benefit.reason"></label><button type="button" @click="state.form.benefit=null">Retirar condição da oferta</button></fieldset></div>
-        <label class="field wide">Termo de adesão<textarea v-model="state.form.term"></textarea></label></template>
-      <template v-if="state.kind==='campaigns'"><label class="field wide">Descrição da campanha<textarea v-model="state.form.description"></textarea></label><label class="field">Anexar cartaz PNG ou JPEG<input type="file" accept="image/jpeg,image/png" @change="uploadPoster"></label><button v-if="state.form.poster_file" type="button" @click="state.form.poster_file=null">Retirar cartaz</button><label class="field">Link externo opcional do cartaz<input type="url" v-model="state.form.poster"></label>
-        <fieldset><legend>Ofertas da campanha</legend><div v-for="r in list('offers')"><label><input type="checkbox" v-model="state.form.offers" :value="r.id">{{r.name}}</label></div></fieldset></template>
-      <div class="actions wide"><button class="btn btn-primary">Salvar cadastro</button><button type="button" class="btn btn-secondary" @click="state.form=null">Cancelar edição</button></div></form>
-    <form v-if="state.instructorGroup" class="panel form-grid" @submit.prevent="saveAssignment"><h3 class="wide">Instrutores · {{list('groups').find(g=>g.id===state.instructorGroup)?.name}}</h3>
-      <p class="wide" v-for="i in state.instructors.filter(i=>i.group_id===state.instructorGroup)">{{i.name}} · {{i.role}} · {{dayLabel(i.starts)}} — {{dayLabel(i.ends)||'em aberto'}} · {{i.reason}}</p>
-      <label class="field">Buscar pessoa no Cadastro Único<input v-model="state.personSearch"></label><button type="button" class="btn btn-secondary" @click="findPeople">Buscar pessoa</button>
-      <label class="field">Profissional<select aria-label="Profissional" required v-model="state.assignment.person_id"><option value="">Selecione</option><option v-for="p in state.people" :value="p.id">{{p.name}}</option></select></label>
-      <label class="field">Função<select aria-label="Função" v-model="state.assignment.role"><option v-for="v in ['titular','auxiliar','substituto']">{{v}}</option></select></label>
-      <label class="field">Encerrar vínculo anterior na troca<select aria-label="Encerrar vínculo anterior na troca" v-model="state.assignment.replace_id"><option :value="null">Apenas adicionar vínculo</option><option v-for="i in state.instructors.filter(i=>i.group_id===state.instructorGroup && i.role===state.assignment.role)" :value="i.id">{{i.name}} · {{dayLabel(i.starts)}}</option></select></label>
-      <label class="field">A partir de<input type="date" required v-model="state.assignment.starts"></label><label class="field">Até<input type="date" v-model="state.assignment.ends"></label>
-      <label class="field">Motivo<input required v-model="state.assignment.reason"></label><button class="btn btn-primary">Salvar vínculo</button></form>
   </template>
   <template v-if="state.campaign"><h2>{{state.campaign.name}}</h2><p>{{state.campaign.description}}</p><a v-if="state.campaign.poster" :href="state.campaign.poster" target="_blank" rel="noopener">Ver cartaz externo</a><img v-if="state.campaign.poster_file" :src="'/api/v1/family/workshop-campaigns/'+state.campaign.id+'/poster'" alt="Cartaz da campanha" style="max-width:100%">
     <div v-if="guest"><p>Para inscrever um aluno vinculado, entre no portal da família.</p><details v-for="o in state.campaign.offers"><summary>{{o.name}}</summary><p>{{o.public_text}}</p><p v-if="o.price!=null">{{money(o.price)}} · {{o.frequency}}</p><p v-for="c in o.groups">{{c.name}} · {{c.options.map(g=>g.name).join(', ')}}</p></details></div></template>
@@ -99,7 +38,7 @@
       <p class="wide">{{selectedOffer().public_text}}</p><p v-if="selectedOffer().price!=null">{{money(selectedOffer().price)}} {{selectedOffer().per_activity?'por oficina':''}} · {{selectedOffer().frequency}}</p>
       <label v-if="admin && selectedOffer().audience==='aberto'"><input type="checkbox" v-model="state.external">Participante externo</label>
       <template v-if="guest||state.external"><label class="field">Nome do participante<input required v-model.trim="state.person.name"></label><label class="field">Nascimento<input required type="date" v-model="state.person.birth_date"></label><label class="field">Responsável<input required v-model.trim="state.person.guardian"></label><label class="field">Contato do responsável<input required v-model.trim="state.person.contact"></label></template>
-      <template v-else-if="admin"><label class="field">Buscar aluno<input v-model="state.studentSearch"></label><button type="button" @click="findStudents">Buscar aluno</button>
+      <template v-else-if="admin"><label class="field">Buscar aluno<input v-model="state.studentSearch"></label><button type="button" class="btn btn-secondary" @click="findStudents">Buscar aluno</button>
         <label class="field">Aluno<select aria-label="Aluno" required v-model="state.studentId" @change="studentChanged"><option value="">Selecione</option><option v-for="a in state.students" :value="a.id">{{a.person.name}} · {{a.number}}</option></select></label>
         <label class="field">Responsável vinculado<select aria-label="Responsável vinculado" required v-model="state.guardianId"><option value="">Selecione</option><option v-for="g in state.guardians" :value="g.person_id">{{g.person.name}}</option></select></label></template>
       <fieldset v-for="g in selectedOffer().groups" class="wide"><legend>{{g.name}} · {{g.minimum===g.options.length?'Incluso':g.minimum+' a '+g.maximum+' escolhas'}}</legend>
@@ -107,7 +46,7 @@
       <label v-if="selectedOffer().kind==='diária'" class="field">Data<select required v-model="state.day"><option value="">Selecione</option><option v-for="d in dates()" :value="d">{{dayLabel(d)}}</option></select></label>
       <p class="wide" v-if="selectedOffer().cancellation_policy">{{selectedOffer().cancellation_policy}}</p>
       <div v-if="selectedOffer().term" class="wide"><p>{{selectedOffer().term}}</p><label><input required type="checkbox" v-model="state.accepted">Li e aceito o termo da oferta.</label></div>
-      <div v-if="state.confirmReview" class="wide"><h4>Resumo do pedido</h4><p v-if="selectedOffer().price!=null">Total {{money(selectedOffer().price*(selectedOffer().per_activity?state.selected.length:1))}} · {{selectedOffer().frequency}}</p><p>{{selectedOffer().name}} · {{selectedGroups().map(g=>g.name).join(', ')}} {{dayLabel(state.day)}}</p><button type="button" @click="state.confirmReview=false">Rever escolhas</button></div>
+      <div v-if="state.confirmReview" class="wide"><h4>Resumo do pedido</h4><p v-if="selectedOffer().price!=null">Total {{money(selectedOffer().price*(selectedOffer().per_activity?state.selected.length:1))}} · {{selectedOffer().frequency}}</p><p>{{selectedOffer().name}} · {{selectedGroups().map(g=>g.name).join(', ')}} {{dayLabel(state.day)}}</p><button type="button" class="btn btn-secondary" @click="state.confirmReview=false">Rever escolhas</button></div>
       <button class="btn btn-primary">{{state.confirmReview?'Enviar inscrição':'Revisar inscrição'}}</button>
     </template></form>
   <form v-if="state.tab==='records'" class="form-grid" @submit.prevent="refreshRecords"><label class="field">Campanha<select aria-label="Campanha" v-model="state.filter.campaign_id"><option value="">Todas</option><option v-for="c in list('campaigns')" :value="c.id">{{c.name}}</option></select></label>
@@ -121,17 +60,12 @@
       <template v-if="admin && can('workshops.bill') && can('banking.write') && r.billing==='crm'"><button @click="action(r,'invoice')">Faturar pelo CRM</button><button @click="action(r,'condition')">Condição especial</button></template>
       <button v-if="admin && can('workshops.bill') && can('banking.write') && r.financial_review?.status==='pendente'" @click="action(r,'settlement')">Registrar acerto financeiro</button>
       <button v-if="!admin&&r.changes" @click="action(r,'change')">Solicitar alteração</button></div></article></section>
-  <article v-if="state.action==='history'" class="panel"><h3>Histórico · {{state.reg.protocol}}</h3><p v-for="e in state.history">{{dayLabel(e.at)}} · {{e.actor}} · {{e.details.status||e.details.action||e.action}} {{e.details.reason}}</p></article>
-  <form v-else-if="state.action" class="panel form-grid" @submit.prevent="execute"><h3 class="wide">{{state.reg.protocol}} · {{state.reg.name}}</h3>
-    <label v-if="state.action==='decision'" class="field">Decisão<select v-model="state.decision"><option v-for="v in ['reservada','confirmada','espera','cancelada']">{{v}}</option></select></label>
-    <template v-if="state.action==='transfer'"><fieldset v-for="c in selectedOffer()?.groups"><legend>{{c.name}}</legend><label v-for="o in c.options"><input type="checkbox" :value="o.id" v-model="state.selected">{{o.name}}</label></fieldset><label v-if="selectedOffer()?.kind==='diária'" class="field">Nova data<input required type="date" v-model="state.day"></label></template>
-    <label v-if="state.action==='change'" class="field">Solicitação<select v-model="state.change"><option>troca</option><option>cancelamento</option></select></label>
-    <template v-if="state.action==='settlement'"><p>{{state.reg.financial_review.policy}} · {{state.reg.financial_review.action}}</p><label class="field">Valor do acerto realizado (R$)<input type="number" min="0" step=".01" required v-model="state.conditionAmount"></label><label class="field">Referência da decisão ou comprovante no CRM<input required v-model="state.settlementRef"></label></template>
-    <template v-if="state.action==='invoice'"><label class="field">Cliente vinculado no CRM (ID)<input type="number" required min="1" v-model.number="state.clientId"></label><label class="field">Vencimento<input type="date" required v-model="state.due"></label><label class="field">Conexão financeira da escola<input required v-model.trim="state.crm" placeholder="Identificador da conexão no CRM"></label></template>
-    <label v-if="state.action==='approve-billing'" class="field">Valor autorizado para emissão posterior (R$)<input type="number" min=".01" step=".01" required v-model="state.conditionAmount"></label>
-    <template v-if="state.action==='condition'"><label class="field">Condição<select aria-label="Condição" v-model="state.condition"><option v-for="v in ['desconto','gratuidade','bolsa','isenção']">{{v}}</option></select></label><label class="field">Valor final aprovado (R$)<input type="number" min="0" step=".01" required v-model="state.conditionAmount"></label><label class="field">Início<input required type="date" v-model="state.conditionFrom"></label><label class="field">Fim<input type="date" v-model="state.conditionUntil"></label></template>
-    <label v-if="state.action!=='invoice'" class="field">Motivo<input required v-model.trim="state.reason"></label>
-    <button class="btn btn-primary" :disabled="state.action==='invoice'&&!state.crm">Registrar</button><button type="button" @click="state.action=''">Fechar</button></form>
+  <form v-if="!admin && state.action==='change'" class="panel form-grid" @submit.prevent="execute">
+    <h3 class="wide">{{state.reg.protocol}} · {{state.reg.name}}</h3>
+    <label class="field">Solicitação<select v-model="state.change"><option>troca</option><option>cancelamento</option></select></label>
+    <label class="field">Motivo<input required v-model.trim="state.reason"></label>
+    <button class="btn btn-primary">Registrar</button><button type="button" class="btn btn-secondary" @click="state.action=''">Fechar</button>
+  </form>
   <section v-if="state.tab==='agenda'||(state.tab==='family'&&!guest)"><h3>Agenda de oficinas</h3>
     <form v-if="admin||teacher" class="actions" @submit.prevent="refreshAgenda"><label class="field">De<input type="date" required v-model="state.first"></label><label class="field">Até<input type="date" required v-model="state.last"></label><button class="btn btn-secondary">Consultar agenda</button></form>
     <p v-if="!state.agenda.length" class="empty-state">Nenhuma aula para esta seleção.</p>
@@ -141,4 +75,102 @@
       <form class="form-grid" v-for="r in state.roster" @submit.prevent="saveMark(r)"><strong>{{r.name}}</strong><details v-if="r.history.length"><summary>Histórico da chamada</summary><p v-for="h in r.history">{{dayLabel(h.at)}} · {{h.author}} · {{h.mark}} {{h.note}}</p></details><label class="field">Frequência<select aria-label="Frequência" required v-model="r.mark"><option value="">Pendente</option><option v-for="v in ['presente','falta','justificada']">{{v}}</option></select></label><label class="field">Observação<textarea maxlength="1000" v-model="r.note"></textarea></label>
       <label class="field">Entrada<input type="time" v-model="r.arrived"></label><label class="field">Saída<input type="time" v-model="r.departed"></label><button v-if="r.editable && (teacher||can('workshops.enroll'))" class="btn btn-primary">Registrar chamada</button></form></section></section>
   </fieldset>
+  <teleport v-if="admin" :to="dialogTarget">
+    <div v-if="dialogTitle()" class="modal-backdrop">
+      <section class="modal" :class="{'modal-wide':state.form && ['groups','offers','campaigns'].includes(state.kind)}"
+               role="dialog" aria-modal="true" :aria-label="dialogTitle()" :aria-busy="state.busy">
+        <header class="modal-header">
+          <div><p class="eyebrow">Atividades Complementares</p><h2 data-dialog-title>{{dialogTitle()}}</h2></div>
+          <button class="icon-button" type="button" data-dialog-close aria-label="Fechar" :disabled="state.busy" @click="closeDialog">×</button>
+        </header>
+        <form class="modal-form" @submit.prevent="submitDialog">
+          <div class="modal-workspace"><div class="modal-body">
+            <p v-if="state.error" class="alert error" role="alert">{{state.error}}</p>
+            <p v-if="state.notice" class="alert success" role="status">{{state.notice}}</p>
+            <fieldset class="dialog-fields form-grid" :disabled="state.busy">
+              <template v-if="state.form">
+                <label class="field">Nome<input required v-model.trim="state.form.name" maxlength="160"></label>
+                <template v-if="state.kind==='activities'"><label class="field">Tipo<select aria-label="Tipo" required v-model="state.form.type_id"><option value="">Selecione</option><option v-for="r in list('types')" :value="r.id">{{r.name}}</option></select></label>
+                <label class="field">Programa<select aria-label="Programa" v-model="state.form.program_id"><option :value="null">Sem programa</option><option v-for="r in list('programs')" :value="r.id">{{r.name}}</option></select></label></template>
+                <label v-if="['spaces','groups'].includes(state.kind)" class="field">Capacidade<input type="number" min="1" required v-model.number="state.form.capacity"></label>
+                <template v-if="['groups','offers','campaigns'].includes(state.kind)">
+                <label class="field">Início da vigência<input type="date" required v-model="state.form.starts"></label><label class="field">Fim da vigência<input type="date" required v-model="state.form.ends"></label></template>
+                <template v-if="state.kind==='groups'">
+                <label class="field">Atividade<select aria-label="Atividade" required v-model="state.form.activity_id"><option value="">Selecione</option><option v-for="r in list('activities')" :value="r.id">{{r.name}}</option></select></label>
+                <label class="field">Local<input required v-model.trim="state.form.location"></label><label class="field">Espaço com limite compartilhado<select aria-label="Espaço com limite compartilhado" v-model="state.form.space_id"><option :value="null">Sem compartilhamento</option><option v-for="r in list('spaces')" :value="r.id">{{r.name}}</option></select></label>
+                <label class="field">Das<input required type="time" v-model="state.form.begin"></label><label class="field">Às<input required type="time" v-model="state.form.finish"></label>
+                <fieldset class="wide"><legend>Dias de aula</legend><label v-for="(d,i) in ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']"><input type="checkbox" v-model="state.form.weekdays" :value="i">{{d}} </label></fieldset>
+                <div><label class="field">Data avulsa<input type="date" v-model="state.extraDate"></label><button type="button" class="btn btn-secondary" @click="dateAdd('extra')">Adicionar data</button><p v-for="d in state.form.extra">{{dayLabel(d)}} <button type="button" class="btn btn-secondary" @click="state.form.extra=state.form.extra.filter(x=>x!==d)">Retirar</button></p></div>
+                <div><label class="field">Exceção de calendário<input type="date" v-model="state.exceptDate"></label><button type="button" class="btn btn-secondary" @click="dateAdd('excluded')">Excluir dia da agenda</button><p v-for="d in state.form.excluded">{{dayLabel(d)}} <button type="button" class="btn btn-secondary" @click="state.form.excluded=state.form.excluded.filter(x=>x!==d)">Retirar exceção</button></p></div>
+                <div class="wide"><label class="field">Data com lotação específica<input type="date" v-model="state.limitDate"></label><label class="field">Vagas nessa data<input type="number" min="0" v-model.number="state.limit"></label>
+                <button type="button" class="btn btn-secondary" :disabled="!state.limitDate" @click="state.form.capacities[state.limitDate]=state.limit">Aplicar limite à data</button>
+                <p v-for="(n,d) in state.form.capacities">{{dayLabel(d)}} · {{n}} vagas <button type="button" class="btn btn-secondary" @click="delete state.form.capacities[d]">Retirar limite</button></p></div>
+                <label class="field">Aviso para a turma<textarea v-model="state.form.notice"></textarea></label></template>
+                <template v-if="state.kind==='offers'">
+                <label class="field">Formato<select aria-label="Formato" v-model="state.form.kind"><option v-for="v in ['oficina','combo','adicional','diária']">{{v}}</option></select></label>
+                <label class="field">Condições e requisitos<textarea v-model="state.form.public_text"></textarea></label>
+                <fieldset class="wide" v-for="(c,i) in state.form.groups"><legend>Grupo de escolha {{i+1}}</legend>
+                <label class="field">Nome do grupo<input required v-model="c.name"></label><label class="field">Mínimo de escolhas<input required type="number" min="0" v-model.number="c.minimum"></label><label class="field">Máximo de escolhas<input required type="number" min="1" v-model.number="c.maximum"></label>
+                <label><input type="checkbox" v-model="c.container">Período de permanência que contém as oficinas deste pacote</label>
+                <div v-for="r in list('groups')"><label><input type="checkbox" v-model="c.groups" :value="r.id">{{r.name}}</label></div>
+                <button type="button" class="btn btn-secondary" v-if="state.form.groups.length>1" @click="state.form.groups.splice(i,1)">Remover grupo</button></fieldset>
+                <button type="button" class="btn btn-secondary" @click="state.form.groups.push(choice())">Adicionar grupo de escolha</button>
+                <label class="field">Público<select aria-label="Público" v-model="state.form.audience"><option value="escolar">Alunos da escola</option><option value="aberto">Também participantes externos</option></select></label>
+                <label class="field">Idade mínima<input type="number" min="0" v-model.number="state.form.age_min"></label><label class="field">Idade máxima<input type="number" min="0" v-model.number="state.form.age_max"></label><label class="field">Data de referência da idade<input type="date" v-model="state.form.age_date"></label>
+                <label><input type="checkbox" v-model="state.form.combinable">Permitir combinação com outras ofertas</label>
+                <label class="field">Política financeira<select aria-label="Política financeira" v-model="state.form.billing"><option value="coleta">Somente coleta de dados</option><option value="externo">Acerto separado pela entidade</option><option value="crm">Emitir pelo CRM em ação financeira</option></select></label>
+                <label class="field">Valor em reais<input type="number" min="0" step=".01" v-model="state.priceText" placeholder="Sem valor informado"></label>
+                <label v-if="['oficina','adicional'].includes(state.form.kind)"><input type="checkbox" v-model="state.form.per_activity">Preço por oficina selecionada</label>
+                <label><input type="checkbox" v-model="state.form.disclose">Divulgar o preço informado</label>
+                <label class="field">Periodicidade<select aria-label="Periodicidade" v-model="state.form.frequency" :disabled="state.form.kind==='diária'"><option v-for="v in ['única','mensal','por data']">{{v}}</option></select></label>
+                <label v-if="state.form.billing==='crm'" class="field">Permitir emissão a partir da etapa<select v-model="state.form.issue_stage"><option v-for="v in ['solicitada','reservada','confirmada']">{{v}}</option></select></label>
+                <label><input type="checkbox" v-model="state.form.require_paid">Exigir recebimento confirmado para confirmar a vaga</label>
+                <label class="field">Ao receber o pedido<select aria-label="Ao receber o pedido" v-model="state.form.on_submit"><option v-for="v in ['solicitada','reservada','confirmada']">{{v}}</option></select></label>
+                <label v-if="state.form.audience==='aberto'" class="field">Ao receber a identificação externa<select v-model="state.form.external_on_submit"><option v-for="v in ['solicitada','reservada','confirmada']">{{v}}</option></select></label>
+                <label class="field">Validade da reserva em minutos<input type="number" min="1" v-model.number="state.form.hold_minutes"></label>
+                <label><input type="checkbox" v-model="state.form.waitlist">Habilitar lista de espera</label><label><input type="checkbox" v-model="state.form.changes">Receber pedidos de troca e cancelamento</label>
+                <label class="field">Tratamento de títulos já emitidos em troca ou cancelamento<select v-model="state.form.settlement"><option v-for="v in ['análise','encerramento','proporcionalidade','devolução']">{{v}}</option></select></label>
+                <label class="field wide">Política de troca, cancelamento e acerto financeiro<textarea v-model="state.form.cancellation_policy"></textarea></label>
+                <div class="wide" v-if="state.form.billing==='crm' && can('workshops.bill') && can('banking.write')">
+                <button type="button" class="btn btn-secondary" v-if="!state.form.benefit" @click="state.form.benefit={kind:'desconto',amount:0,starts:'',ends:null,reason:''}">Aprovar condição especial da oferta</button>
+                <fieldset v-else><legend>Condição aprovada pela entidade</legend><label class="field">Condição<select v-model="state.form.benefit.kind"><option v-for="v in ['gratuidade','desconto','isenção','bolsa']">{{v}}</option></select></label>
+                <label class="field">Valor final em reais<input required min="0" type="number" step=".01" :value="state.form.benefit.amount/100" @input="state.form.benefit.amount=Math.round(Number($event.target.value)*100)"></label>
+                <label class="field">Vigente desde<input type="date" required v-model="state.form.benefit.starts"></label><label class="field">Vigente até<input type="date" :value="state.form.benefit.ends" @input="state.form.benefit.ends=$event.target.value||null"></label>
+                <label class="field">Motivo da aprovação<input required v-model="state.form.benefit.reason"></label><button type="button" class="btn btn-secondary" @click="state.form.benefit=null">Retirar condição da oferta</button></fieldset></div>
+                <label class="field wide">Termo de adesão<textarea v-model="state.form.term"></textarea></label></template>
+                <template v-if="state.kind==='campaigns'"><label class="field wide">Descrição da campanha<textarea v-model="state.form.description"></textarea></label><label class="field">Anexar cartaz PNG ou JPEG<input type="file" accept="image/jpeg,image/png" @change="uploadPoster"></label><button v-if="state.form.poster_file" type="button" @click="state.form.poster_file=null">Retirar cartaz</button><label class="field">Link externo opcional do cartaz<input type="url" v-model="state.form.poster"></label>
+                <fieldset><legend>Ofertas da campanha</legend><div v-for="r in list('offers')"><label><input type="checkbox" v-model="state.form.offers" :value="r.id">{{r.name}}</label></div></fieldset></template>
+              </template>
+              <template v-else-if="state.instructorGroup">
+                <p class="wide" v-for="i in state.instructors.filter(i=>i.group_id===state.instructorGroup)">{{i.name}} · {{i.role}} · {{dayLabel(i.starts)}} — {{dayLabel(i.ends)||'em aberto'}} · {{i.reason}}</p>
+                <label class="field">Buscar pessoa no Cadastro Único<input v-model="state.personSearch"></label><button type="button" class="btn btn-secondary" @click="findPeople">Buscar pessoa</button>
+                <label class="field">Profissional<select aria-label="Profissional" required v-model="state.assignment.person_id"><option value="">Selecione</option><option v-for="p in state.people" :value="p.id">{{p.name}}</option></select></label>
+                <label class="field">Função<select aria-label="Função" v-model="state.assignment.role"><option v-for="v in ['titular','auxiliar','substituto']">{{v}}</option></select></label>
+                <label class="field">Encerrar vínculo anterior na troca<select aria-label="Encerrar vínculo anterior na troca" v-model="state.assignment.replace_id"><option :value="null">Apenas adicionar vínculo</option><option v-for="i in state.instructors.filter(i=>i.group_id===state.instructorGroup && i.role===state.assignment.role)" :value="i.id">{{i.name}} · {{dayLabel(i.starts)}}</option></select></label>
+                <label class="field">A partir de<input type="date" required v-model="state.assignment.starts"></label><label class="field">Até<input type="date" v-model="state.assignment.ends"></label>
+                <label class="field">Motivo<input required v-model="state.assignment.reason"></label>
+              </template>
+              <template v-else-if="state.action==='history'">
+                <p v-for="e in state.history">{{dayLabel(e.at)}} · {{e.actor}} · {{e.details.status||e.details.action||e.action}} {{e.details.reason}}</p>
+              </template>
+              <template v-else>
+                <p class="wide">{{state.reg.protocol}} · {{state.reg.name}}</p>
+                <label v-if="state.action==='decision'" class="field">Decisão<select v-model="state.decision"><option v-for="v in ['reservada','confirmada','espera','cancelada']">{{v}}</option></select></label>
+                <template v-if="state.action==='transfer'"><fieldset v-for="c in selectedOffer()?.groups"><legend>{{c.name}}</legend><label v-for="o in c.options"><input type="checkbox" :value="o.id" v-model="state.selected">{{o.name}}</label></fieldset><label v-if="selectedOffer()?.kind==='diária'" class="field">Nova data<input required type="date" v-model="state.day"></label></template>
+                <template v-if="state.action==='settlement'"><p>{{state.reg.financial_review.policy}} · {{state.reg.financial_review.action}}</p><label class="field">Valor do acerto realizado (R$)<input type="number" min="0" step=".01" required v-model="state.conditionAmount"></label><label class="field">Referência da decisão ou comprovante no CRM<input required v-model="state.settlementRef"></label></template>
+                <template v-if="state.action==='invoice'"><label class="field">Cliente vinculado no CRM (ID)<input type="number" required min="1" v-model.number="state.clientId"></label><label class="field">Vencimento<input type="date" required v-model="state.due"></label><label class="field">Conexão financeira da escola<input required v-model.trim="state.crm" placeholder="Identificador da conexão no CRM"></label></template>
+                <label v-if="state.action==='approve-billing'" class="field">Valor autorizado para emissão posterior (R$)<input type="number" min=".01" step=".01" required v-model="state.conditionAmount"></label>
+                <template v-if="state.action==='condition'"><label class="field">Condição<select aria-label="Condição" v-model="state.condition"><option v-for="v in ['desconto','gratuidade','bolsa','isenção']">{{v}}</option></select></label><label class="field">Valor final aprovado (R$)<input type="number" min="0" step=".01" required v-model="state.conditionAmount"></label><label class="field">Início<input required type="date" v-model="state.conditionFrom"></label><label class="field">Fim<input type="date" v-model="state.conditionUntil"></label></template>
+                <label v-if="state.action!=='invoice'" class="field">Motivo<input required v-model.trim="state.reason"></label>
+              </template>
+            </fieldset>
+          </div></div>
+          <footer class="modal-footer">
+            <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="closeDialog">{{state.action==='history'?'Fechar':'Cancelar'}}</button>
+            <button v-if="state.action!=='history'" class="btn btn-primary" type="submit" :disabled="state.busy || (state.action==='invoice' && !state.crm)">{{state.form?'Salvar cadastro':state.instructorGroup?'Salvar vínculo':'Registrar'}}</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  </teleport>
 </section>
