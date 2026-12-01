@@ -13,9 +13,10 @@ from app.db import SessionLocal
 from app import models as m
 from app.operations_models import Document, Title, Entry, Delivery, Product, StockMove, StatementLine
 from conftest import PASSWORD
+from app.portal_access import today
 
 BASE = "/operations/"
-TODAY = date.today().isoformat()
+TODAY = today().isoformat()
 
 
 def key():
@@ -166,7 +167,7 @@ def test_recurrence_cycles_pause_and_worker(api):
     from app.school_finance import month
 
     cfg = bill(api)
-    first = date.today()
+    first = today()
     second = month(first, 1)
     rule = post(api, "recurrences", 201, **cfg, automatic=True)
     run_due(engine, first)

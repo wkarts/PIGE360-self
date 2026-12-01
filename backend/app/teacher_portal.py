@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import Field
+from .portal_access import today
 from .operations_common import Action, add_doc, docs, execute
 from .material_catalog import Qty
 from fastapi.responses import Response
@@ -151,7 +152,7 @@ def submit_supply_request(school_id: str, data: SupplyRequest, db: DB, user: Act
     def apply():
         if data.location_id not in {v["id"] for v in supply_request_places(school_id, db, user)}:
             fail(403, "Solicitação não autorizada neste local.")
-        assignments = teaching_week(db, user, school, date.today(), include_events=False)["assignments"]
+        assignments = teaching_week(db, user, school, today(), include_events=False)["assignments"]
         if data.class_id not in {a["class_group_id"] for a in assignments}:
             fail(403, "Turma fora da atribuição docente.")
         product = db.scalar(

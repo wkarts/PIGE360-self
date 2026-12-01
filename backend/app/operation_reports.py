@@ -12,6 +12,7 @@ from .access_security import permissions_for
 from .common import output, audit
 from .family_portal import own_finance_student, own_student
 from .material_catalog import BASE
+from .portal_access import today
 from .operations_common import docs
 from .operations_models import Document, Title, Entry, Product, StockMove, Delivery, StatementLine
 from .school_cash import allowed, account, balance
@@ -293,7 +294,7 @@ def report(
                     t["label"],
                     t["due"],
                     t["status"],
-                    max(0, (date.today() - date.fromisoformat(t["due"])).days) if t["balance"] else 0,
+                    max(0, (today() - date.fromisoformat(t["due"])).days) if t["balance"] else 0,
                     *[Decimal(t[v] * sign) / 100 for v in ("amount", "paid", "balance")],
                 ]
             )

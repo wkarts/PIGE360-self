@@ -4973,7 +4973,8 @@ var PigeReports;
             const selected = () => state.catalog.find(c => c.id === state.kind);
             const iso = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
             function period() {
-                const today = new Date(), y = today.getFullYear(), m = today.getMonth();
+                const schoolDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+                const [y, month] = schoolDate.split('-').map(Number), m = month - 1;
                 let start, end;
                 if (state.preset === 'custom')
                     return;

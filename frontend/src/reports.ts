@@ -68,7 +68,10 @@ namespace PigeReports {
     const issuedAt=(stamp:string)=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Bahia'}).format(new Date(stamp));
     const selected=()=>state.catalog.find(c=>c.id===state.kind);
     const iso=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-    function period():void {const today=new Date(),y=today.getFullYear(),m=today.getMonth();let start:Date,end:Date;
+    function period():void {
+      const schoolDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const [y,month]=schoolDate.split('-').map(Number),m=month-1;
+      let start:Date,end:Date;
       if(state.preset==='custom')return;
       if(state.preset==='month'){start=new Date(y,m,1);end=new Date(y,m+1,0);}
       else if(state.preset==='quarter'){const q=Math.floor(m/3)*3;start=new Date(y,q,1);end=new Date(y,q+3,0);}

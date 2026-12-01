@@ -8,6 +8,7 @@ from sqlalchemy import select, func
 from . import models as m
 from .common import output
 from .material_catalog import BASE, Text
+from .portal_access import today
 from .operations_common import attachment_scope, Action, add_doc, docs, document, execute, refs
 from .operations_models import Entry, StatementLine, Title
 from .school_finance import Bill, Decision, find_title, totals, external_paid
@@ -278,7 +279,7 @@ def close(data: Close, db: DB, school: Scope, user: Actor, request: Request):
 
     def run():
         a = account(db, school.id, user, data.account_id, data.end)
-        if data.end > date.today() or balance(db, a, data.end) != data.balance:
+        if data.end > today() or balance(db, a, data.end) != data.balance:
             fail(409, "Confira o período e o saldo de fechamento.")
         if db.scalar(
             select(StatementLine.id)

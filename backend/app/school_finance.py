@@ -11,6 +11,7 @@ from . import models as m
 from .common import output
 from .db import uid
 from .material_catalog import BASE, Text, Cost
+from .portal_access import today
 from .operations_common import attachment_scope, Action, Input, add_doc, document, docs, execute, refs
 from .operations_models import Document, Title, Entry
 from .security import DB, Actor, Scope, require, scoped, fail
@@ -286,7 +287,7 @@ def amounts(t, charge, posted, confirmed):
         else "partial"
         if paid
         else "overdue"
-        if t.due < date.today()
+        if t.due < today()
         else "open",
     )
 
