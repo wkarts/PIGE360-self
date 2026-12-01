@@ -343,7 +343,7 @@ namespace PigeUI {
     },
 
     embeddingProbe:{busy:false,message:'',frame_policy:'',x_frame_options:''},
-    portalTarget:null as PigeUsers.PortalTarget|null, websiteRequest:0, assistSource:'', institutionTab:'general', adminMenuOpen:false, archiveFilter:'active', schoolLoading:false, documentsOpen:true, configurationOpen:false, financeOpen:false, publicityOpen:false,
+    portalTarget:null as PigeUsers.PortalTarget|null, websiteRequest:0, assistSource:'', institutionTab:'general', adminMenuOpen:false, archiveFilter:'active', schoolLoading:false, documentsOpen:true, configurationOpen:false, financeOpen:false, materialsOpen:false, stockOpen:false, publicityOpen:false,
     lifecycleTarget:null as {resource:string;id:string}|null,
     academicFilter:{year:'',unit:'',grade:'',shift:''},
     emailAvailable:false, certificateAlerts:[] as {id:string;severity:string;title:string;message:string;days_remaining:number;route:string}[],
@@ -1043,7 +1043,7 @@ namespace PigeUI {
     state.modalInitial=JSON.stringify(form);state.modalSection=modalSections()[0]?.id||'general';
     void loading.then(()=>{if(state.modal===currentModal)state.modalInitial=JSON.stringify(state.modal.form);});
   }
-  function toggleMenuGroup(key:'cadastresOpen'|'documentsOpen'|'financeOpen'|'integrationsOpen'|'publicityOpen'|'configurationOpen'|'adminMenuOpen'):void {
+  function toggleMenuGroup(key:'cadastresOpen'|'documentsOpen'|'financeOpen'|'materialsOpen'|'stockOpen'|'integrationsOpen'|'publicityOpen'|'configurationOpen'|'adminMenuOpen'):void {
     if(!sidebarRail())state[key]=!state[key];
   }
   function modalDirty():boolean{return dossier.dirty()||JSON.stringify(state.modal.form)!==state.modalInitial||Boolean(selectedFile)||state.personPhotoRemoved||Boolean(identityFiles.logo)||Boolean(identityFiles.font);}
@@ -1781,7 +1781,7 @@ namespace PigeUI {
     const context=createDesk(layer);
     if(portalTarget)context.state.portalTarget=portalTarget;
     if(shared){
-      for(const key of ['user','schoolId','schools','catalogs','configured','online','userPhotoUrl','canInstall','updateAvailable','emailAvailable','certificateAlerts','webmailDefault','webmailOverride','cadastresOpen','documentsOpen','configurationOpen','financeOpen','publicityOpen','adminMenuOpen','integrationsOpen'] as const){
+      for(const key of ['user','schoolId','schools','catalogs','configured','online','userPhotoUrl','canInstall','updateAvailable','emailAvailable','certificateAlerts','webmailDefault','webmailOverride','cadastresOpen','documentsOpen','configurationOpen','financeOpen','materialsOpen','stockOpen','publicityOpen','adminMenuOpen','integrationsOpen'] as const){
         Object.defineProperty(context.state,key,{configurable:true,get:()=>shared.state[key],set:value=>Reflect.set(shared.state,key,value)});
       }
       context.state.ready=true;context.state.page=page;

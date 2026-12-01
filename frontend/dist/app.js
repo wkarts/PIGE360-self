@@ -7680,7 +7680,7 @@ var PigeUI;
                 return state.guideChoices().find(item => item.id === guideSelection.topic) || walkthroughs[0];
             },
             embeddingProbe: { busy: false, message: '', frame_policy: '', x_frame_options: '' },
-            portalTarget: null, websiteRequest: 0, assistSource: '', institutionTab: 'general', adminMenuOpen: false, archiveFilter: 'active', schoolLoading: false, documentsOpen: true, configurationOpen: false, financeOpen: false, publicityOpen: false,
+            portalTarget: null, websiteRequest: 0, assistSource: '', institutionTab: 'general', adminMenuOpen: false, archiveFilter: 'active', schoolLoading: false, documentsOpen: true, configurationOpen: false, financeOpen: false, materialsOpen: false, stockOpen: false, publicityOpen: false,
             lifecycleTarget: null,
             academicFilter: { year: '', unit: '', grade: '', shift: '' },
             emailAvailable: false, certificateAlerts: [],
@@ -10193,7 +10193,7 @@ var PigeUI;
         if (portalTarget)
             context.state.portalTarget = portalTarget;
         if (shared) {
-            for (const key of ['user', 'schoolId', 'schools', 'catalogs', 'configured', 'online', 'userPhotoUrl', 'canInstall', 'updateAvailable', 'emailAvailable', 'certificateAlerts', 'webmailDefault', 'webmailOverride', 'cadastresOpen', 'documentsOpen', 'configurationOpen', 'financeOpen', 'publicityOpen', 'adminMenuOpen', 'integrationsOpen']) {
+            for (const key of ['user', 'schoolId', 'schools', 'catalogs', 'configured', 'online', 'userPhotoUrl', 'canInstall', 'updateAvailable', 'emailAvailable', 'certificateAlerts', 'webmailDefault', 'webmailOverride', 'cadastresOpen', 'documentsOpen', 'configurationOpen', 'financeOpen', 'materialsOpen', 'stockOpen', 'publicityOpen', 'adminMenuOpen', 'integrationsOpen']) {
                 Object.defineProperty(context.state, key, { configurable: true, get: () => shared.state[key], set: value => Reflect.set(shared.state, key, value) });
             }
             context.state.ready = true;

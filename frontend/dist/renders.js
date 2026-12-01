@@ -2638,13 +2638,6 @@ var _Vue=Vue; var PigeRenders={operationPortal:function render(_ctx, _cache) {
                                   key: 0,
                                   class: "sidebar-flyout-title"
                                 }, "Cadastros"))
-                              : _createCommentVNode("", true), (pageAllowed('products'))
-                              ? (_openBlock(), _createElementBlock("a", {
-                                  key: 1,
-                                  href: "#/products",
-                                  class: _normalizeClass({active:state.page==='products'}),
-                                  onClick: _withModifiers($event => (navigate('products')), ["prevent"])
-                                }, _toDisplayString(pageLabels.products), 11, ["onClick"]))
                               : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(registryPages, (key) => {
                               return (_openBlock(), _createElementBlock("a", {
                                 key: key,
@@ -2657,86 +2650,100 @@ var _Vue=Vue; var PigeRenders={operationPortal:function render(_ctx, _cache) {
                                 "aria-hidden": "true",
                                 focusable: "false"
                               }, [_createElementVNode("use", { href: '/ui-icons.svg#'+key }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
-                            }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='cadastres-menu':state.cadastresOpen]])], 2))
-                          : _createCommentVNode("", true),
-                        (pageAllowed('supplyLists'))
-                          ? (_openBlock(), _createElementBlock("details", {
-                              key: 2,
-                              class: "nav-group"
-                            }, [_createElementVNode("summary", {
-                              class: "nav-group-toggle",
-                              title: "Materiais"
-                            }, [(_openBlock(), _createElementBlock("svg", {
-                              class: "nav-icon",
-                              "aria-hidden": "true"
-                            }, [_createElementVNode("use", { href: "/ui-icons.svg#records" })])), _createElementVNode("span", null, "Materiais")]), _createElementVNode("div", { class: "nav-group-items" }, [(pageAllowed('supplyLists'))
-                              ? (_openBlock(), _createElementBlock("a", {
-                                  key: 0,
-                                  href: "#/supplyLists",
-                                  class: _normalizeClass({active:state.page==='supplyLists'}),
-                                  onClick: _withModifiers($event => (navigate('supplyLists')), ["prevent"])
-                                }, _toDisplayString(pageLabels.supplyLists), 11, ["onClick"]))
-                              : _createCommentVNode("", true), (pageAllowed('supplyDesk'))
+                            }), 128)), (pageAllowed('products'))
                               ? (_openBlock(), _createElementBlock("a", {
                                   key: 1,
-                                  href: "#/supplyDesk",
-                                  class: _normalizeClass({active:state.page==='supplyDesk'}),
-                                  onClick: _withModifiers($event => (navigate('supplyDesk')), ["prevent"])
-                                }, _toDisplayString(pageLabels.supplyDesk), 11, ["onClick"]))
-                              : _createCommentVNode("", true)])]))
+                                  href: "#/products",
+                                  class: _normalizeClass({active:state.page==='products'}),
+                                  onClick: _withModifiers($event => (navigate('products')), ["prevent"]),
+                                  "aria-current": state.page==='products'?'page':undefined
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true"
+                                }, [_createElementVNode("use", { href: "/ui-icons.svg#records" })])), _createElementVNode("span", null, _toDisplayString(pageLabels.products), 1)], 10, ["onClick", "aria-current"]))
+                              : _createCommentVNode("", true)], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='cadastres-menu':state.cadastresOpen]])], 2))
                           : _createCommentVNode("", true),
-                        (pageAllowed('stockPlaces'))
-                          ? (_openBlock(), _createElementBlock("details", {
-                              key: 3,
-                              class: "nav-group"
-                            }, [_createElementVNode("summary", {
+                        (pageAllowed('supplyLists'))
+                          ? (_openBlock(), _createElementBlock("div", {
+                              key: 2,
+                              class: _normalizeClass(["nav-group", {selected:['supplyLists','supplyDesk'].includes(state.page)}])
+                            }, [_createElementVNode("button", {
+                              type: "button",
                               class: "nav-group-toggle",
-                              title: "Estoque"
+                              "data-rail-trigger": "",
+                              "aria-label": "Materiais",
+                              title: "Materiais",
+                              onClick: $event => (toggleMenuGroup('materialsOpen')),
+                              "aria-expanded": sidebarRail()?rail.state.active==='materials-menu':state.materialsOpen,
+                              "aria-controls": "materials-menu"
                             }, [(_openBlock(), _createElementBlock("svg", {
                               class: "nav-icon",
-                              "aria-hidden": "true"
-                            }, [_createElementVNode("use", { href: "/ui-icons.svg#records" })])), _createElementVNode("span", null, "Estoque")]), _createElementVNode("div", { class: "nav-group-items" }, [
-                              (pageAllowed('stockPlaces'))
-                                ? (_openBlock(), _createElementBlock("a", {
-                                    key: 0,
-                                    href: "#/stockPlaces",
-                                    class: _normalizeClass({active:state.page==='stockPlaces'}),
-                                    onClick: _withModifiers($event => (navigate('stockPlaces')), ["prevent"])
-                                  }, _toDisplayString(pageLabels.stockPlaces), 11, ["onClick"]))
-                                : _createCommentVNode("", true),
-                              (pageAllowed('stockRequests'))
-                                ? (_openBlock(), _createElementBlock("a", {
-                                    key: 1,
-                                    href: "#/stockRequests",
-                                    class: _normalizeClass({active:state.page==='stockRequests'}),
-                                    onClick: _withModifiers($event => (navigate('stockRequests')), ["prevent"])
-                                  }, _toDisplayString(pageLabels.stockRequests), 11, ["onClick"]))
-                                : _createCommentVNode("", true),
-                              (pageAllowed('stockLedger'))
-                                ? (_openBlock(), _createElementBlock("a", {
-                                    key: 2,
-                                    href: "#/stockLedger",
-                                    class: _normalizeClass({active:state.page==='stockLedger'}),
-                                    onClick: _withModifiers($event => (navigate('stockLedger')), ["prevent"])
-                                  }, _toDisplayString(pageLabels.stockLedger), 11, ["onClick"]))
-                                : _createCommentVNode("", true),
-                              (pageAllowed('stockCount'))
-                                ? (_openBlock(), _createElementBlock("a", {
-                                    key: 3,
-                                    href: "#/stockCount",
-                                    class: _normalizeClass({active:state.page==='stockCount'}),
-                                    onClick: _withModifiers($event => (navigate('stockCount')), ["prevent"])
-                                  }, _toDisplayString(pageLabels.stockCount), 11, ["onClick"]))
-                                : _createCommentVNode("", true),
-                              (pageAllowed('stockReports'))
-                                ? (_openBlock(), _createElementBlock("a", {
-                                    key: 4,
-                                    href: "#/stockReports",
-                                    class: _normalizeClass({active:state.page==='stockReports'}),
-                                    onClick: _withModifiers($event => (navigate('stockReports')), ["prevent"])
-                                  }, _toDisplayString(pageLabels.stockReports), 11, ["onClick"]))
-                                : _createCommentVNode("", true)
-                            ])]))
+                              "aria-hidden": "true",
+                              focusable: "false"
+                            }, [_createElementVNode("use", { href: "/ui-icons.svg#records" })])), _createElementVNode("span", null, "Materiais"), (_openBlock(), _createElementBlock("svg", {
+                              class: _normalizeClass(["nav-chevron ui-icon", {expanded:state.materialsOpen}]),
+                              "aria-hidden": "true",
+                              focusable: "false"
+                            }, [_createElementVNode("use", { href: "/ui-icons.svg#chevron" })], 2))], 8, ["onClick", "aria-expanded"]), _withDirectives(_createElementVNode("div", {
+                              id: "materials-menu",
+                              class: "nav-group-items sidebar-flyout",
+                              popover: sidebarRail()?'manual':undefined,
+                              "data-rail-open": sidebarRail() && rail.state.active==='materials-menu'?'':undefined
+                            }, [(sidebarRail())
+                              ? (_openBlock(), _createElementBlock("strong", {
+                                  key: 0,
+                                  class: "sidebar-flyout-title"
+                                }, "Materiais"))
+                              : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['supplyLists','supplyDesk'], (key) => {
+                              return (_openBlock(), _createElementBlock("a", {
+                                key: key,
+                                href: '#/'+key,
+                                class: _normalizeClass({active:state.page===key}),
+                                "aria-current": state.page===key?'page':undefined,
+                                onClick: _withModifiers($event => (navigate(key)), ["prevent"])
+                              }, [_createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
+                            }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='materials-menu':state.materialsOpen]])], 2))
+                          : _createCommentVNode("", true),
+                        (pageAllowed('stockPlaces'))
+                          ? (_openBlock(), _createElementBlock("div", {
+                              key: 3,
+                              class: _normalizeClass(["nav-group", {selected:['stockPlaces','stockRequests','stockLedger','stockCount','stockReports'].includes(state.page)}])
+                            }, [_createElementVNode("button", {
+                              type: "button",
+                              class: "nav-group-toggle",
+                              "data-rail-trigger": "",
+                              "aria-label": "Estoque",
+                              title: "Estoque",
+                              onClick: $event => (toggleMenuGroup('stockOpen')),
+                              "aria-expanded": sidebarRail()?rail.state.active==='stock-menu':state.stockOpen,
+                              "aria-controls": "stock-menu"
+                            }, [(_openBlock(), _createElementBlock("svg", {
+                              class: "nav-icon",
+                              "aria-hidden": "true",
+                              focusable: "false"
+                            }, [_createElementVNode("use", { href: "/ui-icons.svg#records" })])), _createElementVNode("span", null, "Estoque"), (_openBlock(), _createElementBlock("svg", {
+                              class: _normalizeClass(["nav-chevron ui-icon", {expanded:state.stockOpen}]),
+                              "aria-hidden": "true",
+                              focusable: "false"
+                            }, [_createElementVNode("use", { href: "/ui-icons.svg#chevron" })], 2))], 8, ["onClick", "aria-expanded"]), _withDirectives(_createElementVNode("div", {
+                              id: "stock-menu",
+                              class: "nav-group-items sidebar-flyout",
+                              popover: sidebarRail()?'manual':undefined,
+                              "data-rail-open": sidebarRail() && rail.state.active==='stock-menu'?'':undefined
+                            }, [(sidebarRail())
+                              ? (_openBlock(), _createElementBlock("strong", {
+                                  key: 0,
+                                  class: "sidebar-flyout-title"
+                                }, "Estoque"))
+                              : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['stockPlaces','stockRequests','stockLedger','stockCount','stockReports'], (key) => {
+                              return (_openBlock(), _createElementBlock("a", {
+                                key: key,
+                                href: '#/'+key,
+                                class: _normalizeClass({active:state.page===key}),
+                                "aria-current": state.page===key?'page':undefined,
+                                onClick: _withModifiers($event => (navigate(key)), ["prevent"])
+                              }, [_createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
+                            }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='stock-menu':state.stockOpen]])], 2))
                           : _createCommentVNode("", true),
                         (can('enrollments.read'))
                           ? (_openBlock(), _createElementBlock("a", {
