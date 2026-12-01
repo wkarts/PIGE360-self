@@ -188,7 +188,7 @@ def check_profile_link(db, role, person_id, school_ids):
         linked = db.get(Person, person_id)
         if linked:
             require_available(db, linked)
-    individual_roles = {'teacher', 'student', 'guardian'}
+    individual_roles = {'instructor', 'teacher', 'student', 'guardian'}
     if role not in individual_roles:
         return
     if not person_id:
@@ -198,6 +198,8 @@ def check_profile_link(db, role, person_id, school_ids):
     person = db.get(Person, person_id)
     if not person or person.school_id != school_ids[0]:
         fail(422, 'A pessoa vinculada não pertence à escola informada.')
+    if role == 'instructor' and (person.entity_kind != 'individual' or not person.active):
+        fail(422, 'Selecione uma pessoa física ativa para o acesso de instrutor.')
     if role == 'student':
         student = db.scalar(select(Student).where(Student.person_id == person.id, Student.school_id == person.school_id))
         if not student:

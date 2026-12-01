@@ -37,7 +37,10 @@ def _family_scope(db, user, student):
     ids = select(m.Enrollment.id).where(m.Enrollment.student_id == student.id, m.Enrollment.school_id == student.school_id)
     charge = m.BankCharge
     owner = charge_for_payer(db.get(m.Person, user.person_id))
-    scope = [charge.school_id == student.school_id, charge.enrollment_id.in_(ids),
+    from .workshop_models import ActivityBill, Registration
+    activity_charges = select(ActivityBill.charge_id).join(Registration).where(
+        ActivityBill.school_id == student.school_id, Registration.student_id == student.id)
+    scope = [charge.school_id == student.school_id, or_(charge.enrollment_id.in_(ids), charge.id.in_(activity_charges)),
              or_(charge.payer_snapshot['private_payer'].as_boolean().is_not(True),
                  charge.payer_snapshot['person_id'].as_string() == user.person_id)]
     if not any(row.id == student.id for row in own_profile_students(db,user)):

@@ -1,7 +1,7 @@
 """Agenda semanal do docente a partir das atribuições e dos registros do Diário."""
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 from sqlalchemy import and_, or_, select
 
@@ -12,7 +12,9 @@ from .profiles import allowed_school
 from .security import Actor, DB, fail
 
 
-def teacher_only(user: Actor):
+def teacher_only(user: Actor, request: Request):
+    if user.role == "instructor" and request.url.path == "/api/v1/teacher/schools":
+        return
     if user.role != "teacher":
         fail(403, "O Portal do Professor requer uma conta docente.")
 

@@ -38,7 +38,7 @@ namespace PigeUsers {
     const rows=()=>(s.portalFilter?linkedUsers():s.users).filter(u=>(!s.search||[u.name,u.email,u.access_profile_name].some(v=>v.toLocaleLowerCase('pt-BR').includes(s.search.toLocaleLowerCase('pt-BR'))))&&(s.status==='all'||(s.status==='active'&&u.active)||(s.status==='inactive'&&!u.active&&!u.archived_at)||(s.status==='archived'&&!!u.archived_at)));
     const roleOptions=()=>({...s.catalog.roles,...(s.catalog.can_manage_admin?{admin:{label:'Administrador',permissions:[]}}:{})});
     const matchingProfiles=()=>s.profiles.filter(p=>p.active&&p.base_role===s.form.role);
-    const individual=()=>['teacher','student','guardian'].includes(s.form.role);
+    const individual=()=>['instructor','teacher','student','guardian'].includes(s.form.role);
     function editUser(user?:Access):void{s.error='';s.notice='';s.profileEditing=false;s.actionTarget=null;s.editing=true;s.people=[];s.personSearch='';s.form=user?{...emptyForm(),...user,teacher_routines:[...(user.teacher_routines||Object.keys(s.catalog.teacher_routines||{}))],person_id:user.person_id||'',access_profile_id:user.access_profile_id||'',password:'',reason:''}:emptyForm();document.querySelector('.users-workspace')?.scrollIntoView({block:'start',behavior:'smooth'});}
     function changeRole():void{s.form.teacher_routines=s.form.role==='teacher'?Object.keys(s.catalog.teacher_routines||{}):[];s.form.access_profile_id='';s.form.person_id='';s.people=[];s.personSearch='';}
     function changeRoutine(id:string,event:Event){
