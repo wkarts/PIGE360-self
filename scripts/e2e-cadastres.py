@@ -68,7 +68,10 @@ try:
             if label in ['Pendências documentais','Modelos e contratos','Assinaturas pendentes','Conferência de assinaturas']:
                 toggle=page.get_by_role('button',name='Documentos',exact=True)
                 if toggle.get_attribute('aria-expanded')=='false':toggle.click()
-            page.locator('aside').get_by_role('link',name=label,exact=False).click()
+            if label in ['WhatsApp','E-mail','Bancária']:
+                page.locator('#integrations-menu').get_by_role('link',name=label,exact=True).click()
+            else:
+                page.locator('aside').get_by_role('link',name=label,exact=False).click()
             expect(page.locator('h1')).to_have_text(heading or label)
         def dialog():return page.get_by_role('dialog')
         def field(label):
