@@ -2,7 +2,7 @@
   "product": "PIGE360 Self",
   "version": "0.12.1",
   "vue": "3.5.13",
-  "build_id": "741ba067f6f30ad3",
+  "build_id": "23c4b502cd937799",
   "pipeline": "typescript-vue-precompiled",
   "external_cdn": false
 }

@@ -1,8 +1,8 @@
-<section class="panel">
-  <div class="panel-header"><h2>{{pages[page]}}</h2><button class="link-button" @click="guarded(reload)">Atualizar</button></div>
+<section class="panel" :aria-busy="s.busy">
+  <div class="panel-header"><h2>{{pages[page]}}</h2><button class="link-button" :disabled="s.busy" @click="guarded(reload)">Atualizar</button></div>
   <p v-if="page==='finReceive' && s.form?.path==='instruments'" class="muted">O ARGWS-CRM-Finance v1 não disponibiliza emissão bancária. O canal Asaas existente depende da configuração da entidade.</p>
   <p v-if="s.error" class="alert error" role="alert">{{s.error}}</p><p v-if="s.notice" class="alert success" role="status">{{s.notice}}</p>
-  <div class="toolbar"><button v-for="(form,i) in formList()" :class="i?'btn btn-secondary':'btn btn-primary'" @click="guarded(()=>startForm(form))">{{form.name}}</button></div>
+  <div class="toolbar"><button v-for="(form,i) in formList()" :disabled="s.busy" :class="i?'btn btn-secondary':'btn btn-primary'" @click="guarded(()=>startForm(form))">{{form.name}}</button></div>
   <form v-if="s.form" class="panel form-grid" @submit.prevent="submit(false)" @input="s.preview=null">
     <h3 class="wide">{{s.edit?'Editar produto':s.form.name}}</h3>
     <p v-if="s.form.path==='product-import'" class="wide">CSV com cabeçalho descricao, codigo e codigo_barras, separado por ponto e vírgula. Apenas descricao é obrigatória.</p>

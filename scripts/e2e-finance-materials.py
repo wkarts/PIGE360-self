@@ -39,6 +39,9 @@ api.post(
         person_id=payer["id"],
     ),
 )
+catalog = api.catalogs(year="2027")
+enrollment = api.enroll(child, catalog["group"])
+api.move(enrollment, "activate")
 server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
 thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
 thread.start()
@@ -100,6 +103,45 @@ with sync_playwright() as pw:
     assert pf.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
     print(
         "OK: produto só com descrição, título sem cobrança no Gestor e saldo no Portal da Família a 390 px."
+    )
+    pg.goto(base + "/#/supplyLists")
+    pg.get_by_role("button", name="Montar lista", exact=True).click()
+    pg.get_by_label("Descrição", exact=True).fill("Lista de conferência fictícia")
+    pg.get_by_role("combobox", name="Ano letivo", exact=True).select_option(catalog["year"]["id"])
+    pg.get_by_role("combobox", name="Turma", exact=True).select_option(catalog["group"]["id"])
+    pg.get_by_label("Período", exact=True).fill("Primeiro período")
+    pg.get_by_role("combobox", name="Produto", exact=True).select_option(label="Caderno escolar do navegador")
+    pg.get_by_label("Quantidade", exact=True).fill("5")
+    pg.get_by_role("button", name="Confirmar", exact=True).click()
+    expect(pg.get_by_text("Lista de conferência fictícia", exact=True)).to_be_visible()
+    ident = api.get("/operations/lists")[0]["id"]
+    pg.get_by_role("button", name="Publicar lista", exact=True).click()
+    pg.get_by_role("combobox", name="Lista", exact=True).select_option(ident)
+    pg.get_by_role("button", name="Confirmar", exact=True).click()
+    expect(pg.get_by_role("heading", name="Publicar lista", exact=True)).to_have_count(0)
+    pg.goto(base + "/#/supplyDesk")
+    pg.get_by_role("button", name="Registrar conferência", exact=True).click()
+    form = pg.locator("form").filter(has=pg.get_by_role("heading", name="Registrar conferência"))
+    form.get_by_role("combobox", name="Lista", exact=True).select_option(ident)
+    form.get_by_role("combobox", name="Aluno", exact=True).select_option(child["id"])
+    form.get_by_role("combobox", name="Produto", exact=True).select_option(
+        label="Caderno escolar do navegador"
+    )
+    form.get_by_label("Quantidade", exact=True).fill("2")
+    form.get_by_label("Data", exact=True).fill("2027-02-20")
+    form.get_by_label("Motivo", exact=True).fill("Conferência fictícia de duas unidades")
+    form.get_by_role("button", name="Confirmar", exact=True).click()
+    expect(form).to_have_count(0)
+    assert api.get("/operations/stock")["balances"] == []
+    pf.goto(base + "/family?view=supplies")
+    expect(pf.get_by_role("heading", name="Lista e entrega de material")).to_be_visible()
+    expect(pf.get_by_text("Caderno escolar do navegador", exact=True)).to_be_visible()
+    expect(pf.get_by_text("Recebido 2", exact=False).first).to_contain_text("Pendente 3")
+    with pf.expect_download() as received:
+        pf.get_by_role("button", name="Comprovante", exact=True).click()
+    assert Path(received.value.path()).read_bytes().startswith(b"%PDF")
+    print(
+        "Lista criada e publicada no Gestor, recepção de duas unidades, custódia sem entrada no estoque, família com três unidades pendentes e comprovante PDF conferido."
     )
     fam.close()
     mgr.close()

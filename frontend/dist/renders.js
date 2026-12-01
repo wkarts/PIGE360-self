@@ -54,11 +54,15 @@ var _Vue=Vue; var PigeRenders={operationPortal:function render(_ctx, _cache) {
 
     const _component_operation_field = _resolveComponent("operation-field")
 
-    return (_openBlock(), _createElementBlock("section", { class: "panel" }, [
+    return (_openBlock(), _createElementBlock("section", {
+      class: "panel",
+      "aria-busy": s.busy
+    }, [
       _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, _toDisplayString(pages[page]), 1), _createElementVNode("button", {
         class: "link-button",
+        disabled: s.busy,
         onClick: $event => (guarded(reload))
-      }, "Atualizar", 8, ["onClick"])]),
+      }, "Atualizar", 8, ["disabled", "onClick"])]),
       (page==='finReceive' && s.form?.path==='instruments')
         ? (_openBlock(), _createElementBlock("p", {
             key: 0,
@@ -81,9 +85,10 @@ var _Vue=Vue; var PigeRenders={operationPortal:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       _createElementVNode("div", { class: "toolbar" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(formList(), (form, i) => {
         return (_openBlock(), _createElementBlock("button", {
+          disabled: s.busy,
           class: _normalizeClass(i?'btn btn-secondary':'btn btn-primary'),
           onClick: $event => (guarded(()=>startForm(form)))
-        }, _toDisplayString(form.name), 11, ["onClick"]))
+        }, _toDisplayString(form.name), 11, ["disabled", "onClick"]))
       }), 256))]),
       (s.form)
         ? (_openBlock(), _createElementBlock("form", {
@@ -422,7 +427,7 @@ var _Vue=Vue; var PigeRenders={operationPortal:function render(_ctx, _cache) {
             return (_openBlock(), _createElementBlock("p", null, _toDisplayString(d.name) + " · " + _toDisplayString(resultLabel(d)) + " · " + _toDisplayString(money(d.data.total)), 1))
           }), 256))]))
         : _createCommentVNode("", true)
-    ]))
+    ], 8, ["aria-busy"]))
   }
 },operationField:function render(_ctx, _cache) {
   with (_ctx) {
