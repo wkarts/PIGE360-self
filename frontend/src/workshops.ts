@@ -1,0 +1,567 @@
+namespace PigeWorkshops {
+  type Row = Record<string, any>;
+  interface Props {
+    area: 'manager' | 'teacher' | 'family' | 'public';
+    schoolId: string;
+    studentId?: string;
+    campaign?: string;
+    request: <T>(path: string, init?: RequestInit) => Promise<T>;
+    download?: (path: string, name: string) => Promise<void>;
+  }
+  const kinds: Record<string, string> = {
+    programs: 'Programas',
+    types: 'Tipos de atividade',
+    activities: 'Atividades e oficinas',
+    spaces: 'Espaços compartilhados',
+    groups: 'Turmas',
+    offers: 'Ofertas e combos',
+    campaigns: 'Campanhas',
+  };
+  const statuses = ['solicitada', 'reservada', 'confirmada', 'espera', 'expirada', 'cancelada'];
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
+  const dayLabel = (day: string) => day?.slice(0, 10).split('-').reverse().join('/');
+  const money = (cents: number) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+  const choice = () => ({ name: '', groups: [] as string[], minimum: 1, maximum: 1, container: false });
+  function blank(kind: string): Row {
+    const common = { name: '' };
+    switch (kind) {
+      case 'activities':
+        return { ...common, type_id: '', program_id: null };
+      case 'spaces':
+        return { ...common, capacity: null };
+      case 'groups':
+        return {
+          ...common,
+          activity_id: '',
+          starts: '',
+          ends: '',
+          weekdays: [],
+          extra: [],
+          excluded: [],
+          capacities: {},
+          begin: '',
+          finish: '',
+          location: '',
+          capacity: null,
+          space_id: null,
+          notice: '',
+        };
+      case 'offers':
+        return {
+          ...common,
+          kind: 'oficina',
+          groups: [choice()],
+          public_text: '',
+          starts: '',
+          ends: '',
+          age_min: null,
+          age_max: null,
+          age_date: null,
+          audience: 'escolar',
+          combinable: true,
+          term: '',
+          price: null,
+          disclose: false,
+          per_activity: false,
+          frequency: 'única',
+          billing: 'coleta',
+          issue_stage: 'solicitada',
+          require_paid: false,
+          settlement: 'análise',
+          external_on_submit: 'solicitada',
+          on_submit: 'solicitada',
+          hold_minutes: null,
+          waitlist: false,
+          changes: false,
+          cancellation_policy: '',
+        };
+      case 'campaigns':
+        return { ...common, offers: [], starts: '', ends: '', description: '', poster: '' };
+      default:
+        return common;
+    }
+  }
+  export const component = {
+    props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download'],
+    render: PigeRenders.workshops,
+    setup(props: Props) {
+      const admin = props.area === 'manager',
+        teacher = props.area === 'teacher',
+        guest = props.area === 'public';
+      const school = '/schools/' + encodeURIComponent(props.schoolId || '');
+      const base = (teacher ? '/teacher' : '') + school + '/workshops';
+      const family = '/family/students/' + encodeURIComponent(props.studentId || '') + '/workshops';
+      const initial = today();
+      const until = new Date(initial + 'T12:00:00Z');
+      until.setUTCDate(until.getUTCDate() + 30);
+      const state = Vue.reactive({
+        tab: admin ? 'catalog' : teacher ? 'agenda' : 'family',
+        kind: 'activities',
+        items: [] as Row[],
+        instructors: [] as Row[],
+        regs: [] as Row[],
+        agenda: [] as Row[],
+        roster: [] as Row[],
+        permissions: [] as string[],
+        crm: '',
+        busy: false,
+        error: '',
+        notice: '',
+        editId: '',
+        form: null as Row | null,
+        personSearch: '',
+        people: [] as Row[],
+        instructorGroup: '',
+        assignment: {} as Row,
+        first: initial,
+        last: until.toISOString().slice(0, 10),
+        lesson: null as Row | null,
+        preview: null as Row | null,
+        campaign: null as Row | null,
+        offers: [] as Row[],
+        offerId: '',
+        campaignId: '',
+        selected: [] as string[],
+        day: '',
+        accepted: false,
+        studentSearch: '',
+        students: [] as Row[],
+        studentId: props.studentId || '',
+        guardians: [] as Row[],
+        guardianId: '',
+        key: '',
+        external: false,
+        person: { name: '', birth_date: '', guardian: '', contact: '' },
+        filter: { status: '', offer_id: '', campaign_id: '', group_id: '', day: '' },
+        action: '',
+        reg: null as Row | null,
+        reason: '',
+        history: [] as Row[],
+        decision: 'reservada',
+        due: '',
+        clientId: null as number | null,
+        confirmReview: false,
+        limitDate: '',
+        limit: 0,
+        extraDate: '',
+        exceptDate: '',
+        priceText: '',
+        change: 'troca',
+        condition: 'desconto',
+        conditionFrom: '',
+        conditionUntil: '',
+        conditionAmount: '',
+        settlementRef: '',
+      });
+      const ctrl = new AbortController();
+      Vue.onUnmounted(() => ctrl.abort());
+      const call = <T = Row>(path: string, method = 'GET', body?: unknown) =>
+        props.request<T>(path, {
+          method,
+          signal: ctrl.signal,
+          ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        });
+      const list = (k: string) => state.items.filter((x) => x.kind === k);
+      const selectedOffer = () => state.offers.find((o) => o.id === state.offerId);
+      const can = (p: string) => state.permissions.includes(p);
+      async function run(fn: () => Promise<void>) {
+        if (state.busy) return;
+        state.busy = true;
+        state.error = '';
+        state.notice = '';
+        try {
+          await fn();
+        } catch (e) {
+          if (!ctrl.signal.aborted) state.error = (e as Error).message;
+        } finally {
+          state.busy = false;
+        }
+      }
+      async function catalog() {
+        const data = await call(base + '/catalog');
+        state.items = data.items;
+        state.instructors = data.instructors;
+        state.permissions = data.permissions;
+        state.crm = data.crm || '';
+        state.offers = list('offers').map((x) => x.offer);
+      }
+      async function records() {
+        const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
+        state.regs = await call<Row[]>(base + '/registrations?' + query);
+      }
+      async function schedule() {
+        state.roster = [];
+        state.lesson = null;
+        state.agenda = await call<Row[]>(base + '/agenda?first=' + state.first + '&last=' + state.last);
+      }
+      async function loadFamily() {
+        if (!guest && props.studentId) {
+          const own = await call(family);
+          state.regs = own.registrations;
+          state.agenda = own.agenda;
+          state.guardianId = own.guardian_id || '';
+        }
+        if (props.campaign) {
+          state.campaign = await call(
+            guest
+              ? '/family/workshop-campaigns/' + encodeURIComponent(props.campaign)
+              : family + '/campaigns/' + encodeURIComponent(props.campaign),
+          );
+          state.offers = state.campaign!.offers.filter((o: Row) => !guest || o.audience === 'aberto');
+          state.campaignId = props.campaign;
+        }
+      }
+      async function tab(name: string) {
+        state.tab = name;
+        state.form = null;
+        state.instructorGroup = '';
+        state.action = '';
+        state.preview = null;
+        await run(async () => {
+          if (name === 'agenda') await schedule();
+          else if (name === 'records') await records();
+          else if (admin) await catalog();
+        });
+      }
+      Vue.onMounted(() => {
+        void run(async () => {
+          if (admin) await catalog();
+          else if (teacher) await schedule();
+          else await loadFamily();
+        });
+      });
+      function edit(row?: Row) {
+        state.instructorGroup = '';
+        state.preview = null;
+        state.editId = row?.id || '';
+        state.form = row
+          ? { ...JSON.parse(JSON.stringify(row.config)), name: row.name, version: row.version }
+          : blank(state.kind);
+        delete state.form!.approved;
+        delete state.form!.benefit_author;
+        delete state.form!.benefit_approved_at;
+        state.priceText = state.form!.price == null ? '' : String(state.form!.price / 100);
+      }
+      function kindChanged() {
+        state.form = null;
+        state.preview = null;
+        state.instructorGroup = '';
+      }
+      function dateAdd(key: 'extra' | 'excluded') {
+        const d = key === 'extra' ? state.extraDate : state.exceptDate;
+        if (d && !state.form![key].includes(d)) state.form![key].push(d);
+      }
+      async function save() {
+        await run(async () => {
+          const f = { ...state.form };
+          if (state.kind === 'offers') {
+            f.price = state.priceText === '' ? null : Math.round(Number(state.priceText) * 100);
+            if (f.kind === 'diária') f.frequency = 'por data';
+            for (const key of ['age_min', 'age_max', 'age_date', 'hold_minutes'])
+              if (f[key] === '') f[key] = null;
+          }
+          await call(
+            base + '/catalog/' + state.kind + (state.editId ? '/' + state.editId : ''),
+            state.editId ? 'PUT' : 'POST',
+            f,
+          );
+          state.form = null;
+          await catalog();
+          state.notice = 'Cadastro salvo.';
+        });
+      }
+      async function publication(row: Row, action: string) {
+        await run(async () => {
+          if (action === 'preview') {
+            state.preview = await call(base + '/campaigns/' + row.id + '/preview');
+            return;
+          }
+          await call(base + '/campaigns/' + row.id + '/' + action + '?version=' + row.version, 'POST');
+          state.preview = null;
+          await catalog();
+          state.notice = 'Situação da campanha atualizada.';
+        });
+      }
+      function assign(group: Row) {
+        state.form = null;
+        state.instructorGroup = group.id;
+        state.people = [];
+        state.personSearch = '';
+        state.assignment = {
+          person_id: '',
+          role: 'titular',
+          starts: '',
+          ends: null,
+          replace_id: null,
+          reason: '',
+        };
+      }
+      async function findPeople() {
+        await run(async () => {
+          const r = await call(
+            school +
+              '/persons?active=true&entity_kind=individual&q=' +
+              encodeURIComponent(state.personSearch),
+          );
+          state.people = r.items;
+        });
+      }
+      async function saveAssignment() {
+        await run(async () => {
+          await call(base + '/groups/' + state.instructorGroup + '/instructors', 'POST', {
+            ...state.assignment,
+            ends: state.assignment.ends || null,
+          });
+          await catalog();
+          state.instructorGroup = '';
+          state.notice = 'Vínculo registrado.';
+        });
+      }
+      function resetOrder() {
+        state.key = crypto.randomUUID();
+        state.external = false;
+        state.accepted = false;
+        state.day = '';
+        state.confirmReview = false;
+        state.selected = (selectedOffer()?.groups || []).flatMap((g: Row) =>
+          g.minimum === g.options.length ? g.options.map((o: Row) => o.id) : [],
+        );
+      }
+      function selectedGroups() {
+        return (selectedOffer()?.groups || []).flatMap((g: Row) =>
+          g.options.filter((o: Row) => state.selected.includes(o.id)),
+        );
+      }
+      function dates() {
+        const gs = selectedGroups();
+        return ((gs[0]?.dates || []) as string[]).filter(
+          (d) => d >= today() && gs.every((g: Row) => g.dates.includes(d)),
+        );
+      }
+      async function findStudents() {
+        await run(async () => {
+          const data = await call(
+            school + '/students?status=active&q=' + encodeURIComponent(state.studentSearch),
+          );
+          state.students = data.items;
+        });
+      }
+      async function studentChanged() {
+        state.guardianId = '';
+        state.guardians = [];
+        if (state.studentId)
+          await run(async () => {
+            const data = await call(school + '/students/' + state.studentId);
+            state.guardians = data.guardians.filter((g: Row) => g.legal && g.active);
+          });
+      }
+      function review() {
+        const offer = selectedOffer();
+        state.error = '';
+        if (!offer) return;
+        for (const group of offer.groups) {
+          const n = group.groups.filter((id: string) => state.selected.includes(id)).length;
+          if (n < group.minimum || n > group.maximum) {
+            state.error = 'Confira as escolhas em ' + group.name + '.';
+            return;
+          }
+        }
+        state.confirmReview = true;
+      }
+      function availableOffers() {
+        const campaign = list('campaigns').find((x) => x.id === state.campaignId);
+        return admin && campaign
+          ? state.offers.filter((o) => campaign.config.offers.includes(o.id))
+          : state.offers;
+      }
+      async function submit() {
+        await run(async () => {
+          const external = guest || state.external,
+            offer = selectedOffer()!;
+          const body = {
+            client_key: state.key,
+            offer_id: offer.id,
+            campaign_id: state.campaignId || null,
+            student_id: external ? null : state.studentId,
+            guardian_id: external ? null : state.guardianId,
+            external: external ? state.person : null,
+            groups: state.selected,
+            day: state.day || null,
+            accepted: state.accepted,
+            revision: offer.revision,
+          };
+          const path = admin
+            ? base + '/registrations'
+            : guest
+              ? '/family/workshop-campaigns/' + props.campaign + '/external'
+              : family;
+          const row = await call(path, 'POST', body);
+          state.offerId = '';
+          resetOrder();
+          if (!admin && !guest) await loadFamily();
+          state.notice = 'Protocolo ' + row.protocol + ' · ' + row.status + '.';
+        });
+      }
+      function action(reg: Row, name: string) {
+        state.conditionAmount = '';
+        state.conditionFrom = today();
+        state.conditionUntil = '';
+        state.reg = reg;
+        state.action = name;
+        state.reason = '';
+        state.history = [];
+        state.confirmReview = false;
+        if (name === 'transfer') {
+          state.offerId = reg.offer_id;
+          resetOrder();
+          state.selected = [...reg.groups];
+          state.day = reg.day || '';
+        }
+        if (name === 'history')
+          void run(async () => {
+            state.history = await call<Row[]>(base + '/registrations/' + reg.id + '/history');
+          });
+      }
+      async function execute() {
+        await run(async () => {
+          const r = state.reg!,
+            a = state.action;
+          const path = base + '/registrations/' + r.id + '/';
+          if (a === 'decision')
+            await call(path + a, 'POST', {
+              version: r.version,
+              status: state.decision,
+              reason: state.reason,
+            });
+          if (a === 'transfer')
+            await call(path + a, 'POST', {
+              version: r.version,
+              groups: state.selected,
+              day: state.day || null,
+              reason: state.reason,
+            });
+          if (a === 'invoice')
+            await call(path + a, 'POST', {
+              client_id: state.clientId,
+              connection_id: state.crm,
+              due: state.due,
+            });
+          if (a === 'approve-billing')
+            await call(path + a, 'POST', {
+              amount: Math.round(Number(state.conditionAmount) * 100),
+              reason: state.reason,
+              version: r.version,
+            });
+          if (a === 'condition')
+            await call(path + a, 'POST', {
+              kind: state.condition,
+              starts: state.conditionFrom,
+              ends: state.conditionUntil || null,
+              amount: Math.round(Number(state.conditionAmount) * 100),
+              reason: state.reason,
+              version: r.version,
+            });
+          if (a === 'settlement')
+            await call(path + a, 'POST', {
+              version: r.version,
+              reason: state.reason,
+              reference: state.settlementRef,
+              amount: Math.round(Number(state.conditionAmount) * 100),
+            });
+          if (a === 'change')
+            await call(family + '/' + r.id + '/change', 'POST', {
+              action: state.change,
+              reason: state.reason,
+            });
+          state.action = '';
+          if (admin) await records();
+          else await loadFamily();
+          state.notice = 'Operação registrada.';
+        });
+      }
+      async function openLesson(lesson: Row) {
+        await run(async () => {
+          state.roster = await call<Row[]>(base + '/lessons/' + lesson.id);
+          state.lesson = lesson;
+        });
+      }
+      async function saveMark(row: Row) {
+        await run(async () => {
+          const { name, history, editable, ...input } = row;
+          const saved = await call(base + '/lessons/' + state.lesson!.id, 'PUT', input);
+          row.version = saved.version;
+          state.roster = await call<Row[]>(base + '/lessons/' + state.lesson!.id);
+          state.notice = 'Chamada de ' + name + ' registrada.';
+        });
+      }
+      async function uploadPoster(event: Event) {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        if (!file) return;
+        await run(async () => {
+          const data = new FormData();
+          data.append('file', file);
+          const asset = await props.request<Row>(base + '/posters', {
+            method: 'POST',
+            body: data,
+            signal: ctrl.signal,
+          });
+          state.form!.poster_file = asset.id;
+          state.notice = 'Cartaz anexado. Salve a campanha.';
+        });
+      }
+      async function receipt(reg: Row) {
+        await run(async () => {
+          const path = admin ? base + '/registrations' : family;
+          await props.download!(path + '/' + reg.id + '/receipt', reg.protocol + '.pdf');
+        });
+      }
+      async function qr(id: string) {
+        await run(async () => {
+          await props.download!(base + '/campaigns/' + id + '/qr', 'campanha.png');
+        });
+      }
+      return {
+        state,
+        admin,
+        teacher,
+        guest,
+        uploadPoster,
+        kinds,
+        statuses,
+        dayLabel,
+        money,
+        list,
+        can,
+        tab,
+        edit,
+        kindChanged,
+        dateAdd,
+        save,
+        choice,
+        publication,
+        assign,
+        findPeople,
+        saveAssignment,
+        selectedOffer,
+        selectedGroups,
+        dates,
+        resetOrder,
+        availableOffers,
+        findStudents,
+        studentChanged,
+        review,
+        submit,
+        action,
+        execute,
+        openLesson,
+        saveMark,
+        qr,
+        receipt,
+        refreshRecords: () => run(records),
+        refreshAgenda: () => run(schedule),
+      };
+    },
+  };
+}

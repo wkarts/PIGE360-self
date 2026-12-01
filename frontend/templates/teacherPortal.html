@@ -62,7 +62,7 @@
           <strong v-else>{{s.schools[0]?.name || identity.display_name}}</strong>
         </div>
         <div class="family-account">
-          <div><strong>{{s.user.name}}</strong><small>Professor</small></div>
+          <div><strong>{{s.user.name}}</strong><small>{{s.user.role==='instructor'?'Professor de Oficina':'Professor'}}</small></div>
           <span class="family-avatar" :title="s.user.name" aria-hidden="true">{{initials(s.user.name)}}</span>
           <button type="button" class="icon-button" aria-label="Sair" title="Sair" :disabled="s.busy" @click="logout"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#logout"/></svg></button>
         </div>
@@ -87,6 +87,7 @@
           <p v-if="s.error" class="alert error" role="alert">{{s.error}} <button class="link-button" :disabled="s.busy" @click="run(retry)">Tentar novamente</button></p>
           <p v-if="!s.schools.length&&!s.error&&!s.busy" class="alert">Peça à Secretaria que vincule sua conta de Professor à instituição.</p>
 
+          <workshop-panel v-if="s.section==='workshops'" :key="s.schoolId" area="teacher" :school-id="s.schoolId" :request="mail.request"></workshop-panel>
           <section v-if="s.section==='overview'" class="welcome-card">
             <div><p class="eyebrow">ROTINA DOCENTE</p><h2>Olá, {{s.user.name.split(' ')[0]}}.</h2>
             <p v-if="available('agenda') && available('diary')">Consulte a programação e registre aulas, chamadas e avaliações das suas turmas.</p>
