@@ -24,6 +24,7 @@ ROLE_LABELS = {
     'coordination': 'Coordenação',
     'secretary': 'Secretaria',
     'finance': 'Financeiro',
+    'instructor': 'Instrutor de Atividades',
     'teacher': 'Professor',
     'student': 'Aluno',
     'guardian': 'Responsável',
@@ -43,6 +44,7 @@ MATERIAL_PERMISSIONS = {
     'stock.values','stock.read','stock.manage','stock.issue','stock.inventory','stock.adjust','stock.export',
 }
 ALL_PERMISSIONS = ASAAS_ACCOUNT_PERMISSIONS | FINANCE_PERMISSIONS | MATERIAL_PERMISSIONS | {
+    'workshops.read', 'workshops.manage', 'workshops.publish', 'workshops.enroll', 'workshops.teach', 'workshops.bill',
     'educacenso.manage', 'read', 'dashboard.read',
     'people.read', 'people.write', 'students.read', 'students.write',
     'guardians.read', 'guardians.write',
@@ -64,7 +66,7 @@ ALL_PERMISSIONS = ASAAS_ACCOUNT_PERMISSIONS | FINANCE_PERMISSIONS | MATERIAL_PER
 PERMISSIONS = {
     'admin': set(ALL_PERMISSIONS),
     'direction': set(ALL_PERMISSIONS) - {'integrations.manage', 'audit.read'},
-    'coordination': {
+    'coordination': {'workshops.read', 'workshops.manage', 'workshops.enroll',
         'read', 'dashboard.read', 'people.read', 'people.write', 'students.read', 'students.write',
         'guardians.read', 'guardians.write', 'academic.read', 'academic.write',
         'enrollments.read', 'enrollments.write', 'documents.read', 'documents.validate',
@@ -73,8 +75,8 @@ PERMISSIONS = {
         'communications.send', 'profile.read', 'staff.assignments.read', 'staff.assignments.write',
         'diary.read', 'diary.write', 'diary.attendance', 'diary.assessments', 'diary.review', 'diary.close', 'diary.reopen', 'diary.reports', 'diary.configure',
     },
-    'finance': ASAAS_ACCOUNT_PERMISSIONS | FINANCE_PERMISSIONS | {'profile.read', 'banking.read', 'banking.write', 'enrollments.read'},
-    'secretary': MATERIAL_PERMISSIONS | {
+    'finance': ASAAS_ACCOUNT_PERMISSIONS | FINANCE_PERMISSIONS | {'workshops.read', 'workshops.bill','profile.read', 'banking.read', 'banking.write', 'enrollments.read'},
+    'secretary': MATERIAL_PERMISSIONS | {'workshops.read', 'workshops.manage', 'workshops.publish', 'workshops.enroll',
         'read', 'dashboard.read', 'people.read', 'people.write', 'students.read', 'students.write',
         'guardians.read', 'guardians.write', 'academic.read', 'academic.write',
         'enrollments.read', 'enrollments.write', 'documents.read', 'documents.write',
@@ -83,7 +85,8 @@ PERMISSIONS = {
         'admissions.read', 'admissions.write', 'banking.read', 'communications.send',
         'profile.read', 'diary.read', 'diary.reports',
     },
-    'teacher': {
+    'instructor': {'workshops.teach'},
+    'teacher': {'workshops.teach',
         'read', 'profile.read', 'profile.self', 'academic.read',
         'teacher.classes.read', 'teacher.students.read', 'communications.send',
         'diary.read', 'diary.write', 'diary.attendance', 'diary.assessments', 'diary.reports',
@@ -140,6 +143,8 @@ def current_user(request: Request, db: DB, credential: Annotated[HTTPAuthorizati
     user = db.get(User, payload['sub'])
     if not session or session.revoked or session.user_id != payload['sub'] or utc(session.expires_at) <= datetime.now(UTC) or not user or not user.active:
         fail(401, 'Sessão revogada ou usuário inativo.')
+    if user.role == 'instructor' and not (request.url.path.startswith(('/api/v1/auth/', '/api/v1/mfa/')) or request.url.path == '/api/v1/teacher/schools' or re.fullmatch(r'/api/v1/teacher/schools/[0-9a-f-]{36}/workshops/(agenda|lessons/[0-9a-f-]{36})', request.url.path)):
+        fail(403, 'Acesso restrito às oficinas vinculadas.')
     from .mfa import enforce_session
     enforce_session(db, 'user', user, session)
     request.state.auth_session_id = session.id
@@ -173,7 +178,7 @@ def require(user: User, permission: str):
 def school_scope(school_id: str, db: DB, user: Actor) -> School:
     # Os endpoints administrativos existentes não podem ser usados como atalho
     # por alunos, responsáveis ou professores para consultar toda a escola.
-    if user.role in {'teacher', 'student', 'guardian'}:
+    if user.role in {'instructor', 'teacher', 'student', 'guardian'}:
         fail(403, 'Este recurso pertence à operação administrativa da escola.')
     school = db.get(School, school_id)
     if not school or not school.active:
@@ -198,11 +203,11 @@ def check_version(obj, expected: int):
     if obj.version != expected:
         fail(409, 'O registro foi alterado por outro usuário. Recarregue antes de salvar.')
 
-PORTAL_LOGIN_PATHS = {'teacher': '/professor', 'student': '/family', 'guardian': '/family'}
+PORTAL_LOGIN_PATHS = {'instructor': '/professor', 'teacher': '/professor', 'student': '/family', 'guardian': '/family'}
 
 
 def portal_origin(role):
-    if role == 'teacher':
+    if role in ('teacher','instructor'):
         return settings().teacher_portal_public_url.rstrip('/')
     if role in {'student', 'guardian'}:
         return settings().portal_public_url.rstrip('/')
@@ -228,7 +233,7 @@ def require_portal_role(request, user):
     if not origin:
         return
     config = settings()
-    if origin == config.teacher_portal_public_url.rstrip('/') and user.role != 'teacher':
+    if origin == config.teacher_portal_public_url.rstrip('/') and user.role not in ('teacher','instructor'):
         fail(403, 'Esta área requer uma conta de Professor. Confira o perfil com a Secretaria.')
     if origin == config.portal_public_url.rstrip('/') and user.role not in {'student', 'guardian'}:
         fail(403, 'Esta área requer uma conta de aluno ou responsável.')

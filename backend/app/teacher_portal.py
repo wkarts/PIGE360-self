@@ -16,7 +16,9 @@ from .profiles import allowed_school
 from .security import Actor, DB, fail
 
 
-def teacher_only(user: Actor):
+def teacher_only(user: Actor, request: Request):
+    if user.role == "instructor" and request.url.path == "/api/v1/teacher/schools":
+        return
     if user.role != "teacher":
         fail(403, "O Portal do Professor requer uma conta docente.")
 

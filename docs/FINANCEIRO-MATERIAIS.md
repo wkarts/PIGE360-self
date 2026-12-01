@@ -2,7 +2,7 @@
 
 ## Atualização e conferência inicial
 
-Em homologação, restaure uma cópia fictícia com cobrança, matrícula, responsável e diário. Anote os identificadores e saldos, aplique a atualização normal do PIGE360 e compare os registros. A revisão Alembic `0077_finance_materials` sucede `0076_educacenso_revisions` e cria dez tabelas sem carga inicial. O primeiro acesso às consultas não importa dados para elas. Cobranças existentes aparecem em Contas a receber com seu identificador original. Um vínculo ou uma baixa explícita pode acrescentar metadados ao mesmo identificador.
+Em homologação, restaure uma cópia fictícia com cobrança, matrícula, responsável e diário. Anote os identificadores e saldos, aplique a atualização normal do PIGE360 e compare os registros. A revisão Alembic `0078_finance_materials` sucede `0077_workshops` e cria dez tabelas sem carga inicial. O primeiro acesso às consultas não importa dados para elas. Cobranças existentes aparecem em Contas a receber com seu identificador original. Um vínculo ou uma baixa explícita pode acrescentar metadados ao mesmo identificador.
 
 Os lançamentos pertencem à entidade ativa. Unidades escolares compartilham seu catálogo. Os perfis personalizados permitem separar lançamento, aprovação, baixa, estorno, conciliação, fechamento, reabertura e exportação. A entidade consegue restringir o acesso por usuário a cada conta e local. Os perfis do portal continuam dependentes dos vínculos da escola. Faça backup antes da atualização. A reversão da migração recusa apagar tabelas com dados operacionais.
 

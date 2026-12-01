@@ -454,6 +454,8 @@ def test_student_custody_partial_waiver_portal_and_security(api):
 def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkeypatch):
     from alembic import command
     from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from app.workshop_models import Catalog
     from app.config import settings
     from app.operations_models import Command, Barcode, SupplierCode
     from sqlalchemy.orm import Session
@@ -464,7 +466,8 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
     monkeypatch.setattr(settings(), "database_url", url)
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
-    command.upgrade(cfg, "0076_educacenso_revisions")
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["0078_finance_materials"]
+    command.upgrade(cfg, "0077_workshops")
     engine = create_engine(url)
     with Session(engine) as db:
 
@@ -523,6 +526,7 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
             component_id=add(m.CurriculumComponent, school_id=sid, name="Ciências"),
             notes="Conteúdo anterior",
         )
+        activity = add(Catalog, school_id=sid, name="Oficina preexistente", kind="activities", config={})
         db.commit()
     command.upgrade(cfg, "head")
     command.upgrade(cfg, "head")
@@ -549,6 +553,7 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
             db.get(m.PortalAccount, family).active
             and db.get(m.SchoolDiary, diary).notes == "Conteúdo anterior"
         )
+        assert db.get(Catalog, activity).name == "Oficina preexistente"
         assert not db.execute(text("PRAGMA foreign_key_check")).first()
     engine.dispose()
 

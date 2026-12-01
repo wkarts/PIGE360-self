@@ -7,7 +7,11 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--chromium", help="Caminho opcional do Chromium instalado.")
+parser.add_argument("--screenshots", type=Path, help="Diretório opcional para capturas com dados fictícios.")
 args = parser.parse_args()
+if args.screenshots:
+    args.screenshots.mkdir(parents=True, exist_ok=True)
+
 root = Path(__file__).resolve().parents[1]
 os.environ.pop("PIGE_TEST_DATABASE_URL", None)  # este roteiro sempre cria seu próprio SQLite
 sys.path[:0] = [str(root / "backend"), str(root / "backend/tests")]
@@ -82,8 +86,16 @@ with sync_playwright() as pw:
     mgr = browser()
     pg = session(mgr, "/#/products", "admin@example.com")
     pg.get_by_role("button", name="Novo produto", exact=True).click()
-    pg.get_by_label("Descrição", exact=True).fill("Caderno escolar do navegador")
-    pg.get_by_role("button", name="Confirmar", exact=True).click()
+    dialog = pg.get_by_role("dialog", name="Novo produto")
+    expect(dialog).to_be_visible()
+    dialog.get_by_label("Descrição", exact=True).fill("Caderno escolar do navegador")
+    pg.keyboard.press("Escape")
+    pg.get_by_role("button", name="Continuar editando", exact=True).click()
+    expect(dialog.get_by_label("Descrição", exact=True)).to_have_value("Caderno escolar do navegador")
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "produto-modal.png", animations="disabled")
+    dialog.get_by_role("button", name="Salvar produto", exact=True).click()
+    expect(dialog).to_have_count(0)
     expect(pg.get_by_text("Caderno escolar do navegador", exact=True)).to_be_visible()
     pg.goto(base + "/#/finReceive")
     pg.get_by_role("button", name="Novo recebível", exact=True).click()
@@ -94,7 +106,10 @@ with sync_playwright() as pw:
     pg.get_by_label("Competência", exact=True).fill("2027-01-01")
     pg.get_by_label("Descrição do item", exact=True).fill("Serviço escolar")
     pg.get_by_label("Preço unitário (R$)", exact=True).fill("75.50")
-    pg.get_by_role("button", name="Confirmar", exact=True).click()
+    if args.screenshots:
+        pg.get_by_role("dialog", name="Novo recebível").get_by_label("Descrição", exact=True).focus()
+        pg.screenshot(path=args.screenshots / "recebivel-modal.png", animations="disabled")
+    pg.get_by_role("dialog", name="Novo recebível").get_by_role("button", name="Registrar título").click()
     expect(pg.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
     fam = browser()
     pf = session(fam, "/family?view=finance", "familia@example.com", True)
@@ -112,16 +127,17 @@ with sync_playwright() as pw:
     pg.get_by_label("Período", exact=True).fill("Primeiro período")
     pg.get_by_role("combobox", name="Produto", exact=True).select_option(label="Caderno escolar do navegador")
     pg.get_by_label("Quantidade", exact=True).fill("5")
-    pg.get_by_role("button", name="Confirmar", exact=True).click()
+    pg.get_by_role("dialog", name="Montar lista").get_by_role("button", name="Montar lista").click()
     expect(pg.get_by_text("Lista de conferência fictícia", exact=True)).to_be_visible()
     ident = api.get("/operations/lists")[0]["id"]
+    pg.get_by_text("Outras ações", exact=True).click()
     pg.get_by_role("button", name="Publicar lista", exact=True).click()
     pg.get_by_role("combobox", name="Lista", exact=True).select_option(ident)
-    pg.get_by_role("button", name="Confirmar", exact=True).click()
+    pg.get_by_role("dialog", name="Publicar lista").get_by_role("button", name="Publicar lista").click()
     expect(pg.get_by_role("heading", name="Publicar lista", exact=True)).to_have_count(0)
     pg.goto(base + "/#/supplyDesk")
     pg.get_by_role("button", name="Registrar conferência", exact=True).click()
-    form = pg.locator("form").filter(has=pg.get_by_role("heading", name="Registrar conferência"))
+    form = pg.get_by_role("dialog", name="Registrar conferência")
     form.get_by_role("combobox", name="Lista", exact=True).select_option(ident)
     form.get_by_role("combobox", name="Aluno", exact=True).select_option(child["id"])
     form.get_by_role("combobox", name="Produto", exact=True).select_option(
@@ -130,7 +146,7 @@ with sync_playwright() as pw:
     form.get_by_label("Quantidade", exact=True).fill("2")
     form.get_by_label("Data", exact=True).fill("2027-02-20")
     form.get_by_label("Motivo", exact=True).fill("Conferência fictícia de duas unidades")
-    form.get_by_role("button", name="Confirmar", exact=True).click()
+    form.get_by_role("button", name="Registrar conferência", exact=True).click()
     expect(form).to_have_count(0)
     assert api.get("/operations/stock")["balances"] == []
     pf.goto(base + "/family?view=supplies")

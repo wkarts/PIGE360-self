@@ -3,7 +3,7 @@
   <main v-if="!s.ready" id="family-content" class="loading-screen" role="status">Carregando seu espaço…</main>
   <main v-else-if="!s.account" id="family-content" class="auth-layout family-auth">
     <section class="auth-intro"><div class="official-brand"><img v-if="identity.logo_url" :src="identity.logo_url" :alt="identity.display_name"><strong v-else class="institution-name">{{identity.display_name}}</strong></div><div class="auth-copy"><p class="eyebrow">PORTAL DO ALUNO E RESPONSÁVEL</p><h1>A vida escolar.<br>Mais perto<br>da sua família.</h1></div></section>
-    <section class="auth-panel">
+    <section class="auth-panel"><workshop-panel v-if="workshopCampaign" area="public" :campaign="workshopCampaign" :request="mail.request"></workshop-panel>
       <section v-if="mfa.state.challenge" class="auth-form"><!-- MFA-CHALLENGE --></section>
       <form v-else class="auth-form" @submit.prevent="login">
         <header class="auth-heading"><p class="eyebrow">{{identity.display_name}}</p><h2>Acesse seu portal</h2><p class="muted">Informe suas credenciais para continuar.</p></header>
@@ -68,6 +68,7 @@
         <portal-mail v-if="isOpen('webmail') && mail.state.available" v-show="s.section==='webmail'" :key="s.schoolId+':'+s.studentId" :school-id="s.schoolId" :request="mail.request"></portal-mail>
         <section v-if="s.contextError && s.section!=='webmail'" class="panel family-empty"><h2>Não foi possível carregar seu vínculo</h2><p>Confira a instituição selecionada e tente atualizar. Se o problema continuar, procure a secretaria.</p></section>
         <template v-else>
+          <workshop-panel v-if="s.section==='workshops' && s.studentId" area="family" :key="[s.schoolId,s.studentId].join(':')" :school-id="s.schoolId" :student-id="s.studentId" :download="download" :campaign="workshopCampaign" :request="mail.request"></workshop-panel>
           <section v-if="s.section==='overview'" class="family-overview">
             <section class="welcome-card">
               <div><p class="eyebrow">ACOMPANHAMENTO ESCOLAR</p><h2>Olá, {{s.account.name.split(' ')[0]}}.</h2>

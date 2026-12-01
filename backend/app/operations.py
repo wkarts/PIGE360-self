@@ -24,17 +24,6 @@ def options(
     limit: int = Query(50, ge=1, le=200),
 ):
     perms = permissions_for(user, db, school.id)
-    if not perms.intersection(
-        {
-            "finance.write",
-            "materials.lists",
-            "materials.receive",
-            "stock.issue",
-            "materials.catalog",
-            "finance.read",
-        }
-    ):
-        fail(403, "Acesso não autorizado.")
     if kind == "usuarios":
         if not perms.intersection({"finance.configure", "stock.manage"}):
             fail(403, "Gestão de responsáveis não autorizada.")
@@ -68,6 +57,14 @@ def options(
         query = select(model.id, label).where(model.school_id == school.id)
         if kind == "produtos":
             query = query.where(Product.active.is_(True))
+    if kind != "usuarios" and not perms.intersection(
+        {
+            "finance.write", "finance.read", "finance.configure", "materials.read",
+            "materials.lists", "materials.receive", "stock.read", "stock.issue",
+            "stock.manage", "materials.catalog",
+        }
+    ):
+        fail(403, "Acesso não autorizado.")
     if q:
         query = query.where(label.icontains(q, autoescape=True))
     return [dict(id=i, name=name) for i, name in db.execute(query.order_by(label).limit(limit))]

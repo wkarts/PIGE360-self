@@ -598,6 +598,40 @@ namespace PigeOperations {
       const can = (p: string) => props.permissions.includes(p);
       const call = (path: string, body?: Row, method = 'POST') =>
         props.request(base + path, body ? { method, body: JSON.stringify(body) } : {});
+      const dialogTarget = Vue.inject<HTMLElement | string>('school-dialog-host', 'body') || 'body';
+      let initialDialog = '';
+      const dialogValues = () => JSON.stringify([s.values, s.quick], (_key, value) =>
+        value instanceof File ? [value.name, value.size, value.lastModified] : value);
+      const dialogDirty = () => Boolean(s.form && dialogValues() !== initialDialog);
+      const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : 'Detalhe do lançamento';
+      function clearDialog() {
+        s.form = null;
+        s.detail = null;
+        s.preview = null;
+        s.quick = '';
+        s.error = '';
+      }
+      function openDetail(row: Row) {
+        clearDialog();
+        s.detail = row;
+      }
+      async function closeDialog() {
+        if (s.busy) return;
+        if (dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
+          title:'Descartar alterações?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true,
+        })) return;
+        if (!s.busy) clearDialog();
+      }
+      function submitLabel() {
+        const path = s.form?.path || '';
+        if (path.endsWith('/preview')) return 'Ver prévia';
+        if (path === 'products') return 'Salvar produto';
+        if (path === 'instruments') return 'Solicitar emissão';
+        if (path === 'sale-eligibility') return 'Verificar seleção';
+        if (path === 'product-import') return 'Importar produtos';
+        if (path === 'titles') return 'Registrar título';
+        return s.form?.name || 'Registrar';
+      }
       const choices = (k: string): Row[] => s.options[k] || [];
       function set(k: string, rows: Row[]) {
         s.options[k] = rows.map((r) => ({
@@ -726,7 +760,7 @@ namespace PigeOperations {
         return fs.flatMap((v) => [v, ...fieldsFlat(v.children || [])]);
       }
       async function startForm(form: Form, row?: Row) {
-        s.preview = null;
+        clearDialog();
         s.form = form;
         s.edit = row?.id || '';
         s.advanced = Boolean(row);
@@ -746,6 +780,7 @@ namespace PigeOperations {
         if (form.path === 'finance-policy') Object.assign(s.values, s.data.policy);
         if (s.student && 'student_id' in s.values) s.values.student_id = s.student;
         if (s.account && 'account_id' in s.values) s.values.account_id = s.account;
+        initialDialog = dialogValues();
         await Promise.all(
           [
             ...new Set(
@@ -870,6 +905,7 @@ namespace PigeOperations {
         await startForm(actions.stockRequests[0]);
         Object.assign(s.values, row.data, { kind: 'requisição', request_id: row.id });
         set('requests', [...s.stock.requests, row]);
+        initialDialog = dialogValues();
       }
       function records(): Row[] {
         let rows: Row[] = [];
@@ -937,6 +973,12 @@ namespace PigeOperations {
         reportQuery,
         stockQuery,
         quickProduct,
+        dialogTarget,
+        dialogDirty,
+        dialogTitle,
+        closeDialog,
+        openDetail,
+        submitLabel,
         download,
         editProduct: actions.products[0],
       };
