@@ -11,6 +11,9 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'backend'), str(ROOT/'backend/tests')]
+# The real OCR worker starts another Python process. It must resolve the same
+# host package when this browser suite is launched from the repository root.
+os.environ['PYTHONPATH'] = os.pathsep.join(filter(None, [str(ROOT/'backend'), os.environ.get('PYTHONPATH')]))
 import conftest as fixture
 from playwright.sync_api import sync_playwright, expect
 from reportlab.pdfgen import canvas
@@ -63,12 +66,19 @@ def main():
                     'mimeType': 'application/pdf', 'buffer': sample.getvalue()})
                 panel.get_by_role('button', name='Anexar arquivos').click()
                 expect(panel.get_by_text('-aluno-ficticio.pdf ·', exact=False).first).to_be_visible()
-                panel.get_by_role('button', name='Analisar seleção').click()
-                page.wait_for_selector('.argws-operator:not([aria-busy="true"])')
+                def is_analysis(response):
+                    return response.url.endswith('/assistant/v2/attachments/analyze') and response.request.method == 'POST'
+                with page.expect_response(is_analysis) as first_analysis:
+                    panel.get_by_role('button', name='Analisar seleção').click()
+                initial = first_analysis.value.json()
+                assert initial['items'][0]['ocr']['status'] in {'queued', 'succeeded'}, initial
                 # Consume the host's real local OCR queue, without replacing any parser.
                 for _ in range(10):
                     if not process_one(): break
-                panel.get_by_role('button', name='Analisar seleção').click()
+                with page.expect_response(is_analysis) as processed_analysis:
+                    panel.get_by_role('button', name='Analisar seleção').click()
+                processed = processed_analysis.value.json()
+                assert processed['items'][0]['ocr']['status'] == 'succeeded', processed
                 draft = panel.get_by_role('button', name='Revisar cadastro de aluno extraído').first
                 expect(draft).to_be_visible()
                 draft.click()
