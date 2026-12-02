@@ -17,6 +17,24 @@ namespace PigeWorkshops {
     offers: 'Ofertas e combos',
     campaigns: 'Campanhas',
   };
+  // Same catalog entities as the API. Navigation does not create records or publish a campaign.
+  const catalogAreas = [
+    {label:'Preparar inscrições', items:['activities','groups','offers','campaigns']},
+    {label:'Cadastros de apoio', items:['types','programs','spaces']},
+  ];
+  const offerFormats: Record<string,string> = {oficina:'Oficina avulsa',combo:'Combo de turmas',adicional:'Atividade adicional',diária:'Diária'};
+  interface CatalogSection { create:string; guidance:string; empty:string; columns:[string,string]; requires?:string }
+  const sections: Record<string,CatalogSection> = {
+    activities: { create:'Nova atividade', guidance:'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty:'Nenhuma atividade cadastrada.', columns:['Tipo','Programa'], requires:'types' },
+    groups: { create:'Nova turma', guidance:'Defina os encontros e as vagas de cada atividade. O instrutor pode ser vinculado depois.', empty:'Nenhuma turma cadastrada.', columns:['Atividade e horário','Local e lotação'], requires:'activities' },
+    offers: { create:'Nova oferta', guidance:'Monte oficinas avulsas ou combos com as turmas disponíveis. As vagas continuam pertencendo às turmas.', empty:'Nenhuma oferta cadastrada.', columns:['Formato e público','Vigência'], requires:'groups' },
+    campaigns: { create:'Nova campanha', guidance:'Reúna ofertas para inscrições online. Uma campanha só fica pública quando você a publica.', empty:'Nenhuma campanha cadastrada.', columns:['Período de inscrição','Situação'] },
+    types: { create:'Novo tipo de atividade', guidance:'Classifique as atividades da escola, por exemplo como esporte, arte ou oficina.', empty:'Nenhum tipo de atividade cadastrado.', columns:['Atividades vinculadas',''] },
+    programs: { create:'Novo programa', guidance:'Agrupe atividades em um programa, como o contraturno. O vínculo ao programa é opcional.', empty:'Nenhum programa cadastrado.', columns:['Atividades vinculadas',''] },
+    spaces: { create:'Novo espaço', guidance:'Cadastre os locais que compartilham um limite de ocupação entre turmas.', empty:'Nenhum espaço compartilhado cadastrado.', columns:['Capacidade','Turmas vinculadas'] },
+  };
+  const campaignStates: Record<string,string> = {draft:'Rascunho',published:'Publicada',paused:'Pausada',closed:'Encerrada'};
+  const normalize = (v:string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
   const statuses = ['solicitada', 'reservada', 'confirmada', 'espera', 'expirada', 'cancelada'];
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
   const dayLabel = (day: string) => day?.slice(0, 10).split('-').reverse().join('/');
@@ -98,6 +116,8 @@ namespace PigeWorkshops {
       const state = Vue.reactive({
         tab: admin ? 'catalog' : teacher ? 'agenda' : 'family',
         kind: 'activities',
+        catalogQuery: '',
+        returnKind: '',
         items: [] as Row[],
         instructors: [] as Row[],
         regs: [] as Row[],
@@ -142,6 +162,7 @@ namespace PigeWorkshops {
         due: '',
         clientId: null as number | null,
         confirmReview: false,
+        orderOpen: false,
         limitDate: '',
         limit: 0,
         extraDate: '',
@@ -158,12 +179,14 @@ namespace PigeWorkshops {
       const names: Record<string,string> = {activities:'atividade',types:'tipo de atividade',programs:'programa',spaces:'espaço',groups:'turma',offers:'oferta',campaigns:'campanha'};
       const operations: Record<string,string> = {history:'Histórico da inscrição',decision:'Analisar inscrição',transfer:'Trocar turma',invoice:'Faturar pelo CRM',condition:'Condição especial',settlement:'Registrar acerto financeiro','approve-billing':'Autorizar cobrança posterior'};
       function dialogTitle(): string {
+        if(state.orderOpen)return 'Nova inscrição';
         if(state.form)return (state.editId?'Editar ':'Cadastrar ')+names[state.kind];
         if(state.instructorGroup)return 'Instrutores · '+(list('groups').find(row=>row.id===state.instructorGroup)?.name || 'Turma');
         return operations[state.action] || '';
       }
       let initialDialog = '';
       function dialogValues(): string {
+        if(state.orderOpen)return JSON.stringify([state.campaignId,state.offerId,state.external,state.studentId,state.guardianId,state.studentSearch,state.person,state.selected,state.day,state.accepted]);
         if(state.form)return JSON.stringify([state.form, state.priceText]);
         if(state.instructorGroup)return JSON.stringify(state.assignment);
         if(!state.action || state.action==='history')return '';
@@ -179,13 +202,23 @@ namespace PigeWorkshops {
           title:'Descartar alterações?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true,
         }))return;
         if(ctrl.signal.aborted || state.busy)return;
+        state.orderOpen=false;
         state.form=null;
+        returnToCatalog();
         state.instructorGroup='';
         state.action='';
         state.error=state.notice='';
       }
+      function revealInvalid(event:Event):void {
+        // A required field in a collapsed optional section must still be reachable on submit.
+        if(event.target instanceof HTMLElement) {
+          const section = event.target.closest('details.workshops-options');
+          if(section instanceof HTMLDetailsElement)section.open = true;
+        }
+      }
       async function submitDialog(): Promise<void> {
-        if(state.form)await save();
+        if(state.orderOpen){ if(state.confirmReview) await submit(); else review(); }
+        else if(state.form)await save();
         else if(state.instructorGroup)await saveAssignment();
         else if(state.action && state.action!=='history')await execute();
       }
@@ -198,6 +231,62 @@ namespace PigeWorkshops {
           ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
         });
       const list = (k: string) => state.items.filter((x) => x.kind === k);
+      function prerequisite() {
+        const k = sections[state.kind].requires;
+        return k && !list(k).length ? k : '';
+      }
+      async function visitCatalog(kind:string) {
+        if (state.busy || !sections[kind]) return;
+        await tab('catalog');
+        if (!state.error) selectKind(kind);
+      }
+      function newPrerequisite() {
+        const next = prerequisite();
+        if (state.busy || !can('workshops.manage') || !next) return;
+        const previous = state.kind;
+        selectKind(next);
+        // Missing dependencies can be followed one level at a time from the catalog.
+        if (!prerequisite()) { state.returnKind = previous; edit(); }
+      }
+      function returnToCatalog() {
+        if (state.returnKind) { state.kind = state.returnKind; state.returnKind = ''; }
+      }
+      const instructorLabels = Vue.computed(() => {
+        const now = today(), names = new Map<string,string[]>();
+        for (const row of state.instructors) {
+          if (row.starts > now || (row.ends && row.ends < now)) continue;
+          const group = names.get(row.group_id) || [];
+          if (!group.includes(row.name)) group.push(row.name);
+          names.set(row.group_id,group);
+        }
+        return names;
+      });
+      const byId = Vue.computed(() => new Map(state.items.map((r) => [r.id, r])));
+      const links = Vue.computed(() => {
+        const counts = new Map<string,number>();
+        for (const row of state.items) {
+          const ids = row.kind === 'activities' ? [row.config.type_id,row.config.program_id] :
+            row.kind === 'groups' ? [row.config.space_id] : [];
+          for (const id of ids) if(id) counts.set(id, (counts.get(id) || 0) + 1);
+        }
+        return counts;
+      });
+      function catalogCells(row:Row):string[] {
+        const c = row.config, name = (id:string) => byId.value.get(id)?.name || 'Não informado';
+        const period = () => dayLabel(c.starts)+' a '+dayLabel(c.ends);
+        switch (row.kind) {
+          case 'activities': return [name(c.type_id), c.program_id ? name(c.program_id) : 'Sem programa'];
+          case 'groups': return [name(c.activity_id)+' · '+c.begin.slice(0,5)+' às '+c.finish.slice(0,5), c.location+' · '+c.capacity+' vagas'];
+          case 'offers': return [(offerFormats[c.kind] || c.kind)+' · '+(c.audience==='aberto'?'Público aberto':'Alunos da escola'),period()];
+          case 'campaigns': return [period(), campaignStates[row.state] || row.state];
+          case 'spaces': return [String(c.capacity), String(links.value.get(row.id) || 0)];
+          default: return [String(links.value.get(row.id) || 0)];
+        }
+      }
+      const visibleRows = Vue.computed(() => {
+        const q=normalize(state.catalogQuery);
+        return list(state.kind).filter(row=>!q || [row.name,...catalogCells(row)].some(v=>normalize(v).includes(q)));
+      });
       const selectedOffer = () => state.offers.find((o) => o.id === state.offerId);
       const can = (p: string) => state.permissions.includes(p);
       async function run(fn: () => Promise<void>) {
@@ -249,6 +338,8 @@ namespace PigeWorkshops {
       }
       async function tab(name: string) {
         state.tab = name;
+        state.orderOpen = false;
+        returnToCatalog();
         state.form = null;
         state.instructorGroup = '';
         state.action = '';
@@ -282,7 +373,12 @@ namespace PigeWorkshops {
         state.priceText = state.form!.price == null ? '' : String(state.form!.price / 100);
         initialDialog=dialogValues();
       }
-      function kindChanged() {
+      function selectKind(kind:string) {
+        if (state.busy || !sections[kind] || kind===state.kind) return;
+        state.returnKind = '';
+        state.kind = kind;
+        state.catalogQuery = '';
+        state.error = state.notice = '';
         state.form = null;
         state.preview = null;
         state.instructorGroup = '';
@@ -306,6 +402,7 @@ namespace PigeWorkshops {
             f,
           );
           state.form = null;
+          returnToCatalog();
           await catalog();
           state.notice = 'Cadastro salvo.';
         });
@@ -358,6 +455,17 @@ namespace PigeWorkshops {
           state.instructorGroup = '';
           state.notice = 'Vínculo registrado.';
         });
+      }
+      function openOrder() {
+        if(!admin || !can('workshops.enroll') || state.busy) return;
+        state.error = state.notice = state.action = '';
+        state.form = null;
+        state.instructorGroup = state.campaignId = state.offerId = state.studentId = state.guardianId = state.studentSearch = '';
+        state.students = []; state.guardians = [];
+        state.person = {name:'',birth_date:'',guardian:'',contact:''};
+        resetOrder();
+        state.orderOpen = true;
+        initialDialog=dialogValues();
       }
       function resetOrder() {
         state.key = crypto.randomUUID();
@@ -438,6 +546,7 @@ namespace PigeWorkshops {
               ? '/family/workshop-campaigns/' + props.campaign + '/external'
               : family;
           const row = await call(path, 'POST', body);
+          state.orderOpen = false;
           state.offerId = '';
           resetOrder();
           if (!admin && !guest) await loadFamily();
@@ -580,7 +689,7 @@ namespace PigeWorkshops {
         can,
         tab,
         edit,
-        kindChanged,
+        sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
         dateAdd,
         save,
         choice,
@@ -591,7 +700,7 @@ namespace PigeWorkshops {
         selectedOffer,
         selectedGroups,
         dates,
-        resetOrder,
+        openOrder, resetOrder,
         availableOffers,
         findStudents,
         studentChanged,

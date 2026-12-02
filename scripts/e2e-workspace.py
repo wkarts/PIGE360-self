@@ -211,6 +211,19 @@ try:
         record('Trilho mantém a tela no lugar, abre os cadastros por mouse ou teclado e navega sem expandir')
         page.get_by_role('button',name='+ Nova pessoa',exact=True).click()
         page.get_by_role('dialog').get_by_role('textbox').first.fill('Cadastro em edição')
+        dialog = page.get_by_role('dialog')
+        original = page.viewport_size
+        for viewport in ({'width': 1280, 'height': 800}, {'width': 390, 'height': 844}):
+            page.set_viewport_size(viewport)
+            controls = dialog.locator('.modal-header').evaluate("""header => {
+                const minimize = header.querySelector('[data-task-minimize]');
+                const close = header.querySelector('[data-dialog-close]');
+                const a = minimize.getBoundingClientRect(), b = close.getBoundingClientRect();
+                return {ordered: minimize.nextElementSibling === close,
+                        separated: a.right <= b.left, sameRow: Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 3};
+            }""")
+            assert all(controls.values()), (viewport, controls)
+        page.set_viewport_size(original)
         page.get_by_role('button',name='Minimizar',exact=True).click()
         home=page.get_by_role('tab',name='Visão geral',exact=True)
         close_one=page.get_by_role('button',name='Fechar guia Cadastro único',exact=True)

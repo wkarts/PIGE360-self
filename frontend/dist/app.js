@@ -10,6 +10,23 @@ var PigeWorkshops;
         offers: 'Ofertas e combos',
         campaigns: 'Campanhas',
     };
+    // Same catalog entities as the API. Navigation does not create records or publish a campaign.
+    const catalogAreas = [
+        { label: 'Preparar inscrições', items: ['activities', 'groups', 'offers', 'campaigns'] },
+        { label: 'Cadastros de apoio', items: ['types', 'programs', 'spaces'] },
+    ];
+    const offerFormats = { oficina: 'Oficina avulsa', combo: 'Combo de turmas', adicional: 'Atividade adicional', diária: 'Diária' };
+    const sections = {
+        activities: { create: 'Nova atividade', guidance: 'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty: 'Nenhuma atividade cadastrada.', columns: ['Tipo', 'Programa'], requires: 'types' },
+        groups: { create: 'Nova turma', guidance: 'Defina os encontros e as vagas de cada atividade. O instrutor pode ser vinculado depois.', empty: 'Nenhuma turma cadastrada.', columns: ['Atividade e horário', 'Local e lotação'], requires: 'activities' },
+        offers: { create: 'Nova oferta', guidance: 'Monte oficinas avulsas ou combos com as turmas disponíveis. As vagas continuam pertencendo às turmas.', empty: 'Nenhuma oferta cadastrada.', columns: ['Formato e público', 'Vigência'], requires: 'groups' },
+        campaigns: { create: 'Nova campanha', guidance: 'Reúna ofertas para inscrições online. Uma campanha só fica pública quando você a publica.', empty: 'Nenhuma campanha cadastrada.', columns: ['Período de inscrição', 'Situação'] },
+        types: { create: 'Novo tipo de atividade', guidance: 'Classifique as atividades da escola, por exemplo como esporte, arte ou oficina.', empty: 'Nenhum tipo de atividade cadastrado.', columns: ['Atividades vinculadas', ''] },
+        programs: { create: 'Novo programa', guidance: 'Agrupe atividades em um programa, como o contraturno. O vínculo ao programa é opcional.', empty: 'Nenhum programa cadastrado.', columns: ['Atividades vinculadas', ''] },
+        spaces: { create: 'Novo espaço', guidance: 'Cadastre os locais que compartilham um limite de ocupação entre turmas.', empty: 'Nenhum espaço compartilhado cadastrado.', columns: ['Capacidade', 'Turmas vinculadas'] },
+    };
+    const campaignStates = { draft: 'Rascunho', published: 'Publicada', paused: 'Pausada', closed: 'Encerrada' };
+    const normalize = (v) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
     const statuses = ['solicitada', 'reservada', 'confirmada', 'espera', 'expirada', 'cancelada'];
     const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
     const dayLabel = (day) => day?.slice(0, 10).split('-').reverse().join('/');
@@ -88,6 +105,8 @@ var PigeWorkshops;
             const state = Vue.reactive({
                 tab: admin ? 'catalog' : teacher ? 'agenda' : 'family',
                 kind: 'activities',
+                catalogQuery: '',
+                returnKind: '',
                 items: [],
                 instructors: [],
                 regs: [],
@@ -132,6 +151,7 @@ var PigeWorkshops;
                 due: '',
                 clientId: null,
                 confirmReview: false,
+                orderOpen: false,
                 limitDate: '',
                 limit: 0,
                 extraDate: '',
@@ -148,6 +168,8 @@ var PigeWorkshops;
             const names = { activities: 'atividade', types: 'tipo de atividade', programs: 'programa', spaces: 'espaço', groups: 'turma', offers: 'oferta', campaigns: 'campanha' };
             const operations = { history: 'Histórico da inscrição', decision: 'Analisar inscrição', transfer: 'Trocar turma', invoice: 'Faturar pelo CRM', condition: 'Condição especial', settlement: 'Registrar acerto financeiro', 'approve-billing': 'Autorizar cobrança posterior' };
             function dialogTitle() {
+                if (state.orderOpen)
+                    return 'Nova inscrição';
                 if (state.form)
                     return (state.editId ? 'Editar ' : 'Cadastrar ') + names[state.kind];
                 if (state.instructorGroup)
@@ -156,6 +178,8 @@ var PigeWorkshops;
             }
             let initialDialog = '';
             function dialogValues() {
+                if (state.orderOpen)
+                    return JSON.stringify([state.campaignId, state.offerId, state.external, state.studentId, state.guardianId, state.studentSearch, state.person, state.selected, state.day, state.accepted]);
                 if (state.form)
                     return JSON.stringify([state.form, state.priceText]);
                 if (state.instructorGroup)
@@ -177,13 +201,29 @@ var PigeWorkshops;
                     return;
                 if (ctrl.signal.aborted || state.busy)
                     return;
+                state.orderOpen = false;
                 state.form = null;
+                returnToCatalog();
                 state.instructorGroup = '';
                 state.action = '';
                 state.error = state.notice = '';
             }
+            function revealInvalid(event) {
+                // A required field in a collapsed optional section must still be reachable on submit.
+                if (event.target instanceof HTMLElement) {
+                    const section = event.target.closest('details.workshops-options');
+                    if (section instanceof HTMLDetailsElement)
+                        section.open = true;
+                }
+            }
             async function submitDialog() {
-                if (state.form)
+                if (state.orderOpen) {
+                    if (state.confirmReview)
+                        await submit();
+                    else
+                        review();
+                }
+                else if (state.form)
                     await save();
                 else if (state.instructorGroup)
                     await saveAssignment();
@@ -198,6 +238,75 @@ var PigeWorkshops;
                 ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
             });
             const list = (k) => state.items.filter((x) => x.kind === k);
+            function prerequisite() {
+                const k = sections[state.kind].requires;
+                return k && !list(k).length ? k : '';
+            }
+            async function visitCatalog(kind) {
+                if (state.busy || !sections[kind])
+                    return;
+                await tab('catalog');
+                if (!state.error)
+                    selectKind(kind);
+            }
+            function newPrerequisite() {
+                const next = prerequisite();
+                if (state.busy || !can('workshops.manage') || !next)
+                    return;
+                const previous = state.kind;
+                selectKind(next);
+                // Missing dependencies can be followed one level at a time from the catalog.
+                if (!prerequisite()) {
+                    state.returnKind = previous;
+                    edit();
+                }
+            }
+            function returnToCatalog() {
+                if (state.returnKind) {
+                    state.kind = state.returnKind;
+                    state.returnKind = '';
+                }
+            }
+            const instructorLabels = Vue.computed(() => {
+                const now = today(), names = new Map();
+                for (const row of state.instructors) {
+                    if (row.starts > now || (row.ends && row.ends < now))
+                        continue;
+                    const group = names.get(row.group_id) || [];
+                    if (!group.includes(row.name))
+                        group.push(row.name);
+                    names.set(row.group_id, group);
+                }
+                return names;
+            });
+            const byId = Vue.computed(() => new Map(state.items.map((r) => [r.id, r])));
+            const links = Vue.computed(() => {
+                const counts = new Map();
+                for (const row of state.items) {
+                    const ids = row.kind === 'activities' ? [row.config.type_id, row.config.program_id] :
+                        row.kind === 'groups' ? [row.config.space_id] : [];
+                    for (const id of ids)
+                        if (id)
+                            counts.set(id, (counts.get(id) || 0) + 1);
+                }
+                return counts;
+            });
+            function catalogCells(row) {
+                const c = row.config, name = (id) => byId.value.get(id)?.name || 'Não informado';
+                const period = () => dayLabel(c.starts) + ' a ' + dayLabel(c.ends);
+                switch (row.kind) {
+                    case 'activities': return [name(c.type_id), c.program_id ? name(c.program_id) : 'Sem programa'];
+                    case 'groups': return [name(c.activity_id) + ' · ' + c.begin.slice(0, 5) + ' às ' + c.finish.slice(0, 5), c.location + ' · ' + c.capacity + ' vagas'];
+                    case 'offers': return [(offerFormats[c.kind] || c.kind) + ' · ' + (c.audience === 'aberto' ? 'Público aberto' : 'Alunos da escola'), period()];
+                    case 'campaigns': return [period(), campaignStates[row.state] || row.state];
+                    case 'spaces': return [String(c.capacity), String(links.value.get(row.id) || 0)];
+                    default: return [String(links.value.get(row.id) || 0)];
+                }
+            }
+            const visibleRows = Vue.computed(() => {
+                const q = normalize(state.catalogQuery);
+                return list(state.kind).filter(row => !q || [row.name, ...catalogCells(row)].some(v => normalize(v).includes(q)));
+            });
             const selectedOffer = () => state.offers.find((o) => o.id === state.offerId);
             const can = (p) => state.permissions.includes(p);
             async function run(fn) {
@@ -251,6 +360,8 @@ var PigeWorkshops;
             }
             async function tab(name) {
                 state.tab = name;
+                state.orderOpen = false;
+                returnToCatalog();
                 state.form = null;
                 state.instructorGroup = '';
                 state.action = '';
@@ -290,7 +401,13 @@ var PigeWorkshops;
                 state.priceText = state.form.price == null ? '' : String(state.form.price / 100);
                 initialDialog = dialogValues();
             }
-            function kindChanged() {
+            function selectKind(kind) {
+                if (state.busy || !sections[kind] || kind === state.kind)
+                    return;
+                state.returnKind = '';
+                state.kind = kind;
+                state.catalogQuery = '';
+                state.error = state.notice = '';
                 state.form = null;
                 state.preview = null;
                 state.instructorGroup = '';
@@ -313,6 +430,7 @@ var PigeWorkshops;
                     }
                     await call(base + '/catalog/' + state.kind + (state.editId ? '/' + state.editId : ''), state.editId ? 'PUT' : 'POST', f);
                     state.form = null;
+                    returnToCatalog();
                     await catalog();
                     state.notice = 'Cadastro salvo.';
                 });
@@ -363,6 +481,19 @@ var PigeWorkshops;
                     state.instructorGroup = '';
                     state.notice = 'Vínculo registrado.';
                 });
+            }
+            function openOrder() {
+                if (!admin || !can('workshops.enroll') || state.busy)
+                    return;
+                state.error = state.notice = state.action = '';
+                state.form = null;
+                state.instructorGroup = state.campaignId = state.offerId = state.studentId = state.guardianId = state.studentSearch = '';
+                state.students = [];
+                state.guardians = [];
+                state.person = { name: '', birth_date: '', guardian: '', contact: '' };
+                resetOrder();
+                state.orderOpen = true;
+                initialDialog = dialogValues();
             }
             function resetOrder() {
                 state.key = crypto.randomUUID();
@@ -435,6 +566,7 @@ var PigeWorkshops;
                             ? '/family/workshop-campaigns/' + props.campaign + '/external'
                             : family;
                     const row = await call(path, 'POST', body);
+                    state.orderOpen = false;
                     state.offerId = '';
                     resetOrder();
                     if (!admin && !guest)
@@ -580,7 +712,7 @@ var PigeWorkshops;
                 can,
                 tab,
                 edit,
-                kindChanged,
+                sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
                 dateAdd,
                 save,
                 choice,
@@ -591,7 +723,7 @@ var PigeWorkshops;
                 selectedOffer,
                 selectedGroups,
                 dates,
-                resetOrder,
+                openOrder, resetOrder,
                 availableOffers,
                 findStudents,
                 studentChanged,
@@ -2582,7 +2714,9 @@ var PigeDialogs;
                         backdrop.dataset.taskPaused = '';
                         document.dispatchEvent(new Event('pige-pause-form'));
                     };
-                    header.appendChild(minimize);
+                    // Keep the close control at the end of the header and its keyboard order.
+                    const close = header.querySelector(':scope > [data-dialog-close]');
+                    header.insertBefore(minimize, close);
                 }
             }
             opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -7318,8 +7452,10 @@ var PigeOperations;
             action('Montar lista', 'lists', 'materials.lists', [
                 name,
                 opt('year_id', 'Ano letivo', 'anos', true),
-                opt('grade_id', 'Série', 'séries'),
-                group,
+                pick('audience', 'Lista por', ['Turma', 'Série', 'Aluno']),
+                opt('grade_id', 'Série', 'séries', true),
+                opt('class_id', 'Turma', 'turmas', true),
+                opt('student_id', 'Aluno', 'alunos', true),
                 f('period', 'Período', 'text', true),
                 opt('previous_id', 'Revisão da lista', 'lists'),
                 repeat('items', 'Materiais', [
@@ -7336,15 +7472,16 @@ var PigeOperations;
         ],
         supplyDesk: [
             action('Registrar conferência', 'deliveries', 'materials.receive', [
-                list,
                 { ...student, required: true },
-                product,
+                opt('list_id', 'Lista', 'applicableLists', true),
+                opt('product_id', 'Produto', 'listProducts', true),
                 opt('substitute_id', 'Equivalência', 'produtos'),
                 qty,
                 day,
                 pick('kind', 'Operação', [
                     'entrega',
                     'devolução',
+                    'uso pelo aluno',
                     'dispensa',
                     'reabrir dispensa',
                     'destinação coletiva',
@@ -7576,6 +7713,7 @@ var PigeOperations;
                 products: [],
                 lists: [],
                 checklists: [],
+                receptionLists: [],
                 student: '',
                 account: '',
                 lines: [],
@@ -7612,7 +7750,7 @@ var PigeOperations;
             let initialDialog = '';
             const dialogValues = () => JSON.stringify([s.values, s.quick], (_key, value) => value instanceof File ? [value.name, value.size, value.lastModified] : value);
             const dialogDirty = () => Boolean(s.form && dialogValues() !== initialDialog);
-            const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : 'Detalhe do lançamento';
+            const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
             function clearDialog() {
                 s.form = null;
                 s.detail = null;
@@ -7658,8 +7796,17 @@ var PigeOperations;
                 }));
             }
             async function lookup(k, q = '') {
-                if (['pessoas', 'alunos', 'turmas', 'anos', 'séries', 'unidades', 'produtos', 'usuarios'].includes(k))
-                    set(k, await call('/options/' + encodeURIComponent(k) + '?q=' + encodeURIComponent(q)));
+                if (['pessoas', 'alunos', 'turmas', 'anos', 'séries', 'unidades', 'produtos', 'usuarios'].includes(k)) {
+                    const year = s.form?.path === 'lists' && ['turmas', 'alunos'].includes(k) ? s.values.year_id : undefined;
+                    if (year === '') {
+                        set(k, []);
+                        return;
+                    }
+                    const rows = await call('/options/' + encodeURIComponent(k) + '?q=' + encodeURIComponent(q)
+                        + (year ? '&year_id=' + encodeURIComponent(year) : ''));
+                    if (!year || (s.form?.path === 'lists' && s.values.year_id === year))
+                        set(k, rows);
+                }
             }
             const formList = () => (actions[props.page] || []).filter((v) => can(v.permission));
             async function guarded(fn) {
@@ -7734,6 +7881,10 @@ var PigeOperations;
                     if (props.page.startsWith('supply')) {
                         s.lists = await call('/lists');
                         set('lists', s.lists);
+                        if (!s.student) {
+                            s.checklists = [];
+                            set('deliveries', []);
+                        }
                         if (s.student) {
                             s.checklists = await call('/students/' + s.student + '/lists');
                             set('deliveries', s.checklists.flatMap((l) => l.items.flatMap((i) => i.history.map((e) => ({
@@ -7774,7 +7925,7 @@ var PigeOperations;
                     s.values.method = s.stock.valuation;
                 if (form.path === 'finance-policy')
                     Object.assign(s.values, s.data.policy);
-                if (s.student && 'student_id' in s.values)
+                if (s.student && 'student_id' in s.values && form.path !== 'lists')
                     s.values.student_id = s.student;
                 if (s.account && 'account_id' in s.values)
                     s.values.account_id = s.account;
@@ -7784,6 +7935,61 @@ var PigeOperations;
                         .map((v) => v.source)
                         .filter(Boolean)),
                 ].map((v) => lookup(v)));
+            }
+            const targets = { Turma: 'class_id', Série: 'grade_id', Aluno: 'student_id' };
+            function visibleFields() {
+                const form = s.form;
+                if (!form)
+                    return [];
+                if (form.path === 'products')
+                    return s.advanced ? form.fields.filter(f => f.name !== 'description') : [];
+                if (form.path !== 'lists')
+                    return form.fields;
+                return form.fields.filter(f => !Object.values(targets).includes(f.name) || targets[s.values.audience] === f.name);
+            }
+            Vue.watch(() => [s.form?.path, s.values.year_id, s.values.audience], () => {
+                if (s.form?.path !== 'lists')
+                    return;
+                for (const k of Object.values(targets))
+                    s.values[k] = '';
+                const source = { Turma: 'turmas', Série: 'séries', Aluno: 'alunos' }[s.values.audience];
+                if (source)
+                    lookup(source).catch((e) => { s.error = e.message; });
+            });
+            Vue.watch(() => [s.form?.path, s.values.student_id], async () => {
+                if (s.form?.path !== 'deliveries')
+                    return;
+                const id = s.values.student_id;
+                s.values.list_id = '';
+                s.values.product_id = '';
+                s.receptionLists = [];
+                set('applicableLists', []);
+                set('listProducts', []);
+                if (!id)
+                    return;
+                try {
+                    const rows = await call('/students/' + encodeURIComponent(id) + '/lists');
+                    if (s.form?.path !== 'deliveries' || s.values.student_id !== id)
+                        return;
+                    s.receptionLists = rows;
+                    set('applicableLists', rows.map(l => ({ id: l.id, name: l.name + ' · ' + l.audience.kind + ': ' + l.audience.name + ' · ' + l.audience.year + ' · ' + l.period })));
+                }
+                catch (e) {
+                    if (s.values.student_id === id)
+                        s.error = String(e);
+                }
+            });
+            Vue.watch(() => s.values.list_id, () => {
+                if (s.form?.path !== 'deliveries')
+                    return;
+                s.values.product_id = '';
+                const row = s.receptionLists.find(l => l.id === s.values.list_id);
+                set('listProducts', (row?.items || []).map((i) => ({ id: i.product_id, name: i.description })));
+            });
+            async function publishList(row) {
+                await startForm(actions.supplyLists[1]);
+                s.values.list_id = row.id;
+                initialDialog = dialogValues();
             }
             function serialize(fields, values) {
                 const out = {};
@@ -7801,7 +8007,8 @@ var PigeOperations;
                 return out;
             }
             async function payload() {
-                const form = s.form, v = Object.assign({}, form.preset, serialize(form.fields, s.values));
+                const form = s.form, v = Object.assign({}, form.preset, serialize(form.path === 'lists' ? visibleFields() : form.fields, s.values));
+                delete v.audience;
                 if (form.path !== 'products' && form.path !== 'sale-eligibility' && form.path !== 'instruments')
                     v.key = s.key;
                 for (const k of ['file_id', 'photo_id'])
@@ -7896,6 +8103,8 @@ var PigeOperations;
                             : res.eligible
                                 ? 'Seleção disponível para venda.'
                                 : 'Operação registrada' + (res.id ? ' · ' + res.id : '') + '.';
+                    if (form.path === 'deliveries')
+                        s.student = body.student_id;
                     s.form = null;
                     s.preview = null;
                     await reload();
@@ -7960,6 +8169,8 @@ var PigeOperations;
                 startForm,
                 submit,
                 choices,
+                visibleFields,
+                publishList,
                 lookup,
                 records,
                 readable,

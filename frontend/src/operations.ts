@@ -225,8 +225,10 @@ namespace PigeOperations {
       action('Montar lista', 'lists', 'materials.lists', [
         name,
         opt('year_id', 'Ano letivo', 'anos', true),
-        opt('grade_id', 'Série', 'séries'),
-        group,
+        pick('audience', 'Lista por', ['Turma', 'Série', 'Aluno']),
+        opt('grade_id', 'Série', 'séries', true),
+        opt('class_id', 'Turma', 'turmas', true),
+        opt('student_id', 'Aluno', 'alunos', true),
         f('period', 'Período', 'text', true),
         opt('previous_id', 'Revisão da lista', 'lists'),
         repeat(
@@ -248,15 +250,16 @@ namespace PigeOperations {
     ],
     supplyDesk: [
       action('Registrar conferência', 'deliveries', 'materials.receive', [
-        list,
         { ...student, required: true },
-        product,
+        opt('list_id', 'Lista', 'applicableLists', true),
+        opt('product_id', 'Produto', 'listProducts', true),
         opt('substitute_id', 'Equivalência', 'produtos'),
         qty,
         day,
         pick('kind', 'Operação', [
           'entrega',
           'devolução',
+          'uso pelo aluno',
           'dispensa',
           'reabrir dispensa',
           'destinação coletiva',
@@ -565,6 +568,7 @@ namespace PigeOperations {
         products: [] as Row[],
         lists: [] as Row[],
         checklists: [] as Row[],
+        receptionLists: [] as Row[],
         student: '',
         account: '',
         lines: [] as Row[],
@@ -603,7 +607,7 @@ namespace PigeOperations {
       const dialogValues = () => JSON.stringify([s.values, s.quick], (_key, value) =>
         value instanceof File ? [value.name, value.size, value.lastModified] : value);
       const dialogDirty = () => Boolean(s.form && dialogValues() !== initialDialog);
-      const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : 'Detalhe do lançamento';
+      const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
       function clearDialog() {
         s.form = null;
         s.detail = null;
@@ -641,7 +645,13 @@ namespace PigeOperations {
       }
       async function lookup(k: string, q = '') {
         if (['pessoas', 'alunos', 'turmas', 'anos', 'séries', 'unidades', 'produtos', 'usuarios'].includes(k))
-          set(k, await call('/options/' + encodeURIComponent(k) + '?q=' + encodeURIComponent(q)));
+        {
+          const year = s.form?.path === 'lists' && ['turmas', 'alunos'].includes(k) ? s.values.year_id : undefined;
+          if (year === '') { set(k, []); return; }
+          const rows = await call('/options/' + encodeURIComponent(k) + '?q=' + encodeURIComponent(q)
+            + (year ? '&year_id=' + encodeURIComponent(year) : ''));
+          if (!year || (s.form?.path === 'lists' && s.values.year_id === year)) set(k, rows);
+        }
       }
       const formList = () => (actions[props.page] || []).filter((v) => can(v.permission));
       async function guarded(fn: () => Promise<void>) {
@@ -735,6 +745,7 @@ namespace PigeOperations {
           if (props.page.startsWith('supply')) {
             s.lists = await call('/lists');
             set('lists', s.lists);
+            if (!s.student) { s.checklists = []; set('deliveries', []); }
             if (s.student) {
               s.checklists = await call('/students/' + s.student + '/lists');
               set(
@@ -778,7 +789,7 @@ namespace PigeOperations {
         }
         if (form.path === 'stock-valuation') s.values.method = s.stock.valuation;
         if (form.path === 'finance-policy') Object.assign(s.values, s.data.policy);
-        if (s.student && 'student_id' in s.values) s.values.student_id = s.student;
+        if (s.student && 'student_id' in s.values && form.path !== 'lists') s.values.student_id = s.student;
         if (s.account && 'account_id' in s.values) s.values.account_id = s.account;
         initialDialog = dialogValues();
         await Promise.all(
@@ -790,6 +801,44 @@ namespace PigeOperations {
             ),
           ].map((v) => lookup(v!)),
         );
+      }
+      const targets: Record<string, string> = { Turma: 'class_id', Série: 'grade_id', Aluno: 'student_id' };
+      function visibleFields() {
+        const form = s.form;
+        if (!form) return [];
+        if (form.path === 'products') return s.advanced ? form.fields.filter(f => f.name !== 'description') : [];
+        if (form.path !== 'lists') return form.fields;
+        return form.fields.filter(f => !Object.values(targets).includes(f.name) || targets[s.values.audience] === f.name);
+      }
+      Vue.watch(() => [s.form?.path, s.values.year_id, s.values.audience], () => {
+        if (s.form?.path !== 'lists') return;
+        for (const k of Object.values(targets)) s.values[k] = '';
+        const source = {Turma:'turmas', Série:'séries', Aluno:'alunos'}[s.values.audience as 'Turma'|'Série'|'Aluno'];
+        if (source) lookup(source).catch((e: Error) => {s.error=e.message;});
+      });
+      Vue.watch(() => [s.form?.path, s.values.student_id], async () => {
+        if (s.form?.path !== 'deliveries') return;
+        const id = s.values.student_id;
+        s.values.list_id = ''; s.values.product_id = ''; s.receptionLists = [];
+        set('applicableLists', []); set('listProducts', []);
+        if (!id) return;
+        try {
+          const rows: Row[] = await call('/students/' + encodeURIComponent(id) + '/lists');
+          if (s.form?.path !== 'deliveries' || s.values.student_id !== id) return;
+          s.receptionLists = rows;
+          set('applicableLists', rows.map(l => ({id:l.id, name:l.name+' · '+l.audience.kind+': '+l.audience.name+' · '+l.audience.year+' · '+l.period})));
+        } catch (e) { if (s.values.student_id === id) s.error = String(e); }
+      });
+      Vue.watch(() => s.values.list_id, () => {
+        if (s.form?.path !== 'deliveries') return;
+        s.values.product_id = '';
+        const row = s.receptionLists.find(l => l.id === s.values.list_id);
+        set('listProducts', (row?.items || []).map((i: Row) => ({id:i.product_id, name:i.description})));
+      });
+      async function publishList(row: Row) {
+        await startForm(actions.supplyLists[1]);
+        s.values.list_id = row.id;
+        initialDialog = dialogValues();
       }
       function serialize(fields: Field[], values: Row): Row {
         const out: Row = {};
@@ -807,7 +856,8 @@ namespace PigeOperations {
       }
       async function payload(): Promise<Row> {
         const form = s.form!,
-          v = Object.assign({}, form.preset, serialize(form.fields, s.values));
+          v = Object.assign({}, form.preset, serialize(form.path === 'lists' ? visibleFields() : form.fields, s.values));
+        delete v.audience;
         if (form.path !== 'products' && form.path !== 'sale-eligibility' && form.path !== 'instruments')
           v.key = s.key;
         for (const k of ['file_id', 'photo_id'])
@@ -896,6 +946,7 @@ namespace PigeOperations {
               : res.eligible
                 ? 'Seleção disponível para venda.'
                 : 'Operação registrada' + (res.id ? ' · ' + res.id : '') + '.';
+          if (form.path === 'deliveries') s.student = body.student_id;
           s.form = null;
           s.preview = null;
           await reload();
@@ -964,6 +1015,8 @@ namespace PigeOperations {
         startForm,
         submit,
         choices,
+        visibleFields,
+        publishList,
         lookup,
         records,
         readable,

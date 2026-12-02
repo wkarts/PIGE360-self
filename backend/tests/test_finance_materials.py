@@ -797,3 +797,52 @@ def test_scoped_teacher_request_and_cost_snapshot(api):
     assert result["demands"] == [] and result["balances"][0]["reserved"] == 2000
     post(api, "stock-valuation", method="Sem valorização")
     assert all("unit_cost" not in m for m in api.get(BASE + "stock")["movements"])
+
+
+def test_supply_list_targets_overlap_and_personal_use(api, client, admin):
+    from conftest import API
+    c = api.catalogs(capacity=4)
+    group = c["group"]
+    peer_group = api.post("/class-groups", dict(name="3º B", unit_id=c["unit"]["id"],
+        academic_year_id=c["year"]["id"], grade_id=c["grade"]["id"], shift_id=c["shift"]["id"], capacity=3))
+    a, b, peer, draft = [api.student(n)["id"] for n in ("Aluno A", "Aluno B", "Aluno da outra turma", "Sem matrícula efetiva")]
+    for sid, g in [(a, group), (b, group), (peer, peer_group)]:
+        api.guardian({"id": sid}, "Responsável " + sid)
+        api.move(api.enroll({"id": sid}, g), "activate")
+    api.enroll({"id": draft}, group)
+    product_id = product(api, "Estojo do aluno")["id"]
+    common = dict(name="Conferência", year_id=c["year"]["id"], period="Março",
+                  items=[dict(product_id=product_id, quantity=3)])
+    grade, turma, individual = [post(api, "lists", 201, **common, **target)["id"] for target in (
+        dict(grade_id=c["grade"]["id"]), dict(class_id=group["id"]), dict(student_id=a))]
+    for ident in (grade, turma, individual):
+        post(api, "list-publications", list_id=ident)
+    post(api, "lists", 422, **common, student_id=draft)
+    post(api, "lists", 422, **common, student_id=a, class_id=group["id"])
+    def check(sid):
+        return {r["id"]:r for r in api.get(BASE+"students/"+sid+"/lists")}
+    company = api.client.get("/api/v1/companies", headers=admin).json()[0]["id"]
+    school = client.post("/api/v1/schools", headers=admin, json=dict(company_id=company,name="Outro colégio")).json()
+    foreign = API(client,admin,school).student("Aluno externo")["id"]
+    post(api,"lists",404,**common,student_id=foreign)
+    assert set(check(a)) == {grade, turma, individual}
+    assert set(check(b)) == {grade, turma}
+    assert set(check(peer)) == {grade}
+    assert not check(draft)
+    assert check(a)[individual]["audience"] == dict(kind="Aluno", name="Aluno A", year="2026")
+    opts = api.get(BASE+"options/alunos?year_id="+c["year"]["id"])
+    assert {r["id"] for r in opts} == {a, b, peer}
+    payload = dict(list_id=individual, student_id=a, product_id=product_id, day=TODAY, reason="Conferência")
+    post(api, "deliveries", 409, **dict(payload, student_id=b), quantity=1, kind="entrega")
+    receipt = post(api, "deliveries", 201, **payload, quantity=2, kind="entrega")
+    used = post(api, "deliveries", 201, **payload, quantity=1, kind="uso pelo aluno")
+    post(api, "deliveries", 409, **payload, quantity=2, kind="uso pelo aluno")
+    post(api, "deliveries", 201, **payload, quantity=1, kind="dispensa")
+    row = check(a)[individual]["items"][0]
+    assert (row["received"], row["consumed"], row["custody"], row["pending"], row["waived"]) == (2000,1000,1000,0,1000)
+    assert check(a)[turma]["items"][0]["pending"] == 3000
+    assert check(a)[grade]["items"][0]["history"] == []
+    post(api, "delivery-corrections", 409, id=receipt["id"], day=TODAY, reason="Uso posterior")
+    post(api, "delivery-corrections", id=used["id"], day=TODAY, reason="Ajuste do consumo")
+    assert check(a)[individual]["items"][0]["custody"] == 2000
+    assert api.get(BASE+"stock")["balances"] == []

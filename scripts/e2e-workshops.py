@@ -21,7 +21,7 @@ sock.bind(("127.0.0.1", 0))
 port = sock.getsockname()[1]
 base = f"http://127.0.0.1:{port}"
 os.environ["APP_URL"] = base
-from test_workshops import group, create, offer, choice, campaign, family, today
+from test_workshops import group, offer, choice, campaign, family, today
 from app.main import app
 import uvicorn
 from playwright.sync_api import sync_playwright, expect
@@ -31,23 +31,25 @@ client = next(gen)
 admin = t.admin.__wrapped__(client)
 school = client.get("/api/v1/schools", headers=admin).json()[0]
 api = t.API(client, admin, school)
-typ = create(api, "types", "Oficina")
-music = group(api, "Música de teste", typ["id"])
-off = offer(
-    api, "Oferta musical", [choice("Incluso", [music])], on_submit="solicitada", term="Termo fictício."
-)
-camp = campaign(api, [off])
-child, guardian = family(api, "Portal navegador")
-teacher = api.post("/persons", {"name": "Instrutora do navegador"})
-api.post(
-    "/workshops/groups/" + music["id"] + "/instructors",
-    dict(person_id=teacher["id"], role="titular", starts=today().isoformat(), reason="Teste isolado"),
-)
-for p, r in [(teacher, "instructor"), (guardian, "guardian")]:
-    api.post(
-        "/users",
-        dict(name=p["name"], email=r + "@example.com", password=t.PASSWORD, role=r, person_id=p["id"]),
+def seed_after_first_type(typ):
+    music = group(api, "Música de teste", typ["id"])
+    off = offer(
+        api, "Oferta musical", [choice("Incluso", [music])], on_submit="solicitada", term="Termo fictício."
     )
+    camp = campaign(api, [off])
+    child, guardian = family(api, "Portal navegador")
+    teacher = api.post("/persons", {"name": "Instrutora do navegador"})
+    api.post(
+        "/workshops/groups/" + music["id"] + "/instructors",
+        dict(person_id=teacher["id"], role="titular", starts=today().isoformat(), reason="Teste isolado"),
+    )
+    for p, r in [(teacher, "instructor"), (guardian, "guardian")]:
+        api.post(
+            "/users",
+            dict(name=p["name"], email=r + "@example.com", password=t.PASSWORD, role=r, person_id=p["id"]),
+        )
+    return off, camp
+
 server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
 thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
 thread.start()
@@ -88,10 +90,81 @@ with sync_playwright() as pw:
     mgr = browser()
     pg = session(mgr, "/#/workshops", "admin@example.com")
     pg.locator('a[href="#/workshops"]:visible').first.click()
-    cadastro = pg.get_by_label("Cadastro", exact=True)
+    catalogo = pg.get_by_role("navigation", name="Cadastros das atividades")
+    expect(catalogo.get_by_role("button")).to_have_count(7)
+    def selecionar_catalogo(label):
+        button = catalogo.get_by_role("button", name=label, exact=True)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+    def header_actions(dialog):
+        header = dialog.locator(".modal-header")
+        expect(header.get_by_role("button", name="Minimizar")).to_be_visible()
+        assert header.evaluate("""header => {
+            const title = header.querySelector('[data-dialog-title]').getBoundingClientRect();
+            const min = header.querySelector('[data-task-minimize]').getBoundingClientRect();
+            const close = header.querySelector('[data-dialog-close]').getBoundingClientRect();
+            return title.right <= min.left + 1 && min.right <= close.left + 1
+                && close.right <= header.getBoundingClientRect().right + 1
+                && close.top < min.bottom && min.top < close.bottom;
+        }"""), "O cabeçalho deve mostrar título, Minimizar e Fechar, nessa ordem"
+    def lista(label):
+        return pg.get_by_role("table", name=label, exact=True)
+    # Start from an empty school: the shortcut creates only the type the manager saves.
+    expect(pg.get_by_role("heading",name="Nenhuma atividade cadastrada.")).to_be_visible()
+    pg.get_by_role("button", name="Cadastrar tipo de atividade").click()
+    first_type = pg.get_by_role("dialog", name="Cadastrar tipo de atividade")
+    first_type.get_by_label("Nome", exact=True).fill("Oficina")
+    first_type.get_by_role("button", name="Salvar cadastro").click()
+    expect(first_type).to_be_hidden()
+    expect(catalogo.get_by_role("button", name="Atividades e oficinas")).to_have_attribute("aria-pressed","true")
+    items = api.get("/workshops/catalog")["items"]
+    assert len(items)==1 and items[0]["kind"]=="types"
+    off, camp = seed_after_first_type(items[0])
+    pg.get_by_role("button",name="Inscrever pelo Gestor").click()
+    pg.get_by_role("button",name="Nova inscrição",exact=True).click()
+    desk = pg.get_by_role("dialog",name="Nova inscrição")
+    expect(desk.get_by_label("Oferta",exact=True)).to_be_visible()
+    desk.get_by_label("Oferta",exact=True).select_option(off["id"])
+    if args.evidencias:
+        pg.screenshot(path=args.evidencias/"balcao-desktop.png")
+    desk.get_by_role("button",name="Cancelar").click()
+    pg.get_by_role("button",name="Descartar alterações",exact=True).click()
+    expect(desk).to_be_hidden()
+    pg.get_by_role("button", name="Cadastros e campanhas").click()
+    selecionar_catalogo("Atividades e oficinas")
+    expect(pg.get_by_role("button", name="Nova atividade")).to_be_visible()
+    pg.get_by_label("Buscar neste cadastro").fill("sem-correspondencia")
+    expect(pg.get_by_text("Nenhum registro corresponde à busca.")).to_be_visible()
+    pg.get_by_role("button", name="Limpar busca").click()
+    expect(lista("Atividades e oficinas")).to_be_visible()
+    if args.evidencias:
+        pg.screenshot(path=args.evidencias/"catalogo-atividades-desktop.png")
+    selecionar_catalogo("Turmas")
+    expect(lista("Turmas").get_by_text("Instrutora do navegador", exact=True)).to_be_visible()
+    selecionar_catalogo("Ofertas e combos")
+    pg.get_by_role("button", name="Editar", exact=True).first.click()
+    oferta = pg.get_by_role("dialog", name="Editar oferta")
+    header_actions(oferta)
+    expect(oferta.get_by_role("option", name="Oficina avulsa")).to_have_attribute("value", "oficina")
+    extra = oferta.locator("details.workshops-options").filter(has=pg.get_by_role("heading", name="Valores e cobrança"))
+    expect(extra.get_by_label("Política financeira")).to_be_hidden()
+    extra.locator("summary").click()
+    expect(extra.get_by_label("Política financeira")).to_be_visible()
+    extra.locator("summary").click()
+    oferta.get_by_role("button",name="Adicionar grupo de escolha").click()
+    groups = oferta.get_by_role("group",name="Grupo de escolha",exact=False)
+    expect(groups).to_have_count(2)
+    groups.last.get_by_label("Nome do grupo").fill("Segundo grupo de teste")
+    groups.last.get_by_role("button", name="Remover grupo").click()
+    expect(groups).to_have_count(1)
+    if args.evidencias:
+        pg.screenshot(path=args.evidencias/"modal-oferta-desktop.png")
+    oferta.get_by_role("button", name="Cancelar").click()
+
+
     expect(pg.get_by_role("button", name="Cadastros e campanhas")).to_have_attribute("aria-pressed", "true")
-    cadastro.select_option("types")
-    opener = pg.get_by_role("button", name="Novo cadastro")
+    selecionar_catalogo("Tipos de atividade")
+    opener = pg.get_by_role("button", name="Novo tipo de atividade")
     opener.click()
     dialog = pg.get_by_role("dialog", name="Cadastrar tipo de atividade")
     expect(dialog.get_by_role("heading")).to_be_focused()
@@ -104,11 +177,12 @@ with sync_playwright() as pw:
     expect(dialog.get_by_label("Nome", exact=True)).to_have_value("Arte e movimento")
     dialog.get_by_role("button", name="Salvar cadastro").click()
     expect(dialog).to_be_hidden()
-    expect(cadastro).to_have_value("types")
+    expect(catalogo.get_by_role("button", name="Tipos de atividade")).to_have_attribute("aria-pressed", "true")
     pg.set_viewport_size(dict(width=390, height=844))
-    pg.locator("article").filter(has_text="Arte e movimento").get_by_role("button", name="Editar").click()
+    lista("Tipos de atividade").get_by_role("row").filter(has_text="Arte e movimento").get_by_role("button", name="Editar").click()
     editor = pg.get_by_role("dialog", name="Editar tipo de atividade")
     expect(editor.get_by_label("Nome", exact=True)).to_have_value("Arte e movimento")
+    header_actions(editor)
     assert editor.evaluate("el => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth + 1")
     if args.evidencias:
         pg.screenshot(path=args.evidencias/"edicao-celular.png")
@@ -116,15 +190,16 @@ with sync_playwright() as pw:
     pg.keyboard.press("Escape")
     pg.get_by_role("button", name="Descartar alterações", exact=True).click()
     expect(editor).to_be_hidden()
-    expect(pg.locator("article").filter(has_text="Arte e movimento")).to_be_visible()
-    expect(cadastro).to_have_value("types")
+    expect(lista("Tipos de atividade").get_by_role("row").filter(has_text="Arte e movimento")).to_be_visible()
+    expect(catalogo.get_by_role("button", name="Tipos de atividade")).to_have_attribute("aria-pressed", "true")
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     pg.set_viewport_size(dict(width=1366, height=844))
-    cadastro.select_option("groups")
+    selecionar_catalogo("Turmas")
     pg.get_by_role("button", name="Instrutores", exact=True).first.click()
     instructors = pg.get_by_role("dialog", name="Instrutores", exact=False)
     expect(instructors.get_by_label("Profissional", exact=True)).to_be_visible()
     instructors.get_by_role("button", name="Cancelar").click()
-    pg.get_by_label("Cadastro", exact=True).select_option("campaigns")
+    selecionar_catalogo("Campanhas")
     pg.get_by_role("button", name="Revisar página").click()
     pg.get_by_role("button", name="Publicar para inscrição online").click()
     expect(pg.get_by_role("link", name="Abrir link")).to_be_visible()
@@ -156,6 +231,22 @@ with sync_playwright() as pw:
     expect(pf.get_by_text("presente", exact=False).first).to_be_visible()
     assert pf.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     assert pt.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    # An independent enrollment at the counter uses the same API without a campaign.
+    desk_child, desk_guardian = family(api,"Balcão fictício")
+    pg.get_by_role("button",name="Inscrever pelo Gestor").click()
+    pg.get_by_role("button",name="Nova inscrição",exact=True).click()
+    expect(desk.get_by_label("Campanha",exact=True)).to_have_value("")
+    desk.get_by_label("Oferta",exact=True).select_option(off["id"])
+    desk.get_by_label("Buscar aluno").fill("Balcão fictício")
+    desk.get_by_role("button",name="Buscar aluno").click()
+    desk.get_by_label("Aluno",exact=True).select_option(desk_child["id"])
+    desk.get_by_label("Responsável vinculado").select_option(desk_guardian["id"])
+    desk.get_by_text("Li e aceito o termo da oferta.").click()
+    desk.get_by_role("button",name="Revisar inscrição").click()
+    expect(desk.get_by_role("heading",name="Resumo do pedido")).to_be_visible()
+    desk.get_by_role("button",name="Enviar inscrição").click()
+    expect(desk).to_be_hidden()
+    expect(pg.get_by_text("Protocolo AC-",exact=False)).to_be_visible()
     print(
         "OK: publicação explícita -> inscrição pelo celular -> decisão no Gestor -> chamada no celular -> família.",
         flush=True,

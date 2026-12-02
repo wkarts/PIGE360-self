@@ -21,6 +21,7 @@ def options(
     school: Scope,
     user: Actor,
     q: str = "",
+    year_id: str | None = None,
     limit: int = Query(50, ge=1, le=200),
 ):
     perms = permissions_for(user, db, school.id)
@@ -43,6 +44,10 @@ def options(
             .join(m.Person, m.Person.id == m.Student.person_id)
             .where(m.Student.school_id == school.id)
         )
+        if year_id:
+            query = query.where(m.Student.id.in_(select(m.Enrollment.student_id).where(
+                m.Enrollment.school_id == school.id, m.Enrollment.academic_year_id == year_id,
+                m.Enrollment.status == "active")))
         label = m.Person.name
     else:
         model = {
@@ -55,6 +60,8 @@ def options(
         }[kind]
         label = model.description if kind == "produtos" else model.name
         query = select(model.id, label).where(model.school_id == school.id)
+        if kind == "turmas" and year_id:
+            query = query.where(m.ClassGroup.academic_year_id == year_id)
         if kind == "produtos":
             query = query.where(Product.active.is_(True))
     if kind != "usuarios" and not perms.intersection(

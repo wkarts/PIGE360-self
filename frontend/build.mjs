@@ -25,7 +25,7 @@ execFileSync(compiler,['-p',path.join(root,'tsconfig.teacher.json')],{stdio:'inh
 const renders={};
 for(const name of ['workshops','operationPortal','operations','operationField','asaas','contractValue','enrollmentWorkflow','academicPreparation','notificationEmail','app','portal','familyPortal','teacherPortal','portalMail','portalProtocols','actionDialog','expansion','camera','users','assist','diagnostics','diary','educacenso','contracts','signing','reports','legacyImport','learning','community','news','mailcow','audit','email','lifecycle']){
  const fragment=key=>fs.readFileSync(path.join(root,'templates',key+'.html'),'utf8');
- const template=fs.readFileSync(path.join(root,'templates',name+'.html'),'utf8').replaceAll('<!-- MFA-MANAGE -->',fragment('mfa-manage')).replaceAll('<!-- MFA-CHALLENGE -->',fragment('mfa-challenge')).replaceAll('<!-- FAMILY -->',fragment('family')).replaceAll('<!-- FAMILY-AUTO-PIX -->',fragment('family-auto-pix')).replaceAll('<!-- FAMILY-CARD -->',fragment('family-card')).replaceAll('<!-- FORM-FIELDS -->',fragment('form-fields'));
+ const template=fs.readFileSync(path.join(root,'templates',name+'.html'),'utf8').replaceAll('<!-- MFA-MANAGE -->',fragment('mfa-manage')).replaceAll('<!-- MFA-CHALLENGE -->',fragment('mfa-challenge')).replaceAll('<!-- FAMILY -->',fragment('family')).replaceAll('<!-- FAMILY-AUTO-PIX -->',fragment('family-auto-pix')).replaceAll('<!-- FAMILY-CARD -->',fragment('family-card')).replaceAll('<!-- WORKSHOP-ORDER-FIELDS -->',fragment('workshop-order-fields')).replaceAll('<!-- FORM-FIELDS -->',fragment('form-fields'));
  const errors=[];
  const render=sandbox.Vue.compile(template,{hoistStatic:false,onError:error=>errors.push(String(error))});
  if(errors.length)throw new Error(name+': '+errors.join('; '));

@@ -34,6 +34,8 @@ class ListInput(Action):
     name: str = Field(min_length=1, max_length=200)
     class_id: str | None = None
     grade_id: str | None = None
+    # Omit the new field on legacy requests to retain command fingerprints.
+    student_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     year_id: str
     period: Text
     previous_id: str | None = None
@@ -46,10 +48,13 @@ def enrolled(db, sid, config):
         .join(m.ClassGroup, m.ClassGroup.id == m.Enrollment.class_group_id)
         .where(
             m.Enrollment.school_id == sid,
+            m.ClassGroup.school_id == sid,
             m.Enrollment.academic_year_id == config["year_id"],
             m.Enrollment.status == "active",
         )
     )
+    if config.get("student_id"):
+        query = query.where(m.Enrollment.student_id == config["student_id"])
     if config["class_id"]:
         query = query.where(m.Enrollment.class_group_id == config["class_id"])
     if config["grade_id"]:
@@ -62,14 +67,20 @@ def new_list(data: ListInput, db: DB, school: Scope, user: Actor, request: Reque
     require(user, "materials.lists")
 
     def make():
-        refs(db, school.id, class_id=data.class_id, grade_id=data.grade_id, year_id=data.year_id)
-        if not (data.class_id or data.grade_id) or len({i.product_id for i in data.items}) != len(data.items):
+        refs(db, school.id, class_id=data.class_id, grade_id=data.grade_id, year_id=data.year_id, student_id=data.student_id)
+        if not (data.student_id or data.class_id or data.grade_id) or len({i.product_id for i in data.items}) != len(data.items):
             fail(422, "Confira o público e os itens repetidos da lista.")
         if data.class_id:
             group = scoped(db, m.ClassGroup, data.class_id, school.id)
             if group.academic_year_id != data.year_id or data.grade_id and group.grade_id != data.grade_id:
                 fail(422, "Turma incompatível com o ano ou série.")
         cfg = data.model_dump(mode="json", exclude={"key"})
+        if data.student_id:
+            if data.class_id or data.grade_id:
+                fail(422, "Uma lista individual não pode ter uma turma ou série como público adicional.")
+            if db.scalar(enrolled(db, school.id, cfg)) is None:
+                fail(422, "Selecione um aluno com matrícula ativa nesta escola e ano letivo.")
+        cfg["audience"] = audience(db, school.id, cfg)
         if data.previous_id:
             prior = document(db, school.id, "list", data.previous_id)
             cfg["root"] = prior.data.get("root") or prior.id
@@ -102,6 +113,8 @@ def publish(data: Publish, db: DB, school: Scope, user: Actor, request: Request)
     def run():
         row = document(db, school.id, "list", data.list_id)
         if row.state == "draft":
+            if row.data.get("student_id") and db.scalar(enrolled(db, school.id, row.data)) is None:
+                fail(409, "O aluno não possui mais matrícula ativa no ano desta lista.")
             row.state = "published"
             row.version += 1
             if prev := row.data.get("previous_id"):
@@ -122,7 +135,7 @@ class Receipt(Action):
     student_id: str
     product_id: str
     quantity: Qty
-    kind: Literal["entrega", "devolução", "dispensa", "reabrir dispensa", "destinação coletiva"]
+    kind: Literal["entrega", "devolução", "dispensa", "reabrir dispensa", "destinação coletiva", "uso pelo aluno"]
     day: date
     reason: str = Field(min_length=1, max_length=500)
     condition: Text = ""
@@ -183,11 +196,13 @@ def checklist(db, row, student):
         received = sum(e.received for e in history)
         waived = sum(e.waived for e in history)
         donated = sum(e.data.get("donated", 0) for e in history)
+        consumed = sum(e.data.get("consumed", 0) for e in history)
         result.append(
             dict(
                 item,
                 received=received,
-                custody=received - donated,
+                custody=received - donated - consumed,
+                consumed=consumed,
                 waived=waived,
                 pending=max(0, item["expected"] - received - waived),
                 history=[
@@ -202,7 +217,24 @@ def checklist(db, row, student):
                 ],
             )
         )
-    return dict(id=row.id, name=row.name, period=row.data["period"], items=result)
+    return dict(id=row.id, name=row.name, period=row.data["period"], items=result,
+                audience=audience(db, row.school_id, row.data))
+
+
+def audience(db, sid, cfg):
+    # Store identifiers as the authority. Display the documented audience as of creation,
+    # even if a later school-year cleanup archived/deleted the linked catalog entry.
+    if snapshot := cfg.get("audience"):
+        return snapshot
+    if student_id := cfg.get("student_id"):
+        kind = "Aluno"
+        label = db.scalar(select(m.Person.name).join(m.Student, m.Student.person_id == m.Person.id)
+                          .where(m.Student.id == student_id, m.Student.school_id == sid, m.Person.school_id == sid))
+    else:
+        model, ident, kind = (m.ClassGroup, cfg["class_id"], "Turma") if cfg.get("class_id") else (m.Grade, cfg.get("grade_id"), "Série")
+        label = db.scalar(select(model.name).where(model.id == ident, model.school_id == sid))
+    year = db.scalar(select(m.AcademicYear.name).where(m.AcademicYear.id == cfg.get("year_id"), m.AcademicYear.school_id == sid))
+    return dict(kind=kind, name=label or "Cadastro não disponível", year=year or "Ano não disponível")
 
 
 @router.post("/deliveries", status_code=201)
@@ -242,7 +274,7 @@ def deliver(data: Receipt, db: DB, school: Scope, user: Actor, request: Request)
             fail(409, "Quantidade superior à pendência ou custódia.")
         cfg = data.model_dump(mode="json")
         actual = data.substitute_id or data.product_id
-        if data.kind in ("devolução", "destinação coletiva"):
+        if data.kind in ("devolução", "destinação coletiva", "uso pelo aluno"):
             history = db.scalars(
                 select(Delivery).where(
                     Delivery.list_id == row.id,
@@ -251,12 +283,14 @@ def deliver(data: Receipt, db: DB, school: Scope, user: Actor, request: Request)
                 )
             )
             actual_custody = sum(
-                e.received - e.data.get("donated", 0)
+                e.received - e.data.get("donated", 0) - e.data.get("consumed", 0)
                 for e in history
                 if (e.data.get("substitute_id") or e.product_id) == actual
             )
             if n > actual_custody:
                 fail(409, "O item físico indicado não está em custódia nessa quantidade.")
+        if data.kind == "uso pelo aluno":
+            cfg["consumed"] = n  # saída apenas da custódia pessoal, sem tocar no Kardex
         if data.kind == "destinação coletiva":
             from decimal import Decimal
 
@@ -314,7 +348,7 @@ def deliver(data: Receipt, db: DB, school: Scope, user: Actor, request: Request)
 @router.get("/lists")
 def lists(db: DB, school: Scope, user: Actor):
     require(user, "materials.read")
-    return [output(v) for v in docs(db, school.id, "list")]
+    return [dict(output(v), audience=audience(db, school.id, v.data)) for v in docs(db, school.id, "list")]
 
 
 def student_lists(db, student):
@@ -365,6 +399,15 @@ def correct(data: Correction, db: DB, school: Scope, user: Actor, request: Reque
             or item["pending"] + old.received + old.waived < 0
         ):
             fail(409, "Confira as operações posteriores antes de corrigir.")
+        actual = old.data.get("substitute_id") or old.product_id
+        actual_balance = sum(
+            e.received - e.data.get("donated", 0) - e.data.get("consumed", 0)
+            for e in db.scalars(select(Delivery).where(Delivery.list_id == row.id,
+                Delivery.student_id == old.student_id, Delivery.product_id == old.product_id))
+            if (e.data.get("substitute_id") or e.product_id) == actual
+        )
+        if actual_balance - old.received + old.data.get("consumed", 0) < 0:
+            fail(409, "O material físico já foi utilizado; confira os movimentos anteriores.")
         rec = Delivery(
             school_id=school.id,
             list_id=row.id,
@@ -374,7 +417,7 @@ def correct(data: Correction, db: DB, school: Scope, user: Actor, request: Reque
             author_id=user.id,
             received=-old.received,
             waived=-old.waived,
-            data=dict(old.data, correction_of=old.id, kind="correção", reason=data.reason),
+            data=dict(old.data, correction_of=old.id, kind="correção", reason=data.reason, consumed=-old.data.get("consumed", 0)),
         )
         db.add(rec)
         db.flush()

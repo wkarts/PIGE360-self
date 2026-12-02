@@ -38,3 +38,9 @@ Para testar Pix e boleto, use o canal Asaas **já existente**, quando explicitam
 - Estrutura e CI: `python scripts/ci/validate.py` e `python -m unittest discover -s tests/ci -v`.
 
 O extrato aceita até 4 MB e 10.000 linhas por arquivo. A impressão de relatório em PDF aceita até 4.000 linhas. Use períodos menores para imprimir relatórios maiores.
+
+### Listas por série, turma ou aluno
+
+Em **Materiais → Listas escolares → Montar lista**, selecione o ano, o público (série, turma ou aluno), o registro da escola, o período e os itens. Salve o rascunho; a publicação é explícita. A lista por série abrange suas turmas naquele ano. A individual exige matrícula ativa no ano. Uma lista não substitui outra só porque coincide o período ou o material: a conferência e o histórico pertencem à combinação **lista + aluno + item**. A revisão explícita conserva o histórico das vinculações anteriores.
+
+Em **Recepção por aluno**, escolha o aluno para ler suas listas publicadas. Na conferência, selecione a lista e um dos itens dela. **Entrega** registra o que a escola recebeu em custódia, **uso pelo aluno** baixa da custódia sem reabrir a pendência, **devolução** registra a retirada e **dispensa** reduz o exigido, sem movimentar produto. Nenhuma dessas ações lança entrada ou saída no estoque próprio. A destinação coletiva continua sendo uma operação distinta e explícita, com permissão e local de destino. O portal familiar mostra o acompanhamento e os comprovantes somente dos alunos vinculados.
