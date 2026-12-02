@@ -66,13 +66,25 @@ def main():
                 page.get_by_role('button', name='Entrar na aplicação').click()
                 page.get_by_role('button', name='Abrir assistente', exact=True).click()
                 panel = page.get_by_role('region', name='Assistente integrado')
-                expect(panel.get_by_role('heading', name='Como posso ajudar?', exact=True)).to_be_visible()
+                replies=panel.get_by_text('Olá! Esta resposta valida o protocolo', exact=False)
+                if name=='desktop':
+                    expect(panel.get_by_role('heading', name='Como posso ajudar?', exact=True)).to_be_visible()
+                else:
+                    # A second viewport resumes this user's existing conversation.
+                    expect(replies).to_have_count(1)
+                expect(panel.get_by_role('button', name='Enviar', exact=True)).to_be_enabled()
+                previous_replies=replies.count()
                 panel.get_by_label('Mensagem para o assistente').fill('Consultar alunos')
                 panel.get_by_role('button', name='Enviar', exact=True).click()
-                expect(panel.get_by_text('Olá! Esta resposta valida o protocolo', exact=False)).to_be_visible()
-                panel.get_by_label('Anexos em lote').set_input_files({'name': name+'-aluno-ficticio.pdf',
-                    'mimeType': 'application/pdf', 'buffer': sample.getvalue()})
-                expect(panel.get_by_text('-aluno-ficticio.pdf ·', exact=False).first).to_be_visible()
+                expect(replies).to_have_count(previous_replies+1)
+                expect(replies.last).to_be_visible()
+                with page.expect_file_chooser() as chooser:
+                    panel.get_by_role('button', name='Anexar arquivos', exact=True).click()
+                with page.expect_response(lambda response: response.url.endswith('/assistant/v2/attachments') and response.request.method=='POST') as upload:
+                    chooser.value.set_files({'name': name+'-aluno-ficticio.pdf',
+                        'mimeType': 'application/pdf', 'buffer': sample.getvalue()+b'\n% viewport '+name.encode()+b'\n'})
+                assert upload.value.status==200, upload.value.text()
+                expect(panel.get_by_role('checkbox', name=name+'-aluno-ficticio.pdf ·', exact=False)).to_be_checked()
                 def is_analysis(response):
                     return response.url.endswith('/assistant/v2/attachments/analyze') and response.request.method == 'POST'
                 with page.expect_response(is_analysis) as first_analysis:
@@ -111,7 +123,7 @@ def main():
             app.state.assistant_operator.state = original
         lock = json.loads((ROOT/'backend/app/_assistant_vendor/core.lock.json').read_text())
         (evidence/'result.json').write_text(json.dumps({'desktop': True, 'mobile': True, 'native_ocr': True, 'model_protocol_fixture': True,
-            'records_before_approval': 0, 'manual_without_core': True, 'external_requests': 0,
+            'conversation_resumed_on_mobile': True, 'records_before_approval': 0, 'manual_without_core': True, 'external_requests': 0,
             'core_version': lock['version'], 'core_revision': lock['revision'], 'core_sha256': lock['sha256']}, indent=2)+'\n')
     except Exception as exc:
         (evidence/'failure.json').write_text(json.dumps({'error': str(exc), 'synthetic_only': True}, ensure_ascii=False, indent=2)+'\n')

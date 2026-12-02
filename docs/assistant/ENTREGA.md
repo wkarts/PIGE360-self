@@ -4,11 +4,11 @@ Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz po
 
 ## Distribuição e identidade
 
-O Core 0.4.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`, commit `079a177f7b634e3c8ebd1ac582ace5c193abcc52`, SHA-256 agregado `a953137c86a2e9a5414b6097b30448b58c080c9492c4756c4ff5da5a3e932497`. O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o serviço Core por digest em `deploy/assistant-image.lock.json`, com rede privada e volumes próprios. O host continua executando os serviços nativos. Não há clone, porta pública, servidor central nem variável de ambiente adicional da aplicação. Veja [IA-API.md](IA-API.md).
+O Core 0.4.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`, commit `28e75d9d1a0e6dc4cdbedca08339a82a031b85cf`, SHA-256 agregado `798b6f691adb2b2d3baa99310a755bfda8fa3f541c30142f8377c541f01a3821`. O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o serviço Core por digest em `deploy/assistant-image.lock.json`, com rede privada e volumes próprios. O host continua executando os serviços nativos. Não há clone, porta pública, servidor central nem variável de ambiente adicional da aplicação. Veja [IA-API.md](IA-API.md).
 
 O estado privado fica no volume nativo ao lado de `documents`, em `assistant/`; cada instalação gera identidade e chave próprias. O backend deriva usuário, escola e portal da sessão nativa e valida unidade/ano selecionados. O catálogo não concede permissões. O JWT nativo é cifrado no binding privado da fila; expiração/revogação impede execução e monitoramento até nova autenticação. A chave da OpenAI fica cifrada no Core. Originais não são enviados; compartilhar análises/resultados exige política administrativa e consentimento por mensagem.
 
-Gestor, Portal do Professor e Portal da Família carregam o mesmo painel responsivo, com transporte autenticado de cada superfície. O proxy dos portais admite apenas caminhos/métodos do SDK, mantém CSRF e encaminha contexto; permissões continuam sendo verificadas no backend. Instalações com a integração v1 explicitamente configurada mantêm seu painel legado. O padrão novo é o avatar móvel e o chat por OpenAI, com + anexos e voz revisável. A página administrativa do assistente configura a API.
+Gestor, Portal do Professor e Portal da Família carregam o mesmo painel responsivo, com transporte autenticado de cada superfície. O proxy dos portais admite apenas caminhos/métodos do SDK, mantém CSRF e encaminha contexto; permissões continuam sendo verificadas no backend. Instalações com a integração v1 explicitamente configurada mantêm seu painel legado em uma seção de compatibilidade. O padrão novo é o avatar móvel e o chat por OpenAI, com + anexos e voz revisável. A página administrativa do assistente configura a API.
 
 ## Cenários e cobertura
 
@@ -39,7 +39,7 @@ Ordem proposta: [Core #3](https://github.com/wkarts/ARGWS-Assistant-CORE/pull/3)
 
 ## Revisão de conversa por API — 2026-12-02
 
-Core 0.4: 54 testes e smoke HTTP; [CI do commit fixado aprovado](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46968773223), incluindo Chromium desktop/móvel, Docker e publicação candidata GHCR. Protocolo OpenAI controlado nos testes, sem consumo pago. A imagem é candidata de homologação, não release estável.
+Core 0.4: 54 testes e smoke HTTP; [CI do commit fixado aprovado](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46982055073), incluindo Chromium desktop/móvel, Docker e publicação candidata GHCR. Protocolo OpenAI controlado nos testes, sem consumo pago. A imagem é candidata de homologação, não release estável.
 
 O pacote inclui o mesmo SHA/digest nos dois sistemas. `qa_assistant_package.py` valida serviço retirado do Compose normal, duas instalações, HMAC, indisponibilidade, recarga offline e persistência. O resultado desse teste no host depende de acesso de leitura ao pacote GHCR e deve ser conferido no CI deste commit. A publicação do Core ocorreu; download anônimo retornou 401. Para CI privado, autorize o repositório consumidor no pacote ou configure o segredo `CORE_PACKAGES_TOKEN` com leitura. Não coloque esse token no produto.
 
