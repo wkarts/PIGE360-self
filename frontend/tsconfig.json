@@ -13,6 +13,7 @@
   },
   "files": [
     "src/vue-globals.d.ts",
+    "src/workshops.ts",
     "src/sidebar-rail.ts",
     "src/institution.ts",
     "src/api.ts",
@@ -46,6 +47,7 @@
     "src/notification-email.ts",
     "src/enrollment-workflow.ts",
     "src/assistant-core.ts",
+    "src/operations.ts",
     "src/app.ts"
   ]
 }

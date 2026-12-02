@@ -113,7 +113,9 @@ try:
         expect(dialog.get_by_role('heading', name='Arquivar ou excluir', exact=True)).to_be_focused()
         assert page.locator('#main-content').evaluate("el => !!el.closest('[inert]')"), 'Fundo do modal deve ficar inerte'
         close = dialog.get_by_role('button', name='Fechar gerenciamento do cadastro', exact=True)
-        close.focus()
+        first = dialog.get_by_role('button', name='Minimizar', exact=True)
+        assert first.bounding_box()['x'] < close.bounding_box()['x']
+        first.focus()
         page.keyboard.press('Shift+Tab')
         expect(dialog.get_by_role('button', name='Cancelar', exact=True)).to_be_focused()
         page.keyboard.press('Escape')

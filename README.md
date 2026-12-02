@@ -7,7 +7,7 @@
 
 O PIGE360 Self é uma aplicação web de gestão escolar instalada na infraestrutura da instituição. A secretaria acompanha o aluno da inscrição à matrícula, o professor registra o trabalho da turma no Diário e a família consulta os resultados publicados. A escola também administra seus documentos, canais de comunicação e site institucional.
 
-**[Instalar ou atualizar o PIGE360 Self](instalacao.md)** · [Última versão estável e notas da release](https://github.com/wkarts/PIGE360-self/releases/latest) · [Manual da Secretaria](docs/MANUAL-SECRETARIA.md)
+**[Instalar ou atualizar o PIGE360 Self](instalacao.md)** · [Última versão estável e notas da release](https://github.com/wkarts/PIGE360-self/releases/latest) · [Manual da Secretaria](docs/MANUAL-SECRETARIA.md) · [Financeiro, materiais e almoxarifado](docs/FINANCEIRO-MATERIAIS.md)
 
 ## Por onde começar
 
@@ -36,6 +36,7 @@ A interface Vue 3 com TypeScript atende ao navegador e à PWA. A API FastAPI usa
 ## Guias de consulta
 
 - **Secretaria e direção.** Para conferir documentos, emitir relatórios e preparar o próximo ano, consulte o [manual de operação](docs/MANUAL-SECRETARIA.md) e o [guia de leitura assistida de documentos](docs/OCR-E-CONSULTAS-CADASTRAIS.md).
+- **Atividades Complementares.** A Secretaria organiza oficinas, turmas e ofertas. A família acompanha a inscrição e o instrutor registra a chamada no próprio portal. [Guia de operação](docs/ATIVIDADES-COMPLEMENTARES.md)
 - **Administração.** Para configurar ferramentas administrativas, identidade institucional e acesso em duas etapas, consulte [Administração do sistema](docs/ADMINISTRACAO-DO-SISTEMA.md), [identidade visual](docs/IFRAME-WHITELABEL-PERFIL.md) e [contas e 2FA](docs/ACESSO-CADASTRO-2FA.md).
 - **Saúde da instalação.** Em Administração → Diagnóstico, consulte o estado do OCR, dos serviços e das filas da escola. O [guia de operação](docs/ADMINISTRACAO-DO-SISTEMA.md#monitoramento-da-stack-e-do-ocr) explica como incluir as sondas do Docker.
 - **Atendimento.** Se o site ou um portal não abrir, comece pelo domínio afetado, registre o código de atendimento exibido e siga o [roteiro de diagnóstico](docs/site-portal-incident.md).

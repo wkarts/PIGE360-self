@@ -176,7 +176,7 @@ def request_recovery(data:RecoveryRequest, db:DB, request:Request):
     except HTTPException:
         fail(503,'Recuperação indisponível. Entre em contato com a secretaria da escola.')
     receipt = {'message':'Se houver uma conta habilitada neste portal, as instruções chegarão ao e-mail cadastrado.'}
-    roles = {'teacher'} if data.portal == 'teacher' else {'student','guardian'}
+    roles = {'teacher', 'instructor'} if data.portal == 'teacher' else {'student','guardian'}
     other_origin = portal_origin('student' if data.portal=='teacher' else 'teacher')
     if other_origin and request.headers.get('origin','').rstrip('/')==other_origin:
         return receipt

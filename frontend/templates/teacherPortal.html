@@ -62,7 +62,7 @@
           <strong v-else>{{s.schools[0]?.name || identity.display_name}}</strong>
         </div>
         <div class="family-account">
-          <div><strong>{{s.user.name}}</strong><small>Professor</small></div>
+          <div><strong>{{s.user.name}}</strong><small>{{s.user.role==='instructor'?'Professor de Oficina':'Professor'}}</small></div>
           <span class="family-avatar" :title="s.user.name" aria-hidden="true">{{initials(s.user.name)}}</span>
           <button type="button" class="icon-button" aria-label="Sair" title="Sair" :disabled="s.busy" @click="logout"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#logout"/></svg></button>
         </div>
@@ -87,6 +87,7 @@
           <p v-if="s.error" class="alert error" role="alert">{{s.error}} <button class="link-button" :disabled="s.busy" @click="run(retry)">Tentar novamente</button></p>
           <p v-if="!s.schools.length&&!s.error&&!s.busy" class="alert">Peça à Secretaria que vincule sua conta de Professor à instituição.</p>
 
+          <workshop-panel v-if="s.section==='workshops'" :key="s.schoolId" area="teacher" :school-id="s.schoolId" :request="mail.request"></workshop-panel>
           <section v-if="s.section==='overview'" class="welcome-card">
             <div><p class="eyebrow">ROTINA DOCENTE</p><h2>Olá, {{s.user.name.split(' ')[0]}}.</h2>
             <p v-if="available('agenda') && available('diary')">Consulte a programação e registre aulas, chamadas e avaliações das suas turmas.</p>
@@ -109,6 +110,13 @@
             </article>
           </div>
 
+          <details class="panel" v-if="s.section==='overview'&&s.supplyPlaces.length&&s.agenda?.assignments.length"><summary>Solicitar material para minha turma</summary>
+            <form class="form-grid" @submit.prevent="run(requestSupply)" @input="s.supply.key='';s.supplyProtocol=''">
+              <label class="field">Turma<select v-model="s.supply.class_id" required><option value="">Selecione</option><option v-for="a in s.agenda.assignments" :value="a.class_group_id">{{a.class_name}} · {{a.subject_name}}</option></select></label>
+              <label class="field">Almoxarifado<select required v-model="s.supply.location_id"><option value="">Selecione</option><option v-for="l in s.supplyPlaces" :value="l.id">{{l.name}}</option></select></label>
+              <label class="field">Descrição do material<input required v-model="s.supply.description"></label><label class="field">Quantidade<input required type="number" min="0.001" step="0.001" v-model="s.supply.quantity"></label>
+              <label class="field">Finalidade<input required v-model="s.supply.reason"></label><button class="btn btn-primary" :disabled="s.busy">Enviar solicitação</button>
+            </form><p role="status" v-if="s.supplyProtocol">Protocolo {{s.supplyProtocol}}</p></details>
           <div v-if="s.agenda && ['overview','agenda','materials'].includes(s.section)" class="teacher-overview" :class="{'dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}">
             <section v-if="available('diary') && s.section!=='agenda'" class="panel">
               <div class="panel-header"><h2>Minhas turmas</h2></div>

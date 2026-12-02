@@ -9,6 +9,8 @@ from app.backups import BackupRun, BackupTarget  # noqa: F401
 from app.crm_bridge_models import CRMBridgeRequest, CRMBridgeObservation  # noqa: F401
 from app.enrollment_batches import EnrollmentBatch  # noqa: F401
 from app.educacenso import Draft, Evidence  # noqa: F401
+from app import operations_models  # noqa: F401
+from app import workshop_models
 from app.models import Base
 from app.assistant_core_models import AssistantCoreInstallation, AssistantCoreSchool  # noqa: F401
 from app.asaas_auto_pix_models import PixAuthorization, PixCycle  # noqa: F401

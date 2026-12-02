@@ -227,8 +227,10 @@ namespace PigeCommunity {
         s.form===form && JSON.stringify(form)===expected;
     }
     async function closeEditor():Promise<void>{
-      if(s.busy || (JSON.stringify(s.form)!==s.initial && !await confirmPost('O que você alterou desde a última gravação será perdido.','Descartar a edição?','Descartar alterações')))return;
-      s.editing=false;
+      if(s.busy)return;
+      const form=s.form, expected=JSON.stringify(form), schoolId=props.schoolId;
+      if(expected!==s.initial && !await PigeDialogs.confirmDiscard())return;
+      if(!disposed&&!s.busy&&s.editing&&manage()&&props.schoolId===schoolId&&s.form===form&&JSON.stringify(form)===expected)s.editing=false;
     }
     async function save():Promise<void>{
       if(s.savedPostStatus==='published' && s.form.status==='draft' &&

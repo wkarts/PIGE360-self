@@ -1,0 +1,184 @@
+"""Fluxo real no Gestor e no portal familiar com escola e banco descartáveis."""
+
+import argparse
+import socket
+import sys, os, threading, time
+from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--chromium", help="Caminho opcional do Chromium instalado.")
+parser.add_argument("--screenshots", type=Path, help="Diretório opcional para capturas com dados fictícios.")
+args = parser.parse_args()
+if args.screenshots:
+    args.screenshots.mkdir(parents=True, exist_ok=True)
+
+root = Path(__file__).resolve().parents[1]
+os.environ.pop("PIGE_TEST_DATABASE_URL", None)  # este roteiro sempre cria seu próprio SQLite
+sys.path[:0] = [str(root / "backend"), str(root / "backend/tests")]
+import conftest as t
+
+sock = socket.socket()
+sock.bind(("127.0.0.1", 0))
+port = sock.getsockname()[1]
+base = f"http://127.0.0.1:{port}"
+os.environ["APP_URL"] = base
+from app.main import app
+import uvicorn
+from playwright.sync_api import sync_playwright, expect
+
+gen = t.client.__wrapped__()
+client = next(gen)
+admin = t.admin.__wrapped__(client)
+school = client.get("/api/v1/schools", headers=admin).json()[0]
+api = t.API(client, admin, school)
+child = api.student("Aluno do navegador")
+payer = api.guardian(child, "Responsável do navegador")
+api.post(
+    "/users",
+    dict(
+        name="Acesso familiar",
+        email="familia@example.com",
+        password=t.PASSWORD,
+        role="guardian",
+        person_id=payer["id"],
+    ),
+)
+catalog = api.catalogs(year="2027")
+enrollment = api.enroll(child, catalog["group"])
+api.move(enrollment, "activate")
+server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+thread.start()
+while not server.started:
+    time.sleep(0.05)
+with sync_playwright() as pw:
+
+    def browser():
+        return pw.chromium.launch(
+            executable_path=args.chromium,
+            args=[
+                "--no-sandbox",
+                "--no-zygote",
+                "--disable-dev-shm-usage",
+                "--single-process",
+                "--disable-gpu",
+            ],
+        )
+
+    def session(browser, path, email, mobile=False):
+        page = browser.new_page(viewport=dict(width=390 if mobile else 1366, height=844))
+        page.on("pageerror", lambda e: print("pageerror", e, flush=True))
+        page.on(
+            "response",
+            lambda r: (
+                print("http", r.status, r.url, flush=True)
+                if r.status >= 400 and ("/operations/" in r.url or "auth/login" in r.url)
+                else None
+            ),
+        )
+        page.set_default_timeout(10000)
+        page.goto(base + path)
+        page.locator("input[type=email]").first.fill(email)
+        page.locator("input[type=password]").first.fill(t.PASSWORD)
+        page.locator("input[type=password]").first.press("Enter")
+        return page
+
+    mgr = browser()
+    pg = session(mgr, "/#/products", "admin@example.com")
+    pg.get_by_role("button", name="Novo produto", exact=True).click()
+    dialog = pg.get_by_role("dialog", name="Novo produto")
+    expect(dialog).to_be_visible()
+    dialog.get_by_label("Descrição", exact=True).fill("Caderno escolar do navegador")
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    expect(dialog.locator(".discard-banner")).to_be_visible()
+    dialog.get_by_role("button", name="Continuar editando", exact=True).click()
+    expect(dialog.get_by_label("Descrição", exact=True)).to_have_value("Caderno escolar do navegador")
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "produto-modal.png", animations="disabled")
+    dialog.get_by_role("button", name="Salvar produto", exact=True).click()
+    expect(dialog).to_have_count(0)
+    expect(pg.get_by_text("Caderno escolar do navegador", exact=True)).to_be_visible()
+    pg.goto(base + "/#/finReceive")
+    pg.get_by_role("button", name="Novo recebível", exact=True).click()
+    pg.get_by_label("Descrição", exact=True).fill("Mensalidade do navegador")
+    pg.get_by_role("combobox", name="Pagador ou fornecedor", exact=True).select_option(payer["id"])
+    pg.get_by_role("combobox", name="Aluno", exact=True).select_option(child["id"])
+    pg.get_by_label("Vencimento", exact=True).fill("2027-01-10")
+    pg.get_by_label("Competência", exact=True).fill("2027-01-01")
+    pg.get_by_label("Descrição do item", exact=True).fill("Serviço escolar")
+    pg.get_by_label("Preço unitário (R$)", exact=True).fill("75.50")
+    if args.screenshots:
+        pg.get_by_role("dialog", name="Novo recebível").get_by_label("Descrição", exact=True).focus()
+        pg.screenshot(path=args.screenshots / "recebivel-modal.png", animations="disabled")
+    pg.get_by_role("dialog", name="Novo recebível").get_by_role("button", name="Registrar título").click()
+    expect(pg.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+    fam = browser()
+    pf = session(fam, "/family?view=finance", "familia@example.com", True)
+    expect(pf.get_by_role("heading", name="Faturas e recebimentos")).to_be_visible()
+    expect(pf.get_by_text("Mensalidade do navegador", exact=True).first).to_be_visible()
+    assert pf.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    print(
+        "OK: produto só com descrição, título sem cobrança no Gestor e saldo no Portal da Família a 390 px."
+    )
+    pg.goto(base + "/#/supplyLists")
+    pg.get_by_role("button", name="Montar lista", exact=True).click()
+    pg.get_by_label("Descrição", exact=True).fill("Lista de conferência fictícia")
+    pg.get_by_role("combobox", name="Ano letivo", exact=True).select_option(catalog["year"]["id"])
+    pg.get_by_label("Lista por", exact=True).select_option("Aluno")
+    expect(pg.get_by_role("combobox", name="Turma", exact=True)).to_have_count(0)
+    pg.get_by_role("combobox", name="Aluno", exact=True).select_option(child["id"])
+    pg.get_by_label("Período", exact=True).fill("Primeiro período")
+    pg.get_by_role("combobox", name="Produto", exact=True).select_option(label="Caderno escolar do navegador")
+    pg.get_by_label("Quantidade", exact=True).fill("5")
+    pg.get_by_role("dialog", name="Montar lista").get_by_role("button", name="Montar lista").click()
+    expect(pg.get_by_text("Lista de conferência fictícia", exact=True)).to_be_visible()
+    ident = api.get("/operations/lists")[0]["id"]
+    pg.get_by_role("button", name="Ver itens", exact=True).click()
+    details = pg.get_by_role("dialog", name="Itens da lista")
+    expect(details.get_by_text("Caderno escolar do navegador", exact=True)).to_be_visible()
+    details.get_by_role("button", name="Fechar", exact=True).first.click()
+    pg.get_by_role("button", name="Publicar", exact=True).click()
+    expect(pg.get_by_role("combobox", name="Lista", exact=True)).to_have_value(ident)
+    pg.get_by_role("dialog", name="Publicar lista").get_by_role("button", name="Publicar lista").click()
+    expect(pg.get_by_role("heading", name="Publicar lista", exact=True)).to_have_count(0)
+    pg.goto(base + "/#/supplyDesk")
+    pg.get_by_role("button", name="Registrar conferência", exact=True).click()
+    form = pg.get_by_role("dialog", name="Registrar conferência")
+    form.get_by_role("combobox", name="Aluno", exact=True).select_option(child["id"])
+    form.get_by_role("combobox", name="Lista", exact=True).select_option(ident)
+    form.get_by_role("combobox", name="Produto", exact=True).select_option(
+        label="Caderno escolar do navegador"
+    )
+    form.get_by_label("Quantidade", exact=True).fill("2")
+    form.get_by_label("Data", exact=True).fill("2027-02-20")
+    form.get_by_label("Motivo", exact=True).fill("Conferência fictícia de duas unidades")
+    form.get_by_role("button", name="Registrar conferência", exact=True).click()
+    expect(form).to_have_count(0)
+    expect(pg.get_by_text("Aluno: Aluno do navegador", exact=False).first).to_be_visible()
+    pg.get_by_role("button", name="Registrar conferência", exact=True).click()
+    form.get_by_role("combobox", name="Lista", exact=True).select_option(ident)
+    form.get_by_role("combobox", name="Produto", exact=True).select_option(label="Caderno escolar do navegador")
+    form.get_by_label("Operação", exact=True).select_option("uso pelo aluno")
+    form.get_by_label("Quantidade", exact=True).fill("1")
+    form.get_by_label("Data", exact=True).fill("2027-02-21")
+    form.get_by_label("Motivo", exact=True).fill("Uso individual em sala")
+    form.get_by_role("button", name="Registrar conferência", exact=True).click()
+    expect(form).to_have_count(0)
+    expect(pg.get_by_text("Em custódia 1", exact=False).first).to_contain_text("Utilizado 1")
+    assert api.get("/operations/stock")["balances"] == []
+    pf.goto(base + "/family?view=supplies")
+    expect(pf.get_by_role("heading", name="Lista e entrega de material")).to_be_visible()
+    expect(pf.get_by_text("Caderno escolar do navegador", exact=True)).to_be_visible()
+    expect(pf.get_by_text("Recebido 2", exact=False).first).to_contain_text("Pendente 3")
+    with pf.expect_download() as received:
+        pf.get_by_role("button", name="Comprovante", exact=True).first.click()
+    assert Path(received.value.path()).read_bytes().startswith(b"%PDF")
+    print(
+        "Lista individual criada e publicada no Gestor, recepção de duas unidades e uso individual de uma sem movimentar estoque, família com três unidades pendentes e comprovante PDF conferido."
+    )
+    fam.close()
+    mgr.close()
+server.should_exit = True
+thread.join(5)
+gen.close()

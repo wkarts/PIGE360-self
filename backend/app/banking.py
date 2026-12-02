@@ -268,6 +268,8 @@ def sync_charge(id:str,data:s.Reason,db:DB,user:Actor,school:Scope,request:Reque
 @router.post('/bank-charges/{id}/cancel')
 def cancel(id:str,data:s.Reason,db:DB,user:Actor,school:Scope,request:Request):
     require(user,'banking.write');lock_school(db,school.id);obj=scoped(db,m.BankCharge,id,school.id)
+    from .operations import guard_existing_settlements
+    guard_existing_settlements(db,obj)
     if obj.status=='cancelled':return charge_output(obj)
     if obj.collection_mode=='manual':
         from .asaas_native import lock_issuance_channel
@@ -321,6 +323,8 @@ def authorize_reissue(id:str,data:s.Reason,db:DB,user:Actor,school:Scope,request
 @router.post('/bank-charges/{id}/manual-receipt')
 def manual_receipt(id:str,data:s.ManualReceipt,db:DB,user:Actor,school:Scope,request:Request):
     require(user,'banking.write');lock_school(db,school.id);obj=scoped(db,m.BankCharge,id,school.id)
+    from .operations import guard_existing_settlements
+    guard_existing_settlements(db,obj)
     if obj.collection_mode!='manual' or obj.connection_id or obj.remote_payment_id:
         fail(409,'Esta cobrança foi enviada ao banco. Use a conciliação bancária para confirmar o recebimento.')
     if obj.manual_receipt_key==data.client_key:

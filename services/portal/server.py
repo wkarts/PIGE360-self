@@ -105,8 +105,10 @@ def allowed(path,method):
     teacher=re.fullmatch(r'/api/v1/teacher/schools/[0-9a-f-]{36}/(.+)',path)
     if teacher:
         resource=teacher[1]
+        if resource=='workshops/agenda':return method=='GET'
+        if re.fullmatch(r'workshops/lessons/[0-9a-f-]{36}',resource):return method in {'GET','PUT'}
         if resource in {'programacao','atribuicoes','diaries','academic-periods','curriculum-components','diary-dashboard','diary-entry-fields'}:return method=='GET'
-        if resource=='curriculum-plans':return method in {'GET','POST'}
+        if resource in {'curriculum-plans','supply-requests'}:return method in {'GET','POST'}
         if re.fullmatch(r'curriculum-plans/[0-9a-f-]{36}',resource):return method=='PATCH'
         diary=re.fullmatch(r'diaries/[0-9a-f-]{36}(?:/(.*))?',resource)
         if not diary:return False

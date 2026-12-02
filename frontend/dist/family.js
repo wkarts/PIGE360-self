@@ -1,10 +1,800 @@
 "use strict";
+var PigeWorkshops;
+(function (PigeWorkshops) {
+    const kinds = {
+        programs: 'Programas',
+        types: 'Tipos de atividade',
+        activities: 'Atividades e oficinas',
+        spaces: 'Espaços compartilhados',
+        groups: 'Turmas',
+        offers: 'Ofertas e combos',
+        campaigns: 'Campanhas',
+    };
+    // Same catalog entities as the API. Navigation does not create records or publish a campaign.
+    const catalogAreas = [
+        { label: 'Preparar inscrições', items: ['activities', 'groups', 'offers', 'campaigns'] },
+        { label: 'Cadastros de apoio', items: ['types', 'programs', 'spaces'] },
+    ];
+    const offerFormats = { oficina: 'Oficina avulsa', combo: 'Combo de turmas', adicional: 'Atividade adicional', diária: 'Diária' };
+    const sections = {
+        activities: { create: 'Nova atividade', guidance: 'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty: 'Nenhuma atividade cadastrada.', columns: ['Tipo', 'Programa'], requires: 'types' },
+        groups: { create: 'Nova turma', guidance: 'Defina os encontros e as vagas de cada atividade. O instrutor pode ser vinculado depois.', empty: 'Nenhuma turma cadastrada.', columns: ['Atividade e horário', 'Local e lotação'], requires: 'activities' },
+        offers: { create: 'Nova oferta', guidance: 'Monte oficinas avulsas ou combos com as turmas disponíveis. As vagas continuam pertencendo às turmas.', empty: 'Nenhuma oferta cadastrada.', columns: ['Formato e público', 'Vigência'], requires: 'groups' },
+        campaigns: { create: 'Nova campanha', guidance: 'Reúna ofertas para inscrições online. Uma campanha só fica pública quando você a publica.', empty: 'Nenhuma campanha cadastrada.', columns: ['Período de inscrição', 'Situação'] },
+        types: { create: 'Novo tipo de atividade', guidance: 'Classifique as atividades da escola, por exemplo como esporte, arte ou oficina.', empty: 'Nenhum tipo de atividade cadastrado.', columns: ['Atividades vinculadas', ''] },
+        programs: { create: 'Novo programa', guidance: 'Agrupe atividades em um programa, como o contraturno. O vínculo ao programa é opcional.', empty: 'Nenhum programa cadastrado.', columns: ['Atividades vinculadas', ''] },
+        spaces: { create: 'Novo espaço', guidance: 'Cadastre os locais que compartilham um limite de ocupação entre turmas.', empty: 'Nenhum espaço compartilhado cadastrado.', columns: ['Capacidade', 'Turmas vinculadas'] },
+    };
+    const campaignStates = { draft: 'Rascunho', published: 'Publicada', paused: 'Pausada', closed: 'Encerrada' };
+    const normalize = (v) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+    const statuses = ['solicitada', 'reservada', 'confirmada', 'espera', 'expirada', 'cancelada'];
+    const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
+    const dayLabel = (day) => day?.slice(0, 10).split('-').reverse().join('/');
+    const money = (cents) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+    const choice = () => ({ name: '', groups: [], minimum: 1, maximum: 1, container: false });
+    function blank(kind) {
+        const common = { name: '' };
+        switch (kind) {
+            case 'activities':
+                return { ...common, type_id: '', program_id: null };
+            case 'spaces':
+                return { ...common, capacity: null };
+            case 'groups':
+                return {
+                    ...common,
+                    activity_id: '',
+                    starts: '',
+                    ends: '',
+                    weekdays: [],
+                    extra: [],
+                    excluded: [],
+                    capacities: {},
+                    begin: '',
+                    finish: '',
+                    location: '',
+                    capacity: null,
+                    space_id: null,
+                    notice: '',
+                };
+            case 'offers':
+                return {
+                    ...common,
+                    kind: 'oficina',
+                    groups: [choice()],
+                    public_text: '',
+                    starts: '',
+                    ends: '',
+                    age_min: null,
+                    age_max: null,
+                    age_date: null,
+                    audience: 'escolar',
+                    combinable: true,
+                    term: '',
+                    price: null,
+                    disclose: false,
+                    per_activity: false,
+                    frequency: 'única',
+                    billing: 'coleta',
+                    issue_stage: 'solicitada',
+                    require_paid: false,
+                    settlement: 'análise',
+                    external_on_submit: 'solicitada',
+                    on_submit: 'solicitada',
+                    hold_minutes: null,
+                    waitlist: false,
+                    changes: false,
+                    cancellation_policy: '',
+                };
+            case 'campaigns':
+                return { ...common, offers: [], starts: '', ends: '', description: '', poster: '' };
+            default:
+                return common;
+        }
+    }
+    PigeWorkshops.component = {
+        props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download'],
+        render: PigeRenders.workshops,
+        setup(props) {
+            const admin = props.area === 'manager', teacher = props.area === 'teacher', guest = props.area === 'public';
+            const school = '/schools/' + encodeURIComponent(props.schoolId || '');
+            const base = (teacher ? '/teacher' : '') + school + '/workshops';
+            const family = '/family/students/' + encodeURIComponent(props.studentId || '') + '/workshops';
+            const initial = today();
+            const until = new Date(initial + 'T12:00:00Z');
+            until.setUTCDate(until.getUTCDate() + 30);
+            const state = Vue.reactive({
+                tab: admin ? 'catalog' : teacher ? 'agenda' : 'family',
+                kind: 'activities',
+                catalogQuery: '',
+                returnKind: '',
+                items: [],
+                instructors: [],
+                regs: [],
+                agenda: [],
+                roster: [],
+                permissions: [],
+                crm: '',
+                busy: false,
+                error: '',
+                notice: '',
+                editId: '',
+                form: null,
+                personSearch: '',
+                people: [],
+                instructorGroup: '',
+                assignment: {},
+                first: initial,
+                last: until.toISOString().slice(0, 10),
+                lesson: null,
+                preview: null,
+                campaign: null,
+                offers: [],
+                offerId: '',
+                campaignId: '',
+                selected: [],
+                day: '',
+                accepted: false,
+                studentSearch: '',
+                students: [],
+                studentId: props.studentId || '',
+                guardians: [],
+                guardianId: '',
+                key: '',
+                external: false,
+                person: { name: '', birth_date: '', guardian: '', contact: '' },
+                filter: { status: '', offer_id: '', campaign_id: '', group_id: '', day: '' },
+                action: '',
+                reg: null,
+                reason: '',
+                history: [],
+                decision: 'reservada',
+                due: '',
+                clientId: null,
+                confirmReview: false,
+                orderOpen: false,
+                limitDate: '',
+                limit: 0,
+                extraDate: '',
+                exceptDate: '',
+                priceText: '',
+                change: 'troca',
+                condition: 'desconto',
+                conditionFrom: '',
+                conditionUntil: '',
+                conditionAmount: '',
+                settlementRef: '',
+            });
+            const dialogTarget = Vue.inject('school-dialog-host', 'body') || 'body';
+            const names = { activities: 'atividade', types: 'tipo de atividade', programs: 'programa', spaces: 'espaço', groups: 'turma', offers: 'oferta', campaigns: 'campanha' };
+            const operations = { history: 'Histórico da inscrição', decision: 'Analisar inscrição', transfer: 'Trocar turma', invoice: 'Faturar pelo CRM', condition: 'Condição especial', settlement: 'Registrar acerto financeiro', 'approve-billing': 'Autorizar cobrança posterior' };
+            function dialogTitle() {
+                if (state.orderOpen)
+                    return 'Nova inscrição';
+                if (state.form)
+                    return (state.editId ? 'Editar ' : 'Cadastrar ') + names[state.kind];
+                if (state.instructorGroup)
+                    return 'Instrutores · ' + (list('groups').find(row => row.id === state.instructorGroup)?.name || 'Turma');
+                return operations[state.action] || '';
+            }
+            let initialDialog = '';
+            function dialogValues() {
+                if (state.orderOpen)
+                    return JSON.stringify([state.campaignId, state.offerId, state.external, state.studentId, state.guardianId, state.studentSearch, state.person, state.selected, state.day, state.accepted]);
+                if (state.form)
+                    return JSON.stringify([state.form, state.priceText]);
+                if (state.instructorGroup)
+                    return JSON.stringify(state.assignment);
+                if (!state.action || state.action === 'history')
+                    return '';
+                return JSON.stringify([state.reason, state.selected, state.day, state.decision, state.clientId, state.due, state.crm,
+                    state.condition, state.conditionFrom, state.conditionUntil, state.conditionAmount, state.settlementRef]);
+            }
+            function dialogDirty() {
+                return admin && Boolean(dialogTitle()) && dialogValues() !== initialDialog;
+            }
+            async function closeDialog() {
+                if (state.busy)
+                    return;
+                if (dialogDirty() && !await PigeDialogs.confirmDiscard())
+                    return;
+                if (ctrl.signal.aborted || state.busy)
+                    return;
+                state.orderOpen = false;
+                state.form = null;
+                returnToCatalog();
+                state.instructorGroup = '';
+                state.action = '';
+                state.error = state.notice = '';
+            }
+            function revealInvalid(event) {
+                // A required field in a collapsed optional section must still be reachable on submit.
+                if (event.target instanceof HTMLElement) {
+                    const section = event.target.closest('details.workshops-options');
+                    if (section instanceof HTMLDetailsElement)
+                        section.open = true;
+                }
+            }
+            async function submitDialog() {
+                if (state.orderOpen) {
+                    if (state.confirmReview)
+                        await submit();
+                    else
+                        review();
+                }
+                else if (state.form)
+                    await save();
+                else if (state.instructorGroup)
+                    await saveAssignment();
+                else if (state.action && state.action !== 'history')
+                    await execute();
+            }
+            const ctrl = new AbortController();
+            Vue.onUnmounted(() => ctrl.abort());
+            const call = (path, method = 'GET', body) => props.request(path, {
+                method,
+                signal: ctrl.signal,
+                ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+            });
+            const list = (k) => state.items.filter((x) => x.kind === k);
+            function prerequisite() {
+                const k = sections[state.kind].requires;
+                return k && !list(k).length ? k : '';
+            }
+            async function visitCatalog(kind) {
+                if (state.busy || !sections[kind])
+                    return;
+                await tab('catalog');
+                if (!state.error)
+                    selectKind(kind);
+            }
+            function newPrerequisite() {
+                const next = prerequisite();
+                if (state.busy || !can('workshops.manage') || !next)
+                    return;
+                const previous = state.kind;
+                selectKind(next);
+                // Missing dependencies can be followed one level at a time from the catalog.
+                if (!prerequisite()) {
+                    state.returnKind = previous;
+                    edit();
+                }
+            }
+            function returnToCatalog() {
+                if (state.returnKind) {
+                    state.kind = state.returnKind;
+                    state.returnKind = '';
+                }
+            }
+            const instructorLabels = Vue.computed(() => {
+                const now = today(), names = new Map();
+                for (const row of state.instructors) {
+                    if (row.starts > now || (row.ends && row.ends < now))
+                        continue;
+                    const group = names.get(row.group_id) || [];
+                    if (!group.includes(row.name))
+                        group.push(row.name);
+                    names.set(row.group_id, group);
+                }
+                return names;
+            });
+            const byId = Vue.computed(() => new Map(state.items.map((r) => [r.id, r])));
+            const links = Vue.computed(() => {
+                const counts = new Map();
+                for (const row of state.items) {
+                    const ids = row.kind === 'activities' ? [row.config.type_id, row.config.program_id] :
+                        row.kind === 'groups' ? [row.config.space_id] : [];
+                    for (const id of ids)
+                        if (id)
+                            counts.set(id, (counts.get(id) || 0) + 1);
+                }
+                return counts;
+            });
+            function catalogCells(row) {
+                const c = row.config, name = (id) => byId.value.get(id)?.name || 'Não informado';
+                const period = () => dayLabel(c.starts) + ' a ' + dayLabel(c.ends);
+                switch (row.kind) {
+                    case 'activities': return [name(c.type_id), c.program_id ? name(c.program_id) : 'Sem programa'];
+                    case 'groups': return [name(c.activity_id) + ' · ' + c.begin.slice(0, 5) + ' às ' + c.finish.slice(0, 5), c.location + ' · ' + c.capacity + ' vagas'];
+                    case 'offers': return [(offerFormats[c.kind] || c.kind) + ' · ' + (c.audience === 'aberto' ? 'Público aberto' : 'Alunos da escola'), period()];
+                    case 'campaigns': return [period(), campaignStates[row.state] || row.state];
+                    case 'spaces': return [String(c.capacity), String(links.value.get(row.id) || 0)];
+                    default: return [String(links.value.get(row.id) || 0)];
+                }
+            }
+            const visibleRows = Vue.computed(() => {
+                const q = normalize(state.catalogQuery);
+                return list(state.kind).filter(row => !q || [row.name, ...catalogCells(row)].some(v => normalize(v).includes(q)));
+            });
+            const selectedOffer = () => state.offers.find((o) => o.id === state.offerId);
+            const can = (p) => state.permissions.includes(p);
+            async function run(fn) {
+                if (state.busy)
+                    return;
+                state.busy = true;
+                state.error = '';
+                state.notice = '';
+                try {
+                    await fn();
+                }
+                catch (e) {
+                    if (!ctrl.signal.aborted)
+                        state.error = e.message;
+                }
+                finally {
+                    state.busy = false;
+                }
+            }
+            async function catalog() {
+                const data = await call(base + '/catalog');
+                state.items = data.items;
+                state.instructors = data.instructors;
+                state.permissions = data.permissions;
+                state.crm = data.crm || '';
+                state.offers = list('offers').map((x) => x.offer);
+            }
+            async function records() {
+                const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
+                state.regs = await call(base + '/registrations?' + query);
+            }
+            async function schedule() {
+                state.roster = [];
+                state.lesson = null;
+                state.agenda = await call(base + '/agenda?first=' + state.first + '&last=' + state.last);
+            }
+            async function loadFamily() {
+                if (!guest && props.studentId) {
+                    const own = await call(family);
+                    state.regs = own.registrations;
+                    state.agenda = own.agenda;
+                    state.guardianId = own.guardian_id || '';
+                }
+                if (props.campaign) {
+                    state.campaign = await call(guest
+                        ? '/family/workshop-campaigns/' + encodeURIComponent(props.campaign)
+                        : family + '/campaigns/' + encodeURIComponent(props.campaign));
+                    state.offers = state.campaign.offers.filter((o) => !guest || o.audience === 'aberto');
+                    state.campaignId = props.campaign;
+                }
+            }
+            async function tab(name) {
+                state.tab = name;
+                state.orderOpen = false;
+                returnToCatalog();
+                state.form = null;
+                state.instructorGroup = '';
+                state.action = '';
+                state.preview = null;
+                await run(async () => {
+                    if (name === 'agenda')
+                        await schedule();
+                    else if (name === 'records')
+                        await records();
+                    else if (admin)
+                        await catalog();
+                });
+            }
+            Vue.onMounted(() => {
+                void run(async () => {
+                    if (admin)
+                        await catalog();
+                    else if (teacher)
+                        await schedule();
+                    else
+                        await loadFamily();
+                });
+            });
+            function edit(row) {
+                state.error = state.notice = '';
+                state.extraDate = state.exceptDate = state.limitDate = '';
+                state.limit = 0;
+                state.instructorGroup = '';
+                state.preview = null;
+                state.editId = row?.id || '';
+                state.form = row
+                    ? { ...JSON.parse(JSON.stringify(row.config)), name: row.name, version: row.version }
+                    : blank(state.kind);
+                delete state.form.approved;
+                delete state.form.benefit_author;
+                delete state.form.benefit_approved_at;
+                state.priceText = state.form.price == null ? '' : String(state.form.price / 100);
+                initialDialog = dialogValues();
+            }
+            function selectKind(kind) {
+                if (state.busy || !sections[kind] || kind === state.kind)
+                    return;
+                state.returnKind = '';
+                state.kind = kind;
+                state.catalogQuery = '';
+                state.error = state.notice = '';
+                state.form = null;
+                state.preview = null;
+                state.instructorGroup = '';
+            }
+            function dateAdd(key) {
+                const d = key === 'extra' ? state.extraDate : state.exceptDate;
+                if (d && !state.form[key].includes(d))
+                    state.form[key].push(d);
+            }
+            async function save() {
+                await run(async () => {
+                    const f = { ...state.form };
+                    if (state.kind === 'offers') {
+                        f.price = state.priceText === '' ? null : Math.round(Number(state.priceText) * 100);
+                        if (f.kind === 'diária')
+                            f.frequency = 'por data';
+                        for (const key of ['age_min', 'age_max', 'age_date', 'hold_minutes'])
+                            if (f[key] === '')
+                                f[key] = null;
+                    }
+                    await call(base + '/catalog/' + state.kind + (state.editId ? '/' + state.editId : ''), state.editId ? 'PUT' : 'POST', f);
+                    state.form = null;
+                    returnToCatalog();
+                    await catalog();
+                    state.notice = 'Cadastro salvo.';
+                });
+            }
+            async function publication(row, action) {
+                await run(async () => {
+                    if (action === 'preview') {
+                        state.preview = await call(base + '/campaigns/' + row.id + '/preview');
+                        return;
+                    }
+                    await call(base + '/campaigns/' + row.id + '/' + action + '?version=' + row.version, 'POST');
+                    state.preview = null;
+                    await catalog();
+                    state.notice = 'Situação da campanha atualizada.';
+                });
+            }
+            function assign(group) {
+                state.error = state.notice = '';
+                state.form = null;
+                state.instructorGroup = group.id;
+                state.people = [];
+                state.personSearch = '';
+                state.assignment = {
+                    person_id: '',
+                    role: 'titular',
+                    starts: '',
+                    ends: null,
+                    replace_id: null,
+                    reason: '',
+                };
+                initialDialog = dialogValues();
+            }
+            async function findPeople() {
+                await run(async () => {
+                    const r = await call(school +
+                        '/persons?active=true&entity_kind=individual&q=' +
+                        encodeURIComponent(state.personSearch));
+                    state.people = r.items;
+                });
+            }
+            async function saveAssignment() {
+                await run(async () => {
+                    await call(base + '/groups/' + state.instructorGroup + '/instructors', 'POST', {
+                        ...state.assignment,
+                        ends: state.assignment.ends || null,
+                    });
+                    await catalog();
+                    state.instructorGroup = '';
+                    state.notice = 'Vínculo registrado.';
+                });
+            }
+            function openOrder() {
+                if (!admin || !can('workshops.enroll') || state.busy)
+                    return;
+                state.error = state.notice = state.action = '';
+                state.form = null;
+                state.instructorGroup = state.campaignId = state.offerId = state.studentId = state.guardianId = state.studentSearch = '';
+                state.students = [];
+                state.guardians = [];
+                state.person = { name: '', birth_date: '', guardian: '', contact: '' };
+                resetOrder();
+                state.orderOpen = true;
+                initialDialog = dialogValues();
+            }
+            function resetOrder() {
+                state.key = crypto.randomUUID();
+                state.external = false;
+                state.accepted = false;
+                state.day = '';
+                state.confirmReview = false;
+                state.selected = (selectedOffer()?.groups || []).flatMap((g) => g.minimum === g.options.length ? g.options.map((o) => o.id) : []);
+            }
+            function selectedGroups() {
+                return (selectedOffer()?.groups || []).flatMap((g) => g.options.filter((o) => state.selected.includes(o.id)));
+            }
+            function dates() {
+                const gs = selectedGroups();
+                return (gs[0]?.dates || []).filter((d) => d >= today() && gs.every((g) => g.dates.includes(d)));
+            }
+            async function findStudents() {
+                await run(async () => {
+                    const data = await call(school + '/students?status=active&q=' + encodeURIComponent(state.studentSearch));
+                    state.students = data.items;
+                });
+            }
+            async function studentChanged() {
+                state.guardianId = '';
+                state.guardians = [];
+                if (state.studentId)
+                    await run(async () => {
+                        const data = await call(school + '/students/' + state.studentId);
+                        state.guardians = data.guardians.filter((g) => g.legal && g.active);
+                    });
+            }
+            function review() {
+                const offer = selectedOffer();
+                state.error = '';
+                if (!offer)
+                    return;
+                for (const group of offer.groups) {
+                    const n = group.groups.filter((id) => state.selected.includes(id)).length;
+                    if (n < group.minimum || n > group.maximum) {
+                        state.error = 'Confira as escolhas em ' + group.name + '.';
+                        return;
+                    }
+                }
+                state.confirmReview = true;
+            }
+            function availableOffers() {
+                const campaign = list('campaigns').find((x) => x.id === state.campaignId);
+                return admin && campaign
+                    ? state.offers.filter((o) => campaign.config.offers.includes(o.id))
+                    : state.offers;
+            }
+            async function submit() {
+                await run(async () => {
+                    const external = guest || state.external, offer = selectedOffer();
+                    const body = {
+                        client_key: state.key,
+                        offer_id: offer.id,
+                        campaign_id: state.campaignId || null,
+                        student_id: external ? null : state.studentId,
+                        guardian_id: external ? null : state.guardianId,
+                        external: external ? state.person : null,
+                        groups: state.selected,
+                        day: state.day || null,
+                        accepted: state.accepted,
+                        revision: offer.revision,
+                    };
+                    const path = admin
+                        ? base + '/registrations'
+                        : guest
+                            ? '/family/workshop-campaigns/' + props.campaign + '/external'
+                            : family;
+                    const row = await call(path, 'POST', body);
+                    state.orderOpen = false;
+                    state.offerId = '';
+                    resetOrder();
+                    if (!admin && !guest)
+                        await loadFamily();
+                    state.notice = 'Protocolo ' + row.protocol + ' · ' + row.status + '.';
+                });
+            }
+            function action(reg, name) {
+                state.error = state.notice = '';
+                state.conditionAmount = '';
+                state.conditionFrom = today();
+                state.conditionUntil = '';
+                state.reg = reg;
+                state.action = name;
+                state.reason = '';
+                state.history = [];
+                state.confirmReview = false;
+                if (name === 'transfer') {
+                    state.offerId = reg.offer_id;
+                    resetOrder();
+                    state.selected = [...reg.groups];
+                    state.day = reg.day || '';
+                }
+                initialDialog = dialogValues();
+                if (name === 'history')
+                    void run(async () => {
+                        state.history = await call(base + '/registrations/' + reg.id + '/history');
+                    });
+            }
+            async function execute() {
+                await run(async () => {
+                    const r = state.reg, a = state.action;
+                    const path = base + '/registrations/' + r.id + '/';
+                    if (a === 'decision')
+                        await call(path + a, 'POST', {
+                            version: r.version,
+                            status: state.decision,
+                            reason: state.reason,
+                        });
+                    if (a === 'transfer')
+                        await call(path + a, 'POST', {
+                            version: r.version,
+                            groups: state.selected,
+                            day: state.day || null,
+                            reason: state.reason,
+                        });
+                    if (a === 'invoice')
+                        await call(path + a, 'POST', {
+                            client_id: state.clientId,
+                            connection_id: state.crm,
+                            due: state.due,
+                        });
+                    if (a === 'approve-billing')
+                        await call(path + a, 'POST', {
+                            amount: Math.round(Number(state.conditionAmount) * 100),
+                            reason: state.reason,
+                            version: r.version,
+                        });
+                    if (a === 'condition')
+                        await call(path + a, 'POST', {
+                            kind: state.condition,
+                            starts: state.conditionFrom,
+                            ends: state.conditionUntil || null,
+                            amount: Math.round(Number(state.conditionAmount) * 100),
+                            reason: state.reason,
+                            version: r.version,
+                        });
+                    if (a === 'settlement')
+                        await call(path + a, 'POST', {
+                            version: r.version,
+                            reason: state.reason,
+                            reference: state.settlementRef,
+                            amount: Math.round(Number(state.conditionAmount) * 100),
+                        });
+                    if (a === 'change')
+                        await call(family + '/' + r.id + '/change', 'POST', {
+                            action: state.change,
+                            reason: state.reason,
+                        });
+                    state.action = '';
+                    if (admin)
+                        await records();
+                    else
+                        await loadFamily();
+                    state.notice = 'Operação registrada.';
+                });
+            }
+            async function openLesson(lesson) {
+                await run(async () => {
+                    state.roster = await call(base + '/lessons/' + lesson.id);
+                    state.lesson = lesson;
+                });
+            }
+            async function saveMark(row) {
+                await run(async () => {
+                    const { name, history, editable, ...input } = row;
+                    const saved = await call(base + '/lessons/' + state.lesson.id, 'PUT', input);
+                    row.version = saved.version;
+                    state.roster = await call(base + '/lessons/' + state.lesson.id);
+                    state.notice = 'Chamada de ' + name + ' registrada.';
+                });
+            }
+            async function uploadPoster(event) {
+                const input = event.target;
+                const file = input.files?.[0];
+                if (!file)
+                    return;
+                await run(async () => {
+                    const data = new FormData();
+                    data.append('file', file);
+                    const asset = await props.request(base + '/posters', {
+                        method: 'POST',
+                        body: data,
+                        signal: ctrl.signal,
+                    });
+                    state.form.poster_file = asset.id;
+                    state.notice = 'Cartaz anexado. Salve a campanha.';
+                });
+            }
+            async function receipt(reg) {
+                await run(async () => {
+                    const path = admin ? base + '/registrations' : family;
+                    await props.download(path + '/' + reg.id + '/receipt', reg.protocol + '.pdf');
+                });
+            }
+            async function qr(id) {
+                await run(async () => {
+                    await props.download(base + '/campaigns/' + id + '/qr', 'campanha.png');
+                });
+            }
+            return {
+                state,
+                admin,
+                teacher,
+                guest,
+                dialogTarget, dialogTitle, dialogDirty, closeDialog, submitDialog,
+                uploadPoster,
+                kinds,
+                statuses,
+                dayLabel,
+                money,
+                list,
+                can,
+                tab,
+                edit,
+                sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
+                dateAdd,
+                save,
+                choice,
+                publication,
+                assign,
+                findPeople,
+                saveAssignment,
+                selectedOffer,
+                selectedGroups,
+                dates,
+                openOrder, resetOrder,
+                availableOffers,
+                findStudents,
+                studentChanged,
+                review,
+                submit,
+                action,
+                execute,
+                openLesson,
+                saveMark,
+                qr,
+                receipt,
+                refreshRecords: () => run(records),
+                refreshAgenda: () => run(schedule),
+            };
+        },
+    };
+})(PigeWorkshops || (PigeWorkshops = {}));
 var PigeDialogs;
 (function (PigeDialogs) {
     let contextVersion = 0;
     let pending;
-    function cancelPending() { contextVersion++; pending?.cancel(); }
+    let inline;
+    function cancelPending() { contextVersion++; pending?.cancel(); inline?.cancel(); }
     PigeDialogs.cancelPending = cancelPending;
+    function confirmDiscard(message = 'Existem alterações não salvas. Deseja descartá-las?') {
+        // Opt-in: editar/criar mantém a decisão no próprio formulário.
+        const form = Array.from(document.querySelectorAll('[data-inline-discard]'))
+            .filter(el => el.getClientRects().length > 0 && !el.closest('[inert]')).at(-1);
+        const header = form?.querySelector(':scope > .modal-header');
+        if (!form || !header || pending || inline)
+            return Promise.resolve(false);
+        const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const banner = document.createElement('div');
+        banner.className = 'discard-banner';
+        const warning = document.createElement('span');
+        warning.setAttribute('role', 'alert');
+        warning.textContent = message;
+        const keep = document.createElement('button');
+        keep.type = 'button';
+        keep.className = 'btn btn-secondary';
+        keep.textContent = 'Continuar editando';
+        const discard = document.createElement('button');
+        discard.type = 'button';
+        discard.className = 'btn btn-danger';
+        discard.textContent = 'Descartar alterações';
+        const sections = Array.from(form.children).filter((el) => el !== header && el instanceof HTMLElement)
+            .map(el => ({ el, inert: el.inert }));
+        banner.append(warning, keep, discard);
+        header.after(banner);
+        sections.forEach(({ el }) => el.inert = true);
+        return new Promise(resolve => {
+            const finish = (accepted) => {
+                if (inline?.cancel !== cancel)
+                    return;
+                inline = undefined;
+                banner.remove();
+                sections.forEach(({ el, inert }) => el.inert = inert);
+                for (const event of ['pagehide', 'hashchange', 'popstate'])
+                    window.removeEventListener(event, cancel);
+                if (form.getClientRects().length && before?.isConnected)
+                    before.focus({ preventScroll: true });
+                resolve(accepted && form.isConnected);
+            };
+            const cancel = () => finish(false);
+            inline = { form, cancel };
+            for (const event of ['pagehide', 'hashchange', 'popstate'])
+                window.addEventListener(event, cancel);
+            keep.onclick = cancel;
+            discard.onclick = () => finish(true);
+            keep.focus({ preventScroll: true });
+        });
+    }
+    PigeDialogs.confirmDiscard = confirmDiscard;
     function ask(kind, message, options) {
         // Um segundo acionamento não pode aproveitar a decisão do primeiro.
         if (pending) {
@@ -110,6 +900,8 @@ var PigeDialogs;
                 return;
             const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
             const next = dialogs.filter(element => element.getClientRects().length > 0).at(-1) || null;
+            if (inline && inline.form !== next)
+                inline.cancel();
             if (next === current)
                 return;
             if (current) {
@@ -138,7 +930,9 @@ var PigeDialogs;
                         backdrop.dataset.taskPaused = '';
                         document.dispatchEvent(new Event('pige-pause-form'));
                     };
-                    header.appendChild(minimize);
+                    // Keep the close control at the end of the header and its keyboard order.
+                    const close = header.querySelector(':scope > [data-dialog-close]');
+                    header.insertBefore(minimize, close);
                 }
             }
             opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -172,7 +966,10 @@ var PigeDialogs;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                current.querySelector('[data-dialog-close]')?.click();
+                if (inline?.form === current)
+                    inline.cancel();
+                else
+                    current.querySelector('[data-dialog-close]')?.click();
                 return;
             }
             if (event.key !== 'Tab')
@@ -1394,7 +2191,8 @@ var PigePortalTabs;
 /** Portal privado: shell da aplicação, transporte e autorizações escolares preservados. */
 var PigeFamily;
 (function (PigeFamily) {
-    const titles = { webmail: 'E-mail', materials: 'Atividades', absences: 'Justificativas de ausência', overview: 'Visão geral', students: 'Alunos que acompanho', academic: 'Vida acadêmica', news: 'Comunicados', agenda: 'Agenda escolar', finance: 'Financeiro', documents: 'Documentos', support: 'Atendimento' };
+    const titles = { supplies: 'Lista de material', workshops: 'Atividades Complementares', webmail: 'E-mail', materials: 'Atividades', absences: 'Justificativas de ausência', overview: 'Visão geral', students: 'Alunos que acompanho', academic: 'Vida acadêmica', news: 'Comunicados', agenda: 'Agenda escolar', finance: 'Financeiro', documents: 'Documentos', support: 'Atendimento' };
+    const workshopCampaign = new URLSearchParams(location.search).get('campaign') || '';
     function routeSection() { const view = new URLSearchParams(location.search).get('view'); return view && titles[view] ? view : location.pathname.includes('documents') ? 'documents' : location.pathname.includes('finance') ? 'finance' : location.pathname.includes('academic') ? 'academic' : 'overview'; }
     function savedSidebarPreference() {
         try {
@@ -1851,6 +2649,8 @@ var PigeFamily;
     }
     function updateLocation(push = false) {
         const params = new URLSearchParams({ view: s.section });
+        if (s.section === 'workshops' && workshopCampaign)
+            params.set('campaign', workshopCampaign);
         if (s.studentId)
             params.set('student', s.studentId);
         const scope = { familyAccount: s.account?.id, familySchool: s.schoolId };
@@ -1985,7 +2785,8 @@ var PigeFamily;
         if (academic)
             groups.push({ id: 'family-learning-menu', label: 'Acompanhamento escolar', icon: 'academic', items: [
                     { id: 'students', label: title('students') },
-                    { id: 'materials', label: 'Atividades' },
+                    { id: 'workshops', label: title('workshops') },
+                    { id: 'materials', label: 'Atividades' }, { id: 'supplies', label: 'Lista de material' },
                     { id: 'academic', label: title('academic') },
                     { id: 'agenda', label: 'Agenda escolar' },
                     { id: 'news', label: 'Comunicados' },
@@ -2204,7 +3005,23 @@ var PigeFamily;
         if (s.section !== requested || (id && id !== s.studentId))
             updateLocation();
     }
-    Vue.createApp({ components: { 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {
+    const operationPortal = { props: ['id', 'mode'], render: PigeRenders.operationPortal, setup(props) {
+            const data = Vue.reactive({ rows: [], error: '', busy: true });
+            const base = '/family/students/' + encodeURIComponent(props.id);
+            async function loadOperations() { data.error = ''; data.busy = true; try {
+                data.rows = await request(base + (props.mode === 'supplies' ? '/supply-lists' : '/school-finance'));
+            }
+            catch (e) {
+                data.error = e instanceof Error ? e.message : String(e);
+            }
+            finally {
+                data.busy = false;
+            } }
+            Vue.onMounted(loadOperations);
+            return { data, money: (v) => (v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), loadOperations,
+                receipt: (kind, id) => run(() => download(base + '/operation-receipts/' + kind + '/' + id + '.pdf', 'comprovante.pdf')) };
+        } };
+    Vue.createApp({ components: { 'workshop-panel': PigeWorkshops.component, 'operation-portal': operationPortal, 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {
             Vue.watch(() => [s.schoolId, s.account?.id, s.studentId, student()?.academic_authorized, student()?.financial_authorized, mail.state.available].join('|'), () => rail.close());
             Vue.watch(() => [s.ready, s.account?.id, s.account?.role, s.schoolId].join('|'), () => {
                 if (s.account && s.schoolId)
@@ -2219,6 +3036,6 @@ var PigeFamily;
             Vue.onUnmounted(PigeSupport.dispose);
             Vue.onMounted(() => { window.addEventListener('popstate', popstate); window.document.addEventListener?.('visibilitychange', checkWhenVisible); window.addEventListener('keydown', menuKeys); window.addEventListener('resize', resized); PigeMFA.init(request, authenticated, logout); void start(); });
             Vue.onUnmounted(() => { window.removeEventListener('popstate', popstate); window.document.removeEventListener?.('visibilitychange', checkWhenVisible); window.removeEventListener('keydown', menuKeys); window.removeEventListener('resize', resized); });
-            return { s, rail, tabIcon, sidebarGroups, chargeStatus, documentsPanel, paymentSources, paymentKinds, showChargeDocuments, copyChargeCode, closeTabs, tabKeys, isOpen, selectSchool, selectStudent, refreshWorkspace, recentMaterials, loadRecentMaterials, toggleSidebar, activeEnrollments, visibleMaterials, mail, autoPix, cards, schoolwork, loadSchoolwork, studentView, portalName, pickEvidence, submitAbsence, label, student, title, initials, date, money, pendingDocuments, finance, login, logout, changeSchool, changeStudent, chooseStudent, document, request, download, section, run, load, loadFeed, searchFeed, openPost, closePost, openMenu, closeMenu, mfa: PigeMFA, identity: PigeInstitution.state };
+            return { s, rail, workshopCampaign, tabIcon, sidebarGroups, chargeStatus, documentsPanel, paymentSources, paymentKinds, showChargeDocuments, copyChargeCode, closeTabs, tabKeys, isOpen, selectSchool, selectStudent, refreshWorkspace, recentMaterials, loadRecentMaterials, toggleSidebar, activeEnrollments, visibleMaterials, mail, autoPix, cards, schoolwork, loadSchoolwork, studentView, portalName, pickEvidence, submitAbsence, label, student, title, initials, date, money, pendingDocuments, finance, login, logout, changeSchool, changeStudent, chooseStudent, document, request, download, section, run, load, loadFeed, searchFeed, openPost, closePost, openMenu, closeMenu, mfa: PigeMFA, identity: PigeInstitution.state };
         } }).mount('#family');
 })(PigeFamily || (PigeFamily = {}));

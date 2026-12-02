@@ -14,7 +14,40 @@ namespace PigeDialogs {
   type Kind='confirm'|'prompt'|'alert';
   let contextVersion=0;
   let pending:{cancel:()=>void;closed:Promise<void>;kind:Kind;message:string}|undefined;
-  export function cancelPending():void { contextVersion++;pending?.cancel(); }
+  let inline:{form:HTMLElement;cancel:()=>void}|undefined;
+  export function cancelPending():void { contextVersion++;pending?.cancel();inline?.cancel(); }
+  export function confirmDiscard(message='Existem alterações não salvas. Deseja descartá-las?'):Promise<boolean> {
+    // Opt-in: editar/criar mantém a decisão no próprio formulário.
+    const form=Array.from(document.querySelectorAll<HTMLElement>('[data-inline-discard]'))
+      .filter(el=>el.getClientRects().length>0&&!el.closest('[inert]')).at(-1);
+    const header=form?.querySelector(':scope > .modal-header');
+    if(!form||!header||pending||inline)return Promise.resolve(false);
+    const before=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const banner=document.createElement('div');banner.className='discard-banner';
+    const warning=document.createElement('span');warning.setAttribute('role','alert');warning.textContent=message;
+    const keep=document.createElement('button');keep.type='button';keep.className='btn btn-secondary';keep.textContent='Continuar editando';
+    const discard=document.createElement('button');discard.type='button';discard.className='btn btn-danger';discard.textContent='Descartar alterações';
+    const sections=Array.from(form.children).filter((el):el is HTMLElement=>el!==header&&el instanceof HTMLElement)
+      .map(el=>({el,inert:el.inert}));
+    banner.append(warning,keep,discard);
+    header.after(banner);
+    sections.forEach(({el})=>el.inert=true);
+    return new Promise(resolve=>{
+      const finish=(accepted:boolean)=>{
+        if(inline?.cancel!==cancel)return;
+        inline=undefined;banner.remove();
+        sections.forEach(({el,inert})=>el.inert=inert);
+        for(const event of ['pagehide','hashchange','popstate'])window.removeEventListener(event,cancel);
+        if(form.getClientRects().length&&before?.isConnected)before.focus({preventScroll:true});
+        resolve(accepted&&form.isConnected);
+      };
+      const cancel=()=>finish(false);
+      inline={form,cancel};
+      for(const event of ['pagehide','hashchange','popstate'])window.addEventListener(event,cancel);
+      keep.onclick=cancel;discard.onclick=()=>finish(true);
+      keep.focus({preventScroll:true});
+    });
+  }
   function ask(kind:Kind,message:string,options:PromptOptions):Promise<string|null> {
     // Um segundo acionamento não pode aproveitar a decisão do primeiro.
     if(pending){
@@ -101,6 +134,7 @@ namespace PigeDialogs {
       if(pending)return;
       const dialogs=Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'));
       const next=dialogs.filter(element=>element.getClientRects().length>0).at(-1)||null;
+      if(inline && inline.form!==next)inline.cancel();
       if(next===current)return;
       if(current){restore();current=null;if(!next&&opener?.isConnected)opener.focus({preventScroll:true});}
       if(!next){opener=null;return;}
@@ -115,7 +149,9 @@ namespace PigeDialogs {
             if(!backdrop)return;
             backdrop.dataset.taskPaused='';document.dispatchEvent(new Event('pige-pause-form'));
           };
-          header.appendChild(minimize);
+          // Keep the close control at the end of the header and its keyboard order.
+          const close=header.querySelector(':scope > [data-dialog-close]');
+          header.insertBefore(minimize,close);
         }
       }
       opener=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -135,7 +171,7 @@ namespace PigeDialogs {
     new MutationObserver(update).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-task-paused']});
     document.addEventListener('keydown',event=>{
       if(!current || pending)return;
-      if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();current.querySelector<HTMLButtonElement>('[data-dialog-close]')?.click();return;}
+      if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();if(inline?.form===current)inline.cancel();else current.querySelector<HTMLButtonElement>('[data-dialog-close]')?.click();return;}
       if(event.key!=='Tab')return;
       const controls=Array.from(current.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,summary,[tabindex="0"]'))
         .filter(el=>!el.matches(':disabled')&&el.getClientRects().length>0&&!el.closest('[inert]'));

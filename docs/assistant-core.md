@@ -14,7 +14,7 @@ A cobrança suporta registro interno e envio ao provedor PIX/boleto conforme a c
 
 ## Provisionar
 
-1. Aplicar migrations até `0078_assistant_operations` e proteger a chave já existente `INTEGRATION_ENCRYPTION_KEY`. Não há variável de ambiente nova na aplicação.
+1. Aplicar `alembic upgrade head` até `0079_merge_assistant_operations`, que concilia as operações do assistente com oficinas e materiais, e proteger a chave já existente `INTEGRATION_ENCRYPTION_KEY`. Não há variável de ambiente nova na aplicação.
 2. Provisionar no backend com uma das opções. O segredo é solicitado no terminal; não passá-lo em argumento ou pelo navegador.
 
    ```sh

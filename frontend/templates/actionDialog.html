@@ -1,4 +1,4 @@
-<dialog class="work-close-dialog" aria-labelledby="pige-dialog-heading" aria-describedby="pige-dialog-message" @cancel.prevent="finish(false)" @close="finish(false)">
+<dialog class="work-close-dialog" :data-confirmation="kind==='confirm' ? '' : undefined" aria-labelledby="pige-dialog-heading" aria-describedby="pige-dialog-message" @cancel.prevent="finish(false)" @close="finish(false)">
   <header><h2 id="pige-dialog-heading">{{title}}</h2><button type="button" class="work-close-dismiss" aria-label="Fechar aviso" @click="finish(false)">×</button></header>
   <form novalidate @submit.prevent="finish(true)">
     <div class="pige-dialog-body">
