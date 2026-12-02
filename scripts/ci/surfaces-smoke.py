@@ -10,6 +10,7 @@ import sys
 import time
 import httpx
 from playwright.sync_api import sync_playwright,expect
+from restore_browser import open_restore_history
 
 ROOT=Path(__file__).resolve().parents[2]
 address,stack,envfile,project=sys.argv[1:]
@@ -85,13 +86,7 @@ try:
         control.get_by_label('ID do plano preparado no gestor').fill(plan['id']);control.get_by_label('Confirmação exibida no plano').fill(plan['confirmation']);control.get_by_role('button',name='Confirmar restauração destrutiva').click()
         expect(control.get_by_text('Restauração iniciada.',exact=False)).to_be_visible()
         for _ in range(180):
-            dashboard = control.goto(deployer, wait_until='domcontentloaded')
-            assert dashboard and dashboard.ok, 'O painel do deployer não respondeu durante a restauração'
-            with control.expect_navigation(wait_until='domcontentloaded') as navigation:
-                control.get_by_role('button', name='Acompanhar restauração', exact=True).click()
-            response = navigation.value
-            assert response and response.url == deployer + '/restore-history' and response.ok, (
-                'Falha ao consultar o histórico pelo deployer', response.status if response else None)
+            open_restore_history(control, deployer)
             rows = json.loads(control.get_by_role('status').inner_text())
             current = next((row for row in rows if row['id'] == plan['id']), None)
             assert current, 'Plano iniciado não consta no histórico do deployer'
