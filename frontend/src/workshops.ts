@@ -198,9 +198,7 @@ namespace PigeWorkshops {
       }
       async function closeDialog(): Promise<void> {
         if(state.busy)return;
-        if(dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
-          title:'Descartar alterações?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true,
-        }))return;
+        if(dialogDirty() && !await PigeDialogs.confirmDiscard())return;
         if(ctrl.signal.aborted || state.busy)return;
         state.orderOpen=false;
         state.form=null;

@@ -1052,10 +1052,7 @@ namespace PigeUI {
     if(state.busy||PigeMFA.state.busy)return;
     if(state.modal.kind==='mfa-manage'&&PigeMFA.state.codes.length){PigeMFA.state.error='Guarde os códigos e confirme para continuar.';return;}
     const modal=state.modal,scope=schoolSequence;
-    if(discard!==true&&modal.fields.length&&modalDirty()&&!await PigeDialogs.confirm(
-      'As alterações ainda não salvas em '+modal.title+' serão descartadas.',
-      {title:'Descartar alterações?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true}
-    ))return;
+    if(discard!==true&&modal.fields.length&&modalDirty()&&!await PigeDialogs.confirmDiscard())return;
     if(state.modal!==modal||scope!==schoolSequence||state.busy)return;
     if(modal.enrollmentReturn){resumeEnrollment(modal.enrollmentReturn);return;}
     clearProfilePreview();state.cameraTarget='';state.captureName='';selectedFile=null;state.personPhotoRemoved=false;state.personPhotoViewer=false;state.modal=blankModal();

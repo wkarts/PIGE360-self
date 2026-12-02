@@ -195,9 +195,7 @@ var PigeWorkshops;
             async function closeDialog() {
                 if (state.busy)
                     return;
-                if (dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
-                    title: 'Descartar alterações?', confirmLabel: 'Descartar alterações', cancelLabel: 'Continuar editando', destructive: true,
-                }))
+                if (dialogDirty() && !await PigeDialogs.confirmDiscard())
                     return;
                 if (ctrl.signal.aborted || state.busy)
                     return;
@@ -745,8 +743,58 @@ var PigeDialogs;
 (function (PigeDialogs) {
     let contextVersion = 0;
     let pending;
-    function cancelPending() { contextVersion++; pending?.cancel(); }
+    let inline;
+    function cancelPending() { contextVersion++; pending?.cancel(); inline?.cancel(); }
     PigeDialogs.cancelPending = cancelPending;
+    function confirmDiscard(message = 'Existem alterações não salvas. Deseja descartá-las?') {
+        // Opt-in: editar/criar mantém a decisão no próprio formulário.
+        const form = Array.from(document.querySelectorAll('[data-inline-discard]'))
+            .filter(el => el.getClientRects().length > 0 && !el.closest('[inert]')).at(-1);
+        const header = form?.querySelector(':scope > .modal-header');
+        if (!form || !header || pending || inline)
+            return Promise.resolve(false);
+        const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const banner = document.createElement('div');
+        banner.className = 'discard-banner';
+        const warning = document.createElement('span');
+        warning.setAttribute('role', 'alert');
+        warning.textContent = message;
+        const keep = document.createElement('button');
+        keep.type = 'button';
+        keep.className = 'btn btn-secondary';
+        keep.textContent = 'Continuar editando';
+        const discard = document.createElement('button');
+        discard.type = 'button';
+        discard.className = 'btn btn-danger';
+        discard.textContent = 'Descartar alterações';
+        const sections = Array.from(form.children).filter((el) => el !== header && el instanceof HTMLElement)
+            .map(el => ({ el, inert: el.inert }));
+        banner.append(warning, keep, discard);
+        header.after(banner);
+        sections.forEach(({ el }) => el.inert = true);
+        return new Promise(resolve => {
+            const finish = (accepted) => {
+                if (inline?.cancel !== cancel)
+                    return;
+                inline = undefined;
+                banner.remove();
+                sections.forEach(({ el, inert }) => el.inert = inert);
+                for (const event of ['pagehide', 'hashchange', 'popstate'])
+                    window.removeEventListener(event, cancel);
+                if (form.getClientRects().length && before?.isConnected)
+                    before.focus({ preventScroll: true });
+                resolve(accepted && form.isConnected);
+            };
+            const cancel = () => finish(false);
+            inline = { form, cancel };
+            for (const event of ['pagehide', 'hashchange', 'popstate'])
+                window.addEventListener(event, cancel);
+            keep.onclick = cancel;
+            discard.onclick = () => finish(true);
+            keep.focus({ preventScroll: true });
+        });
+    }
+    PigeDialogs.confirmDiscard = confirmDiscard;
     function ask(kind, message, options) {
         // Um segundo acionamento não pode aproveitar a decisão do primeiro.
         if (pending) {
@@ -852,6 +900,8 @@ var PigeDialogs;
                 return;
             const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
             const next = dialogs.filter(element => element.getClientRects().length > 0).at(-1) || null;
+            if (inline && inline.form !== next)
+                inline.cancel();
             if (next === current)
                 return;
             if (current) {
@@ -916,7 +966,10 @@ var PigeDialogs;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                current.querySelector('[data-dialog-close]')?.click();
+                if (inline?.form === current)
+                    inline.cancel();
+                else
+                    current.querySelector('[data-dialog-close]')?.click();
                 return;
             }
             if (event.key !== 'Tab')

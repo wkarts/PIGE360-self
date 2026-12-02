@@ -767,7 +767,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 role: "dialog",
                 "aria-modal": "true",
                 "aria-label": dialogTitle(),
-                "aria-busy": state.busy
+                "aria-busy": state.busy,
+                "data-inline-discard": ""
               }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "Atividades Complementares"), _createElementVNode("h2", { "data-dialog-title": "" }, _toDisplayString(dialogTitle()), 1)]), _createElementVNode("button", {
                 class: "icon-button",
                 type: "button",
@@ -4413,6 +4414,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
 
     return (_openBlock(), _createElementBlock("dialog", {
       class: "work-close-dialog",
+      "data-confirmation": kind==='confirm' ? '' : undefined,
       "aria-labelledby": "pige-dialog-heading",
       "aria-describedby": "pige-dialog-message",
       onCancel: _withModifiers($event => (finish(false)), ["prevent"]),
@@ -4458,6 +4460,6 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       : _createCommentVNode("", true), _createElementVNode("button", {
       type: "submit",
       class: _normalizeClass(["btn", destructive?'work-close-confirm':'btn-primary'])
-    }, _toDisplayString(confirmLabel), 3)])], 40, ["onSubmit"])], 40, ["onCancel", "onClose"]))
+    }, _toDisplayString(confirmLabel), 3)])], 40, ["onSubmit"])], 40, ["data-confirmation", "onCancel", "onClose"]))
   }
 }};

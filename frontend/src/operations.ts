@@ -621,9 +621,7 @@ namespace PigeOperations {
       }
       async function closeDialog() {
         if (s.busy) return;
-        if (dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
-          title:'Descartar alterações?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true,
-        })) return;
+        if (dialogDirty() && !await PigeDialogs.confirmDiscard()) return;
         if (!s.busy) clearDialog();
       }
       function submitLabel() {

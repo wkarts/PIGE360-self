@@ -87,7 +87,7 @@
   <teleport v-if="admin" :to="dialogTarget">
     <div v-if="dialogTitle()" class="modal-backdrop">
       <section class="modal" :class="{'modal-wide':state.orderOpen || state.form && ['groups','offers','campaigns'].includes(state.kind)}"
-               role="dialog" aria-modal="true" :aria-label="dialogTitle()" :aria-busy="state.busy">
+               role="dialog" aria-modal="true" :aria-label="dialogTitle()" :aria-busy="state.busy" data-inline-discard>
         <header class="modal-header">
           <div><p class="eyebrow">Atividades Complementares</p><h2 data-dialog-title>{{dialogTitle()}}</h2></div>
           <button class="icon-button" type="button" data-dialog-close aria-label="Fechar" :disabled="state.busy" @click="closeDialog">×</button>

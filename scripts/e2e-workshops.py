@@ -128,7 +128,8 @@ with sync_playwright() as pw:
     if args.evidencias:
         pg.screenshot(path=args.evidencias/"balcao-desktop.png")
     desk.get_by_role("button",name="Cancelar").click()
-    pg.get_by_role("button",name="Descartar alterações",exact=True).click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    pg.get_by_role("dialog").locator(".discard-banner").get_by_role("button",name="Descartar alterações",exact=True).click()
     expect(desk).to_be_hidden()
     pg.get_by_role("button", name="Cadastros e campanhas").click()
     selecionar_catalogo("Atividades e oficinas")

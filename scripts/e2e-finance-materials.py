@@ -90,7 +90,9 @@ with sync_playwright() as pw:
     expect(dialog).to_be_visible()
     dialog.get_by_label("Descrição", exact=True).fill("Caderno escolar do navegador")
     pg.keyboard.press("Escape")
-    pg.get_by_role("button", name="Continuar editando", exact=True).click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    expect(dialog.locator(".discard-banner")).to_be_visible()
+    dialog.get_by_role("button", name="Continuar editando", exact=True).click()
     expect(dialog.get_by_label("Descrição", exact=True)).to_have_value("Caderno escolar do navegador")
     if args.screenshots:
         pg.screenshot(path=args.screenshots / "produto-modal.png", animations="disabled")

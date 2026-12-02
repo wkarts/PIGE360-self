@@ -341,10 +341,7 @@ namespace PigeExpansion {
     function newCharge(admissionId=''):void{s.chargeForm={admission_id:admissionId,enrollment_id:'',amount:'',due_on:new Date(Date.now()+7*86400000).toISOString().slice(0,10),description:admissionId?'Matrícula':'Mensalidade',collection_mode:'manual',billing_type:'MANUAL',client_key:PigeOnline.newId(),installment_count:1,use_recurring_card:false,required_for_enrollment:false};s.enrollmentMatches=[];s.chargeOpen=true;s.error='';s.chargeInitial=JSON.stringify(s.chargeForm);if(!s.bankingStatus)void run(bankHealth);}
     async function closeCharge():Promise<void>{
       await run(async()=>{
-        if(JSON.stringify(s.chargeForm)!==s.chargeInitial && !await PigeDialogs.confirm(
-          'Os dados preenchidos nesta cobrança serão descartados.',
-          {title:'Descartar a cobrança em edição?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true}
-        ))return;
+        if(JSON.stringify(s.chargeForm)!==s.chargeInitial && !await PigeDialogs.confirmDiscard('Os dados preenchidos nesta cobrança serão descartados.'))return;
         if(active)s.chargeOpen=false;
       });
     }

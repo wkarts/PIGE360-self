@@ -166,7 +166,7 @@ try:
         expect(editor.get_by_role('status')).to_have_text('A foto será removida ao salvar.')
         assert photo_id()==replacement
         editor.get_by_role('button',name='Cancelar',exact=True).click()
-        page.get_by_role('dialog',name='Descartar alterações?',exact=True).get_by_role('button',name='Descartar alterações',exact=True).click()
+        page.get_by_role('dialog').locator('.discard-banner').get_by_role('button',name='Descartar alterações',exact=True).click()
         expect(editor).to_have_count(0)
         assert photo_id()==replacement
         record('Pessoas: sem sobreposição no celular; cancelar preserva a foto salva')

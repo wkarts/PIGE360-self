@@ -767,7 +767,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 role: "dialog",
                 "aria-modal": "true",
                 "aria-label": dialogTitle(),
-                "aria-busy": state.busy
+                "aria-busy": state.busy,
+                "data-inline-discard": ""
               }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "Atividades Complementares"), _createElementVNode("h2", { "data-dialog-title": "" }, _toDisplayString(dialogTitle()), 1)]), _createElementVNode("button", {
                 class: "icon-button",
                 type: "button",
@@ -1980,6 +1981,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             role: "dialog",
             "aria-modal": "true",
             "aria-label": dialogTitle(),
+            "data-inline-discard": "",
             "aria-busy": s.busy
           }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(pages[page]), 1), _createElementVNode("h2", { "data-dialog-title": "" }, _toDisplayString(dialogTitle()), 1)]), _createElementVNode("button", {
             type: "button",
@@ -7899,6 +7901,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
           onClick: _withModifiers(closeModal, ["self"])
         }, [_createElementVNode("section", {
           id: "main-dialog",
+          "data-inline-discard": "",
           class: _normalizeClass(["modal", {'modal-person':isPersonModal(),'modal-enrollment':isEnrollmentForm(),'modal-account':state.modal.kind==='my-profile','modal-wide':isPersonModal() || state.modal.fields.length>10 || ['enrollment-detail','protocol-detail'].includes(state.modal.kind)}]),
           role: "dialog",
           "aria-modal": "true",
@@ -13366,6 +13369,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
 
     return (_openBlock(), _createElementBlock("dialog", {
       class: "work-close-dialog",
+      "data-confirmation": kind==='confirm' ? '' : undefined,
       "aria-labelledby": "pige-dialog-heading",
       "aria-describedby": "pige-dialog-message",
       onCancel: _withModifiers($event => (finish(false)), ["prevent"]),
@@ -13411,7 +13415,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       : _createCommentVNode("", true), _createElementVNode("button", {
       type: "submit",
       class: _normalizeClass(["btn", destructive?'work-close-confirm':'btn-primary'])
-    }, _toDisplayString(confirmLabel), 3)])], 40, ["onSubmit"])], 40, ["onCancel", "onClose"]))
+    }, _toDisplayString(confirmLabel), 3)])], 40, ["onSubmit"])], 40, ["data-confirmation", "onCancel", "onClose"]))
   }
 },expansion:function render(_ctx, _cache) {
   with (_ctx) {
@@ -14594,7 +14598,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               class: "modal charge-dialog",
               role: "dialog",
               "aria-modal": "true",
-              "aria-labelledby": "charge-modal-title"
+              "aria-labelledby": "charge-modal-title",
+              "data-inline-discard": ""
             }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(identity.display_name) + " · FINANCEIRO", 1), _createElementVNode("h2", {
               id: "charge-modal-title",
               "data-dialog-title": ""
@@ -22420,7 +22425,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             class: "modal community-editor",
             role: "dialog",
             "aria-modal": "true",
-            "aria-labelledby": "community-editor-title"
+            "aria-labelledby": "community-editor-title",
+            "data-inline-discard": ""
           }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNICAÇÃO DA ESCOLA"), _createElementVNode("h2", {
             id: "community-editor-title",
             "data-dialog-title": ""
@@ -23886,7 +23892,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             class: "modal email-compose",
             role: "dialog",
             "aria-modal": "true",
-            "aria-labelledby": "email-compose-title"
+            "aria-labelledby": "email-compose-title",
+            "data-inline-discard": ""
           }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(s.account?.address), 1), _createElementVNode("h2", {
             id: "email-compose-title",
             "data-dialog-title": ""
