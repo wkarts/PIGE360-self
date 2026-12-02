@@ -145,9 +145,15 @@ def create_bundle(ident,*,protect_current=False):
                                     data=path.read_bytes();name='trust-roots/'+path.name
                                     archive.writestr(name,data);roots.append({'path':name,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data)})
                         with dump.open('rb') as handle:digest=hashlib.file_digest(handle,'sha256').hexdigest()
+                        assistant_file = Path(temp)/'assistant-state.zip'
+                        assistant = None
+                        if (settings().storage_path.parent/'assistant'/'assistant.sqlite').exists():
+                            from ._assistant_vendor.argws_assistant.recovery import capture as capture_assistant
+                            assistant = capture_assistant(settings().storage_path.parent/'assistant', assistant_file)
+                        if assistant: archive.write(assistant_file, 'assistant-state.zip')
                         archive.writestr('manifest.json',json.dumps({'format':'pige360-backup-v2','created_at':now().isoformat(),
                             'protection':{'purpose':'pre_restore','damage':damage} if protect_current else None,
-                            'backup_id':ident,'schema_revision':connection.scalar(text('SELECT version_num FROM alembic_version')),'app_version':settings().app_version,'database_sha256':digest,'objects':objects,'trust_roots':roots},ensure_ascii=False))
+                            'backup_id':ident,'schema_revision':connection.scalar(text('SELECT version_num FROM alembic_version')),'app_version':settings().app_version,'database_sha256':digest,'objects':objects,'trust_roots':roots, 'assistant': assistant},ensure_ascii=False))
         temporary.chmod(0o600);temporary.replace(destination)
         with destination.open('rb') as handle:digest=hashlib.file_digest(handle,'sha256').hexdigest()
         return digest,destination.stat().st_size
@@ -169,6 +175,16 @@ def verify_bundle(path,*,allow_degraded=False):
         if protection and protection.get('damage') and not allow_degraded:
             raise ValueError('BACKUP_DEGRADED_PROTECTION_NOT_RESTORABLE')
         wanted={'manifest.json','database.dump'};keys=set()
+        if manifest.get('assistant'):
+            assistant = manifest['assistant']
+            if assistant.get('application') != 'pige' or assistant.get('format') != 'assistant-private-v1':
+                raise ValueError('BACKUP_ASSISTANT_FORMAT')
+            if archive.getinfo('assistant-state.zip').file_size != assistant['size'] or assistant['size'] > 544*1024**2:
+                raise ValueError('BACKUP_ASSISTANT_SIZE')
+            with archive.open('assistant-state.zip') as handle:
+                if hashlib.file_digest(handle,'sha256').hexdigest() != assistant['sha256']:
+                    raise ValueError('BACKUP_ASSISTANT_INTEGRITY')
+            wanted.add('assistant-state.zip')
         for item in [*manifest['objects'],*manifest['trust_roots']]:
             name=item['path']
             if name in wanted:raise ValueError('BACKUP_DUPLICATE_PATH')

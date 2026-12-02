@@ -147,3 +147,21 @@ class RealComposeIdentityTest(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class AssistantUpgradeTest(unittest.TestCase):
+    setUp = ComposeUpgradeTest.setUp
+    docker = ComposeUpgradeTest.docker
+    def test_adds_private_transport_without_replacing_existing_business_volume(self):
+        self.baseline['services']['assistant-core']={'image':'ghcr.io/wkarts/argws-assistant-core@sha256:'+'a'*64,'volumes':[{'type':'volume','source':'assistant_state','target':'/state'}]}
+        self.baseline['volumes']={'assistant_state':{},'assistant_transport':{}}
+        self.baseline['networks']={'assistant':{'internal':True}}
+        with patch.object(module.subprocess,'run',side_effect=self.docker):module.refresh_compose(self.root,self.path)
+        result=json.loads(self.target.read_text())
+        mounts=result['services']['app']['volumes']
+        self.assertIn('./old-documents:/data',mounts)
+        self.assertIn({'type':'volume','source':'assistant_transport','target':'/run/assistant','read_only':True},mounts)
+        self.assertIn('assistant',result['services']['app']['networks'])
+        self.assertIn('default',result['services']['app']['networks'])
+        self.assertEqual(result['name'],'school-existing')
+        self.assertNotIn('assistant-core',result['services']['app'].get('depends_on',{}))

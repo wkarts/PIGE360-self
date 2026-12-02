@@ -250,10 +250,31 @@ jobs:
       - name: Instalar ferramentas dos testes de documentos e OCR
         if: matrix.suite == 'portais' || matrix.suite == 'operacao'
         run: bash scripts/ci/setup-doc-tools.sh
+      - name: Obter Core aprovado para a integração real
+        if: matrix.suite == 'gestor'
+        uses: actions/checkout@v6
+        with:
+          repository: wkarts/ARGWS-Assistant-CORE
+          ref: 2b5d993d18bfcf340ceaaa7ca1859cd19f4140bc
+          path: ci-assistant-core
+          persist-credentials: false
+      - name: Preparar runtime isolado do Core
+        if: matrix.suite == 'gestor'
+        run: |
+          python -m venv .core-venv
+          .core-venv/bin/python -m pip install -r ci-assistant-core/requirements.txt
       - name: Testar fluxos no navegador
         env:
           SUITE: ${{ matrix.suite }}
+          PIGE_TEST_CORE_CHECKOUT: ${{ github.workspace }}/ci-assistant-core
+          ASSISTANT_TEST_CORE_PYTHON: ${{ github.workspace }}/.core-venv/bin/python
         run: bash scripts/ci/browser-suite.sh "$SUITE"
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite == 'gestor'
+        with:
+          name: assistant-embedded-${{ github.sha }}
+          path: ci-evidence/assistant-embedded/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: failure() && github.event_name != 'pull_request' && vars.CI_UPLOAD_EVIDENCE == 'true'
         with:

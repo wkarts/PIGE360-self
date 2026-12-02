@@ -1,5 +1,17 @@
 /* Vue pré-compilado; sem eval em runtime. */
-var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
+var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
+  with (_ctx) {
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode } = _Vue
+
+    return (_openBlock(), _createElementBlock("section", { "aria-label": "Assistente integrado" }, [(state.error)
+      ? (_openBlock(), _createElementBlock("div", {
+          key: 0,
+          class: "alert error",
+          role: "alert"
+        }, _toDisplayString(state.error), 1))
+      : _createCommentVNode("", true), _createElementVNode("div", { id: state.target }, null, 8, ["id"])]))
+  }
+},workshops:function render(_ctx, _cache) {
   with (_ctx) {
     const { renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, toDisplayString: _toDisplayString, normalizeClass: _normalizeClass, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox, withModifiers: _withModifiers, Teleport: _Teleport, createBlock: _createBlock } = _Vue
 
@@ -1539,6 +1551,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
   with (_ctx) {
     const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withModifiers: _withModifiers, withKeys: _withKeys, withDirectives: _withDirectives, vModelDynamic: _vModelDynamic, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, resolveComponent: _resolveComponent, createBlock: _createBlock, vModelSelect: _vModelSelect } = _Vue
 
+    const _component_assistant_operator = _resolveComponent("assistant-operator")
     const _component_workshop_panel = _resolveComponent("workshop-panel")
     const _component_school_diary = _resolveComponent("school-diary")
     const _component_portal_mail = _resolveComponent("portal-mail")
@@ -1546,7 +1559,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
 
     return (_openBlock(), _createElementBlock("div", {
       class: "family-root",
-      "aria-busy": s.busy
+      "aria-busy": s.busy,
+      onKeydown: _withKeys($event => (operator.open=false), ["esc"])
     }, [_createElementVNode("a", {
       class: "skip",
       href: "#teacher-content"
@@ -1911,6 +1925,17 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 role: "tabpanel",
                 "aria-labelledby": 'teacher-tab-'+s.section
               }, [
+                (operator.open)
+                  ? (_openBlock(), _createElementBlock("section", { key: 0 }, [(_openBlock(), _createBlock(_component_assistant_operator, {
+                      docked: "",
+                      close: ()=>{operator.open=false},
+                      key: s.schoolId,
+                      root: '/schools/'+s.schoolId,
+                      transport: operatorTransport,
+                      download: download,
+                      label: "Portal · instituição ativa"
+                    }, null, 8, ["close", "root", "transport", "download"]))]))
+                  : _createCommentVNode("", true),
                 _createElementVNode("div", { class: "page-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "breadcrumb" }, "Portal do professor / " + _toDisplayString(title(s.section)), 1), _createElementVNode("h1", {
                   id: "teacher-title",
                   tabindex: "-1"
@@ -1924,7 +1949,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true)]),
                 (s.error)
                   ? (_openBlock(), _createElementBlock("p", {
-                      key: 0,
+                      key: 1,
                       class: "alert error",
                       role: "alert"
                     }, [_createTextVNode(_toDisplayString(s.error) + " ", 1), _createElementVNode("button", {
@@ -1935,7 +1960,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (!s.schools.length&&!s.error&&!s.busy)
                   ? (_openBlock(), _createElementBlock("p", {
-                      key: 1,
+                      key: 2,
                       class: "alert"
                     }, "Peça à Secretaria que vincule sua conta de Professor à instituição."))
                   : _createCommentVNode("", true),
@@ -1949,7 +1974,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='overview')
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 3,
+                      key: 4,
                       class: "welcome-card"
                     }, [_createElementVNode("div", null, [
                       _createElementVNode("p", { class: "eyebrow" }, "ROTINA DOCENTE"),
@@ -2008,7 +2033,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='overview' && s.agenda)
                   ? (_openBlock(), _createElementBlock("div", {
-                      key: 4,
+                      key: 5,
                       class: "stats-grid portal-stats teacher-stats"
                     }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(metrics(), (metric) => {
                       return (_openBlock(), _createElementBlock("article", {
@@ -2024,7 +2049,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='overview'&&s.supplyPlaces.length&&s.agenda?.assignments.length)
                   ? (_openBlock(), _createElementBlock("details", {
-                      key: 5,
+                      key: 6,
                       class: "panel"
                     }, [_createElementVNode("summary", null, "Solicitar material para minha turma"), _createElementVNode("form", {
                       class: "form-grid",
@@ -2071,7 +2096,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.agenda && ['overview','agenda','materials'].includes(s.section))
                   ? (_openBlock(), _createElementBlock("div", {
-                      key: 6,
+                      key: 7,
                       class: _normalizeClass(["teacher-overview", {'dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}])
                     }, [(available('diary') && s.section!=='agenda')
                       ? (_openBlock(), _createElementBlock("section", {
@@ -2165,7 +2190,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 }), 128)),
                 (s.tabs.includes('diary') && s.agenda?.diaries.length && available('diary'))
                   ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                      key: 7,
+                      key: 8,
                       id: "teacher-diary",
                       "aria-label": "Diário de classe"
                     }, [(_openBlock(), _createBlock(_component_school_diary, {
@@ -2181,7 +2206,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='news' && available('news'))
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 8,
+                      key: 9,
                       class: "panel"
                     }, [
                       _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Comunicados da escola")]),
@@ -2218,7 +2243,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.tabs.includes('webmail') && available('webmail'))
                   ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                      key: 9,
+                      key: 10,
                       "aria-label": "E-mail institucional"
                     }, [(_openBlock(), _createBlock(_component_portal_mail, {
                       key: s.schoolId,
@@ -2228,7 +2253,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.tabs.includes('support') && available('support'))
                   ? _withDirectives((_openBlock(), _createElementBlock("div", {
-                      key: 10,
+                      key: 11,
                       id: "teacher-protocols"
                     }, [(_openBlock(), _createBlock(_component_portal_protocols, {
                       key: s.user.id+':'+s.schoolId,
@@ -2240,7 +2265,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='help')
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 11,
+                      key: 12,
                       class: "panel family-detail-panel teacher-guide"
                     }, [_createElementVNode("h2", null, "Guia de uso do diário"), _createElementVNode("div", { class: "teacher-guide-content" }, [_createElementVNode("ol", null, [
                       _createElementVNode("li", null, [_createTextVNode("Na Visão geral, localize a turma e a disciplina em "), _createElementVNode("strong", null, "Minhas turmas"), _createTextVNode(". A coordenação confere o vínculo no Diário Escolar.")]),
@@ -2290,7 +2315,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               ], 8, ["aria-labelledby"])]),
               _createElementVNode("footer", { class: "family-footer" }, [_createTextVNode(_toDisplayString(identity.display_name), 1), _createElementVNode("span", null, "Portal do Professor")])
             ], 8, ["inert"])
-          ], 42, ["onKeydown"]))], 8, ["aria-busy"]))
+          ], 42, ["onKeydown"]))], 40, ["aria-busy", "onKeydown"]))
   }
 },diary:function render(_ctx, _cache) {
   with (_ctx) {

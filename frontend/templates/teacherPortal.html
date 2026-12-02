@@ -1,4 +1,4 @@
-<div class="family-root" :aria-busy="s.busy">
+<div class="family-root" :aria-busy="s.busy" @keydown.esc="operator.open=false">
   <a class="skip" href="#teacher-content">Ir para conteúdo</a>
   <main v-if="!s.ready" id="teacher-content" class="loading-screen" role="status">Carregando seu espaço…</main>
   <main v-else-if="!s.user" id="teacher-content" class="auth-layout family-auth">
@@ -80,7 +80,7 @@
       </div>
       <main id="teacher-content" class="family-content teacher-content" tabindex="-1">
         <div id="teacher-view" role="tabpanel" :aria-labelledby="'teacher-tab-'+s.section">
-          <div class="page-header">
+          <section v-if="operator.open"><assistant-operator docked :close="()=>{operator.open=false}" :key="s.schoolId" :root="'/schools/'+s.schoolId" :transport="operatorTransport" :download="download" label="Portal · instituição ativa"></assistant-operator></section><div class="page-header">
             <div><p class="breadcrumb">Portal do professor / {{title(s.section)}}</p><h1 id="teacher-title" tabindex="-1">{{title(s.section)}}</h1></div>
             <button v-if="s.section!=='help'" type="button" class="btn btn-secondary" @click="navigate('help')">Guia de uso</button>
           </div>

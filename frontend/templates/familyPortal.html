@@ -1,4 +1,4 @@
-<div class="family-root" :aria-busy="s.busy">
+<div class="family-root" :aria-busy="s.busy" @keydown.esc="operator.open=false">
   <a class="skip" href="#family-content">Ir para conteúdo</a>
   <main v-if="!s.ready" id="family-content" class="loading-screen" role="status">Carregando seu espaço…</main>
   <main v-else-if="!s.account" id="family-content" class="auth-layout family-auth">
@@ -60,7 +60,7 @@
         <button v-if="s.tabs.length>1" type="button" class="icon-button family-close-others" aria-label="Fechar outras guias" title="Fechar outras guias" @click="closeTabs()"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#close-tabs"/></svg></button>
       </div>
       <main id="family-content" class="family-content"><div id="family-view" role="tabpanel" :aria-labelledby="s.tabs.length?'family-tab-'+s.section:'family-title'">
-        <div class="page-header"><div><p class="breadcrumb">{{portalName()}} / {{title()}}</p><h1 id="family-title" tabindex="-1">{{title()}}</h1></div><button class="btn btn-secondary" type="button" @click="refreshWorkspace" :disabled="s.busy">{{s.busy?'Atualizando…':'Atualizar'}}</button></div>
+        <section v-if="operator.open"><assistant-operator docked :close="()=>{operator.open=false}" :key="s.schoolId" :root="'/schools/'+s.schoolId" :transport="request" :download="download" label="Portal · instituição ativa"></assistant-operator></section><div class="page-header"><div><p class="breadcrumb">{{portalName()}} / {{title()}}</p><h1 id="family-title" tabindex="-1">{{title()}}</h1></div><button class="btn btn-secondary" type="button" @click="refreshWorkspace" :disabled="s.busy">{{s.busy?'Atualizando…':'Atualizar'}}</button></div>
         <p v-if="s.error" class="alert error" role="alert">{{s.error}}</p><p v-if="s.busy" class="loading-strip" role="status">Atualizando os dados do portal…</p>
         <div class="family-context">
           <div v-if="s.section!=='webmail' && s.students.length && (!studentView() || s.students.length>1)" class="field"><label for="family-student">{{studentView()?'Aluno':'Você está acompanhando'}}</label><select id="family-student" :value="s.studentId" @change="selectStudent" :disabled="s.busy"><option v-for="item in s.students" :key="item.id" :value="item.id">{{item.name}}</option></select></div>
