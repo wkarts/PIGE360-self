@@ -113,6 +113,39 @@ with sync_playwright() as pw:
         pg.screenshot(path=args.screenshots / "recebivel-modal.png", animations="disabled")
     pg.get_by_role("dialog", name="Novo recebível").get_by_role("button", name="Registrar título").click()
     expect(pg.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+    table = pg.get_by_role("table", name="Contas a receber", exact=True)
+    expect(table.get_by_role("columnheader", name="Saldo a receber")).to_be_visible()
+    expect(table.get_by_text("10/01/2027", exact=True)).to_be_visible()
+    query = pg.get_by_role("searchbox", name="Buscar nesta listagem")
+    query.fill("sem correspondência")
+    expect(pg.get_by_role("heading", name="Nenhum resultado para a busca")).to_be_visible()
+    pg.get_by_role("button", name="Limpar busca").click()
+    expect(table.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "financeiro-recebiveis.png", animations="disabled")
+    pg.set_viewport_size({"width":390,"height":844})
+    expect(table.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    pg.set_viewport_size({"width":1366,"height":844})
+    toggle = pg.get_by_role("button", name="Financeiro", exact=True)
+    if toggle.get_attribute("aria-expanded") != "true":
+        toggle.click()
+    menu = pg.locator("#finance-menu")
+    expect(menu.locator("a svg use")).to_have_count(10)
+    assert all(menu.locator("a svg use").evaluate_all(
+        """nodes => nodes.map(node => node.getAttribute("href")?.startsWith("/ui-icons.svg#"))"""
+    ))
+    menu.get_by_role("link", name="Visão geral financeira", exact=True).click()
+    indicators = pg.get_by_role("group", name="Indicadores financeiros")
+    expect(indicators.get_by_text("Saldo a receber", exact=True)).to_be_visible()
+    expect(indicators.get_by_text("R$ 75,50", exact=True)).to_be_visible()
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "financeiro-painel.png", animations="disabled")
+    for title in ("Faturas", "Recorrências", "Contas a pagar e despesas", "Caixa e contas bancárias",
+                  "Conciliação", "Relatórios financeiros", "Configurações financeiras", "Cobranças"):
+        menu.get_by_role("link", name=title, exact=True).click()
+        expect(pg.get_by_role("heading", name=title, level=1, exact=True)).to_be_visible()
+    expect(pg.get_by_role("heading", name="Cobranças e recebimentos")).to_be_visible()
     fam = browser()
     pf = session(fam, "/family?view=finance", "familia@example.com", True)
     expect(pf.get_by_role("heading", name="Faturas e recebimentos")).to_be_visible()

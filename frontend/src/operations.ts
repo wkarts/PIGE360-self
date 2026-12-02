@@ -533,6 +533,7 @@ namespace PigeOperations {
     cancelled: 'Cancelado',
     posted: 'Efetivado',
     pending: 'Pendente',
+    divergent: 'Divergente',
     matched: 'Conciliado',
     draft: 'Rascunho',
     active: 'Ativo',
@@ -578,6 +579,7 @@ namespace PigeOperations {
         end: '',
         category: '',
         filter: '',
+        financeQuery: '',
         activeFilter: '',
         saleFilter: '',
         person: '',
@@ -717,14 +719,11 @@ namespace PigeOperations {
             'expenses',
             s.data.invoices.filter((v: Row) => v.kind === 'expense'),
           );
-          if (props.page === 'finMatch' && s.account) {
-            s.lines = await call('/statement-lines/' + s.account);
-            set(
-              'statementLines',
-              s.lines.filter((x) => x.state !== 'matched'),
-            );
+          if (props.page === 'finMatch') {
+            s.lines = s.account && can('finance.reconcile') ? await call('/statement-lines/' + s.account) : [];
+            set('statementLines', s.lines.filter(x => x.state !== 'matched'));
           }
-          if (['finReports', 'finOverview'].includes(props.page)) await getReport();
+          if (props.page === 'finReports') await getReport();
         } else {
           if (props.page === 'products') {
             s.products = await call(
@@ -991,6 +990,44 @@ namespace PigeOperations {
       const readable = (r: Row) =>
         r.name || r.label || r.description || r.memo || r.data?.description || r.reference || r.kind;
       const resultLabel = (r: Row) => states[r.status || r.state] || r.status || r.state || '';
+      const financeColumns: Record<string,string[]> = {
+        finReceive:['Lançamento','Vencimento','Valor','Saldo a receber','Situação'],
+        finPay:['Lançamento','Vencimento','Valor','Saldo a pagar','Situação'],
+        finInvoices:['Fatura','Competência','Valor total','Parcelas','Situação'],
+        finRules:['Recorrência','Próximo ciclo','Intervalo','Situação'],
+        finCash:['Movimento','Data','Conta','Valor'],
+        finMatch:['Histórico','Data','Valor','Sugestões','Situação'],
+      };
+      const financeDay = (value?: string) => value?.match(/^\d{4}-\d{2}-\d{2}/) ? value.slice(0,10).split('-').reverse().join('/') : value || '—';
+      const financeAmount = (value: number | null | undefined) => value == null ? '—' : money(value);
+      const accountName = (id: string) => (s.data.accounts || []).find((a: Row) => a.id===id)?.name || '—';
+      function financeCells(r: Row): string[] {
+        const label = readable(r) || '—';
+        switch (props.page) {
+          case 'finReceive': case 'finPay': return [label,financeDay(r.due),financeAmount(r.amount),financeAmount(r.balance),resultLabel(r)||'—'];
+          case 'finInvoices': return [label,financeDay(r.data?.competence),financeAmount(r.data?.total),String(r.data?.installments ?? '—'),resultLabel(r)||'—'];
+          case 'finRules': return [label,financeDay(r.data?.next),r.data?.interval ? r.data.interval+' mês(es)' : '—',resultLabel(r)||'—'];
+          case 'finCash': return [label,financeDay(r.day),accountName(r.account_id),financeAmount(r.amount)];
+          case 'finMatch': return [label,financeDay(r.day),financeAmount(r.amount),(r.suggestions || []).map((v: Row)=>v.ref+' '+money(v.amount)).join(' · ') || '—',resultLabel(r)||'—'];
+          default: return [];
+        }
+      }
+      const listSearch = (value:string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+      const financeRows = () => {
+        const query = listSearch(s.financeQuery);
+        return records().filter(r=>!query || listSearch(financeCells(r).join(' ')).includes(query));
+      };
+      const dashboardTotals = () => {
+        const titles = (s.data.titles || []) as Row[];
+        const total = (test:(r:Row)=>boolean) => titles.filter(test).reduce((n,r)=>n+(r.balance??0),0);
+        const today = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia'}).format(new Date());
+        return [
+          {label:'Saldo a receber',value:total(r=>r.side==='receber'),icon:'billing'},
+          {label:'Saldo a pagar',value:total(r=>r.side==='pagar'),icon:'records'},
+          {label:'Recebíveis pendentes com vencimento passado',value:total(r=>r.side==='receber' && (r.status==='overdue'||r.status==='partial' && r.due < today)),icon:'clock'},
+          {label:'Saldo das contas acessíveis',value:(s.data.accounts || []).reduce((n:number,r:Row)=>n+(r.balance??0),0),icon:'bank'},
+        ];
+      };
       async function download(path: string, filename: string) {
         await guarded(() => props.download(base + path, filename));
       }
@@ -1016,7 +1053,7 @@ namespace PigeOperations {
         visibleFields,
         publishList,
         lookup,
-        records,
+        records, financeColumns, financeCells, financeRows, financeDay, financeAmount, accountName, dashboardTotals,
         readable,
         resultLabel,
         money,
