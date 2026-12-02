@@ -356,6 +356,22 @@ var PigeWorkshops;
                     state.campaignId = props.campaign;
                 }
             }
+            const workshopId = Vue.useId();
+            const managerTabs = () => [
+                { id: 'catalog', label: 'Cadastros e campanhas' },
+                ...(can('workshops.enroll') || can('workshops.bill') ? [{ id: 'records', label: 'Inscrições' }] : []),
+                { id: 'agenda', label: 'Agenda e presença' },
+            ];
+            function workshopKeys(event) {
+                const choices = Array.from(event.currentTarget.querySelectorAll('[role="tab"]:not(:disabled)'));
+                const index = choices.indexOf(event.target);
+                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                if (index < 0 || (!step && !['Home', 'End'].includes(event.key)))
+                    return;
+                event.preventDefault();
+                const target = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : (index + step + choices.length) % choices.length;
+                choices[target]?.focus();
+            }
             async function tab(name) {
                 state.tab = name;
                 state.orderOpen = false;
@@ -367,8 +383,10 @@ var PigeWorkshops;
                 await run(async () => {
                     if (name === 'agenda')
                         await schedule();
-                    else if (name === 'records')
+                    else if (name === 'records') {
+                        await catalog();
                         await records();
+                    }
                     else if (admin)
                         await catalog();
                 });
@@ -567,9 +585,17 @@ var PigeWorkshops;
                     state.orderOpen = false;
                     state.offerId = '';
                     resetOrder();
+                    state.notice = 'Protocolo ' + row.protocol + ' · ' + row.status + '.';
+                    if (admin && state.tab === 'records') {
+                        try {
+                            await records();
+                        }
+                        catch {
+                            state.notice += ' Inscrição registrada. Atualize a listagem para conferir.';
+                        }
+                    }
                     if (!admin && !guest)
                         await loadFamily();
-                    state.notice = 'Protocolo ' + row.protocol + ' · ' + row.status + '.';
                 });
             }
             function action(reg, name) {
@@ -708,7 +734,7 @@ var PigeWorkshops;
                 money,
                 list,
                 can,
-                tab,
+                tab, workshopId, managerTabs, workshopKeys,
                 edit,
                 sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
                 dateAdd,

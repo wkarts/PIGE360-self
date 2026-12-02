@@ -3,6 +3,7 @@ declare const Vue: {
   inject<T>(key:string,fallback:T):T;
   reactive<T extends object>(value: T): T;
   createApp(options: { setup: () => object; render: Function; components?: Record<string,object> }): { mount: (selector: string|Element) => void; unmount:()=>void };
+  useId(): string;
   nextTick(callback?: () => void): Promise<void>;
   onMounted(callback: () => void): void;
   onUnmounted(callback: () => void): void;
