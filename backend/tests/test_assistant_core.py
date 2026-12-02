@@ -27,12 +27,17 @@ class CoreFixture:
         real_client = httpx.Client
 
         def handle(req):
-            assert (req.method, str(req.url), req.content) == ('GET', core.PRIVATE_ORIGIN + '/v1/contracts', b'')
+            is_action = req.url.path.startswith('/v1/authorizations/pige/')
+            if not is_action:
+                assert (req.method, str(req.url), req.content) == ('GET', core.PRIVATE_ORIGIN + '/v1/contracts', b'')
+            else:
+                assert req.method == 'POST' and req.content == b'{}'
             assert not req.headers.get('cookie')
             claims = jwt.decode(req.headers['authorization'].split()[1], TEST_SECRET, algorithms=['HS256'],
                                 issuer='pige', audience='assistant-core')
             assert set(claims) == {'iss', 'aud', 'sub', 'tenant', 'role', 'scope', 'iat', 'exp', 'jti'}
-            assert claims['scope'] == 'catalog' and claims['exp'] - claims['iat'] <= 60
+            assert claims['scope'] == ('action:' + req.url.path.rsplit('/', 1)[1] if is_action else 'catalog')
+            assert claims['exp'] - claims['iat'] <= 60
             assert claims['jti'] not in self.jtis
             self.jtis.add(claims['jti'])
             self.calls.append(claims)
@@ -41,8 +46,15 @@ class CoreFixture:
             if self.fail:
                 return httpx.Response(502, json={'detail': 'segredo não deve vazar'})
             if self.max_payload:
-                return httpx.Response(200, content=b'x' * (core.MAX_RESPONSE + 1))
-            actions = [dict(id=action, execution='host', mode='read', label='<fora do contrato>') for action in self.actions]
+                return httpx.Response(200, content=b'x' * (core.MAX_RESPONSE + 1), headers={'content-type':'application/json'})
+            if is_action:
+                action = req.url.path.rsplit('/', 1)[1]
+                return httpx.Response(200 if action in self.actions else 403, json={
+                    'contract_version':'1.0','app':'pige','action':action,'authorized':True,'execution':'host',
+                    'mode':'write' if action == 'create_charge' else 'read',
+                    'confirmation':'required' if action == 'create_charge' else 'none'})
+            actions = [dict(id=action, execution='host', mode='write' if action == 'create_charge' else 'read',
+                            confirmation='required' if action == 'create_charge' else 'none', label='<fora do contrato>') for action in self.actions]
             actions += [dict(id='payment_issue', execution='host', mode='write'), dict(id='not_allowed', execution='core', mode='read')]
             return httpx.Response(200, json=dict(contract_version=self.version, apps=[
                 dict(app='pige', contract_version='1.0', actions=actions),
@@ -133,7 +145,7 @@ def test_summary_and_charge_preview_are_local_typed_and_scope_bound(api, install
     assert post(api, 'charge-preview', sample) == {**sample, 'simulated': True, 'external_write': False, 'currency': 'BRL'}
     with SessionLocal() as db:
         assert [db.scalar(select(func.count()).select_from(table)) for table in tables] == before
-    assert len(fake_core.calls) == 2
+    assert len(fake_core.calls) == 4
     for extra in ({'tenant': str(uuid4())}, {'role': 'admin'}, {'action': 'charge_preview'}):
         post(api, 'summary', extra, 422)
     for extra in ({'amount_cents': '123'}, {'amount_cents': 10000001}, {'due_on': '2027-02-30'}, {'bank': 'asaas'}):
@@ -149,7 +161,7 @@ def test_local_acl_and_header_do_not_allow_switching_school_or_role(api, install
     assert 'enrollments' in post(api, 'summary', {}, auth=auth)
     assert fake_core.calls[0]['role'] == 'secretary'
     post(api, 'charge-preview', {'amount_cents': 100, 'due_on': '2027-02-15'}, 403, auth=auth)
-    assert len(fake_core.calls) == 1
+    assert len(fake_core.calls) == 2
     auth = member(api, 'finance')
     finance = post(api, 'summary', {}, auth=auth)
     assert 'enrollments' in finance and 'documents' not in finance

@@ -1,45 +1,68 @@
 # Assistant Core no PIGE360 Self
 
-O painel fica **desativado por padrão**. O Gestor mantém as ações como consultas locais tipadas. O navegador usa a sessão do PIGE360 na mesma origem, nunca recebe o URL do Core, o segredo de assinatura ou o token server-to-server e nunca consulta diretamente o Core.
+Integração opcional, desativada por padrão e habilitada por escola. O painel do Gestor usa a sessão do PIGE360. O navegador nunca recebe o destino do Core, segredo ou token de serviço. Dados escolares e execução bancária permanecem no PIGE360.
+
+## Recursos
+
+| Ação | Comportamento |
+|---|---|
+| Resumo | Contagens de matrículas e pendências de documentos conforme as permissões do operador. |
+| Simular cobrança | Prévia com valor e vencimento fictícios; não cria cobrança. |
+| Criar cobrança | Busca matrícula real, prepara conferência persistente e exige confirmação antes de chamar o serviço bancário nativo. |
+
+A cobrança suporta registro interno e envio ao provedor PIX/boleto conforme a configuração nativa da escola. O contrato respeita os campos nativos de parcelamento, matrícula/admissão/responsável e cartão recorrente; a interface oferece matrícula, parcelas e modalidade. O provedor deve estar previamente configurado no módulo bancário. **Enfileirada** significa aguardando processamento; não comprova emissão bancária. Acompanhamento, falhas e cancelamentos pertencem ao módulo financeiro.
 
 ## Provisionar
 
-1. Atualize o PIGE360, aplicando a migration `0077_assistant_core`. Confirme que a chave existente `INTEGRATION_ENCRYPTION_KEY` está configurada e protegida. Não há nova variável de ambiente no PIGE360.
-2. No ambiente do backend PIGE360, provisionar com uma destas opções. O segredo é solicitado no terminal, nunca em argumento, arquivo público ou navegador:
+1. Aplicar migrations até `0078_assistant_operations` e proteger a chave já existente `INTEGRATION_ENCRYPTION_KEY`. Não há variável de ambiente nova na aplicação.
+2. Provisionar no backend com uma das opções. O segredo é solicitado no terminal; não passá-lo em argumento ou pelo navegador.
 
    ```sh
-   python -m app.assistant_core_admin provision --mode remote --origin https://core.DOMINIO-DA-INSTALACAO
-   python -m app.assistant_core_admin provision --mode private --origin http://assistant-core:8000
+   python -m app.assistant_core_admin provision --mode remote --origin https://core.DOMINIO-DA-INSTALACAO --installation-id escola-rede-a
+   python -m app.assistant_core_admin provision --mode private --origin http://assistant-core:8000 --installation-id escola-rede-a
    ```
 
-   No primeiro caso, use o domínio HTTPS público real, em minúsculas, com certificado válido e sem caminho ou porta alternativa. O backend rejeita IPs não públicos e usa na conexão o IP já verificado, com SNI e validação TLS pelo domínio registrado. DNS de resposta mista é rejeitado. No segundo, a origem é fixa: serviço/alias `assistant-core` na porta interna 8000. Não publique essa porta; use rede privada isolada e confiável. Se a rede privada não for confiável, prefira transporte TLS. Configure a política de egress no ambiente para permitir somente o Core aprovado.
-3. Configure o mesmo segredo de assinatura no **Core** para o emissor `pige`, via secret store ou ambiente privado, conforme [contrato do Assistant Core](https://github.com/wkarts/ARGWS-Assistant-CORE). No PIGE o segredo fica criptografado no banco. Use valor exclusivo de pelo menos 32 bytes.
-4. Obtenha os identificadores pseudonimizados para o provisionamento, por escola e usuário vinculado:
+   Remoto: domínio HTTPS público, certificado válido, sem caminho/porta alternativa. DNS misto ou privado é rejeitado; a conexão usa o IP verificado com SNI/TLS do domínio. Privado: alias fixo `assistant-core:8000`, sem porta publicada, em rede isolada e confiável. Sem redirecionamento ou proxy herdado. A política de saída deve permitir apenas o destino aprovado.
+3. Configurar no Core 0.2 o mesmo segredo exclusivo de pelo menos 32 bytes, com chave de instalação `escola-rede-a`. Obter os aliases:
 
    ```sh
    python -m app.assistant_core_admin aliases --school-id UUID_DA_ESCOLA --user-id UUID_DO_OPERADOR
    ```
 
-   Registre o `tenant` e os papéis permitidos na configuração privada do Core. Conceda `catalog` e somente as ações necessárias: `action:summary`, `action:charge_preview`. O `subject` pseudonimizado identifica o operador na chamada. A ACL do Core não concede nenhuma permissão que o PIGE360 não tenha.
-5. No Gestor da escola ativa: **Integrações → Assistant Core → Habilitar nesta escola**. O avatar é exibido no cabeçalho somente depois do opt-in e conforme o acesso do operador. Clique em **Consultar ações liberadas**.
+4. Na política privada do Core, conceder os escopos necessários ao tenant retornado e aos papéis nativos autorizados:
 
-O botão administrativo apenas muda adesão da escola. URL, segredo e modalidade são definidos no servidor. Alterar origem/modalidade desativa todas as escolas para novo opt-in; rotacionar segredo na mesma origem preserva os pseudônimos e a adesão. Faça a rotação coordenada com o operador do Core.
+   ```json
+   {"pige":{"installations":{"escola-rede-a":{"secret_env":"CORE_HOST_ESCOLA_REDE_A_SECRET","tenants":{"escola-rede-a:ALIAS_RETORNADO":{"admin":["catalog","action:summary","action:charge_preview","action:create_charge"]}}}}}}
+   ```
 
-## Contrato e limites
+   Copiar exatamente o `tenant` retornado pelo comando; o exemplo é estrutural. O Core exige estado persistente (`CORE_STATE_FILE`) para liberar escrita. A política legada sem `--installation-id` continua compatível com uma instalação por emissor; manter sua política antiga até migrar as duas pontas. Cada instalação nova deve ter chave própria. Trocar destino/modalidade/identificador desativa adesões para nova revisão administrativa.
+5. Gestor → **Integrações → Assistant Core → Habilitar nesta escola** → **Consultar ações liberadas**. O avatar aparece conforme adesão e acesso.
 
-- Para cada consulta de catálogo e execução de ação, o backend verifica a ACL local e solicita `GET /v1/contracts` com um JWT exclusivo por chamada (HS256, 45 s; emissor `pige`, audiência `assistant-core`, escopo `catalog`, tenant/operador HMAC, perfil local, `iat`, `exp`, `jti`). Credenciais de demonstração não são aceitas no host. Sem proxy, redirecionamentos, retry implícito ou URL vinda do catálogo; resposta tem limite de 64 KiB e erros genéricos.
-- O Core retorna descritores `execution: "host"` no contrato 1.0. A operação ocorre no PIGE360; não é feita pelo endpoint executor do Core. O host não envia matrículas, documentos, CPF, nomes, fotos, texto livre, valor ou data de cobrança ao Core. Não carrega avatar, código, HTML ou links remotos. Não há agente autônomo, geração de cobrança real, provedor de IA ou chamada a banco/CRM.
-- `summary`: somente contagens de matrículas em rascunho, ativas e suspensas, e pendências documentais apuradas pela mesma lógica do Gestor. Os blocos dependem respectivamente de `enrollments.read` e `documents.read`. A busca documental avisa se a varredura de 5.000 alunos foi limitada.
-- `charge_preview`: valor fictício de R$ 0,01 a R$ 100.000,00 e vencimento. Exige `banking.read` e `banking.write`. Retorna `simulated=true` e `external_write=false`; não grava operação nem enfileira ou envia mensagem. Nenhum dado ou identificador de pagador é aceito.
-- Endpoints locais por escola: `GET assistant/status`, `PUT assistant/settings` (admin + CSRF e versão), `GET assistant/catalog`, `POST assistant/summary` e `POST assistant/charge-preview` (sessão, escopo e CSRF). Ações sem opt-in, descriptor autorizado ou permissão local falham sem sair do fluxo normal do PIGE.
-- A política do Core é consultada novamente em cada ação. Se o serviço ficar indisponível, o painel não gera resposta vazia/sintética nem executa sem autorização. Os módulos nativos de matrícula, pendências e financeiro continuam independentes.
+A configuração criptografada fica no banco. O botão administrativo muda apenas a adesão. O usuário não informa URL, segredo, tenant, papel ou comando livre na interface.
 
-## Validar e reverter
+## Conferir e confirmar
 
-O teste no Gestor usa somente base SQLite descartável e servidor Core em loopback. Em CI, roda com fixture compatível. Para repetir com o Core real em modo isolado, indique o caminho de um checkout local compatível (somente variável do **teste**):
+1. Buscar matrícula; informar descrição, valor, vencimento, parcelas e modalidade.
+2. **Avançar para conferência** prepara operação persistente sem efeito financeiro. Conferir responsável, valor total e dados da cobrança.
+3. **Confirmar cobrança** obtém nova autorização específica do Core e verifica sessão, papel, vínculo com escola, adesão e permissões locais `banking.read/write`.
+4. O PIGE360 bloqueia a operação, verifica expiração de 15 minutos e hash dos dados/cadastro/configuração, e chama o mesmo `banking.create_charges` do financeiro. Cobrança, resultado, auditoria e fila transacional são gravados juntos; uma falha reverte tudo.
+5. Repetir a confirmação devolve o recibo persistido. Alterar responsável, configuração, escola, sessão, permissão ou dados exige nova prévia. Cancelar prévia pendente funciona com o Core indisponível; uma operação confirmada segue o fluxo nativo do financeiro.
 
-```sh
-PIGE_TEST_CORE_CHECKOUT=/caminho/checkout-core python scripts/e2e-assistant-core.py
-```
+O Core recebe apenas aliases pseudonimizados, perfil, escopo, validade e nonce no JWT HS256, com corpo vazio na autorização. Não recebe nomes, CPF, matrícula, valores, documentos ou payload de cobrança. Endpoints fixos: `/v1/contracts` e `/v1/authorizations/pige/{ação}`. O `kid` identifica a instalação centralizada e os aliases carregam seu prefixo.
 
-Para rollback operacional desligue no Gestor. Para remover o vínculo local de todas as escolas, execute `python -m app.assistant_core_admin deprovision`, confirme a operação no terminal e revogue o segredo no Core. Nenhum registro escolar é removido. O downgrade de esquema é bloqueado enquanto houver uma instalação provisionada; preserve as configurações/autorização em backup seguro antes de removê-las se precisar de restauração. Desprovisionar elimina a chave dos pseudônimos: um novo provisionamento exigirá novo mapeamento de tenant/grants no Core.
+## Rotas e manutenção
+
+Sob `/api/v1/schools/{school_id}/assistant`:
+
+- `GET /settings`, `PUT /settings`, `GET /catalog`;
+- `POST /summary`, `POST /charge-preview`;
+- `POST /operations/create-charge/preview` com `ChargeInput` nativo e `client_key`;
+- `GET /operations/{id}`;
+- `POST /operations/{id}/confirm` com `confirm: true` e `preview_hash`;
+- `POST /operations/{id}/cancel`.
+
+Rotas autenticadas, protegidas por CSRF nas mutações e sem cache. Operações pertencem à escola, usuário e sessão que as preparou. Resultado confirmado permanece consultável nessa sessão. O financeiro nativo mantém o histórico da cobrança nas sessões futuras.
+
+Testes: `backend/tests/test_assistant_core.py`, `test_assistant_operations.py`, serviço bancário nativo e `scripts/e2e-assistant-core.py`. A CI usa PostgreSQL e Chromium, checkout do Core fixado por SHA e runtime separado. O script permite `--http-only` para APIs sem navegador; a CI executa o fluxo completo. `PIGE_TEST_CORE_CHECKOUT` e `ASSISTANT_TEST_CORE_PYTHON` pertencem apenas ao script de teste.
+
+Para desativar: desligar adesão por escola e revogar instalação no Core. Para remover configuração: `python -m app.assistant_core_admin deprovision`; preservar backups e histórico. O downgrade da migration de operações é bloqueado enquanto houver registros; não apagar auditoria ou cobranças para fazer rollback. Nenhum deploy ou envio bancário real é executado pelos testes.

@@ -6510,10 +6510,14 @@ var PigeAssistant;
         render: PigeRenders.assistantCore,
         setup(props, { emit }) {
             const state = Vue.reactive({ busy: false, error: '', actions: [], checked: false, summary: null, preview: null, amount: '', due: '' });
+            const charge = Vue.reactive({ query: '', enrollment: '', description: '', mode: 'manual', count: 1, key: crypto.randomUUID(), items: [], total: 0, operation: null });
             let seq = 0;
-            function clear() { ++seq; state.busy = false; state.error = ''; state.actions = []; state.checked = false; state.summary = null; state.preview = null; state.amount = ''; state.due = ''; }
+            function clear() { ++seq; state.busy = false; state.error = ''; state.actions = []; state.checked = false; state.summary = null; state.preview = null; state.amount = ''; state.due = ''; charge.operation = null; charge.items = []; charge.query = ''; charge.enrollment = ''; charge.description = ''; charge.mode = 'manual'; charge.count = 1; charge.key = crypto.randomUUID(); }
             Vue.watch(() => props.root, clear);
             Vue.watch(() => props.status.enabled, clear);
+            Vue.onUnmounted(() => { ++seq; });
+            Vue.watch(() => [charge.enrollment, charge.description, charge.mode, charge.count, state.amount, state.due], () => { if (!charge.operation)
+                charge.key = crypto.randomUUID(); });
             function path(endpoint) { return props.root + '/assistant/' + endpoint; }
             async function run(work) {
                 if (state.busy)
@@ -6582,8 +6586,60 @@ var PigeAssistant;
                         state.preview = result;
                 });
             }
+            async function searchEnrollments() {
+                return run(async (valid) => {
+                    const data = await PigeAPI.request(props.root + '/enrollments?page_size=50&q=' + encodeURIComponent(charge.query));
+                    if (valid()) {
+                        charge.items = data.items;
+                        charge.total = data.total;
+                    }
+                });
+            }
+            async function prepareCharge() {
+                const amount = state.amount.trim().replace(',', '.');
+                if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(amount) || !state.due || !charge.enrollment) {
+                    state.error = 'Selecione a matrícula, o valor e o vencimento.';
+                    return;
+                }
+                return run(async (valid) => {
+                    const data = await PigeAPI.post(path('operations/create-charge/preview'), {
+                        enrollment_id: charge.enrollment, description: charge.description, amount, due_on: state.due,
+                        installment_count: charge.count, collection_mode: charge.mode === 'manual' ? 'manual' : 'provider',
+                        billing_type: charge.mode === 'manual' ? 'MANUAL' : charge.mode, client_key: charge.key,
+                    });
+                    if (valid())
+                        charge.operation = data;
+                });
+            }
+            async function confirmCharge() {
+                const op = charge.operation;
+                if (!op || op.status !== 'pending')
+                    return;
+                return run(async (valid) => {
+                    const data = await PigeAPI.post(path('operations/' + op.id + '/confirm'), { preview_hash: op.preview_hash, confirm: true });
+                    if (valid())
+                        charge.operation = data;
+                });
+            }
+            async function cancelCharge() {
+                const op = charge.operation;
+                if (!op)
+                    return;
+                if (op.status === 'confirmed') {
+                    charge.operation = null;
+                    charge.key = crypto.randomUUID();
+                    return;
+                }
+                return run(async (valid) => {
+                    await PigeAPI.post(path('operations/' + op.id + '/cancel'), {});
+                    if (valid()) {
+                        charge.operation = null;
+                        charge.key = crypto.randomUUID();
+                    }
+                });
+            }
             const brl = (amount) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount / 100);
-            return { state, toggle, load, summary, preview, brl };
+            return { state, charge, toggle, load, summary, preview, brl, searchEnrollments, prepareCharge, confirmCharge, cancelCharge };
         },
     };
 })(PigeAssistant || (PigeAssistant = {}));

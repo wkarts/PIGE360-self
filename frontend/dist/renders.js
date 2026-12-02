@@ -1674,7 +1674,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
   }
 },assistantCore:function render(_ctx, _cache) {
   with (_ctx) {
-    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, withModifiers: _withModifiers } = _Vue
+    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, withModifiers: _withModifiers, renderList: _renderList, Fragment: _Fragment, vModelSelect: _vModelSelect } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       class: "assistant-section",
@@ -1725,7 +1725,7 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
             cx: "12",
             cy: "12",
             r: "2"
-          }), _createElementVNode("path", { d: "M12 2v3m0 14v3M2 12h3m14 0h3" })]))]), _createElementVNode("div", null, [_createElementVNode("h2", null, "Consultas assistidas"), _createElementVNode("p", null, "O Core verifica as ações liberadas; as consultas usam dados da escola ativa dentro do PIGE360.")])]), _createElementVNode("button", {
+          }), _createElementVNode("path", { d: "M12 2v3m0 14v3M2 12h3m14 0h3" })]))]), _createElementVNode("div", null, [_createElementVNode("h2", null, "Consultas e operações assistidas"), _createElementVNode("p", null, "O Core verifica as ações liberadas; as consultas usam dados da escola ativa dentro do PIGE360.")])]), _createElementVNode("button", {
             type: "button",
             class: "btn btn-secondary",
             disabled: state.busy,
@@ -1800,6 +1800,121 @@ var _Vue=Vue; var PigeRenders={asaas:function render(_ctx, _cache) {
                 }, [_createElementVNode("strong", null, "Simulação:"), _createTextVNode(" " + _toDisplayString(brl(state.preview.amount_cents)) + " · " + _toDisplayString(state.preview.due_on.split('-').reverse().join('/')) + ". Nada foi enviado ou emitido.", 1)]))
               : _createCommentVNode("", true)
           ]))
+        : _createCommentVNode("", true),
+      (status.enabled && state.actions.includes('create_charge'))
+        ? (_openBlock(), _createElementBlock("div", {
+            key: 6,
+            class: "panel assistant-action"
+          }, [_createElementVNode("h2", null, "Preparar cobrança"), (!charge.operation)
+            ? (_openBlock(), _createElementBlock("form", {
+                key: 0,
+                class: "assistant-preview",
+                onSubmit: _withModifiers(prepareCharge, ["prevent"])
+              }, [
+                _createElementVNode("label", null, [_createTextVNode("Buscar matrícula"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((charge.query) = $event),
+                  maxlength: "160",
+                  disabled: state.busy
+                }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelText, charge.query]])]),
+                _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  disabled: state.busy,
+                  onClick: searchEnrollments
+                }, "Buscar matrículas", 8, ["disabled", "onClick"]),
+                _createElementVNode("label", null, [_createTextVNode("Matrícula"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((charge.enrollment) = $event),
+                  required: "",
+                  disabled: state.busy
+                }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(charge.items, (item) => {
+                  return (_openBlock(), _createElementBlock("option", {
+                    key: item.id,
+                    value: item.id
+                  }, _toDisplayString(item.student_name) + " · " + _toDisplayString(item.class_name), 9, ["value"]))
+                }), 128))], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, charge.enrollment]])]),
+                (charge.total>charge.items.length)
+                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, _toDisplayString(charge.items.length) + " de " + _toDisplayString(charge.total) + " matrículas. Refine a busca pelo nome.", 1))
+                  : _createCommentVNode("", true),
+                _createElementVNode("label", null, [_createTextVNode("Descrição"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((charge.description) = $event),
+                  required: "",
+                  minlength: "3",
+                  maxlength: "450",
+                  disabled: state.busy
+                }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelText, charge.description]])]),
+                _createElementVNode("label", null, [_createTextVNode("Valor por parcela (R$)"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((state.amount) = $event),
+                  inputmode: "decimal",
+                  required: "",
+                  disabled: state.busy
+                }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelText, state.amount]])]),
+                _createElementVNode("label", null, [_createTextVNode("Primeiro vencimento"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((state.due) = $event),
+                  type: "date",
+                  required: "",
+                  disabled: state.busy
+                }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelText, state.due]])]),
+                _createElementVNode("label", null, [_createTextVNode("Parcelas"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((charge.count) = $event),
+                  type: "number",
+                  min: "1",
+                  max: "24",
+                  required: "",
+                  disabled: state.busy
+                }, null, 8, ["onUpdate:modelValue", "disabled"]), [[
+                  _vModelText,
+                  charge.count,
+                  void 0,
+                  { number: true }
+                ]])]),
+                _createElementVNode("label", null, [_createTextVNode("Modalidade"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((charge.mode) = $event),
+                  disabled: state.busy
+                }, [_createElementVNode("option", { value: "manual" }, "Cobrança interna"), _createElementVNode("option", { value: "PIX" }, "Pix"), _createElementVNode("option", { value: "BOLETO" }, "Boleto")], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, charge.mode]])]),
+                _createElementVNode("button", {
+                  class: "btn btn-primary",
+                  disabled: state.busy
+                }, "Avançar para conferência", 8, ["disabled"])
+              ], 40, ["onSubmit"]))
+            : _createCommentVNode("", true), (charge.operation)
+            ? (_openBlock(), _createElementBlock("section", {
+                key: 1,
+                "aria-label": "Conferência da cobrança",
+                class: "assistant-result"
+              }, [_createElementVNode("dl", null, [
+                _createElementVNode("div", null, [_createElementVNode("dt", null, "Pagador"), _createElementVNode("dd", null, _toDisplayString(charge.operation.preview.payer), 1)]),
+                _createElementVNode("div", null, [_createElementVNode("dt", null, "Descrição"), _createElementVNode("dd", null, _toDisplayString(charge.operation.preview.description), 1)]),
+                _createElementVNode("div", null, [_createElementVNode("dt", null, "Valor por parcela"), _createElementVNode("dd", null, _toDisplayString(brl(Math.round(Number(charge.operation.preview.amount)*100))), 1)]),
+                _createElementVNode("div", null, [_createElementVNode("dt", null, "Parcelas / total"), _createElementVNode("dd", null, _toDisplayString(charge.operation.preview.installment_count) + " / " + _toDisplayString(brl(Math.round(Number(charge.operation.preview.total_amount)*100))), 1)]),
+                _createElementVNode("div", null, [_createElementVNode("dt", null, "Primeiro vencimento"), _createElementVNode("dd", null, _toDisplayString(charge.operation.preview.due_on.split('-').reverse().join('/')), 1)]),
+                _createElementVNode("div", null, [_createElementVNode("dt", null, "Modalidade"), _createElementVNode("dd", null, _toDisplayString(charge.operation.preview.billing_type==='MANUAL'?'Cobrança interna':charge.operation.preview.billing_type), 1)])
+              ]), (charge.operation.status==='pending')
+                ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", null, _toDisplayString(charge.operation.preview.collection_mode==='provider'?'Ao confirmar, a emissão bancária será enfileirada no serviço de cobrança da escola.':'Ao confirmar, a cobrança será registrada no financeiro da escola.') + " A prévia expira em 15 minutos.", 1), _createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: state.busy,
+                    onClick: confirmCharge
+                  }, "Confirmar cobrança", 8, ["disabled", "onClick"]), _createElementVNode("button", {
+                    class: "btn btn-secondary",
+                    disabled: state.busy,
+                    onClick: cancelCharge
+                  }, "Cancelar", 8, ["disabled", "onClick"])], 64))
+                : (charge.operation.result)
+                  ? (_openBlock(), _createElementBlock("p", {
+                      key: 1,
+                      role: "status"
+                    }, _toDisplayString(charge.operation.result.message), 1))
+                  : (_openBlock(), _createElementBlock("p", {
+                      key: 2,
+                      role: "status"
+                    }, "Prévia " + _toDisplayString(charge.operation.status==='expired'?'expirada':'cancelada') + ". Prepare outra operação.", 1)), (charge.operation.status!=='pending')
+                ? (_openBlock(), _createElementBlock("button", {
+                    key: 3,
+                    class: "btn btn-secondary",
+                    disabled: state.busy,
+                    onClick: cancelCharge
+                  }, "Concluir", 8, ["disabled", "onClick"]))
+                : _createCommentVNode("", true)]))
+            : _createCommentVNode("", true)]))
         : _createCommentVNode("", true)
     ], 8, ["aria-busy"]))
   }

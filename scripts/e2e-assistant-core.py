@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gestor real em Chromium + Core em loopback (fixture ou checkout real opcional)."""
 import base64
+import argparse
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 PASSWORD = 'Assistant-Integration-Test-Only!'
 SECRET = 'synthetic-assistant-contract-signing-key'
 ADMIN = 'assistant@example.com'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--http-only', action='store_true', help='Valida APIs e efeitos; a CI executa também o navegador por padrão.')
+options = parser.parse_args()
 
 
 def listen_port():
@@ -63,25 +67,29 @@ seen=set()
 @app.get('/health/live')
 def alive(): return {'status':'ok'}
 @app.get('/v1/contracts')
+@app.post('/v1/authorizations/pige/{action}')
 def catalogue(request:Request):
     try:
         assert not request.query_params and not request.headers.get('cookie')
         claims=jwt.decode(request.headers['authorization'].split()[1], os.environ['CORE_TEST_SECRET'],
             algorithms=['HS256'],issuer='pige',audience='assistant-core')
-        assert claims['scope']=='catalog' and claims['role']=='admin'
+        assert claims['scope']==('action:'+request.path_params['action'] if 'action' in request.path_params else 'catalog') and claims['role']=='admin'
         assert len(claims['tenant'])==len(claims['sub'])==64
         assert claims['jti'] not in seen and claims['exp']-claims['iat'] <= 60
         seen.add(claims['jti'])
     except (AssertionError, KeyError, jwt.InvalidTokenError):
         raise HTTPException(401,'Token de teste inválido.')
+    if 'action' in request.path_params:
+        action=request.path_params['action']
+        return {'contract_version':'1.0','app':'pige','action':action,'authorized':True,'execution':'host','mode':'write' if action=='create_charge' else 'read','confirmation':'required' if action=='create_charge' else 'none'}
     return {'contract_version':'1.0','apps':[{'app':'pige','contract_version':'1.0',
-      'actions':[{'id':a,'mode':'read','execution':'host'} for a in ['summary','charge_preview']]}]}
+      'actions':[{'id':a,'mode':'write' if a=='create_charge' else 'read','execution':'host','confirmation':'required' if a=='create_charge' else 'none'} for a in ['summary','charge_preview','create_charge']]}]}
 """)
     processes = []
     try:
         with (OUT/'pige-assistant-server.log').open('w') as logs, (OUT/'fixture-core.log').open('w') as core_logs:
-            def serve(module, cwd, settings, portno, output):
-                process = subprocess.Popen([sys.executable, '-m', 'uvicorn', module, '--host', '127.0.0.1', '--port', str(portno)],
+            def serve(module, cwd, settings, portno, output, python=sys.executable):
+                process = subprocess.Popen([python, '-m', 'uvicorn', module, '--host', '127.0.0.1', '--port', str(portno)],
                                            cwd=cwd, env=settings, stdout=output, stderr=output)
                 processes.append(process)
                 return process
@@ -103,6 +111,20 @@ def catalogue(request:Request):
             student.raise_for_status()
             document = client.post(scope+'/document-types', headers=headers, json={'name':'Comprovante fictício', 'required':True})
             document.raise_for_status()
+            def post(path, payload):
+                response = client.post(scope+path, headers=headers, json=payload)
+                response.raise_for_status()
+                return response.json()
+            guardian = post('/persons', {'name':'Responsável fictício', 'is_guardian':True})
+            post('/students/'+student.json()['id']+'/guardians', {'person_id':guardian['id'],'legal':True,'financial':True})
+            unit = post('/units', {'name':'Unidade fictícia'})
+            years = client.get(scope+'/academic-years', headers=headers).json()
+            year = next(row for row in years if row['name'] == '2027')
+            grade = post('/grades', {'name':'Turma fictícia'})
+            shift = post('/shifts', {'name':'Matutino'})
+            group = post('/class-groups', {'name':'Turma 1','unit_id':unit['id'],'academic_year_id':year['id'],
+                'grade_id':grade['id'],'shift_id':shift['id'],'capacity':10})
+            enrollment = post('/enrollments', {'student_id':student.json()['id'],'class_group_id':group['id'],'enrolled_on':'2027-01-01'})
             helper = """
 import json, os
 from app.assistant_core import PRIVATE_ORIGIN, aliases, credentials
@@ -120,13 +142,35 @@ with SessionLocal.begin() as db:
                 env={**env,'CORE_TEST_SECRET':SECRET,'TEST_SCHOOL':school['id'],'TEST_USER':login['user']['id']}, text=True).strip()
             if core_src := os.environ.get('PIGE_TEST_CORE_CHECKOUT'):
                 core_config=json.dumps({'pige':{'secret_env':'CORE_HOST_PIGE_SECRET','tenants':{
-                    tenant:{'admin':['catalog','action:summary','action:charge_preview']},
+                    tenant:{'admin':['catalog','action:summary','action:charge_preview','action:create_charge']},
                 }}})
-                second = serve('core.main:app', core_src, {**env, 'PYTHONPATH':core_src,'CORE_MODE':'locked','CORE_KNOWLEDGE_PROVIDER':'local','CORE_STATE_FILE':'',
-                    'CORE_HOST_PIGE_SECRET':SECRET,'CORE_HOSTS_JSON':core_config}, core_port, core_logs)
+                second = serve('core.main:app', core_src, {**env, 'PYTHONPATH':core_src,'CORE_MODE':'locked','CORE_KNOWLEDGE_PROVIDER':'local','CORE_STATE_FILE':str(temporary/'core.sqlite'),
+                    'CORE_HOST_PIGE_SECRET':SECRET,'CORE_HOSTS_JSON':core_config}, core_port, core_logs,
+                    python=os.environ.get('ASSISTANT_TEST_CORE_PYTHON', sys.executable))
             else:
                 second = serve('fixture_core:app', temporary, {**env,'CORE_TEST_SECRET':SECRET}, core_port, core_logs)
             ready(client, core_url+'/health/live', second)
+            if options.http_only:
+                h = {**headers, 'X-CSRF-Protection':'1', 'Origin':url}
+                enabled = client.put(scope+'/assistant/settings', headers=h, json={'enabled':True, 'version':0})
+                enabled.raise_for_status()
+                def assistant(path, payload):
+                    response = client.post(scope+'/assistant/'+path, headers=h, json=payload)
+                    assert response.status_code == 200, response.text
+                    return response.json()
+                assert assistant('summary', {})['source'] == 'pige360'
+                op = assistant('operations/create-charge/preview', {'enrollment_id':enrollment['id'],
+                    'amount':'150.00','due_on':'2027-03-15','description':'Mensalidade de laboratório',
+                    'collection_mode':'manual','client_key':'http-interop-charge'})
+                assert op['status'] == 'pending'
+                assert client.get(scope+'/bank-charges',headers=headers).json()['total'] == 0
+                confirmation = {'preview_hash':op['preview_hash'], 'confirm':True}
+                first = assistant('operations/'+op['id']+'/confirm', confirmation)
+                second_result = assistant('operations/'+op['id']+'/confirm', confirmation)
+                assert first['status'] == 'confirmed' and first['result'] == second_result['result']
+                assert client.get(scope+'/bank-charges',headers=headers).json()['total'] == 1
+                print('HTTP real Core/PIGE: resumo, prévia sem efeito, confirmação nativa e repetição sem duplicidade OK.')
+                raise SystemExit(0)
             socket_failures = []
             browser_errors = []
             with sync_playwright() as pw:
@@ -153,9 +197,21 @@ with SessionLocal.begin() as db:
                 expect(page.get_by_text('Alunos com pendências',exact=True)).to_be_visible()
                 expect(page.get_by_text('Aluno fictício de laboratório',exact=True)).to_have_count(0)
                 page.get_by_label('Valor fictício (R$)').fill('135,50')
-                page.get_by_label('Vencimento').fill('2027-02-15')
+                page.get_by_label('Vencimento',exact=True).fill('2027-02-15')
                 page.get_by_role('button',name='Simular',exact=True).click()
                 expect(page.get_by_text('Nada foi enviado ou emitido.',exact=False)).to_be_visible()
+                page.get_by_label('Buscar matrícula', exact=True).fill('Aluno fictício')
+                page.get_by_role('button',name='Buscar matrículas',exact=True).click()
+                page.get_by_label('Matrícula',exact=True).select_option(enrollment['id'])
+                page.get_by_label('Descrição',exact=True).fill('Mensalidade do laboratório')
+                page.get_by_label('Valor por parcela (R$)',exact=True).fill('150,00')
+                page.get_by_label('Primeiro vencimento',exact=True).fill('2027-03-15')
+                page.get_by_role('button',name='Avançar para conferência',exact=True).click()
+                expect(page.get_by_role('button',name='Confirmar cobrança',exact=True)).to_be_visible()
+                page.get_by_role('button',name='Confirmar cobrança',exact=True).click()
+                expect(page.get_by_text('Cobranças internas registradas.',exact=False)).to_be_visible()
+                recorded=client.get(scope+'/bank-charges',headers=headers).json()
+                assert recorded['total']==1,recorded
                 page.screenshot(path=OUT/'assistant-core-desktop.png')
                 page.set_viewport_size({'width':390,'height':844})
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
@@ -168,7 +224,7 @@ with SessionLocal.begin() as db:
                 expect(page.get_by_text('Nada foi enviado ou emitido.',exact=False)).to_have_count(0)
                 assert not socket_failures and not browser_errors,(socket_failures,browser_errors)
                 browser.close()
-                print('Gestor: opt-in, avatar, catálogo via servidor, resumo sem PII, prévia local e troca de escola OK.')
+                print('Gestor: opt-in, avatar, catálogo via servidor, resumo sem PII, cobrança interna confirmada, prévia local e troca de escola OK.')
     finally:
         for proc in reversed(processes):
             proc.terminate()

@@ -10,7 +10,7 @@
   <p v-if="state.error" role="alert" class="alert error">{{ state.error }}</p>
   <div v-if="status.enabled" class="panel assistant-options">
     <div class="assistant-identity"><div class="assistant-avatar" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></div><div>
-      <h2>Consultas assistidas</h2>
+      <h2>Consultas e operações assistidas</h2>
       <p>O Core verifica as ações liberadas; as consultas usam dados da escola ativa dentro do PIGE360.</p>
     </div></div>
     <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="load">{{state.checked?'Atualizar ações':'Consultar ações liberadas'}}</button>
@@ -42,5 +42,38 @@
       <button class="btn btn-secondary" type="submit" :disabled="state.busy">Simular</button>
     </form>
     <p v-if="state.preview" role="status"><strong>Simulação:</strong> {{brl(state.preview.amount_cents)}} · {{state.preview.due_on.split('-').reverse().join('/')}}. Nada foi enviado ou emitido.</p>
+  </div>
+  <div v-if="status.enabled && state.actions.includes('create_charge')" class="panel assistant-action">
+    <h2>Preparar cobrança</h2>
+    <form v-if="!charge.operation" class="assistant-preview" @submit.prevent="prepareCharge">
+      <label>Buscar matrícula<input v-model="charge.query" maxlength="160" :disabled="state.busy"></label>
+      <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="searchEnrollments">Buscar matrículas</button>
+      <label>Matrícula<select v-model="charge.enrollment" required :disabled="state.busy"><option value="">Selecione</option><option v-for="item in charge.items" :key="item.id" :value="item.id">{{item.student_name}} · {{item.class_name}}</option></select></label>
+      <p v-if="charge.total>charge.items.length">{{charge.items.length}} de {{charge.total}} matrículas. Refine a busca pelo nome.</p>
+      <label>Descrição<input v-model="charge.description" required minlength="3" maxlength="450" :disabled="state.busy"></label>
+      <label>Valor por parcela (R$)<input v-model="state.amount" inputmode="decimal" required :disabled="state.busy"></label>
+      <label>Primeiro vencimento<input v-model="state.due" type="date" required :disabled="state.busy"></label>
+      <label>Parcelas<input v-model.number="charge.count" type="number" min="1" max="24" required :disabled="state.busy"></label>
+      <label>Modalidade<select v-model="charge.mode" :disabled="state.busy"><option value="manual">Cobrança interna</option><option value="PIX">Pix</option><option value="BOLETO">Boleto</option></select></label>
+      <button class="btn btn-primary" :disabled="state.busy">Avançar para conferência</button>
+    </form>
+    <section v-if="charge.operation" aria-label="Conferência da cobrança" class="assistant-result">
+      <dl>
+        <div><dt>Pagador</dt><dd>{{charge.operation.preview.payer}}</dd></div>
+        <div><dt>Descrição</dt><dd>{{charge.operation.preview.description}}</dd></div>
+        <div><dt>Valor por parcela</dt><dd>{{brl(Math.round(Number(charge.operation.preview.amount)*100))}}</dd></div>
+        <div><dt>Parcelas / total</dt><dd>{{charge.operation.preview.installment_count}} / {{brl(Math.round(Number(charge.operation.preview.total_amount)*100))}}</dd></div>
+        <div><dt>Primeiro vencimento</dt><dd>{{charge.operation.preview.due_on.split('-').reverse().join('/')}}</dd></div>
+        <div><dt>Modalidade</dt><dd>{{charge.operation.preview.billing_type==='MANUAL'?'Cobrança interna':charge.operation.preview.billing_type}}</dd></div>
+      </dl>
+      <template v-if="charge.operation.status==='pending'">
+        <p>{{charge.operation.preview.collection_mode==='provider'?'Ao confirmar, a emissão bancária será enfileirada no serviço de cobrança da escola.':'Ao confirmar, a cobrança será registrada no financeiro da escola.'}} A prévia expira em 15 minutos.</p>
+        <button class="btn btn-primary" :disabled="state.busy" @click="confirmCharge">Confirmar cobrança</button>
+        <button class="btn btn-secondary" :disabled="state.busy" @click="cancelCharge">Cancelar</button>
+      </template>
+      <p v-else-if="charge.operation.result" role="status">{{charge.operation.result.message}}</p>
+      <p v-else role="status">Prévia {{charge.operation.status==='expired'?'expirada':'cancelada'}}. Prepare outra operação.</p>
+      <button v-if="charge.operation.status!=='pending'" class="btn btn-secondary" :disabled="state.busy" @click="cancelCharge">Concluir</button>
+    </section>
   </div>
 </section>

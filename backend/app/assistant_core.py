@@ -63,13 +63,16 @@ def aliases(alias_key, school_id, user_id):
                  for value in ('tenant:' + school_id, 'subject:' + school_id + ':' + user_id))
 
 
-def catalog_token(installation, school, user):
+def catalog_token(installation, school, user, scope='catalog'):
     secret, alias_key = credentials(installation)
     tenant, subject = aliases(alias_key, school.id, user.id)
+    key_id = unseal(installation.encrypted_credentials).get('installation_id', '')
+    if key_id:
+        tenant, subject = key_id + ':' + tenant, key_id + ':' + subject
     issued = int(now().timestamp())
     claims = dict(iss=APP, aud='assistant-core', sub=subject, tenant=tenant,
-                  role=user.role, scope='catalog', iat=issued, exp=issued + 45, jti=str(uuid4()))
-    return jwt.encode(claims, secret, algorithm='HS256')
+                  role=user.role, scope=scope, iat=issued, exp=issued + 45, jti=str(uuid4()))
+    return jwt.encode(claims, secret, algorithm='HS256', headers={'kid':key_id} if key_id else None)
 
 
 def pinned_destination(origin, mode):
@@ -86,15 +89,20 @@ def pinned_destination(origin, mode):
     return 'https://' + literal, {'Host': host}, {'sni_hostname': host}
 
 
-def request_catalog(installation, school, user):
+def request_core(installation, school, user, action=None):
     origin = installation_origin(installation.origin, installation.mode)
     target, headers, extensions = pinned_destination(origin, installation.mode)
     headers.update({'Accept': 'application/json', 'Accept-Encoding': 'identity',
-                    'Authorization': 'Bearer ' + catalog_token(installation, school, user)})
+                    'Authorization': 'Bearer ' + catalog_token(installation, school, user, 'action:' + action if action else 'catalog')})
     deadline = monotonic() + 6
     with httpx.Client(timeout=httpx.Timeout(4, connect=2), follow_redirects=False, trust_env=False) as client:
-        with client.stream('GET', target + '/v1/contracts', headers=headers, extensions=extensions) as response:
-            if response.status_code != 200 or response.headers.get('content-encoding', 'identity') != 'identity':
+        endpoint = '/v1/authorizations/pige/' + action if action else '/v1/contracts'
+        with client.stream('POST' if action else 'GET', target + endpoint, headers=headers,
+                           extensions=extensions, **({'json':{}} if action else {})) as response:
+            if response.status_code == 403:
+                fail(403, 'Ação não autorizada pelo Assistant Core.')
+            if (response.status_code != 200 or response.headers.get('content-encoding', 'identity') != 'identity'
+                    or response.headers.get('content-type', '').split(';')[0] != 'application/json'):
                 raise ValueError('Catálogo indisponível.')
             body = bytearray()
             for chunk in response.iter_bytes():
@@ -106,12 +114,17 @@ def request_catalog(installation, school, user):
     return json.loads(body)
 
 
+def request_catalog(installation, school, user):
+    return request_core(installation, school, user)
+
+
 def local_access(db, user, school):
     permissions = permissions_for(user, db, school.id)
     return {
         'enrollments': 'enrollments.read' in permissions,
         'documents': 'documents.read' in permissions,
         'charge_preview': {'banking.read', 'banking.write'} <= permissions,
+        'create_charge': {'banking.read', 'banking.write'} <= permissions,
         'configure': user.role == 'admin' and 'integrations.manage' in permissions,
     }
 
@@ -146,10 +159,12 @@ def catalog_for(db, school, user, local):
         app = matches[0]
         if app.get('contract_version') != CONTRACT_VERSION or not isinstance(app.get('actions'), list):
             raise ValueError('Contrato do PIGE incompatível.')
+        modes = {'summary':'read', 'charge_preview':'read', 'create_charge':'write'}
         ids = [action['id'] for action in app['actions'] if isinstance(action, dict)
-               and action.get('id') in ('summary', 'charge_preview') and action.get('mode') == 'read'
-               and action.get('execution') == 'host']
-        return [key for key in ('summary', 'charge_preview') if ids.count(key) == 1 and
+               and action.get('id') in modes and action.get('mode') == modes[action['id']]
+               and action.get('execution') == 'host'
+               and (action['id'] != 'create_charge' or action.get('confirmation') == 'required')]
+        return [key for key in modes if ids.count(key) == 1 and
                 ((local['enrollments'] or local['documents']) if key == 'summary' else local[key])]
     except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, IntegrationFailure):
         # Não propagar URL, JWT, CID, payload ou respostas internas.
@@ -242,18 +257,49 @@ class ChargePreviewResult(BaseModel):
     external_write: Literal[False]
 
 
-def authorize_action(db, user, school, action):
+def revalidate(db, user, school, request):
+    """Read current session, role, school membership and ACL after network I/O."""
+    from fastapi.security import HTTPAuthorizationCredentials
+    from .security import current_user, school_scope
+    db.expire_all()
+    bearer = request.headers.get('authorization', '').partition(' ')[2]
+    live = current_user(request, db, HTTPAuthorizationCredentials(scheme='Bearer', credentials=bearer))
+    if live.id != user.id:
+        fail(401, 'Sessão alterada.')
+    school_scope(school.id, db, live)
+    return local_access(db, live, school)
+
+
+def authorize_action(db, user, school, action, request):
+    identity = user.id, user.role
+    installation = db.get(AssistantCoreInstallation, 1)
+    installation_version = installation.version if installation else None
     local = local_access(db, user, school)
-    allowed = local['enrollments'] or local['documents'] if action == 'summary' else local['charge_preview']
+    allowed = local['enrollments'] or local['documents'] if action == 'summary' else local[action]
     if not allowed or action not in catalog_for(db, school, user, local):
         fail(403, 'Esta ação não está liberada para seu perfil.')
-    return local
+    try:
+        result = request_core(db.get(AssistantCoreInstallation, 1), school, user, action)
+        expected = {'contract_version':'1.0', 'app':APP, 'action':action, 'execution':'host',
+                    'mode':'write' if action == 'create_charge' else 'read'}
+        if (not isinstance(result, dict) or result.get('authorized') is not True
+                or any(result.get(key) != value for key, value in expected.items())
+                or (action == 'create_charge' and result.get('confirmation') != 'required')):
+            raise ValueError('Autorização incompatível.')
+    except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, IntegrationFailure):
+        fail(503, 'Autorização do Assistant Core indisponível.')
+    current = revalidate(db, user, school, request)
+    live_installation = db.get(AssistantCoreInstallation, 1)
+    if (current != local or (user.id, user.role) != identity or not live_installation
+            or live_installation.version != installation_version or not status_of(db, school, current)['enabled']):
+        fail(409, 'Permissões ou adesão alteradas. Atualize o assistente.')
+    return current
 
 
 @router.post('/summary', response_model=SummaryResult, response_model_exclude_none=True)
 def summary(payload: SummaryInput, db: DB, user: Actor, school: Scope, request: Request):
     request_csrf(request)
-    local = authorize_action(db, user, school, 'summary')
+    local = authorize_action(db, user, school, 'summary', request)
     result = {'source': 'pige360'}
     if local['enrollments']:
         counts = dict(db.execute(select(m.Enrollment.status, func.count(m.Enrollment.id)).where(
@@ -270,7 +316,11 @@ def summary(payload: SummaryInput, db: DB, user: Actor, school: Scope, request: 
 @router.post('/charge-preview', response_model=ChargePreviewResult)
 def charge_preview(payload: ChargePreviewInput, db: DB, user: Actor, school: Scope, request: Request):
     request_csrf(request)
-    authorize_action(db, user, school, 'charge_preview')
+    authorize_action(db, user, school, 'charge_preview', request)
     # Não há entidade de cobrança, adquirente, fila, callback ou envio.
     return {'amount_cents': payload.amount_cents, 'due_on': payload.due_on,
             'currency': 'BRL', 'simulated': True, 'external_write': False}
+
+
+from .assistant_core_operations import register as register_operations
+register_operations(router)
