@@ -25,6 +25,7 @@ os.environ["APP_URL"] = base
 from app.main import app
 import uvicorn
 from playwright.sync_api import sync_playwright, expect
+from test_finance_materials import account, post, TODAY
 
 gen = t.client.__wrapped__()
 client = next(gen)
@@ -146,6 +147,41 @@ with sync_playwright() as pw:
         menu.get_by_role("link", name=title, exact=True).click()
         expect(pg.get_by_role("heading", name=title, level=1, exact=True)).to_be_visible()
     expect(pg.get_by_role("heading", name="Cobranças e recebimentos")).to_be_visible()
+    # A deferred statement must not let an older account populate the table or form options.
+    account_a = account(api, "Conta fictícia A")
+    account_b = account(api, "Conta fictícia B")
+    for ident, description in ((account_a, "Extrato exclusivo A"), (account_b, "Extrato exclusivo B")):
+        post(api, "statements/confirm", account_id=ident, filename="extrato.csv", format="CSV",
+             content=f"data;valor;descricao;id\n{TODAY};98,00;{description};{ident}")
+    menu.get_by_role("link", name="Conciliação", exact=True).click()
+    selector = pg.get_by_role("combobox", name="Conta do extrato", exact=True)
+    pg.get_by_role("button", name="Atualizar", exact=True).click()
+    expect(selector.locator("option")).to_have_count(3)
+    expect(selector).to_be_enabled()
+    held = []
+    with pg.expect_request(f"**/statement-lines/{account_a}"):
+        pg.route(f"**/statement-lines/{account_a}", lambda route: held.append(route))
+        selector.select_option(account_a)
+    expect(selector).to_be_disabled()
+    expect(pg.get_by_text("Carregando o extrato da conta selecionada…")).to_be_visible()
+    assert len(held) == 1
+    # Even an event injected during the request cannot change the active selection.
+    selector.evaluate("(field, id) => { field.value=id; field.dispatchEvent(new Event('change')); }", account_b)
+    expect(selector).to_have_value(account_a)
+    held.pop().continue_()
+    expect(pg.get_by_text("Extrato exclusivo A",exact=True)).to_be_visible()
+    selector.select_option(account_b)
+    expect(pg.get_by_text("Extrato exclusivo B",exact=True)).to_be_visible()
+    expect(pg.get_by_text("Extrato exclusivo A",exact=True)).to_have_count(0)
+    pg.get_by_text("Outras ações",exact=True).click()
+    pg.get_by_role("button",name="Conciliar movimento",exact=True).click()
+    chooser = pg.get_by_role("dialog").get_by_role("combobox",name="Linha do extrato",exact=True)
+    expect(chooser.locator("option")).to_have_count(2)
+    expect(chooser.locator("option").last).to_have_text("Extrato exclusivo B")
+    pg.get_by_role("dialog").get_by_role("button",name="Cancelar",exact=True).click()
+    selector.select_option("")
+    expect(pg.get_by_text("Extrato exclusivo B",exact=True)).to_have_count(0)
+    expect(pg.get_by_role("heading",name="Selecione uma conta para consultar o extrato")).to_be_visible()
     fam = browser()
     pf = session(fam, "/family?view=finance", "familia@example.com", True)
     expect(pf.get_by_role("heading", name="Faturas e recebimentos")).to_be_visible()

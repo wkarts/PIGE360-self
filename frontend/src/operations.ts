@@ -706,7 +706,25 @@ namespace PigeOperations {
       async function getReport() {
         s.report = await call('/report/' + encodeURIComponent(s.kind) + '?' + reportQuery());
       }
+      function clearStatementLines() {
+        s.lines = [];
+        set('statementLines', []);
+      }
+      function selectStatementAccount(event: Event) {
+        const select = event.target as HTMLSelectElement;
+        if (s.busy) {
+          select.value = s.account;
+          return;
+        }
+        void guarded(async () => {
+          s.account = select.value;
+          s.financeQuery = '';
+          await reload();
+        });
+      }
       async function reload() {
+        const statementAccount = props.page === 'finMatch' ? s.account : '';
+        if (props.page === 'finMatch') clearStatementLines();
         if (props.page.startsWith('fin')) {
           s.data = await call('/finance');
           for (const k of ['accounts', 'titles', 'invoices', 'recurrences', 'entries', 'closings'])
@@ -719,9 +737,12 @@ namespace PigeOperations {
             'expenses',
             s.data.invoices.filter((v: Row) => v.kind === 'expense'),
           );
-          if (props.page === 'finMatch') {
-            s.lines = s.account && can('finance.reconcile') ? await call('/statement-lines/' + s.account) : [];
-            set('statementLines', s.lines.filter(x => x.state !== 'matched'));
+          if (statementAccount && can('finance.reconcile')) {
+            const lines: Row[] = await call('/statement-lines/' + statementAccount);
+            if (s.account === statementAccount) {
+              s.lines = lines;
+              set('statementLines', lines.filter(x => x.state !== 'matched'));
+            }
           }
           if (props.page === 'finReports') await getReport();
         } else {
@@ -1045,7 +1066,7 @@ namespace PigeOperations {
         reserveDemand,
         formList,
         can,
-        reload,
+        reload, selectStatementAccount,
         guarded,
         startForm,
         submit,

@@ -7942,16 +7942,38 @@ var PigeOperations;
             async function getReport() {
                 s.report = await call('/report/' + encodeURIComponent(s.kind) + '?' + reportQuery());
             }
+            function clearStatementLines() {
+                s.lines = [];
+                set('statementLines', []);
+            }
+            function selectStatementAccount(event) {
+                const select = event.target;
+                if (s.busy) {
+                    select.value = s.account;
+                    return;
+                }
+                void guarded(async () => {
+                    s.account = select.value;
+                    s.financeQuery = '';
+                    await reload();
+                });
+            }
             async function reload() {
+                const statementAccount = props.page === 'finMatch' ? s.account : '';
+                if (props.page === 'finMatch')
+                    clearStatementLines();
                 if (props.page.startsWith('fin')) {
                     s.data = await call('/finance');
                     for (const k of ['accounts', 'titles', 'invoices', 'recurrences', 'entries', 'closings'])
                         set(k, s.data[k]);
                     set('draftInvoices', s.data.invoices.filter((v) => v.kind === 'invoice' && v.state === 'draft'));
                     set('expenses', s.data.invoices.filter((v) => v.kind === 'expense'));
-                    if (props.page === 'finMatch') {
-                        s.lines = s.account && can('finance.reconcile') ? await call('/statement-lines/' + s.account) : [];
-                        set('statementLines', s.lines.filter(x => x.state !== 'matched'));
+                    if (statementAccount && can('finance.reconcile')) {
+                        const lines = await call('/statement-lines/' + statementAccount);
+                        if (s.account === statementAccount) {
+                            s.lines = lines;
+                            set('statementLines', lines.filter(x => x.state !== 'matched'));
+                        }
                     }
                     if (props.page === 'finReports')
                         await getReport();
@@ -8291,7 +8313,7 @@ var PigeOperations;
                 reserveDemand,
                 formList,
                 can,
-                reload,
+                reload, selectStatementAccount,
                 guarded,
                 startForm,
                 submit,
