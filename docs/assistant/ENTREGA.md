@@ -4,7 +4,7 @@ Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz po
 
 ## Distribuição e identidade
 
-O Core 0.3.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`, commit `760705b4c1d39a116db7528542c6a33de6530707`, SHA-256 agregado `0b9e70da3058bc72a3cda1f0e3339742777b34f16df5d4c8cbdc46bdc5f587b0`. O Escriture distribui os mesmos arquivos. O Dockerfile já copia o backend e a interface no pacote. Use o instalador e Compose normais: não há servidor central do Core, instalação avulsa, porta adicional ou download de código/modelo na inicialização. Nenhuma variável nova foi adicionada à aplicação.
+O Core 0.3.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`, commit `3f2733792418c4d95d637ec835c9d184eac90dcf`, SHA-256 agregado `3579f9d050381f19a962b69343859ad2f61dacdb90c2a1fc3a6629dab7bb8e1c`. O Escriture distribui os mesmos arquivos. O Dockerfile já copia o backend e a interface no pacote. Use o instalador e Compose normais: não há servidor central do Core, instalação avulsa, porta adicional ou download de código/modelo na inicialização. Nenhuma variável nova foi adicionada à aplicação.
 
 O estado privado fica no volume nativo ao lado de `documents`, em `assistant/`; cada instalação gera identidade e chave próprias. O backend deriva usuário, escola e portal da sessão nativa e valida unidade/ano selecionados. O catálogo não concede permissões. O JWT nativo é cifrado no binding privado da fila; expiração/revogação impede execução e monitoramento até nova autenticação. Credenciais e documentos não vão para provedores externos.
 

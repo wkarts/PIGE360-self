@@ -96,6 +96,14 @@ def main():
         (evidence/'result.json').write_text(json.dumps({'desktop': True, 'mobile': True, 'native_ocr': True,
             'records_before_approval': 0, 'manual_without_core': True, 'external_requests': 0,
             'core_version': lock['version'], 'core_revision': lock['revision'], 'core_sha256': lock['sha256']}, indent=2)+'\n')
+    except Exception as exc:
+        (evidence/'failure.json').write_text(json.dumps({'error': str(exc), 'synthetic_only': True}, ensure_ascii=False, indent=2)+'\n')
+        try:
+            if 'page' in locals() and not page.is_closed():
+                page.screenshot(path=str(evidence/'failure.png'), full_page=True)
+        except Exception:
+            pass
+        raise
     finally:
         server.should_exit = True
         thread.join(10)
