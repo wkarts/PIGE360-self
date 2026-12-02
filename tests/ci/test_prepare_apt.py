@@ -55,6 +55,37 @@ class PrepareAptTests(unittest.TestCase):
             self.assertEqual(mirrors.read_text(), f'{archive}/\tpriority:1\n{other}\n')
             self.assertEqual(module.prepare_apt(root), 0)
 
+    def test_west_ec2_resolute_mirror_is_replaced_without_touching_custom_sources(self):
+        # Reproduce the GitHub runner mirror that made the portals job time out.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sources = root / 'sources.list.d'
+            sources.mkdir()
+            catalog = sources / 'ubuntu.sources'
+            metadata = (
+                'Suites: resolute-updates\n'
+                'Architectures: amd64 amd64v3\n'
+                'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n'
+            )
+            catalog.write_text('Types: deb\nURIs: mirror+file:/etc/apt/apt-mirrors.txt\n' + metadata)
+            mirrorlist = root / 'apt-mirrors.txt'
+            west = 'http://us-west-2.ec2.archive.ubuntu.com/ubuntu'
+            central = 'https://eu-central-1.ec2.archive.ubuntu.com/ubuntu'
+            untouched = (
+                f'{west}/custom\tpriority:3\n'
+                'https://us-west-2.ec2.archive.ubuntu.com.example.test/ubuntu\tpriority:4\n'
+                'https://security.ubuntu.com/ubuntu\tpriority:5\n'
+            )
+            mirrorlist.write_text(f'{west}\tpriority:1\n{central}/\tpriority:2\n' + untouched)
+            self.assertEqual(module.prepare_apt(root), 1)
+            self.assertEqual(
+                mirrorlist.read_text(),
+                'https://archive.ubuntu.com/ubuntu\tpriority:1\n'
+                'https://archive.ubuntu.com/ubuntu/\tpriority:2\n' + untouched,
+            )
+            self.assertEqual(catalog.read_text(), 'Types: deb\nURIs: mirror+file:/etc/apt/apt-mirrors.txt\n' + metadata)
+            self.assertEqual(module.prepare_apt(root), 0)
+
     def test_runner_mirrorlist_keeps_deb822_indirection_and_rewrites_only_archive_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

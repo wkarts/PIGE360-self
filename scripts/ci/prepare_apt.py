@@ -4,7 +4,9 @@ from pathlib import Path
 
 
 RUNNER_ARCHIVE = re.compile(
-    r'(?<!\S)https?://(?:azure|us-east-2\.ec2)\.archive\.ubuntu\.com/ubuntu(?=/?(?:\s|$))'
+    # Runner placement can change region between jobs or subsequent attempts.
+    r'(?<!\S)https?://(?:azure|[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+\.ec2)'
+    r'\.archive\.ubuntu\.com/ubuntu(?=/?(?:\s|$))'
 )
 
 NETWORK_CONFIG = '''Acquire::Retries "3";
