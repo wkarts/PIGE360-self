@@ -1,7 +1,7 @@
 /* Vue pré-compilado; sem eval em runtime. */
 var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
   with (_ctx) {
-    const { normalizeClass: _normalizeClass, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, createTextVNode: _createTextVNode, vModelCheckbox: _vModelCheckbox, withModifiers: _withModifiers, Teleport: _Teleport, createBlock: _createBlock } = _Vue
+    const { renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, toDisplayString: _toDisplayString, normalizeClass: _normalizeClass, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox, withModifiers: _withModifiers, Teleport: _Teleport, createBlock: _createBlock } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       class: _normalizeClass({panel:!admin}),
@@ -9,46 +9,26 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       "data-workspace-dirty": dialogDirty()
     }, [
       admin
-        ? (_openBlock(), _createElementBlock("nav", {
+        ? (_openBlock(), _createElementBlock("div", {
             key: 0,
-            class: "institution-tabs",
-            "aria-label": "Áreas de atividades complementares"
-          }, [
-            _createElementVNode("button", {
+            class: "tabs",
+            role: "tablist",
+            "aria-label": "Áreas de atividades complementares",
+            onKeydown: workshopKeys
+          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(managerTabs(), (item) => {
+            return (_openBlock(), _createElementBlock("button", {
+              key: item.id,
+              id: workshopId+'-'+item.id,
               type: "button",
-              class: _normalizeClass({active:state.tab==='catalog'}),
-              "aria-pressed": state.tab==='catalog',
+              role: "tab",
+              "aria-controls": workshopId+'-panel',
+              "aria-selected": state.tab===item.id,
+              tabindex: state.tab===item.id?0:-1,
+              class: _normalizeClass({active:state.tab===item.id}),
               disabled: state.busy,
-              onClick: $event => (tab('catalog'))
-            }, "Cadastros e campanhas", 10, ["aria-pressed", "disabled", "onClick"]),
-            (can('workshops.enroll'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 0,
-                  type: "button",
-                  class: _normalizeClass({active:state.tab==='order'}),
-                  "aria-pressed": state.tab==='order',
-                  disabled: state.busy,
-                  onClick: $event => (tab('order'))
-                }, "Inscrever pelo Gestor", 10, ["aria-pressed", "disabled", "onClick"]))
-              : _createCommentVNode("", true),
-            (can('workshops.enroll')||can('workshops.bill'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 1,
-                  type: "button",
-                  class: _normalizeClass({active:state.tab==='records'}),
-                  "aria-pressed": state.tab==='records',
-                  disabled: state.busy,
-                  onClick: $event => (tab('records'))
-                }, "Inscrições", 10, ["aria-pressed", "disabled", "onClick"]))
-              : _createCommentVNode("", true),
-            _createElementVNode("button", {
-              type: "button",
-              class: _normalizeClass({active:state.tab==='agenda'}),
-              "aria-pressed": state.tab==='agenda',
-              disabled: state.busy,
-              onClick: $event => (tab('agenda'))
-            }, "Agenda e presença", 10, ["aria-pressed", "disabled", "onClick"])
-          ]))
+              onClick: $event => (tab(item.id))
+            }, _toDisplayString(item.label), 11, ["id", "aria-controls", "aria-selected", "tabindex", "disabled", "onClick"]))
+          }), 128))], 40, ["onKeydown"]))
         : _createCommentVNode("", true),
       (state.error && !(admin && dialogTitle()))
         ? (_openBlock(), _createElementBlock("p", {
@@ -64,29 +44,32 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             role: "status"
           }, _toDisplayString(state.notice), 1))
         : _createCommentVNode("", true),
-      _createElementVNode("fieldset", {
+      _createElementVNode("div", {
+        id: admin?workshopId+'-panel':undefined,
+        role: admin?'tabpanel':undefined,
+        "aria-labelledby": admin?workshopId+'-'+state.tab:undefined,
+        tabindex: admin?0:undefined
+      }, [_createElementVNode("fieldset", {
         disabled: state.busy,
         class: _normalizeClass(admin ? 'panel x-card' : 'dialog-fields')
       }, [
         (state.tab==='catalog')
           ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-              _createElementVNode("nav", {
-                class: "workshops-catalog-nav",
-                "aria-label": "Cadastros das atividades"
+              _createElementVNode("div", { class: "filter-bar" }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Cadastro"), _createElementVNode("select", {
+                "aria-label": "Cadastro",
+                value: state.kind,
+                onChange: $event => (selectKind($event.target.value))
               }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(catalogAreas, (area) => {
-                return (_openBlock(), _createElementBlock("div", {
+                return (_openBlock(), _createElementBlock("optgroup", {
                   key: area.label,
-                  class: "workshops-nav-group"
-                }, [_createElementVNode("span", { class: "eyebrow" }, _toDisplayString(area.label), 1), _createElementVNode("div", { class: "tabs" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(area.items, (k) => {
-                  return (_openBlock(), _createElementBlock("button", {
+                  label: area.label
+                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(area.items, (k) => {
+                  return (_openBlock(), _createElementBlock("option", {
                     key: k,
-                    type: "button",
-                    class: _normalizeClass({active:state.kind===k}),
-                    "aria-pressed": state.kind===k,
-                    onClick: $event => (selectKind(k))
-                  }, _toDisplayString(kinds[k]), 11, ["aria-pressed", "onClick"]))
-                }), 128))])]))
-              }), 128))]),
+                    value: k
+                  }, _toDisplayString(kinds[k]), 9, ["value"]))
+                }), 128))], 8, ["label"]))
+              }), 128))], 40, ["value", "onChange"])])]),
               _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, _toDisplayString(kinds[state.kind]), 1), _createElementVNode("p", null, _toDisplayString(sections[state.kind].guidance), 1)]), (can('workshops.manage') && !prerequisite())
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -301,35 +284,9 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 : _createCommentVNode("", true)
             ], 64))
           : _createCommentVNode("", true),
-        (state.tab==='order' && !state.offers.length && !state.busy && !state.error)
-          ? (_openBlock(), _createElementBlock("section", {
-              key: 2,
-              class: "empty-state"
-            }, [_createElementVNode("h3", null, "Nenhuma oferta disponível para inscrição"), _createElementVNode("p", null, "Cadastre uma oferta vinculada às turmas. Uma campanha não é necessária para a inscrição pelo Gestor."), (can('workshops.manage'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 0,
-                  type: "button",
-                  class: "btn btn-secondary",
-                  onClick: $event => (visitCatalog('offers'))
-                }, "Consultar ofertas e combos", 8, ["onClick"]))
-              : _createCommentVNode("", true)]))
-          : _createCommentVNode("", true),
-        (state.tab==='order' && state.offers.length)
-          ? (_openBlock(), _createElementBlock("section", {
-              key: 3,
-              class: "x-heading"
-            }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Inscrição pelo Gestor"), _createElementVNode("p", null, "Selecione uma oferta e identifique o participante. Você revisa as escolhas antes de registrar o pedido.")]), (can('workshops.enroll'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 0,
-                  class: "btn btn-primary",
-                  type: "button",
-                  onClick: openOrder
-                }, "Nova inscrição", 8, ["onClick"]))
-              : _createCommentVNode("", true)]))
-          : _createCommentVNode("", true),
         (!admin && !teacher && state.offers.length && (state.guardianId||guest))
           ? (_openBlock(), _createElementBlock("form", {
-              key: 4,
+              key: 2,
               class: "panel form-grid",
               onSubmit: _withModifiers($event => (state.confirmReview?submit():review()), ["prevent"])
             }, [
@@ -502,9 +459,31 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 : _createCommentVNode("", true)
             ], 40, ["onSubmit"]))
           : _createCommentVNode("", true),
+        (admin && state.tab==='records')
+          ? (_openBlock(), _createElementBlock("div", {
+              key: 3,
+              class: "x-heading"
+            }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Inscrições"), _createElementVNode("p", null, "Acompanhe as inscrições recebidas online e as registradas pela equipe da escola."), (can('workshops.enroll') && !state.offers.length && !state.busy)
+              ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Cadastre uma oferta para liberar a inscrição direta. Não é necessário criar campanha."))
+              : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [(can('workshops.enroll') && state.offers.length)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 0,
+                  class: "btn btn-primary",
+                  type: "button",
+                  onClick: openOrder
+                }, "Nova inscrição", 8, ["onClick"]))
+              : (can('workshops.enroll') && can('workshops.manage') && !state.busy)
+                ? (_openBlock(), _createElementBlock("button", {
+                    key: 1,
+                    type: "button",
+                    class: "btn btn-secondary",
+                    onClick: $event => (visitCatalog('offers'))
+                  }, "Consultar ofertas e combos", 8, ["onClick"]))
+                : _createCommentVNode("", true)])]))
+          : _createCommentVNode("", true),
         (state.tab==='records')
           ? (_openBlock(), _createElementBlock("details", {
-              key: 5,
+              key: 4,
               class: "workshop-filters"
             }, [_createElementVNode("summary", null, "Filtros de inscrições"), _createElementVNode("form", {
               class: "form-grid",
@@ -542,19 +521,14 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             ], 40, ["onSubmit"])]))
           : _createCommentVNode("", true),
         (state.tab==='records'||(!guest&&state.tab==='family'&&state.guardianId))
-          ? (_openBlock(), _createElementBlock("section", { key: 6 }, [_createElementVNode("h3", null, "Inscrições"), (!state.regs.length && !state.busy && !state.error)
+          ? (_openBlock(), _createElementBlock("section", { key: 5 }, [(!admin)
+              ? (_openBlock(), _createElementBlock("h3", { key: 0 }, "Inscrições"))
+              : _createCommentVNode("", true), (!state.regs.length && !state.busy && !state.error)
               ? (_openBlock(), _createElementBlock("div", {
-                  key: 0,
+                  key: 1,
                   class: "empty-state"
                 }, [_createElementVNode("h4", null, "Nenhuma inscrição encontrada."), admin
                   ? (_openBlock(), _createElementBlock("p", { key: 0 }, "As inscrições feitas pelo Gestor e as recebidas online aparecem aqui. Se aplicou filtros, confira a seleção."))
-                  : _createCommentVNode("", true), (admin && can('workshops.enroll'))
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 1,
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: $event => (tab('order'))
-                    }, "Inscrever participante", 8, ["onClick"]))
                   : _createCommentVNode("", true)]))
               : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.regs, (r) => {
               return (_openBlock(), _createElementBlock("article", { class: "list-row" }, [_createElementVNode("div", null, [
@@ -625,7 +599,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
           : _createCommentVNode("", true),
         (!admin && state.action==='change')
           ? (_openBlock(), _createElementBlock("form", {
-              key: 7,
+              key: 6,
               class: "panel form-grid",
               onSubmit: _withModifiers(execute, ["prevent"])
             }, [
@@ -649,7 +623,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             ], 40, ["onSubmit"]))
           : _createCommentVNode("", true),
         (state.tab==='agenda'||(state.tab==='family'&&!guest))
-          ? (_openBlock(), _createElementBlock("section", { key: 8 }, [
+          ? (_openBlock(), _createElementBlock("section", { key: 7 }, [
               _createElementVNode("h3", null, "Agenda de oficinas"),
               admin
                 ? (_openBlock(), _createElementBlock("p", {
@@ -753,7 +727,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 : _createCommentVNode("", true)
             ]))
           : _createCommentVNode("", true)
-      ], 10, ["disabled"]),
+      ], 10, ["disabled"])], 8, ["id", "role", "aria-labelledby", "tabindex"]),
       admin
         ? (_openBlock(), _createBlock(_Teleport, {
             key: 3,
