@@ -1,5 +1,17 @@
 /* Vue pré-compilado; sem eval em runtime. */
-var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
+var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
+  with (_ctx) {
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode } = _Vue
+
+    return (_openBlock(), _createElementBlock("section", { "aria-label": "Assistente integrado" }, [(state.error)
+      ? (_openBlock(), _createElementBlock("div", {
+          key: 0,
+          class: "alert error",
+          role: "alert"
+        }, _toDisplayString(state.error), 1))
+      : _createCommentVNode("", true), _createElementVNode("div", { id: state.target }, null, 8, ["id"])]))
+  }
+},workshops:function render(_ctx, _cache) {
   with (_ctx) {
     const { normalizeClass: _normalizeClass, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, createTextVNode: _createTextVNode, vModelCheckbox: _vModelCheckbox, withModifiers: _withModifiers, Teleport: _Teleport, createBlock: _createBlock } = _Vue
 
@@ -1615,6 +1627,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
     const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createTextVNode: _createTextVNode, resolveComponent: _resolveComponent, createBlock: _createBlock, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withModifiers: _withModifiers, withKeys: _withKeys, withDirectives: _withDirectives, vModelDynamic: _vModelDynamic, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox } = _Vue
 
     const _component_workshop_panel = _resolveComponent("workshop-panel")
+    const _component_assistant_operator = _resolveComponent("assistant-operator")
     const _component_portal_mail = _resolveComponent("portal-mail")
     const _component_operation_portal = _resolveComponent("operation-portal")
     const _component_learning_portal = _resolveComponent("learning-portal")
@@ -2019,6 +2032,22 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 role: "tabpanel",
                 "aria-labelledby": s.tabs.length?'family-tab-'+s.section:'family-title'
               }, [
+                _createElementVNode("section", {
+                  class: "panel",
+                  onKeydown: _withKeys($event => (operator.open=false), ["esc"])
+                }, [_createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  type: "button",
+                  onClick: $event => (operator.open=!operator.open)
+                }, _toDisplayString(operator.open?'Fechar assistente':'Abrir assistente'), 9, ["onClick"]), (operator.open)
+                  ? (_openBlock(), _createBlock(_component_assistant_operator, {
+                      key: s.schoolId,
+                      root: '/schools/'+s.schoolId,
+                      transport: request,
+                      download: download,
+                      label: "Portal · instituição ativa"
+                    }, null, 8, ["root", "transport", "download"]))
+                  : _createCommentVNode("", true)], 40, ["onKeydown"]),
                 _createElementVNode("div", { class: "page-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "breadcrumb" }, _toDisplayString(portalName()) + " / " + _toDisplayString(title()), 1), _createElementVNode("h1", {
                   id: "family-title",
                   tabindex: "-1"

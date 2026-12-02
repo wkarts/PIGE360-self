@@ -1,0 +1,401 @@
+"""Embedded Assistant Core, native PIGE permissions/services and private host state."""
+from __future__ import annotations
+from dataclasses import dataclass
+import inspect
+import json
+import threading
+from hashlib import sha256
+from datetime import date
+from pathlib import Path
+
+from fastapi import HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials
+from fastapi.params import Param
+from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, ValidationError
+from sqlalchemy import select, update
+
+from . import models as m, schemas as s, people, registry, enrollments, family_portal, teacher_portal
+from .access_security import permissions_for
+from .assistant_core_models import AssistantCoreOperation as Receipt
+from .common import audit, output
+from .config import settings
+from .db import SessionLocal, now
+from .security import current_user, school_scope, scoped, lock_school, request_csrf, require
+from ._assistant_vendor.argws_assistant.contracts import Context, Fault, Manifest, Operation, fingerprint
+from ._assistant_vendor.argws_assistant.engine import Engine
+from ._assistant_vendor.argws_assistant.store import Store
+from ._assistant_vendor.argws_assistant.vault import Vault, local_cipher
+
+PREFIX = '/api/v1/schools/{school_id}/assistant/v2'
+EMPTY = {'type': 'object', 'properties': {}, 'additionalProperties': False}
+
+
+def schema(properties, required=()):
+    return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
+
+
+@dataclass(frozen=True)
+class Binding:
+    operation: Operation
+    function: object
+    model: object = None
+    record: object = None
+    record_field: str = ''
+    edit_model: object = None
+    roles: tuple = ()
+
+
+def bindings():
+    result = {}
+    def add(ident, title, function, permission, *, model=None, record=None, field='', edit_model=None,
+            inputs=None, roles=(), risk='medium', effects=(), module='secretaria'):
+        write = model is not None
+        fields, required = {}, []
+        if model:
+            form = model.model_json_schema()
+            if edit_model:
+                form['properties']['data'] = edit_model.model_json_schema()
+                # Keep model references local to the top-level schema.
+                defs = form['properties']['data'].pop('$defs', {})
+                form.setdefault('$defs', {}).update(defs)
+            definitions = form.pop('$defs', {})
+            fields['data'] = form
+            required.append('data')
+            if ident.endswith('.create'):
+                fields['source_attachment'] = {'type': 'string', 'format': 'uuid', 'title': 'Anexo revisado'}
+        else: definitions = {}
+        if field:
+            fields[field] = {'type': 'string', 'format': 'uuid', 'title': 'Registro nativo'}
+            required.append(field)
+        inputs = inputs or schema(fields, required)
+        if definitions: inputs['$defs'] = definitions
+        op = Operation(ident, module, title, title, inputs, {'type': 'object'}, (permission,),
+            ('school', 'unit', 'period', 'portal'), risk if write else 'low', effects or ((ident,) if write else ()),
+            mode='write' if write else 'read', approval='explicit' if write else 'none',
+            source={'path': inspect.getsourcefile(function).split('/app/')[-1], 'handler': function.__name__, 'version': 'native-package'},
+            reversal='native_versioned_correction', idempotency='native_transaction' if write else 'read_only')
+        result[ident] = Binding(op, function, model, record, field, edit_model, roles)
+    for name, model, record, create, edit, field, label in (
+        ('students', s.StudentInput, m.Student, people.create_student, people.update_student, 'student_id', 'aluno'),
+        ('persons', s.PersonInput, m.Person, people.create_person, people.update_person, 'person_id', 'pessoa'),
+        ('teachers', s.TeacherInput, m.TeacherProfile, people.create_teacher, people.update_teacher, 'teacher_id', 'professor'),
+        ('employees', s.EmployeeInput, m.EmployeeProfile, people.create_employee, people.update_employee, 'employee_id', 'colaborador')):
+        edit_model = {'students': s.StudentData, 'persons': s.PersonInput, 'teachers': s.TeacherData, 'employees': s.EmployeeData}[name]
+        add(name+'.create', 'Cadastrar '+label, create, 'people.write', model=model, record=record)
+        add(name+'.correct', 'Corrigir '+label, edit, 'people.write', model=s.Edit, record=record, field=field, edit_model=edit_model)
+    add('students.detail', 'Consultar aluno e vínculos', people.student, 'students.read', record=m.Student, field='student_id')
+    add('students.list', 'Consultar alunos', people.list_students, 'students.read', inputs=schema({
+        'q': {'type': 'string', 'maxLength': 160, 'title': 'Busca'},
+        'page': {'type': 'integer', 'minimum': 1, 'default': 1},
+        'page_size': {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}}))
+    for resource, (record, model) in registry.CATALOGS.items():
+        route_root = '/api/v1/schools/{school_id}/'+resource
+        routes = {next(iter(r.methods)): r.endpoint for r in registry.router.routes
+                  if r.path in {route_root, route_root+'/{record_id}'}}
+        # The router is declared with /api/v1 prefix; these are native handler references.
+        if not routes:
+            raise RuntimeError('Native catalog binding missing: '+resource)
+        permission = 'documents' if resource == 'document-types' else 'academic'
+        label = {'units': 'unidade', 'academic-years': 'ano letivo', 'grades': 'série', 'shifts': 'turno',
+                 'class-groups': 'turma', 'document-types': 'tipo de documento'}[resource]
+        add(resource+'.list', 'Consultar '+label, routes['GET'], permission+'.read', record=record, module='academico')
+        add(resource+'.create', 'Cadastrar '+label, routes['POST'], permission+'.write', model=model, record=record, module='academico')
+        add(resource+'.correct', 'Corrigir '+label, routes['PATCH'], permission+'.write', model=s.Edit, record=record,
+            field='record_id', edit_model=model, module='academico')
+    add('enrollments.draft', 'Preparar matrícula em rascunho', enrollments.create_enrollment, 'enrollments.write',
+        model=s.EnrollmentInput, record=m.Enrollment, effects=('native_draft_enrollment',), risk='high')
+    add('enrollments.detail', 'Consultar matrícula', enrollments.enrollment_detail, 'enrollments.read',
+        record=m.Enrollment, field='enrollment_id')
+    add('family.context', 'Consultar meus alunos e pendências', family_portal.context, 'profile.self', roles=('student', 'guardian'), module='portal')
+    add('teacher.schedule', 'Consultar minha programação', teacher_portal.schedule, 'teacher.classes.read', roles=('teacher',),
+        inputs=schema({'week': {'type': 'string', 'format': 'date', 'title': 'Semana'}}, ('week',)), module='portal')
+    return result
+
+
+class Runtime:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self._store = None
+        self.bindings = bindings()
+        self.native_revision = fingerprint({p.name: sha256(p.read_bytes()).hexdigest() for p in sorted(Path(__file__).parent.glob('*.py'))})
+    def state(self):
+        with self.lock:
+            if self._store is None:
+                from ._assistant_vendor.argws_assistant.integrity import verify
+                self.artifact = verify()
+                store = Store(settings().storage_path.parent/'assistant', 'pige')
+                self.cipher = local_cipher(store.root)
+                self.vault = Vault(store, self.cipher)
+                self._store = store
+        return self._store
+    def resolve(self, binding): return Host(self, binding)
+    def worker_state(self): return self.state(), self.resolve
+
+
+class Host:
+    def __init__(self, runtime, binding):
+        self.runtime, self._binding = runtime, binding
+        self.store = runtime.state()
+        self.native_request = self.request()
+        self.manifest = Manifest('pige', settings().app_version, '2.0.0', tuple(b.operation for b in runtime.bindings.values()),
+            sources=({'title': 'Serviços nativos do pacote PIGE360', 'path': 'backend/app', 'version': runtime.native_revision},))
+
+    def binding(self): return self._binding
+
+    def request(self):
+        raw = json.loads(self.runtime.cipher.decrypt(self._binding['sealed'].encode()))
+        self.claim = raw
+        headers = [(b'authorization', ('Bearer '+raw['token']).encode()), (b'x-school-id', raw['school'].encode())]
+        request = Request({'type': 'http', 'method': 'POST', 'scheme': 'http', 'path': PREFIX.replace('{school_id}', raw['school']),
+            'root_path': '', 'query_string': b'', 'headers': headers, 'client': ('127.0.0.1', 0), 'server': ('internal', 80),
+            'path_params': {'school_id': raw['school']}})
+        return request
+
+    def identity(self, db):
+        user = current_user(self.native_request, db, HTTPAuthorizationCredentials(scheme='Bearer', credentials=self.claim['token']))
+        school = db.get(m.School, self.claim['school'])
+        if not school or not school.active: raise Fault('school_unavailable', 'Instituição indisponível.', 403)
+        from .access_security import bind_access
+        access = bind_access(db, user, school.id)
+        portal = 'teacher' if user.role in {'teacher', 'instructor'} else 'family' if user.role in {'student', 'guardian'} else 'manager'
+        business = {'school': school.id, 'unit': self.claim['unit'], 'period': self.claim['period'], 'portal': portal}
+        if business['unit'] != 'all': scoped(db, m.Unit, business['unit'], school.id)
+        if business['period'] != 'all': scoped(db, m.AcademicYear, business['period'], school.id)
+        permissions = sorted(permissions_for(user, db, school.id))
+        context = Context('pige', self.store.installation, user.id, business,
+            fingerprint([user.role, permissions, self.native_request.state.auth_session_id, access.version, access.teacher_routines]))
+        return context, user, school
+
+    def authorize(self, context, operation, arguments=None, db=None):
+        try:
+            if db is None:
+                with SessionLocal() as session: return self.authorize(context, operation, arguments, session)
+            live, user, school = self.identity(db)
+            if live.data() != context.data(): raise Fault('stale_context', 'A sessão, permissão ou contexto mudou.', 403)
+            if operation:
+                binding = self.runtime.bindings[operation.id]
+                if binding.roles:
+                    if user.role not in binding.roles: raise Fault('forbidden', 'Operação indisponível neste portal.', 403)
+                    if operation.id == 'family.context': family_portal.students(db, user)
+                else:
+                    school_scope(school.id, db, user)
+                    for permission in operation.permissions: require(user, permission)
+                if binding.record_field and arguments:
+                    scoped(db, binding.record, arguments[binding.record_field], school.id)
+                if operation.id == 'teacher.schedule':
+                    teacher_portal.teacher_only(user, self.native_request)
+                    from .access_security import require_teacher_routine
+                    require_teacher_routine(db, user, school.id, 'agenda')
+                    require(user, 'teacher.classes.read')
+                if arguments:
+                    self._check_business_scope(context, binding, arguments, db, school)
+            return live
+        except HTTPException as exc: raise Fault('native_authorization', str(exc.detail), exc.status_code) from None
+
+    def _check_business_scope(self, context, binding, arguments, db, school):
+        if binding.operation.id in {'family.context', 'teacher.schedule'} and any(context.business[key] != 'all' for key in ('unit', 'period')):
+            raise Fault('unsupported_scope', 'Esta consulta do portal abrange os vínculos autorizados da instituição. Selecione Todos para unidade e ano.', 422)
+        values = arguments.get('data', {})
+        if binding.edit_model: values = values.get('data', {})
+        records = [values]
+        if binding.record_field:
+            record = scoped(db, binding.record, arguments[binding.record_field], school.id)
+            for model, scope in ((m.Unit, 'unit'), (m.AcademicYear, 'period')):
+                if binding.record is model and context.business[scope] != 'all' and record.id != context.business[scope]:
+                    raise Fault('stale_context', 'O cadastro pertence a outra unidade ou ano letivo.', 403)
+            records.append(output(record))
+        for values in records:
+            if not isinstance(values, dict): continue
+            group_id = values.get('class_group_id')
+            if group_id: records.append(output(scoped(db, m.ClassGroup, group_id, school.id)))
+            for field, scope in (('unit_id', 'unit'), ('academic_year_id', 'period')):
+                if values.get(field) and context.business[scope] != 'all' and values[field] != context.business[scope]:
+                    raise Fault('stale_context', 'A operação pertence a outra unidade ou ano letivo.', 403)
+
+    def can_view(self, context, operation_id):
+        try:
+            self.authorize(context, self.manifest.operation(operation_id) if operation_id else None)
+            return True
+        except Fault: return False
+
+    def _snapshot(self, db, school):
+        # Conservative guard: any change to these native dependencies invalidates a
+        # pending school operation. Native optimistic versions still apply on write.
+        snapshot = [school.id, school.version]
+        for model in (m.Person, m.Student, m.TeacherProfile, m.EmployeeProfile, m.Unit, m.AcademicYear, m.Grade, m.Shift, m.ClassGroup, m.DocumentType, m.Enrollment):
+            rows = db.execute(select(model.id, model.version, model.updated_at).where(model.school_id == school.id).order_by(model.id)).all()
+            if len(rows) > 100_000: raise Fault('preview_limit', 'Selecione um recorte menor no módulo nativo.', 413)
+            snapshot.append([model.__tablename__, [[str(value) for value in row] for row in rows]])
+        return fingerprint(snapshot)
+
+    def _preview(self, context, operation, args, db):
+        self.authorize(context, operation, args, db)
+        _, user, school = self.identity(db)
+        binding = self.runtime.bindings[operation.id]
+        before = None
+        if binding.record_field:
+            record = scoped(db, binding.record, args[binding.record_field], school.id)
+            before = output(record)
+        values = args
+        if binding.model:
+            try:
+                values = binding.model.model_validate(args['data']).model_dump(mode='json')
+                if binding.edit_model:
+                    values['data'] = binding.edit_model.model_validate(values['data']).model_dump(mode='json')
+                if before and values.get('version') != before['version']:
+                    raise Fault('native_conflict', 'O cadastro foi alterado. Confira sua versão.')
+            except ValidationError:
+                raise Fault('invalid_arguments', 'Revise os campos conforme o cadastro nativo.', 422) from None
+        if args.get('source_attachment'):
+            self.store.get(context, 'attachment', args['source_attachment'])
+        return {'state': self._snapshot(db, school) if operation.mode == 'write' else fingerprint(context.business),
+            'summary': {'context': context.business, 'before': before, 'after': values, 'effects': operation.effects}}
+
+    def prepare(self, context, operation, arguments):
+        try:
+            with SessionLocal() as db: return self._preview(context, operation, arguments, db)
+        except HTTPException as exc: raise Fault('native_validation', str(exc.detail), exc.status_code) from None
+
+    def _receipt(self, db, context, ident):
+        row = db.get(Receipt, ident)
+        if not row or row.user_id != context.principal or row.school_id != context.business['school'] or row.preview.get('scope') != context.scope:
+            return None
+        return json.loads(self.runtime.cipher.decrypt(row.result['sealed'].encode())) if row.status == 'completed' else None
+
+    def receipt(self, context, execution_id):
+        self.authorize(context, None)
+        with SessionLocal() as db: return self._receipt(db, context, execution_id)
+
+    def _invoke(self, binding, args, db, user, school, context):
+        params = {'db': db, 'user': user, 'school': school, 'request': self.native_request, 'school_id': school.id}
+        params.update({k: v for k, v in args.items() if k != 'source_attachment'})
+        if binding.model: params['data'] = binding.model.model_validate(args['data'])
+        if binding.operation.id == 'teacher.schedule': params['week'] = date.fromisoformat(args['week'])
+        if binding.operation.id == 'enrollments.draft': params['activate'] = False
+        if binding.operation.id == 'students.list':
+            params.update(academic_year_id='' if context.business['period'] == 'all' else context.business['period'],
+                          unit_id='' if context.business['unit'] == 'all' else context.business['unit'])
+        selected = {}
+        for name, parameter in inspect.signature(binding.function).parameters.items():
+            if name in params: selected[name] = params[name]
+            elif isinstance(parameter.default, Param): selected[name] = parameter.default.default
+            elif parameter.default is inspect.Parameter.empty:
+                raise Fault('binding_incompatible', 'Serviço nativo incompatível com este adaptador.', 503)
+        value = binding.function(**selected)
+        if isinstance(value, list) and binding.record in (m.ClassGroup, m.Unit, m.AcademicYear):
+            for scope, field, own_model in (('unit', 'unit_id', m.Unit), ('period', 'academic_year_id', m.AcademicYear)):
+                chosen = context.business[scope]
+                if chosen != 'all':
+                    if binding.record is own_model: value = [row for row in value if row['id'] == chosen]
+                    elif binding.record is m.ClassGroup: value = [row for row in value if row[field] == chosen]
+        value = jsonable_encoder(value)
+        return value if isinstance(value, dict) else {'items': value}
+
+    def execute_atomically(self, context, operation, args, execution_id, preview, approval):
+        try:
+            with SessionLocal() as db:
+                # Match the host's per-school serialization and preserve its native
+                # handler guards; SQLite needs an UPDATE to acquire the write lock.
+                if db.bind.dialect.name == 'sqlite':
+                    db.execute(update(m.School).where(m.School.id == context.business['school'])
+                        .values(version=m.School.version, updated_at=m.School.updated_at))
+                else: lock_school(db, context.business['school'])
+                self.authorize(context, operation, args, db)
+                prior = self._receipt(db, context, execution_id)
+                if prior is not None: return prior
+                if fingerprint(self._preview(context, operation, args, db)) != fingerprint(preview):
+                    raise Fault('native_conflict', 'Um cadastro mudou após a aprovação. Prepare outra prévia.')
+                _, user, school = self.identity(db)
+                client_key = 'embedded:'+fingerprint([context.scope, args.get('source_attachment') or execution_id, operation.id])
+                source_receipt = db.scalar(select(Receipt).where(Receipt.school_id == school.id,
+                    Receipt.user_id == user.id, Receipt.client_key == client_key))
+                if source_receipt:
+                    if source_receipt.request_hash != fingerprint(args):
+                        raise Fault('source_already_used', 'Este anexo já originou um cadastro. Use a correção nativa.')
+                    result = json.loads(self.runtime.cipher.decrypt(source_receipt.result['sealed'].encode()))
+                else:
+                    result = self._invoke(self.runtime.bindings[operation.id], args, db, user, school, context)
+                db.add(Receipt(id=execution_id, school_id=school.id, user_id=user.id,
+                    session_id=self.native_request.state.auth_session_id, action=operation.id,
+                    client_key=client_key if not source_receipt else 'embedded:'+fingerprint(execution_id),
+                    request_hash=fingerprint(args), preview_hash=fingerprint(preview), payload={}, preview={'scope': context.scope},
+                    result={'sealed': self.runtime.cipher.encrypt(json.dumps(result, default=str).encode()).decode()},
+                    status='completed', expires_at=0))
+                audit(db, self.native_request, user, 'assistant.native_executed', school, school.id,
+                    {'operation': operation.id, 'execution_id': execution_id, 'scope_hash': context.scope,
+                     'approved_by': context.principal if approval else None, 'core_version': '0.3.0'})
+                db.commit()
+                return result
+        except HTTPException as exc: raise Fault('native_validation', str(exc.detail), exc.status_code) from None
+
+    def attach(self, context, item):
+        from . import ocr
+        self.authorize(context, None)
+        with SessionLocal() as db:
+            _, user, school = self.identity(db)
+            school_scope(school.id, db, user)
+            ocr.access(user)
+            try: ocr.validate(item.content, item.name)
+            except HTTPException as exc: raise Fault('invalid_attachment', str(exc.detail), exc.status_code) from None
+        return self.runtime.vault.put(context, item.content, name=item.name, kind=item.kind,
+            conversation=Engine(self.store, self).conversation(context)['id'])
+
+    def analyze(self, context, ids):
+        from . import ocr
+        results, drafts = [], []
+        self.authorize(context, None)
+        for ident in ids:
+            raw, _, filename = self.runtime.vault.read(context, ident)
+            try:
+                with SessionLocal() as db:
+                    _, user, school = self.identity(db)
+                    school_scope(school.id, db, user)
+                    ocr.access(user)
+                    job = ocr.submit(db, school.id, 'user', user.id, 'identity', raw, filename, self.native_request)
+                    db.commit()
+                    results.append({'attachment_id': ident, 'ocr': job, 'executed': False})
+                    if job['status'] == 'succeeded':
+                        values = {row['field']: row['value'] for row in job['result'].get('suggestions', [])
+                                  if row['field'] in s.PersonInput.model_fields}
+                        drafts.append({'operation': 'students.create', 'title': 'Revisar cadastro de aluno extraído',
+                            'arguments': {'source_attachment': ident, 'data': {'person': values}}})
+            except HTTPException as exc:
+                results.append({'attachment_id': ident, 'error': {'code': 'native_ocr', 'detail': str(exc.detail)}})
+        return {'items': results, 'executed': False, 'drafts': drafts}
+
+    def download(self, context, ident, kind):
+        from . import ocr
+        self.authorize(context, None)
+        with SessionLocal() as db:
+            _, user, school = self.identity(db)
+            school_scope(school.id, db, user)
+            ocr.access(user)
+        return self.runtime.vault.read(context, ident, kind)
+
+    def delete_conversation(self, context, ident, revision):
+        self.authorize(context, None)
+        self.runtime.vault.delete_conversation(context, ident, revision)
+
+
+def register(app):
+    from ._assistant_vendor.argws_assistant.http import install
+    runtime = Runtime()
+    app.state.assistant_operator = runtime
+    def resolve(request):
+        if request.method not in {'GET', 'HEAD'}:
+            request_csrf(request)
+        authorization = request.headers.get('authorization', '')
+        if not authorization.startswith('Bearer '): raise Fault('unauthenticated', 'Entre novamente.', 401)
+        school = request.path_params['school_id']
+        if request.headers.get('X-School-Id') != school:
+            raise Fault('stale_context', 'Selecione a instituição ativa.', 409)
+        period, unit = request.headers.get('X-Assistant-Period'), request.headers.get('X-Assistant-Unit')
+        if not period or not unit: raise Fault('context_missing', 'Informe ano letivo e unidade ativos.', 409)
+        runtime.state()
+        binding = {'sealed': runtime.cipher.encrypt(json.dumps({'token': authorization[7:], 'school': school,
+            'period': period, 'unit': unit}).encode()).decode()}
+        host = Host(runtime, binding)
+        with SessionLocal() as db: context, _, _ = host.identity(db)
+        return Engine(runtime.state(), host), context
+    app.state.assistant_operator_worker = install(app, PREFIX, resolve, runtime.worker_state)

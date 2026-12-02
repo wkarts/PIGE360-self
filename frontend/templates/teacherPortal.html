@@ -80,7 +80,7 @@
       </div>
       <main id="teacher-content" class="family-content teacher-content" tabindex="-1">
         <div id="teacher-view" role="tabpanel" :aria-labelledby="'teacher-tab-'+s.section">
-          <div class="page-header">
+          <section class="panel" @keydown.esc="operator.open=false"><button class="btn btn-secondary" type="button" @click="operator.open=!operator.open">{{operator.open?'Fechar assistente':'Abrir assistente'}}</button><assistant-operator v-if="operator.open" :key="s.schoolId" :root="'/schools/'+s.schoolId" :transport="operatorTransport" :download="download" label="Portal · instituição ativa"></assistant-operator></section><div class="page-header">
             <div><p class="breadcrumb">Portal do professor / {{title(s.section)}}</p><h1 id="teacher-title" tabindex="-1">{{title(s.section)}}</h1></div>
             <button v-if="s.section!=='help'" type="button" class="btn btn-secondary" @click="navigate('help')">Guia de uso</button>
           </div>

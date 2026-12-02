@@ -3,6 +3,7 @@ set -Eeuo pipefail
 case "${1:?Informe a suíte}" in
   gestor)
     python scripts/e2e.py
+    python scripts/e2e-assistant-embedded.py
     python scripts/e2e-management.py
     python scripts/e2e-community.py
     python scripts/e2e-cadastres.py

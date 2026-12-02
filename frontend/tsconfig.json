@@ -48,6 +48,7 @@
     "src/enrollment-workflow.ts",
     "src/assistant-core.ts",
     "src/operations.ts",
+    "src/assistant-operator.ts",
     "src/app.ts"
   ]
 }

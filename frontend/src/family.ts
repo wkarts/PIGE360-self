@@ -1,5 +1,6 @@
 /** Portal privado: shell da aplicação, transporte e autorizações escolares preservados. */
 namespace PigeFamily {
+  const operator=Vue.reactive({open:false});
   type Document={id:string;type_name:string;status:string;file_id:string|null};
   type Student={id:string;name:string;number:string;financial_authorized:boolean;academic_authorized?:boolean;enrollments:{id:string;number:string;class_name:string;year_name:string;status:string}[];documents:Document[];document_pendencies:{document_type_id:string;name:string;status:string}[]};
   type Account={id:string;name:string;role:string;school_ids:string[]};
@@ -326,7 +327,7 @@ namespace PigeFamily {
     s.schoolId=target;await changeSchool();
   }
   async function refreshWorkspace():Promise<void>{if(await canLeaveContext())await run(load);}
-  async function download(path:string,filename:string):Promise<void>{const current=generation,selected=s.studentId;const r=await response(path);const blob=await r.blob();if(current!==generation||selected!==s.studentId)return;const url=URL.createObjectURL(blob);const a=window.document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  async function download(path:string,filename:string,headers?:HeadersInit):Promise<void>{const current=generation,selected=s.studentId;const r=await response(path,{headers});const blob=await r.blob();if(current!==generation||selected!==s.studentId)return;const url=URL.createObjectURL(blob);const a=window.document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   async function document(file:Document):Promise<void>{await run(()=>download('/family/students/'+s.studentId+'/documents/'+file.id,'documento-escolar'));}
   async function start():Promise<void>{await PigeInstitution.load();try{await renew();if(s.account){s.schoolId=s.account.school_ids[0]||'';await load();}}catch(e){if(s.account)s.error=e instanceof Error?e.message:'Não foi possível carregar seus dados.';}finally{s.ready=true;}}
   function openPost(post:Post):void{postTrigger=window.document.activeElement as HTMLElement|null;s.selectedPost=post;void Vue.nextTick(()=>{const target=window.document.getElementById('family-post-detail');target?.focus();target?.scrollIntoView({block:'start'});});}
@@ -500,14 +501,15 @@ namespace PigeFamily {
     return {data,money:(v:number)=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),loadOperations,
       receipt:(kind:string,id:string)=>run(()=>download(base+'/operation-receipts/'+kind+'/'+id+'.pdf','comprovante.pdf'))};
   }};
-  Vue.createApp({components:{'workshop-panel':PigeWorkshops.component,'operation-portal':operationPortal,'portal-protocols':PigePortalProtocols.component,'portal-mail':PigePortalMail.component,'learning-portal':PigeLearning.component},render:PigeRenders.familyPortal,setup(){
+  Vue.createApp({components:{'assistant-operator':PigeOperator.component,'workshop-panel':PigeWorkshops.component,'operation-portal':operationPortal,'portal-protocols':PigePortalProtocols.component,'portal-mail':PigePortalMail.component,'learning-portal':PigeLearning.component},render:PigeRenders.familyPortal,setup(){
     Vue.watch(()=>[s.schoolId,s.account?.id,s.studentId,student()?.academic_authorized,student()?.financial_authorized,mail.state.available].join('|'),()=>rail.close());
     Vue.watch(()=>[s.ready,s.account?.id,s.account?.role,s.schoolId].join('|'),()=>{
       if(s.account&&s.schoolId)void PigeSupport.load(s.schoolId,s.account.role==='student'?'student_portal':'guardian_portal',s.account.id);
       else if(s.ready&&!s.account)void PigeSupport.load(undefined,'login');
       else PigeSupport.dispose();
     });
+    Vue.watch(()=>[s.schoolId,s.account?.id,s.studentId].join('|'),()=>{operator.open=false;});
     Vue.onMounted(rail.mount);Vue.onUnmounted(rail.dispose);
     Vue.onUnmounted(PigeSupport.dispose);
-Vue.onMounted(()=>{window.addEventListener('popstate',popstate);window.document.addEventListener?.('visibilitychange',checkWhenVisible);window.addEventListener('keydown',menuKeys);window.addEventListener('resize',resized);PigeMFA.init(request,authenticated,logout);void start();});Vue.onUnmounted(()=>{window.removeEventListener('popstate',popstate);window.document.removeEventListener?.('visibilitychange',checkWhenVisible);window.removeEventListener('keydown',menuKeys);window.removeEventListener('resize',resized);});return{s,rail,workshopCampaign,tabIcon,sidebarGroups,chargeStatus,documentsPanel,paymentSources,paymentKinds,showChargeDocuments,copyChargeCode,closeTabs,tabKeys,isOpen,selectSchool,selectStudent,refreshWorkspace,recentMaterials,loadRecentMaterials,toggleSidebar,activeEnrollments,visibleMaterials,mail,autoPix,cards,schoolwork,loadSchoolwork,studentView,portalName,pickEvidence,submitAbsence,label,student,title,initials,date,money,pendingDocuments,finance,login,logout,changeSchool,changeStudent,chooseStudent,document,request,download,section,run,load,loadFeed,searchFeed,openPost,closePost,openMenu,closeMenu,mfa:PigeMFA,identity:PigeInstitution.state};}}).mount('#family');
+Vue.onMounted(()=>{window.addEventListener('popstate',popstate);window.document.addEventListener?.('visibilitychange',checkWhenVisible);window.addEventListener('keydown',menuKeys);window.addEventListener('resize',resized);PigeMFA.init(request,authenticated,logout);void start();});Vue.onUnmounted(()=>{window.removeEventListener('popstate',popstate);window.document.removeEventListener?.('visibilitychange',checkWhenVisible);window.removeEventListener('keydown',menuKeys);window.removeEventListener('resize',resized);});return{operator,s,rail,workshopCampaign,tabIcon,sidebarGroups,chargeStatus,documentsPanel,paymentSources,paymentKinds,showChargeDocuments,copyChargeCode,closeTabs,tabKeys,isOpen,selectSchool,selectStudent,refreshWorkspace,recentMaterials,loadRecentMaterials,toggleSidebar,activeEnrollments,visibleMaterials,mail,autoPix,cards,schoolwork,loadSchoolwork,studentView,portalName,pickEvidence,submitAbsence,label,student,title,initials,date,money,pendingDocuments,finance,login,logout,changeSchool,changeStudent,chooseStudent,document,request,download,section,run,load,loadFeed,searchFeed,openPost,closePost,openMenu,closeMenu,mfa:PigeMFA,identity:PigeInstitution.state};}}).mount('#family');
 }

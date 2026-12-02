@@ -58,11 +58,14 @@ async def lifespan(app):
         trust_env=False,
     )
     app.state.webmail_http = webmail_http
+    operator_task = asyncio.create_task(app.state.assistant_operator_worker())
     try:
         telemetry.emit('service.started')
         telemetry.heartbeat('app', force=True)
         yield
     finally:
+        operator_task.cancel()
+        await asyncio.gather(operator_task, return_exceptions=True)
         await webmail_http.aclose()
         engine.dispose()
 
@@ -70,6 +73,14 @@ app = FastAPI(title='PIGE360 Self — Gestão Educacional', version=cfg.app_vers
 for router in [workshops.router, protocol_portal.router, report_emission.router, report_preferences.router, educacenso.router, enrollment_batches.router, academic_preparation.router, admission_matching.router, notification_email.router, restore_control.router,family_portal.router,user_invitations.router,import_operations.router,school_website.router, backups.router, portability_access.router,crm_bridge.router, crm_bridge_external.router, crm_bridge.hooks, auth.router, registry.router, people.router, enrollments.router, documents.router, contract_templates.router, contract_signatures.router, personal_signing.router, reports.router, portal.router, admissions.router, integrations.router, integrations.hooks, connect.router, banking.router, profiles.router, support.router, institution.router, business_people.router, account.router, embedding_settings.router, mfa.router, dossiers.router, ocr.router, lookups.router, diagnostics.router, teacher_portal.router, legacy_import.router, mailcow.router, school_community.router, email_client.router, email_client.webmail_router, fiscal_signing.router, certificate_alerts.router]:
     app.include_router(router)
 app.include_router(assistant_core.router)
+async def unavailable_operator():
+    return None
+app.state.assistant_operator_worker = unavailable_operator
+try:
+    from .assistant_operator import register as register_operator
+    register_operator(app)
+except Exception:
+    app.state.assistant_operator_error = 'package_unavailable'
 for module in (operations, operation_reports, school_cash, school_statements, school_stock, school_materials, school_finance, material_catalog):
     app.include_router(module.router)
 app.include_router(school_materials.family)

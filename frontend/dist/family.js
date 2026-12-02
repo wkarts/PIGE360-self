@@ -2188,9 +2188,77 @@ var PigePortalTabs;
     }
     PigePortalTabs.keyTarget = keyTarget;
 })(PigePortalTabs || (PigePortalTabs = {}));
+var PigeOperator;
+(function (PigeOperator) {
+    let scriptPromise = null;
+    function load() {
+        const browser = window;
+        if (browser.ARGWSOperator)
+            return Promise.resolve();
+        if (!scriptPromise)
+            scriptPromise = new Promise((resolve, reject) => {
+                const style = document.createElement('link');
+                style.rel = 'stylesheet';
+                style.href = '/assistant-assets/operator.css';
+                document.head.append(style);
+                const script = document.createElement('script');
+                script.src = '/assistant-assets/operator.js';
+                script.onload = () => resolve();
+                script.onerror = () => { scriptPromise = null; reject(new Error('Assistente indisponível. Os módulos nativos continuam disponíveis.')); };
+                document.head.append(script);
+            });
+        return scriptPromise;
+    }
+    PigeOperator.component = { props: { root: { type: String, required: true }, transport: { type: Function, required: true }, download: { type: Function, required: true }, period: { type: String, default: 'all' }, unit: { type: String, default: 'all' }, label: { type: String, default: 'Instituição ativa' } }, render: PigeRenders.assistantOperator,
+        setup(props) {
+            const state = Vue.reactive({ target: 'assistant-' + crypto.randomUUID(), error: '' });
+            let panel, sequence = 0;
+            let controller = new AbortController();
+            async function mount() {
+                const token = ++sequence;
+                panel?.destroy();
+                controller.abort();
+                controller = new AbortController();
+                state.error = '';
+                const root = props.root, period = props.period, unit = props.unit;
+                try {
+                    await load();
+                    if (token !== sequence)
+                        return;
+                    const element = document.getElementById(state.target);
+                    if (!element)
+                        return;
+                    const headers = { 'X-Assistant-Period': period, 'X-Assistant-Unit': unit };
+                    panel = window.ARGWSOperator.mount(element, {
+                        contextLabel: props.label + ' · ' + (period === 'all' ? 'Todos os anos letivos' : period) + ' · ' + (unit === 'all' ? 'Todas as unidades' : unit),
+                        request: async (path, options) => {
+                            if (token !== sequence)
+                                throw new DOMException('Contexto alterado', 'AbortError');
+                            const body = options.body instanceof FormData ? options.body : options.body === undefined ? undefined : JSON.stringify(options.body);
+                            const result = await props.transport(root + '/assistant/v2' + path, { method: options.method, body, headers, signal: controller.signal });
+                            if (token !== sequence)
+                                throw new DOMException('Contexto alterado', 'AbortError');
+                            return result;
+                        },
+                        download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
+                            throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
+                    });
+                }
+                catch (error) {
+                    if (token === sequence)
+                        state.error = error instanceof Error ? error.message : 'Assistente indisponível.';
+                }
+            }
+            Vue.onMounted(() => { void mount(); });
+            Vue.watch(() => [props.root, props.period, props.unit].join('|'), () => { void mount(); });
+            Vue.onUnmounted(() => { ++sequence; controller.abort(); panel?.destroy(); });
+            return { state };
+        } };
+})(PigeOperator || (PigeOperator = {}));
 /** Portal privado: shell da aplicação, transporte e autorizações escolares preservados. */
 var PigeFamily;
 (function (PigeFamily) {
+    const operator = Vue.reactive({ open: false });
     const titles = { supplies: 'Lista de material', workshops: 'Atividades Complementares', webmail: 'E-mail', materials: 'Atividades', absences: 'Justificativas de ausência', overview: 'Visão geral', students: 'Alunos que acompanho', academic: 'Vida acadêmica', news: 'Comunicados', agenda: 'Agenda escolar', finance: 'Financeiro', documents: 'Documentos', support: 'Atendimento' };
     const workshopCampaign = new URLSearchParams(location.search).get('campaign') || '';
     function routeSection() { const view = new URLSearchParams(location.search).get('view'); return view && titles[view] ? view : location.pathname.includes('documents') ? 'documents' : location.pathname.includes('finance') ? 'finance' : location.pathname.includes('academic') ? 'academic' : 'overview'; }
@@ -2728,7 +2796,7 @@ var PigeFamily;
     }
     async function refreshWorkspace() { if (await canLeaveContext())
         await run(load); }
-    async function download(path, filename) { const current = generation, selected = s.studentId; const r = await response(path); const blob = await r.blob(); if (current !== generation || selected !== s.studentId)
+    async function download(path, filename, headers) { const current = generation, selected = s.studentId; const r = await response(path, { headers }); const blob = await r.blob(); if (current !== generation || selected !== s.studentId)
         return; const url = URL.createObjectURL(blob); const a = window.document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     async function document(file) { await run(() => download('/family/students/' + s.studentId + '/documents/' + file.id, 'documento-escolar')); }
     async function start() { await PigeInstitution.load(); try {
@@ -3021,7 +3089,7 @@ var PigeFamily;
             return { data, money: (v) => (v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), loadOperations,
                 receipt: (kind, id) => run(() => download(base + '/operation-receipts/' + kind + '/' + id + '.pdf', 'comprovante.pdf')) };
         } };
-    Vue.createApp({ components: { 'workshop-panel': PigeWorkshops.component, 'operation-portal': operationPortal, 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {
+    Vue.createApp({ components: { 'assistant-operator': PigeOperator.component, 'workshop-panel': PigeWorkshops.component, 'operation-portal': operationPortal, 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {
             Vue.watch(() => [s.schoolId, s.account?.id, s.studentId, student()?.academic_authorized, student()?.financial_authorized, mail.state.available].join('|'), () => rail.close());
             Vue.watch(() => [s.ready, s.account?.id, s.account?.role, s.schoolId].join('|'), () => {
                 if (s.account && s.schoolId)
@@ -3031,11 +3099,12 @@ var PigeFamily;
                 else
                     PigeSupport.dispose();
             });
+            Vue.watch(() => [s.schoolId, s.account?.id, s.studentId].join('|'), () => { operator.open = false; });
             Vue.onMounted(rail.mount);
             Vue.onUnmounted(rail.dispose);
             Vue.onUnmounted(PigeSupport.dispose);
             Vue.onMounted(() => { window.addEventListener('popstate', popstate); window.document.addEventListener?.('visibilitychange', checkWhenVisible); window.addEventListener('keydown', menuKeys); window.addEventListener('resize', resized); PigeMFA.init(request, authenticated, logout); void start(); });
             Vue.onUnmounted(() => { window.removeEventListener('popstate', popstate); window.document.removeEventListener?.('visibilitychange', checkWhenVisible); window.removeEventListener('keydown', menuKeys); window.removeEventListener('resize', resized); });
-            return { s, rail, workshopCampaign, tabIcon, sidebarGroups, chargeStatus, documentsPanel, paymentSources, paymentKinds, showChargeDocuments, copyChargeCode, closeTabs, tabKeys, isOpen, selectSchool, selectStudent, refreshWorkspace, recentMaterials, loadRecentMaterials, toggleSidebar, activeEnrollments, visibleMaterials, mail, autoPix, cards, schoolwork, loadSchoolwork, studentView, portalName, pickEvidence, submitAbsence, label, student, title, initials, date, money, pendingDocuments, finance, login, logout, changeSchool, changeStudent, chooseStudent, document, request, download, section, run, load, loadFeed, searchFeed, openPost, closePost, openMenu, closeMenu, mfa: PigeMFA, identity: PigeInstitution.state };
+            return { operator, s, rail, workshopCampaign, tabIcon, sidebarGroups, chargeStatus, documentsPanel, paymentSources, paymentKinds, showChargeDocuments, copyChargeCode, closeTabs, tabKeys, isOpen, selectSchool, selectStudent, refreshWorkspace, recentMaterials, loadRecentMaterials, toggleSidebar, activeEnrollments, visibleMaterials, mail, autoPix, cards, schoolwork, loadSchoolwork, studentView, portalName, pickEvidence, submitAbsence, label, student, title, initials, date, money, pendingDocuments, finance, login, logout, changeSchool, changeStudent, chooseStudent, document, request, download, section, run, load, loadFeed, searchFeed, openPost, closePost, openMenu, closeMenu, mfa: PigeMFA, identity: PigeInstitution.state };
         } }).mount('#family');
 })(PigeFamily || (PigeFamily = {}));
