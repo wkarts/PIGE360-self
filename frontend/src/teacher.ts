@@ -28,6 +28,7 @@ namespace PigeTeacher {
   }
   const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia'}).format(new Date());
   const s=Vue.reactive({ready:false,busy:false,diaryLoading:false,error:'',email:'',password:'',passwordVisible:false,
+    supplyPlaces:[] as {id:string;name:string}[],supply:{location_id:'',class_id:'',description:'',quantity:'',reason:'',key:''},supplyProtocol:'',
     user:null as PigeAPI.User|null,schools:[] as {id:string;name:string}[],schoolId:'',
     requestedDiary:undefined as {id:string;tab?:string;discardApproved?:boolean}|undefined,section:'overview',tabs:['overview'],sidebarCollapsed:savedSidebar(),menuOpen:false,
     news:[] as {id:string;title:string;content:string;summary:string}[],newsPage:1,newsTotal:0,week:today(),agenda:null as Agenda|null});
@@ -54,13 +55,22 @@ namespace PigeTeacher {
     sessionVersion++;PigeDialogs.cancelPending();
     rail.close();
     if(s.schoolId && s.schoolId!==id)PigeDiary.clearPilotContext(s.schoolId);
+    s.supplyPlaces=[];s.supplyProtocol='';s.supply={location_id:'',class_id:'',description:'',quantity:'',reason:'',key:''};
     loadedSchoolId='';mail.clear();s.agenda=null;s.news=[];s.newsPage=1;s.newsTotal=0;
     s.section='overview';s.tabs=['overview'];s.requestedDiary=undefined;s.schoolId=id;PigeAPI.setActiveSchool(id);
     if(s.user)s.user={...s.user,permissions:[],teacher_routines:[]};
     if(!id)return;
     s.user=await PigeAPI.request<PigeAPI.User>('/auth/me');
     loadedSchoolId=id;
+    const places=s.user.permissions.includes('teacher.classes.read')?await PigeAPI.request<typeof s.supplyPlaces>('/teacher/schools/'+id+'/supply-requests'):[];
+    if(s.schoolId!==id)return;
+    s.supplyPlaces=places;
     await Promise.all([agenda(),s.user.teacher_routines?.includes('mail')?mail.load(id):Promise.resolve()]);
+  }
+  async function requestSupply(){
+    if(!s.supply.key)s.supply.key=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+    const result=await PigeAPI.post<{id:string}>('/teacher/schools/'+s.schoolId+'/supply-requests',s.supply);
+    s.supplyProtocol=result.id;s.supply={location_id:'',class_id:'',description:'',quantity:'',reason:'',key:''};
   }
   async function workspace(){
     s.schools=await PigeAPI.request<typeof s.schools>('/teacher/schools');
@@ -279,6 +289,6 @@ namespace PigeTeacher {
       window.addEventListener('resize',()=>{if(innerWidth>800)s.menuOpen=false;PigePortalTabs.reveal();});
       void start();
     });
-    return {s,rail,tabIcon,sidebarGroups,diaryTasks,openTask,mail,download:PigeAPI.download,available,unavailable,can,navigation,title,initials,metrics,openDiary,closeTabs,tabKeys,toggleSidebar,retry,pilotForSchool:PigeDiary.pilotForSchool,navigate,toggleMenu,menuKey,publications,identity:PigeInstitution.state,mfa:PigeMFA,login,logout,run,agenda,workspace,date,group,selectSchool};
+    return {s,rail,requestSupply,tabIcon,sidebarGroups,diaryTasks,openTask,mail,download:PigeAPI.download,available,unavailable,can,navigation,title,initials,metrics,openDiary,closeTabs,tabKeys,toggleSidebar,retry,pilotForSchool:PigeDiary.pilotForSchool,navigate,toggleMenu,menuKey,publications,identity:PigeInstitution.state,mfa:PigeMFA,login,logout,run,agenda,workspace,date,group,selectSchool};
   }}).mount('#teacher');
 }

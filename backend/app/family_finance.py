@@ -40,7 +40,9 @@ def _family_scope(db, user, student):
     from .workshop_models import ActivityBill, Registration
     activity_charges = select(ActivityBill.charge_id).join(Registration).where(
         ActivityBill.school_id == student.school_id, Registration.student_id == student.id)
-    scope = [charge.school_id == student.school_id, or_(charge.enrollment_id.in_(ids), charge.id.in_(activity_charges)),
+    from .operations_models import Title
+    linked = select(Title.charge_id).where(Title.school_id==student.school_id, Title.student_id==student.id, Title.person_id==user.person_id)
+    scope = [charge.school_id == student.school_id, or_(charge.enrollment_id.in_(ids), charge.id.in_(activity_charges), charge.id.in_(linked)),
              or_(charge.payer_snapshot['private_payer'].as_boolean().is_not(True),
                  charge.payer_snapshot['person_id'].as_string() == user.person_id)]
     if not any(row.id == student.id for row in own_profile_students(db,user)):

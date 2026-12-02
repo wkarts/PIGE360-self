@@ -18,7 +18,11 @@ namespace PigeWorkshops {
     campaigns: 'Campanhas',
   };
   // Same catalog entities as the API. Navigation does not create records or publish a campaign.
-  const catalogOrder = ['activities', 'groups', 'offers', 'campaigns', 'types', 'programs', 'spaces'];
+  const catalogAreas = [
+    {label:'Preparar inscrições', items:['activities','groups','offers','campaigns']},
+    {label:'Cadastros de apoio', items:['types','programs','spaces']},
+  ];
+  const offerFormats: Record<string,string> = {oficina:'Oficina avulsa',combo:'Combo de turmas',adicional:'Atividade adicional',diária:'Diária'};
   interface CatalogSection { create:string; guidance:string; empty:string; columns:[string,string]; requires?:string }
   const sections: Record<string,CatalogSection> = {
     activities: { create:'Nova atividade', guidance:'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty:'Nenhuma atividade cadastrada.', columns:['Tipo','Programa'], requires:'types' },
@@ -194,9 +198,7 @@ namespace PigeWorkshops {
       }
       async function closeDialog(): Promise<void> {
         if(state.busy)return;
-        if(dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
-          title:'Descartar alterações?',confirmLabel:'Descartar alterações',cancelLabel:'Continuar editando',destructive:true,
-        }))return;
+        if(dialogDirty() && !await PigeDialogs.confirmDiscard())return;
         if(ctrl.signal.aborted || state.busy)return;
         state.orderOpen=false;
         state.form=null;
@@ -204,6 +206,13 @@ namespace PigeWorkshops {
         state.instructorGroup='';
         state.action='';
         state.error=state.notice='';
+      }
+      function revealInvalid(event:Event):void {
+        // A required field in a collapsed optional section must still be reachable on submit.
+        if(event.target instanceof HTMLElement) {
+          const section = event.target.closest('details.workshops-options');
+          if(section instanceof HTMLDetailsElement)section.open = true;
+        }
       }
       async function submitDialog(): Promise<void> {
         if(state.orderOpen){ if(state.confirmReview) await submit(); else review(); }
@@ -266,7 +275,7 @@ namespace PigeWorkshops {
         switch (row.kind) {
           case 'activities': return [name(c.type_id), c.program_id ? name(c.program_id) : 'Sem programa'];
           case 'groups': return [name(c.activity_id)+' · '+c.begin.slice(0,5)+' às '+c.finish.slice(0,5), c.location+' · '+c.capacity+' vagas'];
-          case 'offers': return [c.kind+' · '+(c.audience==='aberto'?'Público aberto':'Alunos da escola'),period()];
+          case 'offers': return [(offerFormats[c.kind] || c.kind)+' · '+(c.audience==='aberto'?'Público aberto':'Alunos da escola'),period()];
           case 'campaigns': return [period(), campaignStates[row.state] || row.state];
           case 'spaces': return [String(c.capacity), String(links.value.get(row.id) || 0)];
           default: return [String(links.value.get(row.id) || 0)];
@@ -678,7 +687,7 @@ namespace PigeWorkshops {
         can,
         tab,
         edit,
-        sections, catalogOrder, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
+        sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
         dateAdd,
         save,
         choice,

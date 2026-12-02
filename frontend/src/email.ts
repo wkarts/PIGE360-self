@@ -38,11 +38,12 @@ namespace PigeEmail {
       const accepted=await PigeDialogs.confirm(message,{title,confirmLabel,cancelLabel,destructive:true});
       return accepted && !disposed && !s.busy && current()===expected;
     }
-    function discardCompose():Promise<boolean>{
+    function discardCompose(inForm=false):Promise<boolean>{
       if(s.pendingPayload && ['sending','uncertain'].includes(s.sendResult?.status||'sending')){
         return confirmMail('O envio já foi solicitado. Confira a pasta Enviados antes de enviar outra cópia.','Fechar a mensagem?','Fechar mensagem','Continuar aqui');
       }
-      return confirmMail('Salve o rascunho para continuar depois ou descarte as alterações desta mensagem.','Descartar alterações?','Descartar alterações','Continuar aqui');
+      const message='Salve o rascunho para continuar depois ou descarte as alterações desta mensagem.';
+      return inForm ? PigeDialogs.confirmDiscard(message) : confirmMail(message,'Descartar alterações?','Descartar alterações','Continuar aqui');
     }
     async function run(action:()=>Promise<void>):Promise<void>{if(s.busy)return;s.busy=true;s.error='';s.notice='';try{await action();}catch(error){s.error=error instanceof Error?error.message:'Não foi possível concluir a operação.';if(s.account?.connected){try{s.account=await PigeAPI.request<Account>(base()+'/account');}catch{/* Preserva o erro original da operação. */}}}finally{s.busy=false;s.loading=false;}}
     async function loadFolders():Promise<void>{const r=await PigeAPI.request<{items:Folder[]}>(base()+'/folders');s.folders=r.items;if(!s.folders.some(x=>x.id===s.folder))s.folder=s.folders.find(x=>x.role==='inbox')?.id||s.folders[0]?.id||'';}
@@ -81,8 +82,10 @@ namespace PigeEmail {
     async function forward():Promise<void>{const m=s.selected;if(!m || (composeDirty() && !await discardCompose()))return;await run(async()=>{const attachments=await copyAttachments(m);startCompose('forward');if(s.compose)s.compose.attachments=attachments;});}
     function resetCompose():void{s.compose=null;s.pendingPayload=null;s.sendId='';s.sendResult=null;s.composeError='';}
     async function closeCompose():Promise<void>{
-      if(s.busy || !s.compose || (composeDirty() && !await discardCompose()))return;
-      resetCompose();
+      if(s.busy || !s.compose)return;
+      const compose=s.compose, expected=JSON.stringify(compose);
+      if(composeDirty() && !await discardCompose(true))return;
+      if(!disposed&&!s.busy&&s.compose===compose&&JSON.stringify(compose)===expected)resetCompose();
     }
     async function addFiles(event:Event):Promise<void>{const input=event.target as HTMLInputElement;const files=Array.from(input.files||[]);input.value='';if(!s.compose||s.pendingPayload||s.busy)return;s.composeError='';try{let total=s.compose.attachments.reduce((n,a)=>n+a.size,0);if(s.compose.attachments.length+files.length>10)throw new Error('Adicione no máximo 10 anexos.');for(const file of files){total+=file.size;if(total>(s.account?.limits?.attachment_bytes||5242880))throw new Error('Os anexos juntos podem ter no máximo 5 MB.');}s.busy=true;const additions:Upload[]=[];for(const file of files)additions.push({filename:file.name,content_type:file.type||'application/octet-stream',content_base64:base64(new Uint8Array(await file.arrayBuffer())),size:file.size});s.compose.attachments.push(...additions);}catch(error){s.composeError=error instanceof Error?error.message:'Não foi possível anexar o arquivo.';}finally{s.busy=false;}}
     function payload(send=false):Record<string,unknown>{const form=s.compose!;const to=addresses(form.to),cc=addresses(form.cc),bcc=addresses(form.bcc);const all=[...to,...cc,...bcc];if(send&&!all.length)throw new Error('Informe ao menos um destinatário.');if(all.length>(s.account?.limits?.recipients||50))throw new Error('Use no máximo 50 destinatários por mensagem.');if(all.some(x=>! /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x)))throw new Error('Confira os endereços dos destinatários. Separe cada endereço por vírgula.');return {to,cc,bcc,subject:form.subject,text:form.text,attachments:form.attachments.map(({size:_,...a})=>a),...(form.in_reply_to?{in_reply_to:form.in_reply_to}:{}),...(form.draft?{draft:form.draft}:{})};}

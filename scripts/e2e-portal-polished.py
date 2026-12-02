@@ -333,6 +333,10 @@ try:
         teacher_page.get_by_role('button',name='Entrar como professor').click()
         expect(teacher_page.get_by_role('heading',name='Minhas turmas')).to_be_visible()
         expect(teacher_page.locator('.teacher-overview')).to_contain_text(group['name'])
+        # A rota docente passa pelo proxy dedicado e continua restrita à conta e aos locais autorizados.
+        supply_path='/api/v1/teacher/schools/'+school['id']+'/supply-requests'
+        assert client.get(TEACHER_URL+supply_path).status_code==401
+        assert client.get(PORTAL_URL+supply_path).status_code==404
         group_button=teacher_page.get_by_role('button',name='Ensino e aprendizagem',exact=True)
         group_button.click()
         expect(teacher_page.get_by_role('button',name='Lançamento de notas',exact=True)).to_have_count(0)

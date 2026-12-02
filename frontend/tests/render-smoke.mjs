@@ -226,6 +226,15 @@ const reportContext=sandbox.PigeReports.component.setup({schoolId:'school-test',
 reportContext.identity={display_name:'Instituição Sintética',logo_url:'/logo-escola',app_version:'0.0.1'};
 const reportRender=()=>sandbox.PigeRenders.reports.call(reportContext,reportContext,[]);
 reportContext.period();assert.ok(reportContext.state.dateFrom<reportContext.state.dateTo);
+{
+ const originalPreset=reportContext.state.preset;
+ // O primeiro dia do mês em UTC ainda pertence ao mês anterior na escola.
+ sandbox.Date=class extends Date { constructor(...args){super(...(args.length?args:['2027-01-01T01:00:00Z']));} };
+ try {
+   reportContext.state.preset='month';reportContext.period();
+   assert.deepEqual([reportContext.state.dateFrom,reportContext.state.dateTo],['2026-12-01','2026-12-31']);
+ } finally {delete sandbox.Date;reportContext.state.preset=originalPreset;reportContext.period();}
+}
 assert.match(loginText(reportRender()),/Últimos três meses completos/);
 reportContext.state.result={module:'Matrículas',school_name:'Unidade de teste',generated_at:'2026-09-30T11:00:00Z',description:'Matrículas da unidade',status_summary:[{label:'Ativo',count:1}],title:'Matrículas',period:{label:'Teste',date_from:'2026-07-01',date_to:'2026-09-30'},summary:[{key:'total',label:'Total',value:1,type:'integer'}],filters:[],columns:[{key:'name',label:'Aluno',type:'text'}],items:[{name:'Aluno Sintético'}],total:1,page_size:30,monthly:[],notes:[]};
 assert.match(loginText(reportRender()),/Aluno Sintético/);

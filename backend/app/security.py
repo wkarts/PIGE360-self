@@ -35,7 +35,15 @@ ROLE_LABELS = {
 # nunca por texto apresentado no perfil.
 ASAAS_ACCOUNT_PERMISSIONS = {'asaas.reports.read', 'asaas.reports.export', 'asaas.monitor.read', 'asaas.reconcile', 'asaas.refund'}
 
-ALL_PERMISSIONS = ASAAS_ACCOUNT_PERMISSIONS | {
+FINANCE_PERMISSIONS = {
+    'finance.read','finance.write','finance.settle','finance.approve','finance.reverse',
+    'finance.reconcile','finance.configure','finance.close','finance.reopen','finance.export',
+}
+MATERIAL_PERMISSIONS = {
+    'materials.read','materials.catalog','materials.lists','materials.receive',
+    'stock.values','stock.read','stock.manage','stock.issue','stock.inventory','stock.adjust','stock.export',
+}
+ALL_PERMISSIONS = ASAAS_ACCOUNT_PERMISSIONS | FINANCE_PERMISSIONS | MATERIAL_PERMISSIONS | {
     'workshops.read', 'workshops.manage', 'workshops.publish', 'workshops.enroll', 'workshops.teach', 'workshops.bill',
     'educacenso.manage', 'read', 'dashboard.read',
     'people.read', 'people.write', 'students.read', 'students.write',
@@ -67,8 +75,8 @@ PERMISSIONS = {
         'communications.send', 'profile.read', 'staff.assignments.read', 'staff.assignments.write',
         'diary.read', 'diary.write', 'diary.attendance', 'diary.assessments', 'diary.review', 'diary.close', 'diary.reopen', 'diary.reports', 'diary.configure',
     },
-    'finance': ASAAS_ACCOUNT_PERMISSIONS | {'workshops.read', 'workshops.bill','profile.read', 'banking.read', 'banking.write', 'enrollments.read'},
-    'secretary': {'workshops.read', 'workshops.manage', 'workshops.publish', 'workshops.enroll',
+    'finance': ASAAS_ACCOUNT_PERMISSIONS | FINANCE_PERMISSIONS | {'workshops.read', 'workshops.bill','profile.read', 'banking.read', 'banking.write', 'enrollments.read'},
+    'secretary': MATERIAL_PERMISSIONS | {'workshops.read', 'workshops.manage', 'workshops.publish', 'workshops.enroll',
         'read', 'dashboard.read', 'people.read', 'people.write', 'students.read', 'students.write',
         'guardians.read', 'guardians.write', 'academic.read', 'academic.write',
         'enrollments.read', 'enrollments.write', 'documents.read', 'documents.write',

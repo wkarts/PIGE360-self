@@ -463,6 +463,8 @@ def main():
                 with Session(engine, expire_on_commit=False) as db:
                     schedule_certificate_alerts(db)
                     db.commit()
+                from .operation_cycles import run_due
+                run_due(engine)
                 next_reconcile=time.monotonic()+60
             worked = process_next_queue(queues)
         except Exception:

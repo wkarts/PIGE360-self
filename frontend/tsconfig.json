@@ -46,6 +46,7 @@
     "src/academic-preparation.ts",
     "src/notification-email.ts",
     "src/enrollment-workflow.ts",
+    "src/operations.ts",
     "src/app.ts"
   ]
 }

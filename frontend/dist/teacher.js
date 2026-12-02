@@ -11,7 +11,11 @@ var PigeWorkshops;
         campaigns: 'Campanhas',
     };
     // Same catalog entities as the API. Navigation does not create records or publish a campaign.
-    const catalogOrder = ['activities', 'groups', 'offers', 'campaigns', 'types', 'programs', 'spaces'];
+    const catalogAreas = [
+        { label: 'Preparar inscrições', items: ['activities', 'groups', 'offers', 'campaigns'] },
+        { label: 'Cadastros de apoio', items: ['types', 'programs', 'spaces'] },
+    ];
+    const offerFormats = { oficina: 'Oficina avulsa', combo: 'Combo de turmas', adicional: 'Atividade adicional', diária: 'Diária' };
     const sections = {
         activities: { create: 'Nova atividade', guidance: 'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty: 'Nenhuma atividade cadastrada.', columns: ['Tipo', 'Programa'], requires: 'types' },
         groups: { create: 'Nova turma', guidance: 'Defina os encontros e as vagas de cada atividade. O instrutor pode ser vinculado depois.', empty: 'Nenhuma turma cadastrada.', columns: ['Atividade e horário', 'Local e lotação'], requires: 'activities' },
@@ -191,9 +195,7 @@ var PigeWorkshops;
             async function closeDialog() {
                 if (state.busy)
                     return;
-                if (dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
-                    title: 'Descartar alterações?', confirmLabel: 'Descartar alterações', cancelLabel: 'Continuar editando', destructive: true,
-                }))
+                if (dialogDirty() && !await PigeDialogs.confirmDiscard())
                     return;
                 if (ctrl.signal.aborted || state.busy)
                     return;
@@ -203,6 +205,14 @@ var PigeWorkshops;
                 state.instructorGroup = '';
                 state.action = '';
                 state.error = state.notice = '';
+            }
+            function revealInvalid(event) {
+                // A required field in a collapsed optional section must still be reachable on submit.
+                if (event.target instanceof HTMLElement) {
+                    const section = event.target.closest('details.workshops-options');
+                    if (section instanceof HTMLDetailsElement)
+                        section.open = true;
+                }
             }
             async function submitDialog() {
                 if (state.orderOpen) {
@@ -285,7 +295,7 @@ var PigeWorkshops;
                 switch (row.kind) {
                     case 'activities': return [name(c.type_id), c.program_id ? name(c.program_id) : 'Sem programa'];
                     case 'groups': return [name(c.activity_id) + ' · ' + c.begin.slice(0, 5) + ' às ' + c.finish.slice(0, 5), c.location + ' · ' + c.capacity + ' vagas'];
-                    case 'offers': return [c.kind + ' · ' + (c.audience === 'aberto' ? 'Público aberto' : 'Alunos da escola'), period()];
+                    case 'offers': return [(offerFormats[c.kind] || c.kind) + ' · ' + (c.audience === 'aberto' ? 'Público aberto' : 'Alunos da escola'), period()];
                     case 'campaigns': return [period(), campaignStates[row.state] || row.state];
                     case 'spaces': return [String(c.capacity), String(links.value.get(row.id) || 0)];
                     default: return [String(links.value.get(row.id) || 0)];
@@ -700,7 +710,7 @@ var PigeWorkshops;
                 can,
                 tab,
                 edit,
-                sections, catalogOrder, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
+                sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
                 dateAdd,
                 save,
                 choice,
@@ -733,8 +743,58 @@ var PigeDialogs;
 (function (PigeDialogs) {
     let contextVersion = 0;
     let pending;
-    function cancelPending() { contextVersion++; pending?.cancel(); }
+    let inline;
+    function cancelPending() { contextVersion++; pending?.cancel(); inline?.cancel(); }
     PigeDialogs.cancelPending = cancelPending;
+    function confirmDiscard(message = 'Existem alterações não salvas. Deseja descartá-las?') {
+        // Opt-in: editar/criar mantém a decisão no próprio formulário.
+        const form = Array.from(document.querySelectorAll('[data-inline-discard]'))
+            .filter(el => el.getClientRects().length > 0 && !el.closest('[inert]')).at(-1);
+        const header = form?.querySelector(':scope > .modal-header');
+        if (!form || !header || pending || inline)
+            return Promise.resolve(false);
+        const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const banner = document.createElement('div');
+        banner.className = 'discard-banner';
+        const warning = document.createElement('span');
+        warning.setAttribute('role', 'alert');
+        warning.textContent = message;
+        const keep = document.createElement('button');
+        keep.type = 'button';
+        keep.className = 'btn btn-secondary';
+        keep.textContent = 'Continuar editando';
+        const discard = document.createElement('button');
+        discard.type = 'button';
+        discard.className = 'btn btn-danger';
+        discard.textContent = 'Descartar alterações';
+        const sections = Array.from(form.children).filter((el) => el !== header && el instanceof HTMLElement)
+            .map(el => ({ el, inert: el.inert }));
+        banner.append(warning, keep, discard);
+        header.after(banner);
+        sections.forEach(({ el }) => el.inert = true);
+        return new Promise(resolve => {
+            const finish = (accepted) => {
+                if (inline?.cancel !== cancel)
+                    return;
+                inline = undefined;
+                banner.remove();
+                sections.forEach(({ el, inert }) => el.inert = inert);
+                for (const event of ['pagehide', 'hashchange', 'popstate'])
+                    window.removeEventListener(event, cancel);
+                if (form.getClientRects().length && before?.isConnected)
+                    before.focus({ preventScroll: true });
+                resolve(accepted && form.isConnected);
+            };
+            const cancel = () => finish(false);
+            inline = { form, cancel };
+            for (const event of ['pagehide', 'hashchange', 'popstate'])
+                window.addEventListener(event, cancel);
+            keep.onclick = cancel;
+            discard.onclick = () => finish(true);
+            keep.focus({ preventScroll: true });
+        });
+    }
+    PigeDialogs.confirmDiscard = confirmDiscard;
     function ask(kind, message, options) {
         // Um segundo acionamento não pode aproveitar a decisão do primeiro.
         if (pending) {
@@ -840,6 +900,8 @@ var PigeDialogs;
                 return;
             const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
             const next = dialogs.filter(element => element.getClientRects().length > 0).at(-1) || null;
+            if (inline && inline.form !== next)
+                inline.cancel();
             if (next === current)
                 return;
             if (current) {
@@ -868,7 +930,9 @@ var PigeDialogs;
                         backdrop.dataset.taskPaused = '';
                         document.dispatchEvent(new Event('pige-pause-form'));
                     };
-                    header.appendChild(minimize);
+                    // Keep the close control at the end of the header and its keyboard order.
+                    const close = header.querySelector(':scope > [data-dialog-close]');
+                    header.insertBefore(minimize, close);
                 }
             }
             opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -902,7 +966,10 @@ var PigeDialogs;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                current.querySelector('[data-dialog-close]')?.click();
+                if (inline?.form === current)
+                    inline.cancel();
+                else
+                    current.querySelector('[data-dialog-close]')?.click();
                 return;
             }
             if (event.key !== 'Tab')
@@ -2981,6 +3048,7 @@ var PigeTeacher;
     }
     const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
     const s = Vue.reactive({ ready: false, busy: false, diaryLoading: false, error: '', email: '', password: '', passwordVisible: false,
+        supplyPlaces: [], supply: { location_id: '', class_id: '', description: '', quantity: '', reason: '', key: '' }, supplyProtocol: '',
         user: null, schools: [], schoolId: '',
         requestedDiary: undefined, section: 'overview', tabs: ['overview'], sidebarCollapsed: savedSidebar(), menuOpen: false,
         news: [], newsPage: 1, newsTotal: 0, week: today(), agenda: null });
@@ -3039,6 +3107,9 @@ var PigeTeacher;
         rail.close();
         if (s.schoolId && s.schoolId !== id)
             PigeDiary.clearPilotContext(s.schoolId);
+        s.supplyPlaces = [];
+        s.supplyProtocol = '';
+        s.supply = { location_id: '', class_id: '', description: '', quantity: '', reason: '', key: '' };
         loadedSchoolId = '';
         mail.clear();
         s.agenda = null;
@@ -3056,7 +3127,18 @@ var PigeTeacher;
             return;
         s.user = await PigeAPI.request('/auth/me');
         loadedSchoolId = id;
+        const places = s.user.permissions.includes('teacher.classes.read') ? await PigeAPI.request('/teacher/schools/' + id + '/supply-requests') : [];
+        if (s.schoolId !== id)
+            return;
+        s.supplyPlaces = places;
         await Promise.all([agenda(), s.user.teacher_routines?.includes('mail') ? mail.load(id) : Promise.resolve()]);
+    }
+    async function requestSupply() {
+        if (!s.supply.key)
+            s.supply.key = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+        const result = await PigeAPI.post('/teacher/schools/' + s.schoolId + '/supply-requests', s.supply);
+        s.supplyProtocol = result.id;
+        s.supply = { location_id: '', class_id: '', description: '', quantity: '', reason: '', key: '' };
     }
     async function workspace() {
         s.schools = await PigeAPI.request('/teacher/schools');
@@ -3368,6 +3450,6 @@ var PigeTeacher;
                     s.menuOpen = false; PigePortalTabs.reveal(); });
                 void start();
             });
-            return { s, rail, tabIcon, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
+            return { s, rail, requestSupply, tabIcon, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
         } }).mount('#teacher');
 })(PigeTeacher || (PigeTeacher = {}));

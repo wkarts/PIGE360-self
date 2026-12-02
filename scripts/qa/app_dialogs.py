@@ -56,6 +56,7 @@ def verify_dialogs(page, url, *, first_access=True, output=None):
     expect(notice).to_have_count(0)
     page.get_by_role('dialog', name='Etapa atual').get_by_role('button', name='Confirmar').click()
     expect(notice.get_by_role('button', name='Entendi')).to_be_focused()
+    assert notice.evaluate("d=>getComputedStyle(d,'::backdrop').backdropFilter==='none'")
     notice.get_by_role('button', name='Entendi').click()
     expect(trigger).to_be_focused()
     page.evaluate("""() => {

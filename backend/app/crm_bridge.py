@@ -109,6 +109,10 @@ def queue_request(data: QueueInput, db: DB, user: Actor, school: Scope, request:
     config = configured(data.connection_id, school.id, db)
     lock_school(db, school.id)
     charge = scoped(db, m.BankCharge, data.charge_id, school.id)
+    from .operations_models import Title
+    title=db.get(Title,charge.id)
+    if title and not title.data.get('legacy'):
+        fail(409,'Use a ação de emissão do Financeiro escolar para este título.')
     existing = db.scalar(select(CRMBridgeRequest).where(CRMBridgeRequest.school_id == school.id,
                                                        CRMBridgeRequest.charge_id == charge.id))
     if existing:
@@ -405,6 +409,10 @@ def queue_invoice(data: InvoiceQueueInput, db: DB, user: Actor, school: Scope, r
     config = configured(data.connection_id, school.id, db)
     lock_school(db, school.id)
     charge = scoped(db, m.BankCharge, data.charge_id, school.id)
+    from .operations_models import Title
+    title=db.get(Title,charge.id)
+    if title and not title.data.get('legacy'):
+        fail(409,'Use a ação de emissão do Financeiro escolar para este título.')
     existing = db.scalar(select(CRMBridgeRequest).where(CRMBridgeRequest.school_id == school.id, CRMBridgeRequest.charge_id == charge.id))
     if existing:
         prior = decode(existing.raw_body.encode())

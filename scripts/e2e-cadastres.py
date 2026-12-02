@@ -68,7 +68,11 @@ try:
             if label in ['Pendências documentais','Modelos e contratos','Assinaturas pendentes','Conferência de assinaturas']:
                 toggle=page.get_by_role('button',name='Documentos',exact=True)
                 if toggle.get_attribute('aria-expanded')=='false':toggle.click()
-            page.locator('aside').get_by_role('link',name=label,exact=False).click()
+            if label in ['WhatsApp','E-mail','Bancária']:
+                link_name='Parâmetros de e-mail' if label=='E-mail' else label
+                page.locator('#integrations-menu').get_by_role('link',name=link_name,exact=True).click()
+            else:
+                page.locator('aside').get_by_role('link',name=label,exact=False).click()
             expect(page.locator('h1')).to_have_text(heading or label)
         def dialog():return page.get_by_role('dialog')
         def field(label):
@@ -84,9 +88,10 @@ try:
             expect(dialog()).to_have_count(0)
             expect(page.locator('.app-root')).to_have_attribute('aria-busy','false')
         menu=page.get_by_role('button',name='Cadastros',exact=True)
-        expect(page.locator('#cadastres-menu a')).to_have_count(9)
+        expect(page.locator('#cadastres-menu a')).to_have_count(10)
+        expect(page.locator('#cadastres-menu').get_by_role('link',name='Produtos e materiais',exact=True)).to_have_attribute('href','#/products')
         menu.click();expect(page.get_by_role('link',name='Fornecedores',exact=True)).not_to_be_visible()
-        menu.click();record('Nove cadastros agrupados em menu expansível acessível')
+        menu.click();record('Dez cadastros agrupados em menu expansível acessível')
         nav('Fornecedores');page.get_by_role('button',name='+ Cadastrar fornecedor',exact=True).click()
         expect(dialog()).to_have_class('modal modal-person modal-wide')
         field('Natureza da pessoa').select_option('organization')
@@ -141,8 +146,10 @@ try:
         field('Nome completo').fill('Pessoa com alterações pendentes')
         field('Telefone / WhatsApp').fill('5575999992222')
         page.keyboard.press('Escape')
-        discard_form=page.get_by_role('dialog',name='Descartar alterações?',exact=True)
-        expect(discard_form).to_contain_text('ainda não salvas')
+        discard_form=dialog().locator('.discard-banner')
+        expect(discard_form).to_contain_text('alterações não salvas')
+        expect(page.locator('dialog[open]')).to_have_count(0)
+        assert dialog().locator('..').evaluate('el=>getComputedStyle(el).backdropFilter') == 'none'
         expect(discard_form.get_by_role('button',name='Continuar editando',exact=True)).to_be_focused()
         discard_form.get_by_role('button',name='Continuar editando',exact=True).click()
         expect(field('Telefone / WhatsApp')).to_be_focused()
@@ -222,7 +229,7 @@ try:
         dialog().get_by_label('Quantidade mensal (1 = avulsa)').fill('3')
         expect(dialog().locator('.charge-summary')).to_contain_text('1.350,00')
         page.screenshot(path=str(OUT/'03-lancamento-desktop.png'),full_page=True)
-        discard_charge=page.get_by_role('dialog',name='Descartar a cobrança em edição?')
+        discard_charge=dialog().locator('.discard-banner')
         page.keyboard.press('Escape');expect(discard_charge).to_be_visible()
         discard_charge.get_by_role('button',name='Continuar editando',exact=True).click()
         expect(discard_charge).to_have_count(0)
