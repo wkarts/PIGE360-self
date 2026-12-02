@@ -42,6 +42,8 @@ def queue(data:IssueInput,db:DB,user:Actor,school:Scope,request:Request):
     original=decode(invoice.raw_body.encode())
     if original['schema_version']!=2 or invoice.scope!=cfg['scope'] or invoice.receipt.get('status')!='invoice_created':fail(409,'Confirme a fatura local v2 no escopo original antes de emitir.')
     native=scoped(db,m.BankCharge,invoice.charge_id,school.id)
+    from .operations import guard_existing_settlements
+    guard_existing_settlements(db,native)
     if native.status not in ('pending','overdue','queued'):fail(409,'Cobrança nativa não está pendente.')
     fields={'charge_id':invoice.charge_id,'payer_id':data.payer_id,'billing_type':data.billing_type}
     if data.provider=='banco_brasil':

@@ -71,16 +71,21 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
         (state.tab==='catalog')
           ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
               _createElementVNode("nav", {
-                class: "tabs",
+                class: "workshops-catalog-nav",
                 "aria-label": "Cadastros das atividades"
-              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(catalogOrder, (k) => {
-                return (_openBlock(), _createElementBlock("button", {
-                  key: k,
-                  type: "button",
-                  class: _normalizeClass({active:state.kind===k}),
-                  "aria-pressed": state.kind===k,
-                  onClick: $event => (selectKind(k))
-                }, _toDisplayString(kinds[k]), 11, ["aria-pressed", "onClick"]))
+              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(catalogAreas, (area) => {
+                return (_openBlock(), _createElementBlock("div", {
+                  key: area.label,
+                  class: "workshops-nav-group"
+                }, [_createElementVNode("span", { class: "eyebrow" }, _toDisplayString(area.label), 1), _createElementVNode("div", { class: "tabs" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(area.items, (k) => {
+                  return (_openBlock(), _createElementBlock("button", {
+                    key: k,
+                    type: "button",
+                    class: _normalizeClass({active:state.kind===k}),
+                    "aria-pressed": state.kind===k,
+                    onClick: $event => (selectKind(k))
+                  }, _toDisplayString(kinds[k]), 11, ["aria-pressed", "onClick"]))
+                }), 128))])]))
               }), 128))]),
               _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, _toDisplayString(kinds[state.kind]), 1), _createElementVNode("p", null, _toDisplayString(sections[state.kind].guidance), 1)]), (can('workshops.manage') && !prerequisite())
                 ? (_openBlock(), _createElementBlock("button", {
@@ -108,8 +113,10 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 ? (_openBlock(), _createElementBlock("div", {
                     key: 1,
                     class: "empty-state"
-                  }, [_createElementVNode("h3", null, _toDisplayString(sections[state.kind].empty), 1), (prerequisite())
-                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", null, "O primeiro passo é cadastrar " + _toDisplayString(({types:'um tipo de atividade',activities:'uma atividade',groups:'uma turma'})[prerequisite()]) + ".", 1), (can('workshops.manage'))
+                  }, [_createElementVNode("h3", null, _toDisplayString(sections[state.kind].empty), 1), (state.kind==='activities')
+                    ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Comece pela atividade, depois abra uma turma para definir horários e vagas. Crie uma oferta para receber inscrições. A campanha só é necessária para divulgar online."))
+                    : _createCommentVNode("", true), (prerequisite())
+                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("p", null, "O primeiro passo é cadastrar " + _toDisplayString(({types:'um tipo de atividade',activities:'uma atividade',groups:'uma turma'})[prerequisite()]) + ".", 1), (can('workshops.manage'))
                         ? (_openBlock(), _createElementBlock("button", {
                             key: 0,
                             type: "button",
@@ -760,7 +767,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 role: "dialog",
                 "aria-modal": "true",
                 "aria-label": dialogTitle(),
-                "aria-busy": state.busy
+                "aria-busy": state.busy,
+                "data-inline-discard": ""
               }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "Atividades Complementares"), _createElementVNode("h2", { "data-dialog-title": "" }, _toDisplayString(dialogTitle()), 1)]), _createElementVNode("button", {
                 class: "icon-button",
                 type: "button",
@@ -770,6 +778,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 onClick: closeDialog
               }, "×", 8, ["disabled", "onClick"])]), _createElementVNode("form", {
                 class: "modal-form",
+                onInvalidCapture: revealInvalid,
                 onSubmit: _withModifiers(submitDialog, ["prevent"])
               }, [_createElementVNode("div", { class: "modal-workspace" }, [_createElementVNode("div", { class: "modal-body" }, [(state.error)
                 ? (_openBlock(), _createElementBlock("p", {
@@ -1109,18 +1118,25 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             _createElementVNode("label", { class: "field" }, [_createTextVNode("Formato"), _withDirectives(_createElementVNode("select", {
                               "aria-label": "Formato",
                               "onUpdate:modelValue": $event => ((state.form.kind) = $event)
-                            }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['oficina','combo','adicional','diária'], (v) => {
-                              return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
-                            }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.kind]])]),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Condições e requisitos"), _withDirectives(_createElementVNode("textarea", { "onUpdate:modelValue": $event => ((state.form.public_text) = $event) }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.public_text]])]),
+                            }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(offerFormats, (label, value) => {
+                              return (_openBlock(), _createElementBlock("option", {
+                                key: value,
+                                value: value
+                              }, _toDisplayString(label), 9, ["value"]))
+                            }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.kind]])]),
+                            _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Condições e requisitos"), _withDirectives(_createElementVNode("textarea", {
+                              rows: "2",
+                              "onUpdate:modelValue": $event => ((state.form.public_text) = $event)
+                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.public_text]])]),
+                            _createElementVNode("div", { class: "workshops-section-title wide" }, [_createElementVNode("h3", null, "Turmas e escolhas"), _createElementVNode("p", null, "Selecione as turmas que o participante poderá escolher. Em cada grupo, informe quantas escolhas são necessárias e quantas são permitidas.")]),
                             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.form.groups, (c, i) => {
-                              return (_openBlock(), _createElementBlock("fieldset", { class: "wide" }, [
+                              return (_openBlock(), _createElementBlock("fieldset", { class: "wide workshops-choice" }, [
                                 _createElementVNode("legend", null, "Grupo de escolha " + _toDisplayString(i+1), 1),
-                                _createElementVNode("label", { class: "field" }, [_createTextVNode("Nome do grupo"), _withDirectives(_createElementVNode("input", {
+                                _createElementVNode("div", { class: "workshops-choice-grid" }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Nome do grupo"), _withDirectives(_createElementVNode("input", {
                                   required: "",
-                                  "onUpdate:modelValue": $event => ((c.name) = $event)
-                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, c.name]])]),
-                                _createElementVNode("label", { class: "field" }, [_createTextVNode("Mínimo de escolhas"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((c.name) = $event),
+                                  placeholder: "Ex.: Escolha uma oficina"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, c.name]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Mínimo de escolhas"), _withDirectives(_createElementVNode("input", {
                                   required: "",
                                   type: "number",
                                   min: "0",
@@ -1130,8 +1146,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   c.minimum,
                                   void 0,
                                   { number: true }
-                                ]])]),
-                                _createElementVNode("label", { class: "field" }, [_createTextVNode("Máximo de escolhas"), _withDirectives(_createElementVNode("input", {
+                                ]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Máximo de escolhas"), _withDirectives(_createElementVNode("input", {
                                   required: "",
                                   type: "number",
                                   min: "1",
@@ -1141,191 +1156,195 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   c.maximum,
                                   void 0,
                                   { number: true }
-                                ]])]),
-                                _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
-                                  type: "checkbox",
-                                  "onUpdate:modelValue": $event => ((c.container) = $event)
-                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, c.container]]), _createTextVNode("Período de permanência que contém as oficinas deste pacote")]),
-                                (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(list('groups'), (r) => {
-                                  return (_openBlock(), _createElementBlock("div", null, [_createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                ]])])]),
+                                _createElementVNode("p", { class: "field-label" }, "Turmas disponíveis neste grupo"),
+                                _createElementVNode("div", { class: "workshops-group-options" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(list('groups'), (r) => {
+                                  return (_openBlock(), _createElementBlock("label", { key: r.id }, [_withDirectives(_createElementVNode("input", {
                                     type: "checkbox",
                                     "onUpdate:modelValue": $event => ((c.groups) = $event),
                                     value: r.id
-                                  }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, c.groups]]), _createTextVNode(_toDisplayString(r.name), 1)])]))
-                                }), 256)),
+                                  }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, c.groups]]), _createTextVNode(_toDisplayString(r.name), 1)]))
+                                }), 128))]),
+                                _createElementVNode("label", { class: "workshops-inline-check" }, [_withDirectives(_createElementVNode("input", {
+                                  type: "checkbox",
+                                  "onUpdate:modelValue": $event => ((c.container) = $event)
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, c.container]]), _createTextVNode("Este grupo representa o período de permanência que inclui as oficinas.")]),
                                 (state.form.groups.length>1)
                                   ? (_openBlock(), _createElementBlock("button", {
                                       key: 0,
                                       type: "button",
-                                      class: "btn btn-secondary",
+                                      class: "link-button",
                                       onClick: $event => (state.form.groups.splice(i,1))
                                     }, "Remover grupo", 8, ["onClick"]))
                                   : _createCommentVNode("", true)
                               ]))
                             }), 256)),
-                            _createElementVNode("button", {
+                            _createElementVNode("div", { class: "wide" }, [_createElementVNode("button", {
                               type: "button",
                               class: "btn btn-secondary",
                               onClick: $event => (state.form.groups.push(choice()))
-                            }, "Adicionar grupo de escolha", 8, ["onClick"]),
-                            _createElementVNode("h3", { class: "wide" }, "Quem pode participar"),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Público"), _withDirectives(_createElementVNode("select", {
-                              "aria-label": "Público",
-                              "onUpdate:modelValue": $event => ((state.form.audience) = $event)
-                            }, [_createElementVNode("option", { value: "escolar" }, "Alunos da escola"), _createElementVNode("option", { value: "aberto" }, "Também participantes externos")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.audience]])]),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Idade mínima"), _withDirectives(_createElementVNode("input", {
-                              type: "number",
-                              min: "0",
-                              "onUpdate:modelValue": $event => ((state.form.age_min) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[
-                              _vModelText,
-                              state.form.age_min,
-                              void 0,
-                              { number: true }
-                            ]])]),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Idade máxima"), _withDirectives(_createElementVNode("input", {
-                              type: "number",
-                              min: "0",
-                              "onUpdate:modelValue": $event => ((state.form.age_max) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[
-                              _vModelText,
-                              state.form.age_max,
-                              void 0,
-                              { number: true }
-                            ]])]),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Data de referência da idade"), _withDirectives(_createElementVNode("input", {
-                              type: "date",
-                              "onUpdate:modelValue": $event => ((state.form.age_date) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.age_date]])]),
-                            _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((state.form.combinable) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.combinable]]), _createTextVNode("Permitir combinação com outras ofertas")]),
-                            _createElementVNode("h3", { class: "wide" }, "Valores e cobrança"),
-                            _createElementVNode("p", { class: "wide muted" }, "Coletar dados não gera cobrança nem concede gratuidade."),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Política financeira"), _withDirectives(_createElementVNode("select", {
-                              "aria-label": "Política financeira",
-                              "onUpdate:modelValue": $event => ((state.form.billing) = $event)
-                            }, [_createElementVNode("option", { value: "coleta" }, "Somente coleta de dados"), _createElementVNode("option", { value: "externo" }, "Acerto separado pela entidade"), _createElementVNode("option", { value: "crm" }, "Emitir pelo CRM em ação financeira")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.billing]])]),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Valor em reais"), _withDirectives(_createElementVNode("input", {
-                              type: "number",
-                              min: "0",
-                              step: ".01",
-                              "onUpdate:modelValue": $event => ((state.priceText) = $event),
-                              placeholder: "Sem valor informado"
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.priceText]])]),
-                            (['oficina','adicional'].includes(state.form.kind))
-                              ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_withDirectives(_createElementVNode("input", {
-                                  type: "checkbox",
-                                  "onUpdate:modelValue": $event => ((state.form.per_activity) = $event)
-                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.per_activity]]), _createTextVNode("Preço por oficina selecionada")]))
-                              : _createCommentVNode("", true),
-                            _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((state.form.disclose) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.disclose]]), _createTextVNode("Divulgar o preço informado")]),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Periodicidade"), _withDirectives(_createElementVNode("select", {
-                              "aria-label": "Periodicidade",
-                              "onUpdate:modelValue": $event => ((state.form.frequency) = $event),
-                              disabled: state.form.kind==='diária'
-                            }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['única','mensal','por data'], (v) => {
-                              return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
-                            }), 256))], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, state.form.frequency]])]),
-                            (state.form.billing==='crm')
-                              ? (_openBlock(), _createElementBlock("label", {
-                                  key: 1,
-                                  class: "field"
-                                }, [_createTextVNode("Permitir emissão a partir da etapa"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.issue_stage) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['solicitada','reservada','confirmada'], (v) => {
-                                  return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
-                                }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.issue_stage]])]))
-                              : _createCommentVNode("", true),
-                            _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((state.form.require_paid) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.require_paid]]), _createTextVNode("Exigir recebimento confirmado para confirmar a vaga")]),
-                            _createElementVNode("h3", { class: "wide" }, "Reserva e confirmação"),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Ao receber o pedido"), _withDirectives(_createElementVNode("select", {
-                              "aria-label": "Ao receber o pedido",
-                              "onUpdate:modelValue": $event => ((state.form.on_submit) = $event)
-                            }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['solicitada','reservada','confirmada'], (v) => {
-                              return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
-                            }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.on_submit]])]),
-                            (state.form.audience==='aberto')
-                              ? (_openBlock(), _createElementBlock("label", {
-                                  key: 2,
-                                  class: "field"
-                                }, [_createTextVNode("Ao receber a identificação externa"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.external_on_submit) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['solicitada','reservada','confirmada'], (v) => {
-                                  return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
-                                }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.external_on_submit]])]))
-                              : _createCommentVNode("", true),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Validade da reserva em minutos"), _withDirectives(_createElementVNode("input", {
-                              type: "number",
-                              min: "1",
-                              "onUpdate:modelValue": $event => ((state.form.hold_minutes) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[
-                              _vModelText,
-                              state.form.hold_minutes,
-                              void 0,
-                              { number: true }
-                            ]])]),
-                            _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((state.form.waitlist) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.waitlist]]), _createTextVNode("Habilitar lista de espera")]),
-                            _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((state.form.changes) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.changes]]), _createTextVNode("Receber pedidos de troca e cancelamento")]),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Tratamento de títulos já emitidos em troca ou cancelamento"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.settlement) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['análise','encerramento','proporcionalidade','devolução'], (v) => {
-                              return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
-                            }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.settlement]])]),
-                            _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Política de troca, cancelamento e acerto financeiro"), _withDirectives(_createElementVNode("textarea", { "onUpdate:modelValue": $event => ((state.form.cancellation_policy) = $event) }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.cancellation_policy]])]),
-                            (state.form.billing==='crm' && can('workshops.bill') && can('banking.write'))
-                              ? (_openBlock(), _createElementBlock("div", {
-                                  key: 3,
-                                  class: "wide"
-                                }, [(!state.form.benefit)
-                                  ? (_openBlock(), _createElementBlock("button", {
-                                      key: 0,
-                                      type: "button",
-                                      class: "btn btn-secondary",
-                                      onClick: $event => (state.form.benefit={kind:'desconto',amount:0,starts:'',ends:null,reason:''})
-                                    }, "Aprovar condição especial da oferta", 8, ["onClick"]))
-                                  : (_openBlock(), _createElementBlock("fieldset", { key: 1 }, [
-                                      _createElementVNode("legend", null, "Condição aprovada pela entidade"),
-                                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Condição"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.benefit.kind) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['gratuidade','desconto','isenção','bolsa'], (v) => {
-                                        return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
-                                      }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.benefit.kind]])]),
-                                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Valor final em reais"), _createElementVNode("input", {
-                                        required: "",
-                                        min: "0",
-                                        type: "number",
-                                        step: ".01",
-                                        value: state.form.benefit.amount/100,
-                                        onInput: $event => (state.form.benefit.amount=Math.round(Number($event.target.value)*100))
-                                      }, null, 40, ["value", "onInput"])]),
-                                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Vigente desde"), _withDirectives(_createElementVNode("input", {
-                                        type: "date",
-                                        required: "",
-                                        "onUpdate:modelValue": $event => ((state.form.benefit.starts) = $event)
-                                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.benefit.starts]])]),
-                                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Vigente até"), _createElementVNode("input", {
-                                        type: "date",
-                                        value: state.form.benefit.ends,
-                                        onInput: $event => (state.form.benefit.ends=$event.target.value||null)
-                                      }, null, 40, ["value", "onInput"])]),
-                                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Motivo da aprovação"), _withDirectives(_createElementVNode("input", {
-                                        required: "",
-                                        "onUpdate:modelValue": $event => ((state.form.benefit.reason) = $event)
-                                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.benefit.reason]])]),
-                                      _createElementVNode("button", {
+                            }, "Adicionar grupo de escolha", 8, ["onClick"])]),
+                            _createElementVNode("details", { class: "wide workshops-options" }, [_createElementVNode("summary", null, [_createElementVNode("h3", null, "Quem pode participar")]), _createElementVNode("div", { class: "form-grid" }, [
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Público"), _withDirectives(_createElementVNode("select", {
+                                "aria-label": "Público",
+                                "onUpdate:modelValue": $event => ((state.form.audience) = $event)
+                              }, [_createElementVNode("option", { value: "escolar" }, "Alunos da escola"), _createElementVNode("option", { value: "aberto" }, "Também participantes externos")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.audience]])]),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Idade mínima"), _withDirectives(_createElementVNode("input", {
+                                type: "number",
+                                min: "0",
+                                "onUpdate:modelValue": $event => ((state.form.age_min) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[
+                                _vModelText,
+                                state.form.age_min,
+                                void 0,
+                                { number: true }
+                              ]])]),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Idade máxima"), _withDirectives(_createElementVNode("input", {
+                                type: "number",
+                                min: "0",
+                                "onUpdate:modelValue": $event => ((state.form.age_max) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[
+                                _vModelText,
+                                state.form.age_max,
+                                void 0,
+                                { number: true }
+                              ]])]),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Data de referência da idade"), _withDirectives(_createElementVNode("input", {
+                                type: "date",
+                                "onUpdate:modelValue": $event => ((state.form.age_date) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.age_date]])]),
+                              _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                type: "checkbox",
+                                "onUpdate:modelValue": $event => ((state.form.combinable) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.combinable]]), _createTextVNode("Permitir combinação com outras ofertas")])
+                            ])]),
+                            _createElementVNode("details", { class: "wide workshops-options" }, [_createElementVNode("summary", null, [_createElementVNode("h3", null, "Valores e cobrança")]), _createElementVNode("div", { class: "form-grid" }, [
+                              _createElementVNode("p", { class: "wide muted" }, "Coletar dados não gera cobrança nem concede gratuidade."),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Política financeira"), _withDirectives(_createElementVNode("select", {
+                                "aria-label": "Política financeira",
+                                "onUpdate:modelValue": $event => ((state.form.billing) = $event)
+                              }, [_createElementVNode("option", { value: "coleta" }, "Somente coleta de dados"), _createElementVNode("option", { value: "externo" }, "Acerto separado pela entidade"), _createElementVNode("option", { value: "crm" }, "Emitir pelo CRM em ação financeira")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.billing]])]),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Valor em reais"), _withDirectives(_createElementVNode("input", {
+                                type: "number",
+                                min: "0",
+                                step: ".01",
+                                "onUpdate:modelValue": $event => ((state.priceText) = $event),
+                                placeholder: "Sem valor informado"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.priceText]])]),
+                              (['oficina','adicional'].includes(state.form.kind))
+                                ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_withDirectives(_createElementVNode("input", {
+                                    type: "checkbox",
+                                    "onUpdate:modelValue": $event => ((state.form.per_activity) = $event)
+                                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.per_activity]]), _createTextVNode("Preço por oficina selecionada")]))
+                                : _createCommentVNode("", true),
+                              _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                type: "checkbox",
+                                "onUpdate:modelValue": $event => ((state.form.disclose) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.disclose]]), _createTextVNode("Divulgar o preço informado")]),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Periodicidade"), _withDirectives(_createElementVNode("select", {
+                                "aria-label": "Periodicidade",
+                                "onUpdate:modelValue": $event => ((state.form.frequency) = $event),
+                                disabled: state.form.kind==='diária'
+                              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['única','mensal','por data'], (v) => {
+                                return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
+                              }), 256))], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, state.form.frequency]])]),
+                              (state.form.billing==='crm')
+                                ? (_openBlock(), _createElementBlock("label", {
+                                    key: 1,
+                                    class: "field"
+                                  }, [_createTextVNode("Permitir emissão a partir da etapa"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.issue_stage) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['solicitada','reservada','confirmada'], (v) => {
+                                    return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
+                                  }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.issue_stage]])]))
+                                : _createCommentVNode("", true),
+                              _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                type: "checkbox",
+                                "onUpdate:modelValue": $event => ((state.form.require_paid) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.require_paid]]), _createTextVNode("Exigir recebimento confirmado para confirmar a vaga")]),
+                              (state.form.billing==='crm' && can('workshops.bill') && can('banking.write'))
+                                ? (_openBlock(), _createElementBlock("div", {
+                                    key: 2,
+                                    class: "wide"
+                                  }, [(!state.form.benefit)
+                                    ? (_openBlock(), _createElementBlock("button", {
+                                        key: 0,
                                         type: "button",
                                         class: "btn btn-secondary",
-                                        onClick: $event => (state.form.benefit=null)
-                                      }, "Retirar condição da oferta", 8, ["onClick"])
-                                    ]))]))
-                              : _createCommentVNode("", true),
-                            _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Termo de adesão"), _withDirectives(_createElementVNode("textarea", { "onUpdate:modelValue": $event => ((state.form.term) = $event) }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.term]])])
+                                        onClick: $event => (state.form.benefit={kind:'desconto',amount:0,starts:'',ends:null,reason:''})
+                                      }, "Aprovar condição especial da oferta", 8, ["onClick"]))
+                                    : (_openBlock(), _createElementBlock("fieldset", { key: 1 }, [
+                                        _createElementVNode("legend", null, "Condição aprovada pela entidade"),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Condição"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.benefit.kind) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['gratuidade','desconto','isenção','bolsa'], (v) => {
+                                          return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
+                                        }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.benefit.kind]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Valor final em reais"), _createElementVNode("input", {
+                                          required: "",
+                                          min: "0",
+                                          type: "number",
+                                          step: ".01",
+                                          value: state.form.benefit.amount/100,
+                                          onInput: $event => (state.form.benefit.amount=Math.round(Number($event.target.value)*100))
+                                        }, null, 40, ["value", "onInput"])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Vigente desde"), _withDirectives(_createElementVNode("input", {
+                                          type: "date",
+                                          required: "",
+                                          "onUpdate:modelValue": $event => ((state.form.benefit.starts) = $event)
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.benefit.starts]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Vigente até"), _createElementVNode("input", {
+                                          type: "date",
+                                          value: state.form.benefit.ends,
+                                          onInput: $event => (state.form.benefit.ends=$event.target.value||null)
+                                        }, null, 40, ["value", "onInput"])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Motivo da aprovação"), _withDirectives(_createElementVNode("input", {
+                                          required: "",
+                                          "onUpdate:modelValue": $event => ((state.form.benefit.reason) = $event)
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.benefit.reason]])]),
+                                        _createElementVNode("button", {
+                                          type: "button",
+                                          class: "btn btn-secondary",
+                                          onClick: $event => (state.form.benefit=null)
+                                        }, "Retirar condição da oferta", 8, ["onClick"])
+                                      ]))]))
+                                : _createCommentVNode("", true)
+                            ])]),
+                            _createElementVNode("details", { class: "wide workshops-options" }, [_createElementVNode("summary", null, [_createElementVNode("h3", null, "Reserva, confirmação e termo de adesão")]), _createElementVNode("div", { class: "form-grid" }, [
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Ao receber o pedido"), _withDirectives(_createElementVNode("select", {
+                                "aria-label": "Ao receber o pedido",
+                                "onUpdate:modelValue": $event => ((state.form.on_submit) = $event)
+                              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['solicitada','reservada','confirmada'], (v) => {
+                                return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
+                              }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.on_submit]])]),
+                              (state.form.audience==='aberto')
+                                ? (_openBlock(), _createElementBlock("label", {
+                                    key: 0,
+                                    class: "field"
+                                  }, [_createTextVNode("Ao receber a identificação externa"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.external_on_submit) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['solicitada','reservada','confirmada'], (v) => {
+                                    return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
+                                  }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.external_on_submit]])]))
+                                : _createCommentVNode("", true),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Validade da reserva em minutos"), _withDirectives(_createElementVNode("input", {
+                                type: "number",
+                                min: "1",
+                                "onUpdate:modelValue": $event => ((state.form.hold_minutes) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[
+                                _vModelText,
+                                state.form.hold_minutes,
+                                void 0,
+                                { number: true }
+                              ]])]),
+                              _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                type: "checkbox",
+                                "onUpdate:modelValue": $event => ((state.form.waitlist) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.waitlist]]), _createTextVNode("Habilitar lista de espera")]),
+                              _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                type: "checkbox",
+                                "onUpdate:modelValue": $event => ((state.form.changes) = $event)
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.form.changes]]), _createTextVNode("Receber pedidos de troca e cancelamento")]),
+                              _createElementVNode("label", { class: "field" }, [_createTextVNode("Tratamento de títulos já emitidos em troca ou cancelamento"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.settlement) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['análise','encerramento','proporcionalidade','devolução'], (v) => {
+                                return (_openBlock(), _createElementBlock("option", null, _toDisplayString(v), 1))
+                              }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.settlement]])]),
+                              _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Política de troca, cancelamento e acerto financeiro"), _withDirectives(_createElementVNode("textarea", { "onUpdate:modelValue": $event => ((state.form.cancellation_policy) = $event) }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.cancellation_policy]])]),
+                              _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Termo de adesão"), _withDirectives(_createElementVNode("textarea", { "onUpdate:modelValue": $event => ((state.form.term) = $event) }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.term]])])
+                            ])])
                           ], 64))
                         : _createCommentVNode("", true),
                       (state.kind==='campaigns')
@@ -1537,14 +1556,14 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                     type: "submit",
                     disabled: state.busy || (state.orderOpen && !selectedOffer()) || (state.action==='invoice' && !state.crm)
                   }, _toDisplayString(state.orderOpen?(state.confirmReview?'Enviar inscrição':'Revisar inscrição'):state.form?'Salvar cadastro':state.instructorGroup?'Salvar vínculo':'Registrar'), 9, ["disabled"]))
-                : _createCommentVNode("", true)])], 40, ["onSubmit"])], 10, ["aria-label", "aria-busy"])]))
+                : _createCommentVNode("", true)])], 40, ["onInvalidCapture", "onSubmit"])], 10, ["aria-label", "aria-busy"])]))
             : _createCommentVNode("", true)], 8, ["to"]))
         : _createCommentVNode("", true)
     ], 10, ["aria-busy", "data-workspace-dirty"]))
   }
 },teacherPortal:function render(_ctx, _cache) {
   with (_ctx) {
-    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withModifiers: _withModifiers, withKeys: _withKeys, withDirectives: _withDirectives, vModelDynamic: _vModelDynamic, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
+    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withModifiers: _withModifiers, withKeys: _withKeys, withDirectives: _withDirectives, vModelDynamic: _vModelDynamic, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, resolveComponent: _resolveComponent, createBlock: _createBlock, vModelSelect: _vModelSelect } = _Vue
 
     const _component_workshop_panel = _resolveComponent("workshop-panel")
     const _component_school_diary = _resolveComponent("school-diary")
@@ -2029,9 +2048,56 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                       ]))
                     }), 128))]))
                   : _createCommentVNode("", true),
+                (s.section==='overview'&&s.supplyPlaces.length&&s.agenda?.assignments.length)
+                  ? (_openBlock(), _createElementBlock("details", {
+                      key: 5,
+                      class: "panel"
+                    }, [_createElementVNode("summary", null, "Solicitar material para minha turma"), _createElementVNode("form", {
+                      class: "form-grid",
+                      onSubmit: _withModifiers($event => (run(requestSupply)), ["prevent"]),
+                      onInput: $event => {s.supply.key='';s.supplyProtocol=''}
+                    }, [
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Turma"), _withDirectives(_createElementVNode("select", {
+                        "onUpdate:modelValue": $event => ((s.supply.class_id) = $event),
+                        required: ""
+                      }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.agenda.assignments, (a) => {
+                        return (_openBlock(), _createElementBlock("option", { value: a.class_group_id }, _toDisplayString(a.class_name) + " · " + _toDisplayString(a.subject_name), 9, ["value"]))
+                      }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.supply.class_id]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Almoxarifado"), _withDirectives(_createElementVNode("select", {
+                        required: "",
+                        "onUpdate:modelValue": $event => ((s.supply.location_id) = $event)
+                      }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.supplyPlaces, (l) => {
+                        return (_openBlock(), _createElementBlock("option", { value: l.id }, _toDisplayString(l.name), 9, ["value"]))
+                      }), 256))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.supply.location_id]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Descrição do material"), _withDirectives(_createElementVNode("input", {
+                        required: "",
+                        "onUpdate:modelValue": $event => ((s.supply.description) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.supply.description]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Quantidade"), _withDirectives(_createElementVNode("input", {
+                        required: "",
+                        type: "number",
+                        min: "0.001",
+                        step: "0.001",
+                        "onUpdate:modelValue": $event => ((s.supply.quantity) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.supply.quantity]])]),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Finalidade"), _withDirectives(_createElementVNode("input", {
+                        required: "",
+                        "onUpdate:modelValue": $event => ((s.supply.reason) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.supply.reason]])]),
+                      _createElementVNode("button", {
+                        class: "btn btn-primary",
+                        disabled: s.busy
+                      }, "Enviar solicitação", 8, ["disabled"])
+                    ], 40, ["onSubmit", "onInput"]), (s.supplyProtocol)
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 0,
+                          role: "status"
+                        }, "Protocolo " + _toDisplayString(s.supplyProtocol), 1))
+                      : _createCommentVNode("", true)]))
+                  : _createCommentVNode("", true),
                 (s.agenda && ['overview','agenda','materials'].includes(s.section))
                   ? (_openBlock(), _createElementBlock("div", {
-                      key: 5,
+                      key: 6,
                       class: _normalizeClass(["teacher-overview", {'dashboard-grid':s.section==='overview' && available('agenda') && available('diary')}])
                     }, [(available('diary') && s.section!=='agenda')
                       ? (_openBlock(), _createElementBlock("section", {
@@ -2125,7 +2191,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 }), 128)),
                 (s.tabs.includes('diary') && s.agenda?.diaries.length && available('diary'))
                   ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                      key: 6,
+                      key: 7,
                       id: "teacher-diary",
                       "aria-label": "Diário de classe"
                     }, [(_openBlock(), _createBlock(_component_school_diary, {
@@ -2141,7 +2207,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='news' && available('news'))
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 7,
+                      key: 8,
                       class: "panel"
                     }, [
                       _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, "Comunicados da escola")]),
@@ -2178,7 +2244,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.tabs.includes('webmail') && available('webmail'))
                   ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                      key: 8,
+                      key: 9,
                       "aria-label": "E-mail institucional"
                     }, [(_openBlock(), _createBlock(_component_portal_mail, {
                       key: s.schoolId,
@@ -2188,7 +2254,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.tabs.includes('support') && available('support'))
                   ? _withDirectives((_openBlock(), _createElementBlock("div", {
-                      key: 9,
+                      key: 10,
                       id: "teacher-protocols"
                     }, [(_openBlock(), _createBlock(_component_portal_protocols, {
                       key: s.user.id+':'+s.schoolId,
@@ -2200,7 +2266,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.section==='help')
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 10,
+                      key: 11,
                       class: "panel family-detail-panel teacher-guide"
                     }, [_createElementVNode("h2", null, "Guia de uso do diário"), _createElementVNode("div", { class: "teacher-guide-content" }, [_createElementVNode("ol", null, [
                       _createElementVNode("li", null, [_createTextVNode("Na Visão geral, localize a turma e a disciplina em "), _createElementVNode("strong", null, "Minhas turmas"), _createTextVNode(". A coordenação confere o vínculo no Diário Escolar.")]),
@@ -4348,6 +4414,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
 
     return (_openBlock(), _createElementBlock("dialog", {
       class: "work-close-dialog",
+      "data-confirmation": kind==='confirm' ? '' : undefined,
       "aria-labelledby": "pige-dialog-heading",
       "aria-describedby": "pige-dialog-message",
       onCancel: _withModifiers($event => (finish(false)), ["prevent"]),
@@ -4393,6 +4460,6 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       : _createCommentVNode("", true), _createElementVNode("button", {
       type: "submit",
       class: _normalizeClass(["btn", destructive?'work-close-confirm':'btn-primary'])
-    }, _toDisplayString(confirmLabel), 3)])], 40, ["onSubmit"])], 40, ["onCancel", "onClose"]))
+    }, _toDisplayString(confirmLabel), 3)])], 40, ["onSubmit"])], 40, ["data-confirmation", "onCancel", "onClose"]))
   }
 }};

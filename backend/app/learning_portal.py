@@ -58,7 +58,9 @@ def own_profile_students(db, user, school_id='', *, financial=False):
         designated = select(m.Enrollment.id).where(
             m.Enrollment.school_id == person.school_id, m.Enrollment.student_id == m.Student.id,
             or_(m.Enrollment.financial_person_id == person.id, owns_charge)).correlate(m.Student).exists()
-        scope = link.financial.is_(True) & (link.legal.is_(True) | designated)
+        from .operations_models import Title
+        assigned=select(Title.id).where(Title.school_id==person.school_id,Title.student_id==m.Student.id,Title.person_id==person.id,Title.side=='receber').correlate(m.Student).exists()
+        scope = link.financial.is_(True) & (link.legal.is_(True) | designated | assigned)
     return list(db.scalars(select(m.Student).join(link, link.student_id == m.Student.id).where(
         link.person_id == person.id, link.school_id == person.school_id, link.active.is_(True),
         m.Student.school_id == person.school_id, scope)).unique())

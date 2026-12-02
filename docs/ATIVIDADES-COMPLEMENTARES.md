@@ -6,7 +6,7 @@ No Gestor, abra **Secretaria → Atividades Complementares**. Uma instalação n
 
 O Gestor deve permitir achar cada cadastro sem adivinhar em um seletor genérico. Use cabeçalho, navegação, barra de ações, filtros, tabelas, paginação quando disponível e estados vazios do próprio Gestor. Mostre uma ação principal com o nome do que será criado. O estado vazio explica o próximo passo e, quando houver permissão, oferece a ação que resolve o pré-requisito. Se não há tipo cadastrado, por exemplo, indique **Cadastrar tipo** antes de abrir uma atividade nova. Nunca cadastre tipos, turmas, ofertas ou campanhas automaticamente.
 
-Criação e edição usam o modal compartilhado do Gestor. Use título específico, campos com rótulo, validação ao lado do campo ou no modal, foco inicial e fechamento pelo mecanismo nativo. Mantenha o contexto da listagem quando cancelar, minimizar ou salvar. A matriz de permissões do Gestor continua valendo tanto na tela quanto na API. Não use `window.alert`, `confirm`, novos temas ou um conjunto paralelo de componentes para substituir o padrão do produto.
+Criação e edição usam o modal compartilhado do Gestor. Use título específico, campos com rótulo, validação ao lado do campo ou no modal, foco inicial e fechamento pelo mecanismo nativo. Mantenha o contexto da listagem quando cancelar, minimizar ou salvar. Ao fechar um cadastro com dados não salvos, o aviso fica dentro do formulário: **Continuar editando** conserva os campos, **Descartar alterações** fecha sem gravar. Não abra um segundo modal para esse descarte. Edição e criação escurecem o fundo sem desfoque; o desfoque fica reservado às confirmações de operação. A matriz de permissões do Gestor continua valendo tanto na tela quanto na API. Não use `window.alert`, `confirm`, novos temas ou um conjunto paralelo de componentes para substituir o padrão do produto.
 
 ### Modelo e sequência de trabalho
 
@@ -42,10 +42,10 @@ Uma oferta pode exigir turmas fixas e permitir escolha individual em grupos. Exe
 
 ## Montar a operação
 
-1. Em **Cadastros e campanhas**, crie os tipos de atividade utilizados pela entidade. Programas são opcionais. Cadastre cada atividade uma vez.
+1. Em **Cadastros e campanhas**, use **Cadastros de apoio** para cadastrar os tipos; programas e espaços são opcionais. Em **Preparar inscrições**, siga **Atividades e oficinas → Turmas → Ofertas e combos**. A etapa **Campanhas** é necessária apenas para a inscrição online.
 2. Cadastre as turmas dessa atividade. Informe local, período, dias, horários e capacidade. Use datas avulsas e exceções para diárias, reposições e feriados. Um espaço compartilhado limita participantes simultâneos de turmas distintas. É possível atribuir lotação específica a uma data.
 3. Em **Ofertas e combos**, escolha as turmas dos grupos de escolha. Mínimo e máximo iguais a um permitem escolher uma oficina entre alternativas. Para incluir duas obrigatórias, selecione as duas e defina ambos os limites como dois. Marque a permanência que pode conter oficinas no próprio período. O instrutor pode ser definido depois.
-4. Defina o público, a data de referência para idade, a vigência, o termo e as condições financeiras. Na diária a família escolhe uma data disponível para todos os componentes. Uma avulsa pode usar preço por oficina selecionada. O combo tem preço pelo conjunto.
+4. Abra **Quem pode participar**, **Valores e cobrança** e **Reserva, confirmação e termo de adesão** na oferta para revisar as regras correspondentes. Defina o público, a data de referência para idade, a vigência, o termo e as condições financeiras. Na diária a família escolhe uma data disponível para todos os componentes. Uma avulsa pode usar preço por oficina selecionada. O combo tem preço pelo conjunto.
 5. Para operar no balcão, abra **Inscrever pelo Gestor**, escolha o aluno e um responsável legal ativo, selecione a oferta e revise as escolhas. O campo de campanha pode ficar em branco.
 
 ## Abrir ou fechar a inscrição online

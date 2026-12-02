@@ -297,7 +297,11 @@ def main():
                 page.get_by_role('button', name='Editar dados').click()
                 expect(diary_option).to_be_checked()
                 diary_option.uncheck()
-                page.get_by_role('button', name='Salvar', exact=True).click()
+                with page.expect_response(lambda r: r.request.method=='PATCH' and
+                                          r.url.endswith('/api/v1/schools/'+sid)) as saved:
+                    page.get_by_role('button', name='Salvar', exact=True).click()
+                assert saved.value.ok, saved.value.text()
+                expect(diary_option).to_have_count(0)
                 expect(census_option).to_have_count(0)
                 expect(page.get_by_role('link', name='Educacenso', exact=True)).to_be_visible()
                 schools = http.get('/api/v1/schools', headers={'Authorization':'Bearer '+token}).json()

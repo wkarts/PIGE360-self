@@ -11,7 +11,11 @@ var PigeWorkshops;
         campaigns: 'Campanhas',
     };
     // Same catalog entities as the API. Navigation does not create records or publish a campaign.
-    const catalogOrder = ['activities', 'groups', 'offers', 'campaigns', 'types', 'programs', 'spaces'];
+    const catalogAreas = [
+        { label: 'Preparar inscrições', items: ['activities', 'groups', 'offers', 'campaigns'] },
+        { label: 'Cadastros de apoio', items: ['types', 'programs', 'spaces'] },
+    ];
+    const offerFormats = { oficina: 'Oficina avulsa', combo: 'Combo de turmas', adicional: 'Atividade adicional', diária: 'Diária' };
     const sections = {
         activities: { create: 'Nova atividade', guidance: 'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty: 'Nenhuma atividade cadastrada.', columns: ['Tipo', 'Programa'], requires: 'types' },
         groups: { create: 'Nova turma', guidance: 'Defina os encontros e as vagas de cada atividade. O instrutor pode ser vinculado depois.', empty: 'Nenhuma turma cadastrada.', columns: ['Atividade e horário', 'Local e lotação'], requires: 'activities' },
@@ -191,9 +195,7 @@ var PigeWorkshops;
             async function closeDialog() {
                 if (state.busy)
                     return;
-                if (dialogDirty() && !await PigeDialogs.confirm('As alterações deste formulário serão descartadas.', {
-                    title: 'Descartar alterações?', confirmLabel: 'Descartar alterações', cancelLabel: 'Continuar editando', destructive: true,
-                }))
+                if (dialogDirty() && !await PigeDialogs.confirmDiscard())
                     return;
                 if (ctrl.signal.aborted || state.busy)
                     return;
@@ -203,6 +205,14 @@ var PigeWorkshops;
                 state.instructorGroup = '';
                 state.action = '';
                 state.error = state.notice = '';
+            }
+            function revealInvalid(event) {
+                // A required field in a collapsed optional section must still be reachable on submit.
+                if (event.target instanceof HTMLElement) {
+                    const section = event.target.closest('details.workshops-options');
+                    if (section instanceof HTMLDetailsElement)
+                        section.open = true;
+                }
             }
             async function submitDialog() {
                 if (state.orderOpen) {
@@ -285,7 +295,7 @@ var PigeWorkshops;
                 switch (row.kind) {
                     case 'activities': return [name(c.type_id), c.program_id ? name(c.program_id) : 'Sem programa'];
                     case 'groups': return [name(c.activity_id) + ' · ' + c.begin.slice(0, 5) + ' às ' + c.finish.slice(0, 5), c.location + ' · ' + c.capacity + ' vagas'];
-                    case 'offers': return [c.kind + ' · ' + (c.audience === 'aberto' ? 'Público aberto' : 'Alunos da escola'), period()];
+                    case 'offers': return [(offerFormats[c.kind] || c.kind) + ' · ' + (c.audience === 'aberto' ? 'Público aberto' : 'Alunos da escola'), period()];
                     case 'campaigns': return [period(), campaignStates[row.state] || row.state];
                     case 'spaces': return [String(c.capacity), String(links.value.get(row.id) || 0)];
                     default: return [String(links.value.get(row.id) || 0)];
@@ -700,7 +710,7 @@ var PigeWorkshops;
                 can,
                 tab,
                 edit,
-                sections, catalogOrder, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
+                sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
                 dateAdd,
                 save,
                 choice,
@@ -733,8 +743,58 @@ var PigeDialogs;
 (function (PigeDialogs) {
     let contextVersion = 0;
     let pending;
-    function cancelPending() { contextVersion++; pending?.cancel(); }
+    let inline;
+    function cancelPending() { contextVersion++; pending?.cancel(); inline?.cancel(); }
     PigeDialogs.cancelPending = cancelPending;
+    function confirmDiscard(message = 'Existem alterações não salvas. Deseja descartá-las?') {
+        // Opt-in: editar/criar mantém a decisão no próprio formulário.
+        const form = Array.from(document.querySelectorAll('[data-inline-discard]'))
+            .filter(el => el.getClientRects().length > 0 && !el.closest('[inert]')).at(-1);
+        const header = form?.querySelector(':scope > .modal-header');
+        if (!form || !header || pending || inline)
+            return Promise.resolve(false);
+        const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const banner = document.createElement('div');
+        banner.className = 'discard-banner';
+        const warning = document.createElement('span');
+        warning.setAttribute('role', 'alert');
+        warning.textContent = message;
+        const keep = document.createElement('button');
+        keep.type = 'button';
+        keep.className = 'btn btn-secondary';
+        keep.textContent = 'Continuar editando';
+        const discard = document.createElement('button');
+        discard.type = 'button';
+        discard.className = 'btn btn-danger';
+        discard.textContent = 'Descartar alterações';
+        const sections = Array.from(form.children).filter((el) => el !== header && el instanceof HTMLElement)
+            .map(el => ({ el, inert: el.inert }));
+        banner.append(warning, keep, discard);
+        header.after(banner);
+        sections.forEach(({ el }) => el.inert = true);
+        return new Promise(resolve => {
+            const finish = (accepted) => {
+                if (inline?.cancel !== cancel)
+                    return;
+                inline = undefined;
+                banner.remove();
+                sections.forEach(({ el, inert }) => el.inert = inert);
+                for (const event of ['pagehide', 'hashchange', 'popstate'])
+                    window.removeEventListener(event, cancel);
+                if (form.getClientRects().length && before?.isConnected)
+                    before.focus({ preventScroll: true });
+                resolve(accepted && form.isConnected);
+            };
+            const cancel = () => finish(false);
+            inline = { form, cancel };
+            for (const event of ['pagehide', 'hashchange', 'popstate'])
+                window.addEventListener(event, cancel);
+            keep.onclick = cancel;
+            discard.onclick = () => finish(true);
+            keep.focus({ preventScroll: true });
+        });
+    }
+    PigeDialogs.confirmDiscard = confirmDiscard;
     function ask(kind, message, options) {
         // Um segundo acionamento não pode aproveitar a decisão do primeiro.
         if (pending) {
@@ -840,6 +900,8 @@ var PigeDialogs;
                 return;
             const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
             const next = dialogs.filter(element => element.getClientRects().length > 0).at(-1) || null;
+            if (inline && inline.form !== next)
+                inline.cancel();
             if (next === current)
                 return;
             if (current) {
@@ -868,7 +930,9 @@ var PigeDialogs;
                         backdrop.dataset.taskPaused = '';
                         document.dispatchEvent(new Event('pige-pause-form'));
                     };
-                    header.appendChild(minimize);
+                    // Keep the close control at the end of the header and its keyboard order.
+                    const close = header.querySelector(':scope > [data-dialog-close]');
+                    header.insertBefore(minimize, close);
                 }
             }
             opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -902,7 +966,10 @@ var PigeDialogs;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                current.querySelector('[data-dialog-close]')?.click();
+                if (inline?.form === current)
+                    inline.cancel();
+                else
+                    current.querySelector('[data-dialog-close]')?.click();
                 return;
             }
             if (event.key !== 'Tab')
@@ -2124,7 +2191,7 @@ var PigePortalTabs;
 /** Portal privado: shell da aplicação, transporte e autorizações escolares preservados. */
 var PigeFamily;
 (function (PigeFamily) {
-    const titles = { workshops: 'Atividades Complementares', webmail: 'E-mail', materials: 'Atividades', absences: 'Justificativas de ausência', overview: 'Visão geral', students: 'Alunos que acompanho', academic: 'Vida acadêmica', news: 'Comunicados', agenda: 'Agenda escolar', finance: 'Financeiro', documents: 'Documentos', support: 'Atendimento' };
+    const titles = { supplies: 'Lista de material', workshops: 'Atividades Complementares', webmail: 'E-mail', materials: 'Atividades', absences: 'Justificativas de ausência', overview: 'Visão geral', students: 'Alunos que acompanho', academic: 'Vida acadêmica', news: 'Comunicados', agenda: 'Agenda escolar', finance: 'Financeiro', documents: 'Documentos', support: 'Atendimento' };
     const workshopCampaign = new URLSearchParams(location.search).get('campaign') || '';
     function routeSection() { const view = new URLSearchParams(location.search).get('view'); return view && titles[view] ? view : location.pathname.includes('documents') ? 'documents' : location.pathname.includes('finance') ? 'finance' : location.pathname.includes('academic') ? 'academic' : 'overview'; }
     function savedSidebarPreference() {
@@ -2719,7 +2786,7 @@ var PigeFamily;
             groups.push({ id: 'family-learning-menu', label: 'Acompanhamento escolar', icon: 'academic', items: [
                     { id: 'students', label: title('students') },
                     { id: 'workshops', label: title('workshops') },
-                    { id: 'materials', label: 'Atividades' },
+                    { id: 'materials', label: 'Atividades' }, { id: 'supplies', label: 'Lista de material' },
                     { id: 'academic', label: title('academic') },
                     { id: 'agenda', label: 'Agenda escolar' },
                     { id: 'news', label: 'Comunicados' },
@@ -2938,7 +3005,23 @@ var PigeFamily;
         if (s.section !== requested || (id && id !== s.studentId))
             updateLocation();
     }
-    Vue.createApp({ components: { 'workshop-panel': PigeWorkshops.component, 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {
+    const operationPortal = { props: ['id', 'mode'], render: PigeRenders.operationPortal, setup(props) {
+            const data = Vue.reactive({ rows: [], error: '', busy: true });
+            const base = '/family/students/' + encodeURIComponent(props.id);
+            async function loadOperations() { data.error = ''; data.busy = true; try {
+                data.rows = await request(base + (props.mode === 'supplies' ? '/supply-lists' : '/school-finance'));
+            }
+            catch (e) {
+                data.error = e instanceof Error ? e.message : String(e);
+            }
+            finally {
+                data.busy = false;
+            } }
+            Vue.onMounted(loadOperations);
+            return { data, money: (v) => (v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), loadOperations,
+                receipt: (kind, id) => run(() => download(base + '/operation-receipts/' + kind + '/' + id + '.pdf', 'comprovante.pdf')) };
+        } };
+    Vue.createApp({ components: { 'workshop-panel': PigeWorkshops.component, 'operation-portal': operationPortal, 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {
             Vue.watch(() => [s.schoolId, s.account?.id, s.studentId, student()?.academic_authorized, student()?.financial_authorized, mail.state.available].join('|'), () => rail.close());
             Vue.watch(() => [s.ready, s.account?.id, s.account?.role, s.schoolId].join('|'), () => {
                 if (s.account && s.schoolId)

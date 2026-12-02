@@ -96,6 +96,17 @@ with sync_playwright() as pw:
         button = catalogo.get_by_role("button", name=label, exact=True)
         button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
+    def header_actions(dialog):
+        header = dialog.locator(".modal-header")
+        expect(header.get_by_role("button", name="Minimizar")).to_be_visible()
+        assert header.evaluate("""header => {
+            const title = header.querySelector('[data-dialog-title]').getBoundingClientRect();
+            const min = header.querySelector('[data-task-minimize]').getBoundingClientRect();
+            const close = header.querySelector('[data-dialog-close]').getBoundingClientRect();
+            return title.right <= min.left + 1 && min.right <= close.left + 1
+                && close.right <= header.getBoundingClientRect().right + 1
+                && close.top < min.bottom && min.top < close.bottom;
+        }"""), "O cabeçalho deve mostrar título, Minimizar e Fechar, nessa ordem"
     def lista(label):
         return pg.get_by_role("table", name=label, exact=True)
     # Start from an empty school: the shortcut creates only the type the manager saves.
@@ -117,7 +128,8 @@ with sync_playwright() as pw:
     if args.evidencias:
         pg.screenshot(path=args.evidencias/"balcao-desktop.png")
     desk.get_by_role("button",name="Cancelar").click()
-    pg.get_by_role("button",name="Descartar alterações",exact=True).click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    pg.get_by_role("dialog").locator(".discard-banner").get_by_role("button",name="Descartar alterações",exact=True).click()
     expect(desk).to_be_hidden()
     pg.get_by_role("button", name="Cadastros e campanhas").click()
     selecionar_catalogo("Atividades e oficinas")
@@ -133,7 +145,19 @@ with sync_playwright() as pw:
     selecionar_catalogo("Ofertas e combos")
     pg.get_by_role("button", name="Editar", exact=True).first.click()
     oferta = pg.get_by_role("dialog", name="Editar oferta")
-    expect(oferta.get_by_role("heading",name="Valores e cobrança")).to_be_attached()
+    header_actions(oferta)
+    expect(oferta.get_by_role("option", name="Oficina avulsa")).to_have_attribute("value", "oficina")
+    extra = oferta.locator("details.workshops-options").filter(has=pg.get_by_role("heading", name="Valores e cobrança"))
+    expect(extra.get_by_label("Política financeira")).to_be_hidden()
+    extra.locator("summary").click()
+    expect(extra.get_by_label("Política financeira")).to_be_visible()
+    extra.locator("summary").click()
+    oferta.get_by_role("button",name="Adicionar grupo de escolha").click()
+    groups = oferta.get_by_role("group",name="Grupo de escolha",exact=False)
+    expect(groups).to_have_count(2)
+    groups.last.get_by_label("Nome do grupo").fill("Segundo grupo de teste")
+    groups.last.get_by_role("button", name="Remover grupo").click()
+    expect(groups).to_have_count(1)
     if args.evidencias:
         pg.screenshot(path=args.evidencias/"modal-oferta-desktop.png")
     oferta.get_by_role("button", name="Cancelar").click()
@@ -159,6 +183,7 @@ with sync_playwright() as pw:
     lista("Tipos de atividade").get_by_role("row").filter(has_text="Arte e movimento").get_by_role("button", name="Editar").click()
     editor = pg.get_by_role("dialog", name="Editar tipo de atividade")
     expect(editor.get_by_label("Nome", exact=True)).to_have_value("Arte e movimento")
+    header_actions(editor)
     assert editor.evaluate("el => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth + 1")
     if args.evidencias:
         pg.screenshot(path=args.evidencias/"edicao-celular.png")

@@ -90,6 +90,9 @@
     align-items: center; padding: max(8px, env(safe-area-inset-top)) 16px 10px; gap: 6px 12px;
   }
   .modal.modal-person .modal-header > .icon-button { grid-column: 2; grid-row: 1; }
+  .modal.modal-person .modal-header:has(> .task-minimize) { grid-template-columns: minmax(0, 1fr) auto 44px; }
+  .modal.modal-person .modal-header > .task-minimize { grid-column: 2; grid-row: 1; }
+  .modal.modal-person .modal-header:has(> .task-minimize) > .icon-button { grid-column: 3; }
   .modal.modal-person .modal-header .eyebrow { display: none; }
   .modal.modal-person .modal-header h2 { font-size: 19px; line-height: 1.35; }
   .modal.modal-person .person-type-picker {
