@@ -1,3 +1,5 @@
+> O padrão é o [Core incluído no pacote](assistant/ENTREGA.md). Este documento descreve a compatibilidade v1 para instalações que optaram pelo serviço separado.
+
 # Assistant Core no PIGE360 Self
 
 Integração opcional, desativada por padrão e habilitada por escola. O painel do Gestor usa a sessão do PIGE360. O navegador nunca recebe o destino do Core, segredo ou token de serviço. Dados escolares e execução bancária permanecem no PIGE360.
