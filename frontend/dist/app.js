@@ -356,6 +356,22 @@ var PigeWorkshops;
                     state.campaignId = props.campaign;
                 }
             }
+            const workshopId = Vue.useId();
+            const managerTabs = () => [
+                { id: 'catalog', label: 'Cadastros e campanhas' },
+                ...(can('workshops.enroll') || can('workshops.bill') ? [{ id: 'records', label: 'Inscrições' }] : []),
+                { id: 'agenda', label: 'Agenda e presença' },
+            ];
+            function workshopKeys(event) {
+                const choices = Array.from(event.currentTarget.querySelectorAll('[role="tab"]:not(:disabled)'));
+                const index = choices.indexOf(event.target);
+                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                if (index < 0 || (!step && !['Home', 'End'].includes(event.key)))
+                    return;
+                event.preventDefault();
+                const target = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : (index + step + choices.length) % choices.length;
+                choices[target]?.focus();
+            }
             async function tab(name) {
                 state.tab = name;
                 state.orderOpen = false;
@@ -367,8 +383,10 @@ var PigeWorkshops;
                 await run(async () => {
                     if (name === 'agenda')
                         await schedule();
-                    else if (name === 'records')
+                    else if (name === 'records') {
+                        await catalog();
                         await records();
+                    }
                     else if (admin)
                         await catalog();
                 });
@@ -567,9 +585,17 @@ var PigeWorkshops;
                     state.orderOpen = false;
                     state.offerId = '';
                     resetOrder();
+                    state.notice = 'Protocolo ' + row.protocol + ' · ' + row.status + '.';
+                    if (admin && state.tab === 'records') {
+                        try {
+                            await records();
+                        }
+                        catch {
+                            state.notice += ' Inscrição registrada. Atualize a listagem para conferir.';
+                        }
+                    }
                     if (!admin && !guest)
                         await loadFamily();
-                    state.notice = 'Protocolo ' + row.protocol + ' · ' + row.status + '.';
                 });
             }
             function action(reg, name) {
@@ -708,7 +734,7 @@ var PigeWorkshops;
                 money,
                 list,
                 can,
-                tab,
+                tab, workshopId, managerTabs, workshopKeys,
                 edit,
                 sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
                 dateAdd,
@@ -7740,6 +7766,7 @@ var PigeOperations;
         cancelled: 'Cancelado',
         posted: 'Efetivado',
         pending: 'Pendente',
+        divergent: 'Divergente',
         matched: 'Conciliado',
         draft: 'Rascunho',
         active: 'Ativo',
@@ -7785,6 +7812,7 @@ var PigeOperations;
                 end: '',
                 category: '',
                 filter: '',
+                financeQuery: '',
                 activeFilter: '',
                 saleFilter: '',
                 person: '',
@@ -7914,18 +7942,40 @@ var PigeOperations;
             async function getReport() {
                 s.report = await call('/report/' + encodeURIComponent(s.kind) + '?' + reportQuery());
             }
+            function clearStatementLines() {
+                s.lines = [];
+                set('statementLines', []);
+            }
+            function selectStatementAccount(event) {
+                const select = event.target;
+                if (s.busy) {
+                    select.value = s.account;
+                    return;
+                }
+                void guarded(async () => {
+                    s.account = select.value;
+                    s.financeQuery = '';
+                    await reload();
+                });
+            }
             async function reload() {
+                const statementAccount = props.page === 'finMatch' ? s.account : '';
+                if (props.page === 'finMatch')
+                    clearStatementLines();
                 if (props.page.startsWith('fin')) {
                     s.data = await call('/finance');
                     for (const k of ['accounts', 'titles', 'invoices', 'recurrences', 'entries', 'closings'])
                         set(k, s.data[k]);
                     set('draftInvoices', s.data.invoices.filter((v) => v.kind === 'invoice' && v.state === 'draft'));
                     set('expenses', s.data.invoices.filter((v) => v.kind === 'expense'));
-                    if (props.page === 'finMatch' && s.account) {
-                        s.lines = await call('/statement-lines/' + s.account);
-                        set('statementLines', s.lines.filter((x) => x.state !== 'matched'));
+                    if (statementAccount && can('finance.reconcile')) {
+                        const lines = await call('/statement-lines/' + statementAccount);
+                        if (s.account === statementAccount) {
+                            s.lines = lines;
+                            set('statementLines', lines.filter(x => x.state !== 'matched'));
+                        }
                     }
-                    if (['finReports', 'finOverview'].includes(props.page))
+                    if (props.page === 'finReports')
                         await getReport();
                 }
                 else {
@@ -8208,6 +8258,45 @@ var PigeOperations;
             }
             const readable = (r) => r.name || r.label || r.description || r.memo || r.data?.description || r.reference || r.kind;
             const resultLabel = (r) => states[r.status || r.state] || r.status || r.state || '';
+            const financeColumns = {
+                finReceive: ['Lançamento', 'Vencimento', 'Valor', 'Saldo a receber', 'Situação'],
+                finPay: ['Lançamento', 'Vencimento', 'Valor', 'Saldo a pagar', 'Situação'],
+                finInvoices: ['Fatura', 'Competência', 'Valor total', 'Parcelas', 'Situação'],
+                finRules: ['Recorrência', 'Próximo ciclo', 'Intervalo', 'Situação'],
+                finCash: ['Movimento', 'Data', 'Conta', 'Valor'],
+                finMatch: ['Histórico', 'Data', 'Valor', 'Sugestões', 'Situação'],
+            };
+            const financeDay = (value) => value?.match(/^\d{4}-\d{2}-\d{2}/) ? value.slice(0, 10).split('-').reverse().join('/') : value || '—';
+            const financeAmount = (value) => value == null ? '—' : money(value);
+            const accountName = (id) => (s.data.accounts || []).find((a) => a.id === id)?.name || '—';
+            function financeCells(r) {
+                const label = readable(r) || '—';
+                switch (props.page) {
+                    case 'finReceive':
+                    case 'finPay': return [label, financeDay(r.due), financeAmount(r.amount), financeAmount(r.balance), resultLabel(r) || '—'];
+                    case 'finInvoices': return [label, financeDay(r.data?.competence), financeAmount(r.data?.total), String(r.data?.installments ?? '—'), resultLabel(r) || '—'];
+                    case 'finRules': return [label, financeDay(r.data?.next), r.data?.interval ? r.data.interval + ' mês(es)' : '—', resultLabel(r) || '—'];
+                    case 'finCash': return [label, financeDay(r.day), accountName(r.account_id), financeAmount(r.amount)];
+                    case 'finMatch': return [label, financeDay(r.day), financeAmount(r.amount), (r.suggestions || []).map((v) => v.ref + ' ' + money(v.amount)).join(' · ') || '—', resultLabel(r) || '—'];
+                    default: return [];
+                }
+            }
+            const listSearch = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+            const financeRows = () => {
+                const query = listSearch(s.financeQuery);
+                return records().filter(r => !query || listSearch(financeCells(r).join(' ')).includes(query));
+            };
+            const dashboardTotals = () => {
+                const titles = (s.data.titles || []);
+                const total = (test) => titles.filter(test).reduce((n, r) => n + (r.balance ?? 0), 0);
+                const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
+                return [
+                    { label: 'Saldo a receber', value: total(r => r.side === 'receber'), icon: 'billing' },
+                    { label: 'Saldo a pagar', value: total(r => r.side === 'pagar'), icon: 'records' },
+                    { label: 'Recebíveis pendentes com vencimento passado', value: total(r => r.side === 'receber' && (r.status === 'overdue' || r.status === 'partial' && r.due < today)), icon: 'clock' },
+                    { label: 'Saldo das contas acessíveis', value: (s.data.accounts || []).reduce((n, r) => n + (r.balance ?? 0), 0), icon: 'bank' },
+                ];
+            };
             async function download(path, filename) {
                 await guarded(() => props.download(base + path, filename));
             }
@@ -8224,7 +8313,7 @@ var PigeOperations;
                 reserveDemand,
                 formList,
                 can,
-                reload,
+                reload, selectStatementAccount,
                 guarded,
                 startForm,
                 submit,
@@ -8232,7 +8321,7 @@ var PigeOperations;
                 visibleFields,
                 publishList,
                 lookup,
-                records,
+                records, financeColumns, financeCells, financeRows, financeDay, financeAmount, accountName, dashboardTotals,
                 readable,
                 resultLabel,
                 money,
@@ -8266,8 +8355,17 @@ var PigeUI;
     const registryPages = ['people', 'students', 'teachers', 'employees', 'guardians', 'suppliers', 'providers', 'customers', 'partners'];
     const businessTypes = { suppliers: { code: 'supplier', singular: 'fornecedor', category: 'Categoria de fornecimento' }, providers: { code: 'service_provider', singular: 'prestador de serviços', category: 'Especialidade / serviço' }, customers: { code: 'customer', singular: 'cliente', category: 'Categoria do cliente' }, partners: { code: 'partner', singular: 'sócio', category: 'Vínculo societário' } };
     const pageLabels = { ...PigeOperations.pages, workshops: 'Atividades Complementares', educacenso: 'Educacenso', diagnostics: 'Diagnóstico', online: 'Inscrições online', banking: 'Cobranças', integrations: 'Bancária', connect: 'WhatsApp', email: 'E-mail', webmail: 'E-mail', dashboard: 'Visão geral', help: 'Guia de uso', people: 'Cadastro único', students: 'Alunos', teachers: 'Professores', employees: 'Funcionários', guardians: 'Pais e responsáveis', suppliers: 'Fornecedores', providers: 'Prestadores de serviços', customers: 'Clientes', partners: 'Sócios', academic: 'Estrutura acadêmica', diary: 'Diário Escolar', enrollments: 'Matrículas', documents: 'Pendências documentais', contracts: 'Modelos e contratos', protocols: 'Protocolos', community: 'Notícias e eventos', certificate: 'Certificados A1', 'pending-signatures': 'Assinaturas pendentes', 'signature-review': 'Conferência de assinaturas', reports: 'Relatórios', settings: 'Instituição', users: 'Usuários e acessos', audit: 'Auditoria', 'legacy-import': 'Portabilidade de dados' };
+    const financeNav = [
+        { page: 'finOverview', icon: 'dashboard' }, { page: 'finReceive', icon: 'billing' },
+        { page: 'finInvoices', icon: 'documents' }, { page: 'finRules', icon: 'clock' },
+        { page: 'finPay', icon: 'records' }, { page: 'finCash', icon: 'bank' },
+        { page: 'finMatch', icon: 'audit' }, { page: 'finReports', icon: 'reports' },
+        { page: 'finSettings', icon: 'admin' },
+    ];
+    const financePages = financeNav.map(item => item.page);
     const tabIconAliases = {
         webmail: 'email', email: 'integrations', banking: 'billing', integrations: 'bank', connect: 'whatsapp',
+        ...Object.fromEntries(financeNav.map(({ page, icon }) => [page, icon])), workshops: 'academic',
         help: 'academic', enrollments: 'enrollment', diary: 'academic', contracts: 'documents',
         'pending-signatures': 'documents', 'signature-review': 'certificate', community: 'online',
         settings: 'school', users: 'access', 'legacy-import': 'portability',
@@ -11116,7 +11214,7 @@ var PigeUI;
             clearPhotos();
             clearProfilePreview();
         }
-        return { tabIcon, rail, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
+        return { tabIcon, rail, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, financeNav, financePages, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
     }
     const components = { 'workshop-panel': PigeWorkshops.component, 'operations-panel': PigeOperations.component, 'educacenso-panel': PigeEducacenso.component, 'contract-value-field': PigeContractFields.component, 'enrollment-workflow': PigeEnrollmentWorkflow.component, 'academic-preparation': PigeAcademicPreparation.component, 'notification-email': PigeNotificationEmail.component, 'camera-capture': PigeCamera.component, 'users-panel': PigeUsers.component, 'institutional-email': PigeEmail.component, 'audit-panel': PigeAudit.component, 'lifecycle-panel': PigeLifecycle.component, 'mailcow-panel': PigeMailcow.component, 'school-community': PigeCommunity.component, 'learning-panel': PigeLearning.component, 'reports-panel': PigeReports.component, 'legacy-import-panel': PigeLegacyImport.component, 'diagnostics-panel': PigeDiagnostics.component, 'expansion-panel': PigeExpansion.component, 'diary-panel': PigeDiary.component, 'contracts-panel': PigeContracts.component, 'signing-panel': PigeSigning.component, 'assist-panel': PigeAssist.component };
     function mountDesk(page, shared, portalTarget) {

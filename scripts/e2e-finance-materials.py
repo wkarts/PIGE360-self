@@ -25,6 +25,7 @@ os.environ["APP_URL"] = base
 from app.main import app
 import uvicorn
 from playwright.sync_api import sync_playwright, expect
+from test_finance_materials import account, post, TODAY
 
 gen = t.client.__wrapped__()
 client = next(gen)
@@ -113,6 +114,74 @@ with sync_playwright() as pw:
         pg.screenshot(path=args.screenshots / "recebivel-modal.png", animations="disabled")
     pg.get_by_role("dialog", name="Novo recebível").get_by_role("button", name="Registrar título").click()
     expect(pg.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+    table = pg.get_by_role("table", name="Contas a receber", exact=True)
+    expect(table.get_by_role("columnheader", name="Saldo a receber")).to_be_visible()
+    expect(table.get_by_text("10/01/2027", exact=True)).to_be_visible()
+    query = pg.get_by_role("searchbox", name="Buscar nesta listagem")
+    query.fill("sem correspondência")
+    expect(pg.get_by_role("heading", name="Nenhum resultado para a busca")).to_be_visible()
+    pg.get_by_role("button", name="Limpar busca").click()
+    expect(table.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "financeiro-recebiveis.png", animations="disabled")
+    pg.set_viewport_size({"width":390,"height":844})
+    expect(table.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    pg.set_viewport_size({"width":1366,"height":844})
+    toggle = pg.get_by_role("button", name="Financeiro", exact=True)
+    if toggle.get_attribute("aria-expanded") != "true":
+        toggle.click()
+    menu = pg.locator("#finance-menu")
+    expect(menu.locator("a svg use")).to_have_count(10)
+    assert all(menu.locator("a svg use").evaluate_all(
+        """nodes => nodes.map(node => node.getAttribute("href")?.startsWith("/ui-icons.svg#"))"""
+    ))
+    menu.get_by_role("link", name="Visão geral financeira", exact=True).click()
+    indicators = pg.get_by_role("group", name="Indicadores financeiros")
+    expect(indicators.get_by_text("Saldo a receber", exact=True)).to_be_visible()
+    expect(indicators.get_by_text("R$ 75,50", exact=True)).to_be_visible()
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "financeiro-painel.png", animations="disabled")
+    for title in ("Faturas", "Recorrências", "Contas a pagar e despesas", "Caixa e contas bancárias",
+                  "Conciliação", "Relatórios financeiros", "Configurações financeiras", "Cobranças"):
+        menu.get_by_role("link", name=title, exact=True).click()
+        expect(pg.get_by_role("heading", name=title, level=1, exact=True)).to_be_visible()
+    expect(pg.get_by_role("heading", name="Cobranças e recebimentos")).to_be_visible()
+    # A deferred statement must not let an older account populate the table or form options.
+    account_a = account(api, "Conta fictícia A")
+    account_b = account(api, "Conta fictícia B")
+    for ident, description in ((account_a, "Extrato exclusivo A"), (account_b, "Extrato exclusivo B")):
+        post(api, "statements/confirm", account_id=ident, filename="extrato.csv", format="CSV",
+             content=f"data;valor;descricao;id\n{TODAY};98,00;{description};{ident}")
+    menu.get_by_role("link", name="Conciliação", exact=True).click()
+    selector = pg.get_by_role("combobox", name="Conta do extrato", exact=True)
+    pg.get_by_role("button", name="Atualizar", exact=True).click()
+    expect(selector.locator("option")).to_have_count(3)
+    expect(selector).to_be_enabled()
+    held = []
+    with pg.expect_request(f"**/statement-lines/{account_a}"):
+        pg.route(f"**/statement-lines/{account_a}", lambda route: held.append(route))
+        selector.select_option(account_a)
+    expect(selector).to_be_disabled()
+    expect(pg.get_by_text("Carregando o extrato da conta selecionada…")).to_be_visible()
+    assert len(held) == 1
+    # Even an event injected during the request cannot change the active selection.
+    selector.evaluate("(field, id) => { field.value=id; field.dispatchEvent(new Event('change')); }", account_b)
+    expect(selector).to_have_value(account_a)
+    held.pop().continue_()
+    expect(pg.get_by_text("Extrato exclusivo A",exact=True)).to_be_visible()
+    selector.select_option(account_b)
+    expect(pg.get_by_text("Extrato exclusivo B",exact=True)).to_be_visible()
+    expect(pg.get_by_text("Extrato exclusivo A",exact=True)).to_have_count(0)
+    pg.get_by_text("Outras ações",exact=True).click()
+    pg.get_by_role("button",name="Conciliar movimento",exact=True).click()
+    chooser = pg.get_by_role("dialog").get_by_role("combobox",name="Linha do extrato",exact=True)
+    expect(chooser.locator("option")).to_have_count(2)
+    expect(chooser.locator("option").last).to_have_text("Extrato exclusivo B")
+    pg.get_by_role("dialog").get_by_role("button",name="Cancelar",exact=True).click()
+    selector.select_option("")
+    expect(pg.get_by_text("Extrato exclusivo B",exact=True)).to_have_count(0)
+    expect(pg.get_by_role("heading",name="Selecione uma conta para consultar o extrato")).to_be_visible()
     fam = browser()
     pf = session(fam, "/family?view=finance", "familia@example.com", True)
     expect(pf.get_by_role("heading", name="Faturas e recebimentos")).to_be_visible()
