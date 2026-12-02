@@ -32,3 +32,7 @@
 .institution-access-links dl { display: grid; gap: .75rem; margin: .75rem 0; }
 .institution-access-links dt { font-weight: 600; }
 .institution-access-links dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
+
+/* Workshop filters share the registry form and expand only when needed. */
+.workshop-filters > summary{cursor:pointer;font-weight:600;padding-block:.65rem;color:var(--ink)}
+.workshop-filters[open] > summary{margin-bottom:.5rem}
