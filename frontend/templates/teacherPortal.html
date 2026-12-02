@@ -1,4 +1,4 @@
-<div class="family-root" :aria-busy="s.busy">
+<div class="family-root" :aria-busy="s.busy" @keydown.esc="operator.open=false">
   <a class="skip" href="#teacher-content">Ir para conteúdo</a>
   <main v-if="!s.ready" id="teacher-content" class="loading-screen" role="status">Carregando seu espaço…</main>
   <main v-else-if="!s.user" id="teacher-content" class="auth-layout family-auth">
@@ -61,7 +61,7 @@
           <select v-if="s.schools.length>1" aria-label="Selecionar instituição" :value="s.schoolId" :disabled="s.busy" @change="selectSchool"><option v-for="item in s.schools" :key="item.id" :value="item.id">{{item.name}}</option></select>
           <strong v-else>{{s.schools[0]?.name || identity.display_name}}</strong>
         </div>
-        <div class="family-account">
+        <button v-if="s.schoolId" type="button" class="icon-button" :disabled="s.busy" @click="operator.open=!operator.open" :aria-expanded="operator.open" :aria-label="operator.open?'Fechar assistente':'Abrir assistente'" :title="operator.open?'Fechar assistente':'Abrir assistente'"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#integrations"/></svg></button><div class="family-account">
           <div><strong>{{s.user.name}}</strong><small>{{s.user.role==='instructor'?'Professor de Oficina':'Professor'}}</small></div>
           <span class="family-avatar" :title="s.user.name" aria-hidden="true">{{initials(s.user.name)}}</span>
           <button type="button" class="icon-button" aria-label="Sair" title="Sair" :disabled="s.busy" @click="logout"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#logout"/></svg></button>
@@ -80,7 +80,7 @@
       </div>
       <main id="teacher-content" class="family-content teacher-content" tabindex="-1">
         <div id="teacher-view" role="tabpanel" :aria-labelledby="'teacher-tab-'+s.section">
-          <section class="panel" @keydown.esc="operator.open=false"><button class="btn btn-secondary" type="button" @click="operator.open=!operator.open">{{operator.open?'Fechar assistente':'Abrir assistente'}}</button><assistant-operator v-if="operator.open" :key="s.schoolId" :root="'/schools/'+s.schoolId" :transport="operatorTransport" :download="download" label="Portal · instituição ativa"></assistant-operator></section><div class="page-header">
+          <section v-if="operator.open" class="panel"><assistant-operator :key="s.schoolId" :root="'/schools/'+s.schoolId" :transport="operatorTransport" :download="download" label="Portal · instituição ativa"></assistant-operator></section><div class="page-header">
             <div><p class="breadcrumb">Portal do professor / {{title(s.section)}}</p><h1 id="teacher-title" tabindex="-1">{{title(s.section)}}</h1></div>
             <button v-if="s.section!=='help'" type="button" class="btn btn-secondary" @click="navigate('help')">Guia de uso</button>
           </div>

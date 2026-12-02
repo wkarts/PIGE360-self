@@ -1609,7 +1609,8 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
 
     return (_openBlock(), _createElementBlock("div", {
       class: "family-root",
-      "aria-busy": s.busy
+      "aria-busy": s.busy,
+      onKeydown: _withKeys($event => (operator.open=false), ["esc"])
     }, [_createElementVNode("a", {
       class: "skip",
       href: "#family-content"
@@ -1928,6 +1929,21 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                       }, _toDisplayString(s.schools[id]||id), 9, ["value"]))
                     }), 128))], 40, ["value", "onChange", "disabled"])]))
                   : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(s.schools[s.schoolId] || identity.display_name), 1))]),
+                (s.schoolId)
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      type: "button",
+                      class: "icon-button",
+                      disabled: s.busy,
+                      onClick: $event => (operator.open=!operator.open),
+                      "aria-expanded": operator.open,
+                      "aria-label": operator.open?'Fechar assistente':'Abrir assistente',
+                      title: operator.open?'Fechar assistente':'Abrir assistente'
+                    }, [(_openBlock(), _createElementBlock("svg", {
+                      class: "ui-icon",
+                      "aria-hidden": "true"
+                    }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })]))], 8, ["disabled", "onClick", "aria-expanded", "aria-label", "title"]))
+                  : _createCommentVNode("", true),
                 _createElementVNode("div", { class: "family-account" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.account.name), 1), _createElementVNode("small", null, _toDisplayString(s.account.role==='student'?'Aluno':'Responsável'), 1)]), _createElementVNode("span", {
                   class: "family-avatar",
                   "aria-hidden": "true"
@@ -2006,22 +2022,18 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                 role: "tabpanel",
                 "aria-labelledby": s.tabs.length?'family-tab-'+s.section:'family-title'
               }, [
-                _createElementVNode("section", {
-                  class: "panel",
-                  onKeydown: _withKeys($event => (operator.open=false), ["esc"])
-                }, [_createElementVNode("button", {
-                  class: "btn btn-secondary",
-                  type: "button",
-                  onClick: $event => (operator.open=!operator.open)
-                }, _toDisplayString(operator.open?'Fechar assistente':'Abrir assistente'), 9, ["onClick"]), (operator.open)
-                  ? (_openBlock(), _createBlock(_component_assistant_operator, {
+                (operator.open)
+                  ? (_openBlock(), _createElementBlock("section", {
+                      key: 0,
+                      class: "panel"
+                    }, [(_openBlock(), _createBlock(_component_assistant_operator, {
                       key: s.schoolId,
                       root: '/schools/'+s.schoolId,
                       transport: request,
                       download: download,
                       label: "Portal · instituição ativa"
-                    }, null, 8, ["root", "transport", "download"]))
-                  : _createCommentVNode("", true)], 40, ["onKeydown"]),
+                    }, null, 8, ["root", "transport", "download"]))]))
+                  : _createCommentVNode("", true),
                 _createElementVNode("div", { class: "page-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "breadcrumb" }, _toDisplayString(portalName()) + " / " + _toDisplayString(title()), 1), _createElementVNode("h1", {
                   id: "family-title",
                   tabindex: "-1"
@@ -2033,14 +2045,14 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                 }, _toDisplayString(s.busy?'Atualizando…':'Atualizar'), 9, ["onClick", "disabled"])]),
                 (s.error)
                   ? (_openBlock(), _createElementBlock("p", {
-                      key: 0,
+                      key: 1,
                       class: "alert error",
                       role: "alert"
                     }, _toDisplayString(s.error), 1))
                   : _createCommentVNode("", true),
                 (s.busy)
                   ? (_openBlock(), _createElementBlock("p", {
-                      key: 1,
+                      key: 2,
                       class: "loading-strip",
                       role: "status"
                     }, "Atualizando os dados do portal…"))
@@ -2070,10 +2082,10 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                   : _createCommentVNode("", true),
                 (s.contextError && s.section!=='webmail')
                   ? (_openBlock(), _createElementBlock("section", {
-                      key: 3,
+                      key: 4,
                       class: "panel family-empty"
                     }, [_createElementVNode("h2", null, "Não foi possível carregar seu vínculo"), _createElementVNode("p", null, "Confira a instituição selecionada e tente atualizar. Se o problema continuar, procure a secretaria.")]))
-                  : (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [
+                  : (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [
                       (s.section==='workshops' && s.studentId)
                         ? (_openBlock(), _createBlock(_component_workshop_panel, {
                             area: "family",
@@ -2990,7 +3002,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
               ], 8, ["aria-labelledby"])]),
               _createElementVNode("footer", { class: "family-footer" }, [_createTextVNode(_toDisplayString(identity.display_name) + " · " + _toDisplayString(portalName()) + " ", 1), _createElementVNode("span", null, "Atendimento pela secretaria")])
             ], 8, ["inert"])
-          ], 2))], 8, ["aria-busy"]))
+          ], 2))], 40, ["aria-busy", "onKeydown"]))
   }
 },learning:function render(_ctx, _cache) {
   with (_ctx) {
