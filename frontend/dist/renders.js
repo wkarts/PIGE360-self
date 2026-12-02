@@ -4069,6 +4069,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 }, "Buscar matrículas", 8, ["disabled", "onClick"]),
                 _createElementVNode("label", null, [_createTextVNode("Matrícula"), _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": $event => ((charge.enrollment) = $event),
+                  "aria-label": "Matrícula",
                   required: "",
                   disabled: state.busy
                 }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(charge.items, (item) => {
@@ -4114,6 +4115,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 ]])]),
                 _createElementVNode("label", null, [_createTextVNode("Modalidade"), _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": $event => ((charge.mode) = $event),
+                  "aria-label": "Modalidade",
                   disabled: state.busy
                 }, [_createElementVNode("option", { value: "manual" }, "Cobrança interna"), _createElementVNode("option", { value: "PIX" }, "Pix"), _createElementVNode("option", { value: "BOLETO" }, "Boleto")], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, charge.mode]])]),
                 _createElementVNode("button", {

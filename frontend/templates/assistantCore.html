@@ -48,13 +48,13 @@
     <form v-if="!charge.operation" class="assistant-preview" @submit.prevent="prepareCharge">
       <label>Buscar matrícula<input v-model="charge.query" maxlength="160" :disabled="state.busy"></label>
       <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="searchEnrollments">Buscar matrículas</button>
-      <label>Matrícula<select v-model="charge.enrollment" required :disabled="state.busy"><option value="">Selecione</option><option v-for="item in charge.items" :key="item.id" :value="item.id">{{item.student_name}} · {{item.class_name}}</option></select></label>
+      <label>Matrícula<select v-model="charge.enrollment" aria-label="Matrícula" required :disabled="state.busy"><option value="">Selecione</option><option v-for="item in charge.items" :key="item.id" :value="item.id">{{item.student_name}} · {{item.class_name}}</option></select></label>
       <p v-if="charge.total>charge.items.length">{{charge.items.length}} de {{charge.total}} matrículas. Refine a busca pelo nome.</p>
       <label>Descrição<input v-model="charge.description" required minlength="3" maxlength="450" :disabled="state.busy"></label>
       <label>Valor por parcela (R$)<input v-model="state.amount" inputmode="decimal" required :disabled="state.busy"></label>
       <label>Primeiro vencimento<input v-model="state.due" type="date" required :disabled="state.busy"></label>
       <label>Parcelas<input v-model.number="charge.count" type="number" min="1" max="24" required :disabled="state.busy"></label>
-      <label>Modalidade<select v-model="charge.mode" :disabled="state.busy"><option value="manual">Cobrança interna</option><option value="PIX">Pix</option><option value="BOLETO">Boleto</option></select></label>
+      <label>Modalidade<select v-model="charge.mode" aria-label="Modalidade" :disabled="state.busy"><option value="manual">Cobrança interna</option><option value="PIX">Pix</option><option value="BOLETO">Boleto</option></select></label>
       <button class="btn btn-primary" :disabled="state.busy">Avançar para conferência</button>
     </form>
     <section v-if="charge.operation" aria-label="Conferência da cobrança" class="assistant-result">
