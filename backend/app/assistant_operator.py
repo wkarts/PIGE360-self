@@ -201,6 +201,16 @@ class Host:
         records = [values]
         if binding.record_field:
             record = scoped(db, binding.record, arguments[binding.record_field], school.id)
+            if binding.record is m.Student and any(context.business[key] != 'all' for key in ('unit', 'period')):
+                query = select(m.Enrollment.id).join(m.ClassGroup, m.ClassGroup.id == m.Enrollment.class_group_id).where(
+                    m.Enrollment.school_id == school.id, m.ClassGroup.school_id == school.id,
+                    m.Enrollment.student_id == record.id)
+                if context.business['unit'] != 'all':
+                    query = query.where(m.ClassGroup.unit_id == context.business['unit'])
+                if context.business['period'] != 'all':
+                    query = query.where(m.Enrollment.academic_year_id == context.business['period'])
+                if db.scalar(query.limit(1)) is None:
+                    raise Fault('stale_context', 'O aluno não possui matrícula na unidade e ano letivo selecionados.', 403)
             for model, scope in ((m.Unit, 'unit'), (m.AcademicYear, 'period')):
                 if binding.record is model and context.business[scope] != 'all' and record.id != context.business[scope]:
                     raise Fault('stale_context', 'O cadastro pertence a outra unidade ou ano letivo.', 403)
@@ -273,7 +283,7 @@ class Host:
         if binding.model: params['data'] = binding.model.model_validate(args['data'])
         if binding.operation.id == 'teacher.schedule': params['week'] = date.fromisoformat(args['week'])
         if binding.operation.id == 'enrollments.draft': params['activate'] = False
-        if binding.operation.id == 'students.list':
+        if binding.operation.id in {'students.list', 'students.detail'}:
             params.update(academic_year_id='' if context.business['period'] == 'all' else context.business['period'],
                           unit_id='' if context.business['unit'] == 'all' else context.business['unit'])
         selected = {}

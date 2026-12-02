@@ -134,6 +134,41 @@ def test_unit_year_filter_and_teacher_assignment_are_native(api):
     assert [item['id'] for item in result['assignments']] == [assignment['id']]
 
 
+def test_student_detail_rechecks_unit_year_and_filters_native_enrollments(api):
+    from app.main import app
+    from app._assistant_vendor.argws_assistant.engine import Engine
+    catalog = api.catalogs(capacity=3)
+    student = api.student('Aluno em dois anos ficticios')
+    outside = api.student('Aluno fora do recorte ficticio')
+    selected = api.enroll(student, catalog['group'])
+    unit = api.post('/units', {'name': 'Unidade B ficticia'})
+    year = api.post('/academic-years', {'name': '2027', 'starts_on': '2027-01-01', 'ends_on': '2027-12-31'})
+    group = api.post('/class-groups', {'name': 'Turma B ficticia', 'unit_id': unit['id'],
+        'academic_year_id': year['id'], 'grade_id': catalog['grade']['id'],
+        'shift_id': catalog['shift']['id'], 'capacity': 3})
+    for item in (student, outside):
+        api.post('/enrollments', {'student_id': item['id'], 'class_group_id': group['id'], 'enrolled_on': '2027-02-01'})
+    scoped_headers = {**headers(api), 'X-Assistant-Period': catalog['year']['id'], 'X-Assistant-Unit': catalog['unit']['id']}
+    for operation, arguments in (
+        ('students.detail', {'student_id': outside['id']}),
+        ('students.correct', {'student_id': outside['id'], 'data': {'version': outside['version'], 'data': {'previous_school': 'Indevido'}}}),
+    ):
+        response = api.client.post(api.base+'/assistant/v2/operations', headers=scoped_headers,
+            json={'operation': operation, 'arguments': arguments, 'client_key': uuid4().hex})
+        assert response.status_code == 403, response.text
+    response = api.client.post(api.base+'/assistant/v2/operations', headers=scoped_headers,
+        json={'operation': 'students.detail', 'arguments': {'student_id': student['id']}, 'client_key': uuid4().hex})
+    assert response.status_code == 200, response.text
+    row = response.json()
+    Engine.run_one(*app.state.assistant_operator.worker_state())
+    response = api.client.get(api.base+'/assistant/v2/operations/'+row['id'], headers=scoped_headers)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result['status'] == 'completed', result
+    assert [item['id'] for item in result['result']['enrollments']] == [selected['id']]
+    assert len(api.get('/students/'+student['id'])['enrollments']) == 2
+
+
 def test_native_concurrency_blocks_overwrite(api):
     student = api.student()
     row = call(api, 'POST', '/operations', {'operation': 'students.correct', 'arguments': {
