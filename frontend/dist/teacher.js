@@ -1142,9 +1142,9 @@ var PigeAPI;
     PigeAPI.post = post;
     function patch(path, body) { return request(path, { method: 'PATCH', body: JSON.stringify(body) }); }
     PigeAPI.patch = patch;
-    async function fileResponse(path) {
+    async function fileResponse(path, extraHeaders) {
         const epoch = scopeEpoch;
-        const send = () => fetch('/api/v1' + path, { headers: scopedHeaders(path), signal: scopeController.signal, credentials: 'same-origin', cache: 'no-store' });
+        const send = () => fetch('/api/v1' + path, { headers: scopedHeaders(path, extraHeaders), signal: scopeController.signal, credentials: 'same-origin', cache: 'no-store' });
         let response = await send();
         checkScope(epoch);
         if (response.status === 401 && token) {
@@ -1178,9 +1178,9 @@ var PigeAPI;
         return URL.createObjectURL(blob);
     }
     PigeAPI.objectUrl = objectUrl;
-    async function download(path, filename) {
+    async function download(path, filename, extraHeaders) {
         const epoch = scopeEpoch;
-        const response = await fileResponse(path);
+        const response = await fileResponse(path, extraHeaders);
         const blob = await response.blob();
         checkScope(epoch);
         const url = URL.createObjectURL(blob);
@@ -3041,8 +3041,101 @@ var PigePortalTabs;
     }
     PigePortalTabs.keyTarget = keyTarget;
 })(PigePortalTabs || (PigePortalTabs = {}));
+var PigeOperator;
+(function (PigeOperator) {
+    let scriptPromise = null;
+    function load() {
+        if (!scriptPromise) {
+            const style = document.createElement('link');
+            style.rel = 'stylesheet';
+            style.href = '/assistant-assets/operator.css';
+            document.head.append(style);
+            scriptPromise = Promise.all(['operator', 'launcher', 'settings'].map(name => new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = '/assistant-assets/' + name + '.js'; script.onload = () => resolve(); script.onerror = () => { script.remove(); reject(new Error('Assistente indisponível.')); }; document.head.append(script); }))).then(() => undefined).catch(e => { scriptPromise = null; throw e; });
+        }
+        return scriptPromise;
+    }
+    function useLauncher(options) {
+        let avatar, key = '', epoch = 0, alive = true;
+        async function update() { const id = options.identity(); if (!id) {
+            ++epoch;
+            avatar?.destroy();
+            avatar = undefined;
+            key = '';
+            return;
+        } if (id !== key) {
+            const current = ++epoch;
+            avatar?.destroy();
+            avatar = undefined;
+            key = id;
+            try {
+                await load();
+                if (!alive || current !== epoch)
+                    return;
+                avatar = window.ARGWSLauncher.mount(document.body, { key: id, toggle: options.toggle });
+            }
+            catch {
+                return;
+            }
+        } avatar?.update(options.disabled(), options.expanded()); }
+        Vue.onMounted(() => { void update(); });
+        Vue.watch(() => [options.identity(), options.disabled(), options.expanded()].join('|'), () => { void update(); });
+        Vue.onUnmounted(() => { alive = false; ++epoch; avatar?.destroy(); });
+    }
+    PigeOperator.useLauncher = useLauncher;
+    PigeOperator.component = { props: { root: { type: String, required: true }, transport: { type: Function, required: true }, download: { type: Function, required: true }, period: { type: String, default: 'all' }, unit: { type: String, default: 'all' }, label: { type: String, default: 'Instituição ativa' }, docked: Boolean, configuration: Boolean, close: Function, settings: Function }, render: PigeRenders.assistantOperator,
+        setup(props) {
+            const state = Vue.reactive({ target: 'assistant-' + crypto.randomUUID(), error: '' });
+            let panel, sequence = 0;
+            let controller = new AbortController();
+            async function mount() {
+                const token = ++sequence;
+                panel?.destroy();
+                controller.abort();
+                controller = new AbortController();
+                state.error = '';
+                const root = props.root, period = props.period, unit = props.unit;
+                try {
+                    await load();
+                    if (token !== sequence)
+                        return;
+                    const element = document.getElementById(state.target);
+                    if (!element)
+                        return;
+                    const headers = { 'X-Assistant-Period': period, 'X-Assistant-Unit': unit };
+                    async function request(path, options) {
+                        if (token !== sequence)
+                            throw new DOMException('Contexto alterado', 'AbortError');
+                        const body = options.body instanceof FormData ? options.body : options.body === undefined ? undefined : JSON.stringify(options.body);
+                        const result = await props.transport(root + '/assistant/v2' + path, { method: options.method, body, headers, signal: controller.signal });
+                        if (token !== sequence)
+                            throw new DOMException('Contexto alterado', 'AbortError');
+                        return result;
+                    }
+                    const browser = window;
+                    if (props.configuration)
+                        panel = browser.ARGWSSettings.mount(element, { request: (options) => request('/settings', options) });
+                    else
+                        panel = browser.ARGWSOperator.mount(element, {
+                            contextLabel: props.label + ' · ' + (period === 'all' ? 'Todos os anos letivos' : period) + ' · ' + (unit === 'all' ? 'Todas as unidades' : unit),
+                            request, docked: props.docked, close: props.close, onSettings: props.settings,
+                            download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
+                                throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
+                        });
+                }
+                catch (error) {
+                    if (token === sequence)
+                        state.error = error instanceof Error ? error.message : 'Assistente indisponível.';
+                }
+            }
+            Vue.onMounted(() => { void mount(); });
+            Vue.watch(() => [props.root, props.period, props.unit, props.configuration].join('|'), () => { void mount(); });
+            Vue.onUnmounted(() => { ++sequence; controller.abort(); panel?.destroy(); });
+            return { state };
+        } };
+})(PigeOperator || (PigeOperator = {}));
 var PigeTeacher;
 (function (PigeTeacher) {
+    const operator = Vue.reactive({ open: false });
     const diaryTasks = [
         { id: 'lessons', label: 'Registro de aulas', icon: 'academic', tab: 'diaries', permission: 'diary.write' },
         { id: 'planning', label: 'Planejamento de aulas', icon: 'clock', tab: 'planning', permission: 'diary.write' },
@@ -3456,7 +3549,8 @@ var PigeTeacher;
         const assignment = s.agenda?.assignments.find(item => item.id === diary?.teacher_assignment_id);
         return [assignment?.class_name, diary?.component].filter(Boolean).join(' · ');
     }
-    Vue.createApp({ render: PigeRenders.teacherPortal, components: { 'workshop-panel': PigeWorkshops.component, 'portal-protocols': PigePortalProtocols.component, 'school-diary': PigeDiary.component, 'portal-mail': PigePortalMail.component }, setup() {
+    Vue.createApp({ render: PigeRenders.teacherPortal, components: { 'assistant-operator': PigeOperator.component, 'workshop-panel': PigeWorkshops.component, 'portal-protocols': PigePortalProtocols.component, 'school-diary': PigeDiary.component, 'portal-mail': PigePortalMail.component }, setup() {
+            PigeOperator.useLauncher({ identity: () => s.user?.id ? 'pige-teacher:' + s.user?.id : '', disabled: () => s.busy || !s.schoolId, expanded: () => operator.open, toggle: () => { operator.open = !operator.open; } });
             Vue.watch(() => [s.schoolId, s.user?.id, s.user?.permissions.join(','), s.user?.teacher_routines?.join(','), mail.state.available].join('|'), () => rail.close());
             Vue.watch(() => [s.ready, s.user?.id, s.user?.role, s.schoolId].join('|'), () => {
                 if (s.user && s.schoolId)
@@ -3466,6 +3560,7 @@ var PigeTeacher;
                 else
                     PigeSupport.dispose();
             });
+            Vue.watch(() => [s.schoolId, s.user?.id].join('|'), () => { operator.open = false; });
             Vue.onMounted(rail.mount);
             Vue.onUnmounted(rail.dispose);
             Vue.onUnmounted(PigeSupport.dispose);
@@ -3476,6 +3571,6 @@ var PigeTeacher;
                     s.menuOpen = false; PigePortalTabs.reveal(); });
                 void start();
             });
-            return { s, rail, requestSupply, tabIcon, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
+            return { operator, operatorTransport: PigeAPI.request, s, rail, requestSupply, tabIcon, sidebarGroups, diaryTasks, openTask, mail, download: PigeAPI.download, available, unavailable, can, navigation, title, initials, metrics, openDiary, closeTabs, tabKeys, toggleSidebar, retry, pilotForSchool: PigeDiary.pilotForSchool, navigate, toggleMenu, menuKey, publications, identity: PigeInstitution.state, mfa: PigeMFA, login, logout, run, agenda, workspace, date, group, selectSchool };
         } }).mount('#teacher');
 })(PigeTeacher || (PigeTeacher = {}));

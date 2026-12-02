@@ -19,6 +19,7 @@ class PortalClientMiddleware:
             # Somente a origem dedicada, rotas da superfície e um valor por header.
             path=scope.get('path','')
             surface=path.startswith(('/api/v1/portal/','/api/v1/family/','/api/v1/auth/','/api/v1/profile/learning','/api/v1/invitations/'))
+            surface = surface or bool(re.fullmatch(r'/api/v1/schools/[0-9a-f-]{36}/assistant/v2/.+', path))
             if secret and surface and all(len(items)==1 for items in values):
                 try:
                     address,stamp,signature=(items[0].decode('ascii') for items in values)

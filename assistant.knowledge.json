@@ -1,0 +1,129 @@
+[
+  {
+    "path": "README.md",
+    "title": "Visão geral do PIGE360",
+    "portals": [
+      "manager"
+    ]
+  },
+  {
+    "path": "docs/MANUAL-SECRETARIA.md",
+    "title": "Manual da Secretaria",
+    "portals": [
+      "manager"
+    ]
+  },
+  {
+    "path": "docs/guias-e-site-escolar.md",
+    "title": "Guias e site escolar",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/assistant/ENTREGA.md",
+    "title": "Cobertura comprovada e limitações do adaptador",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/assistant/IA-API.md",
+    "title": "Chat, anexos, voz e privacidade do assistente",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/GESTAO-ESCOLAR-INTEGRADA.md",
+    "title": "E-mail, administração e rotina escolar",
+    "portals": [
+      "manager"
+    ]
+  },
+  {
+    "path": "docs/DIARIO-ESCOLAR-DIGITAL-BAHIA.md",
+    "title": "PIGE360 Self — Prospecto Técnico do Diário Escolar Digital",
+    "portals": [
+      "manager",
+      "teacher"
+    ]
+  },
+  {
+    "path": "docs/FINANCEIRO-MATERIAIS.md",
+    "title": "Financeiro escolar, materiais e almoxarifado",
+    "portals": [
+      "manager"
+    ]
+  },
+  {
+    "path": "docs/OCR-E-CONSULTAS-CADASTRAIS.md",
+    "title": "OCR e preenchimento assistido — aplicação da escola",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/CADASTROS-E-MODAIS.md",
+    "title": "Cadastros individualizados e modais",
+    "portals": [
+      "manager"
+    ]
+  },
+  {
+    "path": "docs/ASSINATURAS-CONTRATOS.md",
+    "title": "Assinatura digital de contratos",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/ASSINATURAS-DIGITAIS.md",
+    "title": "Assinaturas digitais",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/ACESSO-CADASTRO-2FA.md",
+    "title": "Acesso no HUB, login institucional, 2FA e ficha única",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/EMAIL-INTEGRADO.md",
+    "title": "E-mail institucional dentro da aplicação",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/ATIVIDADES-COMPLEMENTARES.md",
+    "title": "Atividades Complementares",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/MATRICULA-ONLINE.md",
+    "title": "Matrícula online e atendimento da família",
+    "portals": [
+      "all"
+    ]
+  },
+  {
+    "path": "docs/INTEGRACAO-CRM.md",
+    "title": "Ponte opcional PIGE360 ↔ ARGWS-CRM, contrato v1",
+    "portals": [
+      "manager"
+    ]
+  },
+  {
+    "path": "docs/MODELOS-CONTRATUAIS.md",
+    "title": "Modelos de contratos e documentos por matrícula",
+    "portals": [
+      "manager"
+    ]
+  }
+]

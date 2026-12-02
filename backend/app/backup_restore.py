@@ -62,9 +62,23 @@ def restore(path,*,progress=lambda *args:None,previous_id=None):
                 destination=roots/Path(item['path']).name
                 destination.write_bytes(archive.read(item['path']));destination.chmod(0o600)
         progress('restoring_database',previous_id)
+        assistant_target = settings().storage_path.parent/'assistant'
+        assistant_staged = settings().storage_path.parent/('assistant-restoring-'+uid())
+        if manifest.get('assistant'):
+            private_zip = Path(temp)/'assistant-state.zip'
+            with archive.open('assistant-state.zip') as source, private_zip.open('xb') as destination:
+                private_zip.chmod(0o600)
+                shutil.copyfileobj(source,destination)
+            from ._assistant_vendor.argws_assistant.recovery import restore as restore_assistant
+            restore_assistant(private_zip, assistant_staged, 'pige', manifest['assistant']['sha256'])
         subprocess.run(['pg_restore','--clean','--if-exists','--no-owner','--single-transaction',
             '--dbname='+pg_environment()['PGDATABASE'],str(dump)],env=pg_environment(),
             check=True,timeout=600,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        # Offline-only operation. Preserve the old private state with the recovery
+        # receipt; a legacy backup must not inherit conversations from another DB.
+        if assistant_target.exists():
+            assistant_target.rename(settings().storage_path.parent/('assistant-before-'+previous_id))
+        if manifest.get('assistant'): assistant_staged.rename(assistant_target)
     progress('revoking_sessions_and_reconciling_jobs',previous_id)
     with engine.begin() as connection:
         connection.exec_driver_sql(reconcile_sql)

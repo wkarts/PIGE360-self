@@ -1,4 +1,5 @@
 namespace PigeTeacher {
+  const operator=Vue.reactive({open:false});
   interface Assignment {id:string;class_group_id:string;class_name:string;subject_name:string;year_name:string;shift_name:string|null}
   interface Diary {id:string;teacher_assignment_id:string;component:string}
   interface Agenda {starts_on:string;ends_on:string;assignments:Assignment[];diaries:Diary[];events:{id:string;diary_id:string;date:string;title:string;kind:string}[]}
@@ -273,13 +274,15 @@ namespace PigeTeacher {
     const assignment=s.agenda?.assignments.find(item=>item.id===diary?.teacher_assignment_id);
     return [assignment?.class_name,diary?.component].filter(Boolean).join(' · ');
   }
-  Vue.createApp({render:PigeRenders.teacherPortal,components:{'workshop-panel':PigeWorkshops.component,'portal-protocols':PigePortalProtocols.component,'school-diary':PigeDiary.component,'portal-mail':PigePortalMail.component},setup(){
+  Vue.createApp({render:PigeRenders.teacherPortal,components:{'assistant-operator':PigeOperator.component,'workshop-panel':PigeWorkshops.component,'portal-protocols':PigePortalProtocols.component,'school-diary':PigeDiary.component,'portal-mail':PigePortalMail.component},setup(){
+    PigeOperator.useLauncher({identity:()=>s.user?.id?'pige-teacher:'+s.user?.id:'',disabled:()=>s.busy||!s.schoolId,expanded:()=>operator.open,toggle:()=>{operator.open=!operator.open;}});
     Vue.watch(()=>[s.schoolId,s.user?.id,s.user?.permissions.join(','),s.user?.teacher_routines?.join(','),mail.state.available].join('|'),()=>rail.close());
     Vue.watch(()=>[s.ready,s.user?.id,s.user?.role,s.schoolId].join('|'),()=>{
       if(s.user&&s.schoolId)void PigeSupport.load(s.schoolId,'teacher_portal',s.user.id);
       else if(s.ready&&!s.user)void PigeSupport.load(undefined,'login');
       else PigeSupport.dispose();
     });
+    Vue.watch(()=>[s.schoolId,s.user?.id].join('|'),()=>{operator.open=false;});
     Vue.onMounted(rail.mount);Vue.onUnmounted(rail.dispose);
     Vue.onUnmounted(PigeSupport.dispose);
 
@@ -289,6 +292,6 @@ namespace PigeTeacher {
       window.addEventListener('resize',()=>{if(innerWidth>800)s.menuOpen=false;PigePortalTabs.reveal();});
       void start();
     });
-    return {s,rail,requestSupply,tabIcon,sidebarGroups,diaryTasks,openTask,mail,download:PigeAPI.download,available,unavailable,can,navigation,title,initials,metrics,openDiary,closeTabs,tabKeys,toggleSidebar,retry,pilotForSchool:PigeDiary.pilotForSchool,navigate,toggleMenu,menuKey,publications,identity:PigeInstitution.state,mfa:PigeMFA,login,logout,run,agenda,workspace,date,group,selectSchool};
+    return {operator,operatorTransport:PigeAPI.request,s,rail,requestSupply,tabIcon,sidebarGroups,diaryTasks,openTask,mail,download:PigeAPI.download,available,unavailable,can,navigation,title,initials,metrics,openDiary,closeTabs,tabKeys,toggleSidebar,retry,pilotForSchool:PigeDiary.pilotForSchool,navigate,toggleMenu,menuKey,publications,identity:PigeInstitution.state,mfa:PigeMFA,login,logout,run,agenda,workspace,date,group,selectSchool};
   }}).mount('#teacher');
 }

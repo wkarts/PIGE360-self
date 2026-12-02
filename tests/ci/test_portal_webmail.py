@@ -17,6 +17,19 @@ EMAIL_API = '/api/v1/schools/'+SCHOOL+'/email/'
 
 
 class PortalMailTests(unittest.TestCase):
+    def test_embedded_assistant_proxy_has_exact_methods_and_no_native_bypass(self):
+        prefix = '/api/v1/schools/'+SCHOOL+'/assistant/v2/'
+        for teacher in (False, True):
+            with self.subTest(teacher=teacher), patch.object(portal, 'TEACHER_ONLY', teacher):
+                for path in ('catalog', 'conversation', 'monitors', 'operations/'+SCHOOL):
+                    self.assertTrue(portal.allowed(prefix+path, 'GET'))
+                for path in ('messages', 'transcriptions', 'operations', 'attachments', 'conversation/delete', 'operations/'+SCHOOL+'/approve'):
+                    self.assertTrue(portal.allowed(prefix+path, 'POST'))
+                for path in ('shell', 'database', 'users', 'operations/'+SCHOOL+'/execute'):
+                    self.assertFalse(portal.allowed(prefix+path, 'POST'))
+                self.assertFalse(portal.allowed(prefix+'catalog', 'DELETE'))
+                self.assertFalse(portal.allowed('/api/v1/schools/'+SCHOOL+'/students', 'POST'))
+
     def server(self, handler):
         server=ThreadingHTTPServer(('127.0.0.1',0),handler)
         thread=threading.Thread(target=server.serve_forever,daemon=True)

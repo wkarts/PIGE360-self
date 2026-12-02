@@ -97,9 +97,9 @@ namespace PigeAPI {
   }
   export function post<T>(path: string, body: unknown): Promise<T> { return request<T>(path, { method: 'POST', body: JSON.stringify(body) }); }
   export function patch<T>(path: string, body: unknown): Promise<T> { return request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }); }
-  async function fileResponse(path: string): Promise<Response> {
+  async function fileResponse(path: string, extraHeaders?:HeadersInit): Promise<Response> {
     const epoch = scopeEpoch;
-    const send = () => fetch('/api/v1' + path, { headers: scopedHeaders(path), signal: scopeController.signal, credentials: 'same-origin', cache: 'no-store' });
+    const send = () => fetch('/api/v1' + path, { headers: scopedHeaders(path, extraHeaders), signal: scopeController.signal, credentials: 'same-origin', cache: 'no-store' });
     let response = await send();
     checkScope(epoch);
     if (response.status === 401 && token) {
@@ -122,9 +122,9 @@ namespace PigeAPI {
     const blob = await (await fileResponse(path)).blob(); checkScope(epoch);
     return URL.createObjectURL(blob);
   }
-  export async function download(path: string, filename: string): Promise<void> {
+  export async function download(path: string, filename: string, extraHeaders?:HeadersInit): Promise<void> {
     const epoch = scopeEpoch;
-    const response=await fileResponse(path);
+    const response=await fileResponse(path, extraHeaders);
     const blob = await response.blob(); checkScope(epoch);
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = downloadName(response,filename); anchor.click();

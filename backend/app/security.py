@@ -219,6 +219,10 @@ def allowed_request_origin(origin,path):
     portal=settings().portal_public_url.rstrip('/')
     teacher = settings().teacher_portal_public_url.rstrip('/')
     if origin.rstrip('/') and origin.rstrip('/') in {portal, teacher}:
+        if re.fullmatch(r'/api/v1/schools/[0-9a-f-]{36}/assistant/v2/[a-z0-9/-]+', path):
+            # Transport permission only; embedded host revalidates the native
+            # identity, role, school and each operation, including portal links.
+            return True
         if re.fullmatch(r'/api/v1/schools/[0-9a-f-]{36}/email/(account|connection/(automatic|linked)|webmail-ticket)', path):
             return True
         if path.startswith('/webmail/'):

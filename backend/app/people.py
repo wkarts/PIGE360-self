@@ -419,9 +419,18 @@ def update_employee(employee_id: str, data: s.Edit, db: DB, user: Actor, school:
 
 
 @router.get('/students')
-def list_students(db: DB, user: Actor, school: Scope, imported_only: bool = False, q: str = Query(default='', max_length=160), page: int = Query(1, ge=1), page_size: int = Query(30, ge=1, le=100), status: str = '', archived: ArchiveFilter = 'active'):
+def list_students(db: DB, user: Actor, school: Scope, imported_only: bool = False, q: str = Query(default='', max_length=160), page: int = Query(1, ge=1), page_size: int = Query(30, ge=1, le=100), status: str = '', archived: ArchiveFilter = 'active', academic_year_id: str = '', unit_id: str = ''):
     require(user, 'students.read')
     stmt = select(m.Student).join(m.Person, m.Student.person_id == m.Person.id).where(m.Student.school_id == school.id)
+    if academic_year_id or unit_id:
+        memberships = select(m.Enrollment.student_id).join(m.ClassGroup, m.ClassGroup.id == m.Enrollment.class_group_id).where(m.Enrollment.school_id == school.id)
+        if academic_year_id:
+            scoped(db, m.AcademicYear, academic_year_id, school.id)
+            memberships = memberships.where(m.Enrollment.academic_year_id == academic_year_id)
+        if unit_id:
+            scoped(db, m.Unit, unit_id, school.id)
+            memberships = memberships.where(m.ClassGroup.unit_id == unit_id)
+        stmt = stmt.where(m.Student.id.in_(memberships))
     if imported_only:stmt=stmt.where(m.Student.imported_number!='')
     # O filtro legado status=archived continua encontrando alunos antigos.
     stmt = filter_archived(stmt, m.Student, 'archived' if status == 'archived' and archived == 'active' else archived)
@@ -478,13 +487,23 @@ def update_student(student_id: str, data: s.Edit, db: DB, user: Actor, school: S
 
 
 @router.get('/students/{student_id}')
-def student(student_id: str, db: DB, user: Actor, school: Scope):
+def student(student_id: str, db: DB, user: Actor, school: Scope, academic_year_id: str = '', unit_id: str = ''):
     require(user, 'students.read')
     obj = scoped(db, m.Student, student_id, school.id)
     guardians = []
     for link in db.scalars(select(m.GuardianLink).where(m.GuardianLink.student_id == obj.id, m.GuardianLink.school_id == school.id).order_by(m.GuardianLink.created_at)):
         guardians.append({**output(link), 'person': person_output(db, db.get(m.Person, link.person_id))})
-    enrollments = [output(e) for e in db.scalars(select(m.Enrollment).where(m.Enrollment.student_id == obj.id).order_by(m.Enrollment.created_at.desc()))]
+    query = select(m.Enrollment).where(m.Enrollment.student_id == obj.id, m.Enrollment.school_id == school.id)
+    if academic_year_id:
+        scoped(db, m.AcademicYear, academic_year_id, school.id)
+        query = query.where(m.Enrollment.academic_year_id == academic_year_id)
+    if unit_id:
+        scoped(db, m.Unit, unit_id, school.id)
+        query = query.join(m.ClassGroup, m.ClassGroup.id == m.Enrollment.class_group_id).where(
+            m.ClassGroup.school_id == school.id, m.ClassGroup.unit_id == unit_id)
+    enrollments = [output(e) for e in db.scalars(query.order_by(m.Enrollment.created_at.desc()))]
+    if (academic_year_id or unit_id) and not enrollments:
+        fail(404, 'Aluno não encontrado no ano letivo e unidade selecionados.')
     return {**student_output(db, obj), 'guardians': guardians, 'enrollments': enrollments}
 
 @router.post('/students/{student_id}/guardians', status_code=201)

@@ -12,6 +12,7 @@ from app.educacenso import Draft, Evidence  # noqa: F401
 from app import operations_models  # noqa: F401
 from app import workshop_models
 from app.models import Base
+from app.assistant_core_models import AssistantCoreInstallation, AssistantCoreSchool  # noqa: F401
 from app.asaas_auto_pix_models import PixAuthorization, PixCycle  # noqa: F401
 from app.asaas_card_models import CardCheckout, CardMandate  # noqa: F401
 from app.institution import InstitutionAsset, InstitutionIdentity  # noqa: F401 — metadados dos ativos públicos
