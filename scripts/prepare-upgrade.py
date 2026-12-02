@@ -37,6 +37,23 @@ def refresh_compose(root,env_path,preview=False):
             return {key:merge(default.get(key),existing[key]) if key in existing else default[key] for key in default.keys()|existing.keys()}
         return existing
     merged=merge(baseline,current)
+    # The Core is a host dependency. Preserve business data mounts and custom
+    # networks while adding the private transport missing in older installers.
+    if 'assistant-core' in baseline.get('services', {}):
+        app=merged['services']['app']
+        mounts=app.setdefault('volumes', [])
+        required={'type':'volume','source':'assistant_transport','target':'/run/assistant','read_only':True}
+        matching=[m for m in mounts if (m.get('target') if isinstance(m,dict) else m.split(':')[1])=='/run/assistant']
+        if matching and any(not isinstance(m,dict) or m.get('source')!='assistant_transport' or not m.get('read_only') for m in matching):
+            raise ValueError('Volume privado do assistente personalizado: revise o Compose antes de atualizar.')
+        if not matching: mounts.append(required)
+        networks=app.get('networks', {'default':{}})
+        app['networks']=({**networks,'assistant':{}} if isinstance(networks,dict) else list(dict.fromkeys([*networks,'assistant'])))
+        core=merged['services']['assistant-core']
+        if core.get('ports'):
+            raise ValueError('O Core deve permanecer sem porta pública. Revise o Compose personalizado.')
+        if core.get('image','').startswith('ghcr.io/wkarts/argws-assistant-core@sha256:'):
+            core['image']=baseline['services']['assistant-core']['image']
     summary={'services_added':sorted(set(baseline.get('services',{}))-set(current.get('services',{}))),
         'services_updated':sorted(name for name in current.get('services',{}) if name in baseline.get('services',{}) and baseline['services'][name]!=current['services'][name]),
         'preserved':['nome do projeto','imagens personalizadas','portas','volumes','ambiente existente','serviços personalizados']}

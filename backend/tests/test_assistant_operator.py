@@ -36,7 +36,7 @@ def execute(api, operation, arguments, confirm=True):
 
 def test_chat_document_review_create_correct_and_native_manager(api):
     catalog = call(api, 'GET', '/catalog')
-    assert catalog['core_version'] == '0.3.0'
+    assert catalog['core_version'] == '0.4.0'
     assert catalog['remote_provider_enabled'] is False
     target = BytesIO()
     pdf = canvas.Canvas(target)
@@ -180,11 +180,20 @@ def test_native_concurrency_blocks_overwrite(api):
     assert api.get('/students/'+student['id'])['previous_school'] == 'Alteração manual'
 
 
-def test_same_school_users_do_not_share_history_results_attachments_or_alerts(api):
+def test_same_school_users_do_not_share_history_results_attachments_or_alerts(api, monkeypatch, tmp_path):
     from test_assistant_core import member
     from conftest import API
     from app.main import app
     from app._assistant_vendor.argws_assistant.monitoring import Monitors
+    from app._assistant_vendor.argws_assistant.ai import AI
+    from app._assistant_vendor.argws_assistant.store import Store
+    import httpx
+    app.state.assistant_operator.state()
+    provider = AI(Store(tmp_path/'ai', 'pige'), httpx.MockTransport(lambda request: httpx.Response(200, json={
+        'status': 'completed', 'output': [{'type': 'message', 'role': 'assistant', 'content': [
+            {'type': 'output_text', 'text': 'Resposta fictícia de homologação do protocolo.'}]}]})))
+    provider.configure({'revision': 0, 'model': 'gpt-protocol-fixture', 'api_key': 'test-not-real-key', 'enabled': True})
+    monkeypatch.setattr(app.state.assistant_operator, 'ai', provider)
     second = API(api.client, member(api, 'secretary'), api.school)
     denied = API(api.client, member(api, 'finance'), api.school)
     call(api, 'POST', '/messages', {'text': 'Consulta privada do operador A'})
@@ -257,3 +266,26 @@ def test_typed_catalogs_use_native_create_correct_and_list(api):
     changed = execute(api, 'class-groups.correct', {'record_id': row['id'], 'data': {'version': row['version'], 'data': values | {'capacity': 12}}})
     listed = execute(api, 'class-groups.list', {}, confirm=False)['items']
     assert any(item['id'] == row['id'] and item['capacity'] == 12 for item in listed)
+
+
+def test_ai_configuration_requires_native_admin_and_never_returns_api_key(api, monkeypatch, tmp_path):
+    from app.main import app
+    from app._assistant_vendor.argws_assistant.ai import AI
+    from app._assistant_vendor.argws_assistant.store import Store
+    from test_profiles import create_user, login
+    from conftest import API
+    import httpx
+    app.state.assistant_operator.state()
+    ai = AI(Store(tmp_path/'ai-configuration', 'pige360'), httpx.MockTransport(lambda _: (_ for _ in ()).throw(AssertionError('Unexpected paid request'))))
+    monkeypatch.setattr(app.state.assistant_operator, 'ai', ai)
+    path = api.base+'/assistant/v2/settings'
+    saved = api.client.put(path, headers=headers(api), json={'revision': 0, 'api_key': 'test-not-real-key',
+        'model': 'gpt-protocol-fixture', 'enabled': True})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()['configured'] and 'test-not-real-key' not in saved.text
+    teacher = create_user(api.client, api.headers, name='Docente de ensaio', email=uuid4().hex+'@example.com',
+        role='teacher', school_id=api.school['id'], person_id=api.post('/persons', {'name': 'Docente de ensaio'})['id'])
+    other = API(api.client, login(api.client, teacher['email'], 'Profile-Test-Password-2026!'), api.school)
+    assert api.client.get(path, headers=headers(other)).status_code == 403
+    assert api.client.put(path, headers=headers(other), json={'revision': 1, 'enabled': False}).status_code == 403
+    assert ai.settings()['enabled']

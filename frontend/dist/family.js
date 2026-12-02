@@ -2218,24 +2218,44 @@ var PigeOperator;
 (function (PigeOperator) {
     let scriptPromise = null;
     function load() {
-        const browser = window;
-        if (browser.ARGWSOperator)
-            return Promise.resolve();
-        if (!scriptPromise)
-            scriptPromise = new Promise((resolve, reject) => {
-                const style = document.createElement('link');
-                style.rel = 'stylesheet';
-                style.href = '/assistant-assets/operator.css';
-                document.head.append(style);
-                const script = document.createElement('script');
-                script.src = '/assistant-assets/operator.js';
-                script.onload = () => resolve();
-                script.onerror = () => { scriptPromise = null; reject(new Error('Assistente indisponível. Os módulos nativos continuam disponíveis.')); };
-                document.head.append(script);
-            });
+        if (!scriptPromise) {
+            const style = document.createElement('link');
+            style.rel = 'stylesheet';
+            style.href = '/assistant-assets/operator.css';
+            document.head.append(style);
+            scriptPromise = Promise.all(['operator', 'launcher', 'settings'].map(name => new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = '/assistant-assets/' + name + '.js'; script.onload = () => resolve(); script.onerror = () => { script.remove(); reject(new Error('Assistente indisponível.')); }; document.head.append(script); }))).then(() => undefined).catch(e => { scriptPromise = null; throw e; });
+        }
         return scriptPromise;
     }
-    PigeOperator.component = { props: { root: { type: String, required: true }, transport: { type: Function, required: true }, download: { type: Function, required: true }, period: { type: String, default: 'all' }, unit: { type: String, default: 'all' }, label: { type: String, default: 'Instituição ativa' } }, render: PigeRenders.assistantOperator,
+    function useLauncher(options) {
+        let avatar, key = '', epoch = 0, alive = true;
+        async function update() { const id = options.identity(); if (!id) {
+            ++epoch;
+            avatar?.destroy();
+            avatar = undefined;
+            key = '';
+            return;
+        } if (id !== key) {
+            const current = ++epoch;
+            avatar?.destroy();
+            avatar = undefined;
+            key = id;
+            try {
+                await load();
+                if (!alive || current !== epoch)
+                    return;
+                avatar = window.ARGWSLauncher.mount(document.body, { key: id, toggle: options.toggle });
+            }
+            catch {
+                return;
+            }
+        } avatar?.update(options.disabled(), options.expanded()); }
+        Vue.onMounted(() => { void update(); });
+        Vue.watch(() => [options.identity(), options.disabled(), options.expanded()].join('|'), () => { void update(); });
+        Vue.onUnmounted(() => { alive = false; ++epoch; avatar?.destroy(); });
+    }
+    PigeOperator.useLauncher = useLauncher;
+    PigeOperator.component = { props: { root: { type: String, required: true }, transport: { type: Function, required: true }, download: { type: Function, required: true }, period: { type: String, default: 'all' }, unit: { type: String, default: 'all' }, label: { type: String, default: 'Instituição ativa' }, docked: Boolean, configuration: Boolean, close: Function, settings: Function }, render: PigeRenders.assistantOperator,
         setup(props) {
             const state = Vue.reactive({ target: 'assistant-' + crypto.randomUUID(), error: '' });
             let panel, sequence = 0;
@@ -2255,20 +2275,25 @@ var PigeOperator;
                     if (!element)
                         return;
                     const headers = { 'X-Assistant-Period': period, 'X-Assistant-Unit': unit };
-                    panel = window.ARGWSOperator.mount(element, {
-                        contextLabel: props.label + ' · ' + (period === 'all' ? 'Todos os anos letivos' : period) + ' · ' + (unit === 'all' ? 'Todas as unidades' : unit),
-                        request: async (path, options) => {
-                            if (token !== sequence)
-                                throw new DOMException('Contexto alterado', 'AbortError');
-                            const body = options.body instanceof FormData ? options.body : options.body === undefined ? undefined : JSON.stringify(options.body);
-                            const result = await props.transport(root + '/assistant/v2' + path, { method: options.method, body, headers, signal: controller.signal });
-                            if (token !== sequence)
-                                throw new DOMException('Contexto alterado', 'AbortError');
-                            return result;
-                        },
-                        download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
-                            throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
-                    });
+                    async function request(path, options) {
+                        if (token !== sequence)
+                            throw new DOMException('Contexto alterado', 'AbortError');
+                        const body = options.body instanceof FormData ? options.body : options.body === undefined ? undefined : JSON.stringify(options.body);
+                        const result = await props.transport(root + '/assistant/v2' + path, { method: options.method, body, headers, signal: controller.signal });
+                        if (token !== sequence)
+                            throw new DOMException('Contexto alterado', 'AbortError');
+                        return result;
+                    }
+                    const browser = window;
+                    if (props.configuration)
+                        panel = browser.ARGWSSettings.mount(element, { request: (options) => request('/settings', options) });
+                    else
+                        panel = browser.ARGWSOperator.mount(element, {
+                            contextLabel: props.label + ' · ' + (period === 'all' ? 'Todos os anos letivos' : period) + ' · ' + (unit === 'all' ? 'Todas as unidades' : unit),
+                            request, docked: props.docked, close: props.close, onSettings: props.settings,
+                            download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
+                                throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
+                        });
                 }
                 catch (error) {
                     if (token === sequence)
@@ -2276,7 +2301,7 @@ var PigeOperator;
                 }
             }
             Vue.onMounted(() => { void mount(); });
-            Vue.watch(() => [props.root, props.period, props.unit].join('|'), () => { void mount(); });
+            Vue.watch(() => [props.root, props.period, props.unit, props.configuration].join('|'), () => { void mount(); });
             Vue.onUnmounted(() => { ++sequence; controller.abort(); panel?.destroy(); });
             return { state };
         } };
@@ -3116,6 +3141,7 @@ var PigeFamily;
                 receipt: (kind, id) => run(() => download(base + '/operation-receipts/' + kind + '/' + id + '.pdf', 'comprovante.pdf')) };
         } };
     Vue.createApp({ components: { 'assistant-operator': PigeOperator.component, 'workshop-panel': PigeWorkshops.component, 'operation-portal': operationPortal, 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {
+            PigeOperator.useLauncher({ identity: () => s.account?.id ? 'pige-family:' + s.account?.id : '', disabled: () => s.busy || !s.schoolId, expanded: () => operator.open, toggle: () => { operator.open = !operator.open; } });
             Vue.watch(() => [s.schoolId, s.account?.id, s.studentId, student()?.academic_authorized, student()?.financial_authorized, mail.state.available].join('|'), () => rail.close());
             Vue.watch(() => [s.ready, s.account?.id, s.account?.role, s.schoolId].join('|'), () => {
                 if (s.account && s.schoolId)

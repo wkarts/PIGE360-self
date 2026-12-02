@@ -275,6 +275,7 @@ namespace PigeTeacher {
     return [assignment?.class_name,diary?.component].filter(Boolean).join(' · ');
   }
   Vue.createApp({render:PigeRenders.teacherPortal,components:{'assistant-operator':PigeOperator.component,'workshop-panel':PigeWorkshops.component,'portal-protocols':PigePortalProtocols.component,'school-diary':PigeDiary.component,'portal-mail':PigePortalMail.component},setup(){
+    PigeOperator.useLauncher({identity:()=>s.user?.id?'pige-teacher:'+s.user?.id:'',disabled:()=>s.busy||!s.schoolId,expanded:()=>operator.open,toggle:()=>{operator.open=!operator.open;}});
     Vue.watch(()=>[s.schoolId,s.user?.id,s.user?.permissions.join(','),s.user?.teacher_routines?.join(','),mail.state.available].join('|'),()=>rail.close());
     Vue.watch(()=>[s.ready,s.user?.id,s.user?.role,s.schoolId].join('|'),()=>{
       if(s.user&&s.schoolId)void PigeSupport.load(s.schoolId,'teacher_portal',s.user.id);

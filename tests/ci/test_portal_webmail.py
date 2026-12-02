@@ -23,7 +23,7 @@ class PortalMailTests(unittest.TestCase):
             with self.subTest(teacher=teacher), patch.object(portal, 'TEACHER_ONLY', teacher):
                 for path in ('catalog', 'conversation', 'monitors', 'operations/'+SCHOOL):
                     self.assertTrue(portal.allowed(prefix+path, 'GET'))
-                for path in ('messages', 'operations', 'attachments', 'conversation/delete', 'operations/'+SCHOOL+'/approve'):
+                for path in ('messages', 'transcriptions', 'operations', 'attachments', 'conversation/delete', 'operations/'+SCHOOL+'/approve'):
                     self.assertTrue(portal.allowed(prefix+path, 'POST'))
                 for path in ('shell', 'database', 'users', 'operations/'+SCHOOL+'/execute'):
                     self.assertFalse(portal.allowed(prefix+path, 'POST'))

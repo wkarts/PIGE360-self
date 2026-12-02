@@ -4,11 +4,11 @@ Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz po
 
 ## Distribuição e identidade
 
-O Core 0.3.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`, commit `82a95072150ebab5b1f97900793048f252284f56`, SHA-256 agregado `54a81e309c9e7e4e62dd536fe023be3f8c4a35840fd3a24f9fc613253e70343d`. O Escriture distribui os mesmos arquivos. O Dockerfile já copia o backend e a interface no pacote. Use o instalador e Compose normais: não há servidor central do Core, instalação avulsa, porta adicional ou download de código/modelo na inicialização. Nenhuma variável nova foi adicionada à aplicação.
+O Core 0.4.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`, commit `079a177f7b634e3c8ebd1ac582ace5c193abcc52`, SHA-256 agregado `a953137c86a2e9a5414b6097b30448b58c080c9492c4756c4ff5da5a3e932497`. O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o serviço Core por digest em `deploy/assistant-image.lock.json`, com rede privada e volumes próprios. O host continua executando os serviços nativos. Não há clone, porta pública, servidor central nem variável de ambiente adicional da aplicação. Veja [IA-API.md](IA-API.md).
 
-O estado privado fica no volume nativo ao lado de `documents`, em `assistant/`; cada instalação gera identidade e chave próprias. O backend deriva usuário, escola e portal da sessão nativa e valida unidade/ano selecionados. O catálogo não concede permissões. O JWT nativo é cifrado no binding privado da fila; expiração/revogação impede execução e monitoramento até nova autenticação. Credenciais e documentos não vão para provedores externos.
+O estado privado fica no volume nativo ao lado de `documents`, em `assistant/`; cada instalação gera identidade e chave próprias. O backend deriva usuário, escola e portal da sessão nativa e valida unidade/ano selecionados. O catálogo não concede permissões. O JWT nativo é cifrado no binding privado da fila; expiração/revogação impede execução e monitoramento até nova autenticação. A chave da OpenAI fica cifrada no Core. Originais não são enviados; compartilhar análises/resultados exige política administrativa e consentimento por mensagem.
 
-Gestor, Portal do Professor e Portal da Família carregam o mesmo painel responsivo, com transporte autenticado de cada superfície. O proxy dos portais admite apenas caminhos/métodos do SDK, mantém CSRF e encaminha contexto; permissões continuam sendo verificadas no backend. Instalações com a integração v1 explicitamente configurada mantêm seu painel legado. O padrão novo é integrado.
+Gestor, Portal do Professor e Portal da Família carregam o mesmo painel responsivo, com transporte autenticado de cada superfície. O proxy dos portais admite apenas caminhos/métodos do SDK, mantém CSRF e encaminha contexto; permissões continuam sendo verificadas no backend. Instalações com a integração v1 explicitamente configurada mantêm seu painel legado. O padrão novo é o avatar móvel e o chat por OpenAI, com + anexos e voz revisável. A página administrativa do assistente configura a API.
 
 ## Cenários e cobertura
 
@@ -16,7 +16,7 @@ Gestor, Portal do Professor e Portal da Família carregam o mesmo painel respons
 
 As 32 operações tipadas incluem Cadastro Único (pessoa/aluno/professor/colaborador), seis cadastros da estrutura acadêmica, matrícula em rascunho/consulta, contexto familiar e agenda docente. Há provas de criação/correção, versões concorrentes, permissões, reenvio sem duplicidade e filtros por unidade/ano. A ficha individual também confere a matrícula no recorte e limita os vínculos devolvidos; a consulta manual sem filtros mantém seu conteúdo completo. Matrícula não efetiva, assina contrato, cobra ou transmite implicitamente. Consultas dos portais respeitam os vínculos nativos e abrangem a instituição autorizada; recortes adicionais não suportados são recusados.
 
-Faltam ferramentas e provas por módulo para contratos/assinatura, pré-matrículas completas, Diário/notas/presenças/boletins, oficinas, financeiro/ARGWS-CRM-Finance, materiais, protocolos, comunicação, Educacenso, administração e outras operações listadas. As rotinas manuais permanecem disponíveis. O catálogo parcial não é apresentado como cobertura integral. O perfil local sugere ferramentas por regras; não é modelo de linguagem geral. A prova de OCR usa PDF textual; OCR de imagens/digitalizações continua dependendo do worker/ferramentas nativas e exige sua homologação pelo agente.
+Faltam ferramentas e provas por módulo para contratos/assinatura, pré-matrículas completas, Diário/notas/presenças/boletins, oficinas, financeiro/ARGWS-CRM-Finance, materiais, protocolos, comunicação, Educacenso, administração e outras operações listadas. As rotinas manuais permanecem disponíveis. O catálogo parcial não é apresentado como cobertura integral. O chat usa OpenAI após configuração; sem API habilitada informa a indisponibilidade da conversa. Não há modelo GPT local. A prova de OCR usa PDF textual; OCR de imagens/digitalizações continua dependendo do worker/ferramentas nativas e exige sua homologação pelo agente.
 
 ## Backup e limites operacionais
 
@@ -26,7 +26,7 @@ Atualizações usam o pacote versionado do host, com backup prévio. Rollback ex
 
 Avisos são privados, limitados a consultas, com fuso, frequência, deduplicação, pausa, silenciamento e encerramento. Não autorizam reparo. Canais externos, retenção automática e monitoramento independente da sessão ainda faltam. Excluir conversa remove conteúdo e originais privados; registros oficiais/recibos nativos seguem a política da aplicação.
 
-## Validação e dependências
+## Evidências anteriores e dependências
 
 - 1.115 testes da suíte ampla passaram; um teste de assinatura falhou por `socksio` ausente no ambiente local e passou após instalar essa dependência de teste. Quatro testes de concorrência exigem PostgreSQL real e não rodaram localmente.
 - PostgreSQL no CI da revisão `0edae6c`: [1.122 testes aprovados](https://github.com/wkarts/PIGE360-self/actions/runs/46925027509/job/143617480963), incluindo o operador integrado. As correções posteriores precisam do CI dos seus próprios commits.
@@ -35,4 +35,12 @@ Avisos são privados, limitados a consultas, com fuso, frequência, deduplicaç�
 - 290 testes de políticas CI aprovados, um não aplicável à plataforma; build, typecheck e `scripts/ci/validate.py` aprovados. Chromium e Docker dependem dos resultados do CI de cada commit; os testes locais não substituem essas evidências.
 - `scripts/e2e-assistant-embedded.py` executa pacote nativo, anexos/OCR, desktop/celular, ausência de efeitos antes da aprovação e uso manual com estado do Core indisponível, produzindo evidências por commit no CI.
 
-Ordem proposta: [Core #2](https://github.com/wkarts/ARGWS-Assistant-CORE/pull/2) → atualização dos hosts nesta #148 e PR coordenada do Escriture. [CI da revisão anterior do Core aprovado](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46925709377), com regressão de carregamento do painel. A revisão fixada atual acrescenta a validação de argumentos antes de consultas nativas e tem 38 testes locais aprovados. Nenhum merge, deploy, dado real, cobrança, envio externo ou transmissão foi autorizado ou executado nesta entrega.
+Ordem proposta: [Core #3](https://github.com/wkarts/ARGWS-Assistant-CORE/pull/3) → atualização dos hosts nesta #148 e PR coordenada do Escriture. [CI da revisão anterior do Core aprovado](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46925709377), com regressão de carregamento do painel. A revisão fixada atual acrescenta a validação de argumentos antes de consultas nativas e tem 38 testes locais aprovados. Nenhum merge, deploy, dado real, cobrança, envio externo ou transmissão foi autorizado ou executado nesta entrega.
+
+## Revisão de conversa por API — 2026-12-02
+
+Core 0.4: 54 testes e smoke HTTP; [CI do commit fixado aprovado](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46968773223), incluindo Chromium desktop/móvel, Docker e publicação candidata GHCR. Protocolo OpenAI controlado nos testes, sem consumo pago. A imagem é candidata de homologação, não release estável.
+
+O pacote inclui o mesmo SHA/digest nos dois sistemas. `qa_assistant_package.py` valida serviço retirado do Compose normal, duas instalações, HMAC, indisponibilidade, recarga offline e persistência. O resultado desse teste no host depende de acesso de leitura ao pacote GHCR e deve ser conferido no CI deste commit. A publicação do Core ocorreu; download anônimo retornou 401. Para CI privado, autorize o repositório consumidor no pacote ou configure o segredo `CORE_PACKAGES_TOKEN` com leitura. Não coloque esse token no produto.
+
+As matrizes nativas continuam parciais. A revisão melhora a conversa e a distribuição; não transforma módulos faltantes em operações comprovadas. O backup nativo cobre estado do host; os volumes OCI precisam de cópia consistente própria, conforme IA-API.md. Não houve merge ou deploy.

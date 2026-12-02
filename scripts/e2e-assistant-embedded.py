@@ -45,6 +45,14 @@ def main():
                                       'Data de nascimento: 15/05/2018')):
             pdf.drawString(50, 780-index*30, line)
         pdf.save()
+        # Responses protocol fixture; original OCR and native services stay real.
+        import httpx
+        app.state.assistant_operator.state()
+        ai = app.state.assistant_operator.ai
+        ai.transport = httpx.MockTransport(lambda request: httpx.Response(200, json={
+            'status': 'completed', 'output': [{'type': 'message', 'role': 'assistant', 'content': [
+                {'type': 'output_text', 'text': 'Olá! Esta resposta valida o protocolo de conversa em homologação.'}]}]}))
+        ai.configure({'revision': 0, 'api_key': 'test-not-real-key', 'model': 'gpt-protocol-fixture', 'enabled': True})
         with sync_playwright() as runtime:
             browser = runtime.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=['--no-sandbox'])
             for name, width in [('desktop', 1440), ('mobile', 390)]:
@@ -56,15 +64,14 @@ def main():
                 page.get_by_label('E-mail', exact=True).fill('admin@example.com')
                 page.get_by_label('Senha', exact=True).fill(fixture.PASSWORD)
                 page.get_by_role('button', name='Entrar na aplicação').click()
-                page.get_by_role('button', name='Abrir Assistant Core', exact=True).click()
+                page.get_by_role('button', name='Abrir assistente', exact=True).click()
                 panel = page.get_by_role('region', name='Assistente integrado')
-                expect(panel.get_by_role('heading', name='Assistente', exact=True)).to_be_visible()
+                expect(panel.get_by_role('heading', name='Como posso ajudar?', exact=True)).to_be_visible()
                 panel.get_by_label('Mensagem para o assistente').fill('Consultar alunos')
                 panel.get_by_role('button', name='Enviar', exact=True).click()
-                expect(panel.get_by_text('Encontrei estas operações permitidas.', exact=False)).to_be_visible()
+                expect(panel.get_by_text('Olá! Esta resposta valida o protocolo', exact=False)).to_be_visible()
                 panel.get_by_label('Anexos em lote').set_input_files({'name': name+'-aluno-ficticio.pdf',
                     'mimeType': 'application/pdf', 'buffer': sample.getvalue()})
-                panel.get_by_role('button', name='Anexar arquivos').click()
                 expect(panel.get_by_text('-aluno-ficticio.pdf ·', exact=False).first).to_be_visible()
                 def is_analysis(response):
                     return response.url.endswith('/assistant/v2/attachments/analyze') and response.request.method == 'POST'
@@ -103,7 +110,7 @@ def main():
         finally:
             app.state.assistant_operator.state = original
         lock = json.loads((ROOT/'backend/app/_assistant_vendor/core.lock.json').read_text())
-        (evidence/'result.json').write_text(json.dumps({'desktop': True, 'mobile': True, 'native_ocr': True,
+        (evidence/'result.json').write_text(json.dumps({'desktop': True, 'mobile': True, 'native_ocr': True, 'model_protocol_fixture': True,
             'records_before_approval': 0, 'manual_without_core': True, 'external_requests': 0,
             'core_version': lock['version'], 'core_revision': lock['revision'], 'core_sha256': lock['sha256']}, indent=2)+'\n')
     except Exception as exc:

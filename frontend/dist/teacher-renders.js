@@ -1828,64 +1828,45 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
               class: "family-main",
               inert: s.menuOpen?true:undefined
             }, [
-              _createElementVNode("header", { class: "family-header" }, [
-                _createElementVNode("button", {
-                  id: "teacher-menu-toggle",
-                  type: "button",
-                  class: "icon-button family-menu-toggle",
-                  "aria-label": "Abrir menu",
-                  "aria-controls": "teacher-navigation",
-                  "aria-expanded": s.menuOpen,
-                  onClick: $event => (toggleMenu(true))
-                }, [(_openBlock(), _createElementBlock("svg", {
-                  class: "ui-icon",
-                  "aria-hidden": "true"
-                }, [_createElementVNode("use", { href: "/ui-icons.svg#menu" })]))], 8, ["aria-expanded", "onClick"]),
-                _createElementVNode("div", { class: "family-header-school" }, [_createElementVNode("small", null, "INSTITUIÇÃO ATIVA"), (s.schools.length>1)
-                  ? (_openBlock(), _createElementBlock("select", {
-                      key: 0,
-                      "aria-label": "Selecionar instituição",
-                      value: s.schoolId,
-                      disabled: s.busy,
-                      onChange: selectSchool
-                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.schools, (item) => {
-                      return (_openBlock(), _createElementBlock("option", {
-                        key: item.id,
-                        value: item.id
-                      }, _toDisplayString(item.name), 9, ["value"]))
-                    }), 128))], 40, ["value", "disabled", "onChange"]))
-                  : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(s.schools[0]?.name || identity.display_name), 1))]),
-                (s.schoolId)
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 0,
-                      type: "button",
-                      class: "icon-button",
-                      disabled: s.busy,
-                      onClick: $event => (operator.open=!operator.open),
-                      "aria-expanded": operator.open,
-                      "aria-label": operator.open?'Fechar assistente':'Abrir assistente',
-                      title: operator.open?'Fechar assistente':'Abrir assistente'
-                    }, [(_openBlock(), _createElementBlock("svg", {
-                      class: "ui-icon",
-                      "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })]))], 8, ["disabled", "onClick", "aria-expanded", "aria-label", "title"]))
-                  : _createCommentVNode("", true),
-                _createElementVNode("div", { class: "family-account" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.user.name), 1), _createElementVNode("small", null, _toDisplayString(s.user.role==='instructor'?'Professor de Oficina':'Professor'), 1)]), _createElementVNode("span", {
-                  class: "family-avatar",
-                  title: s.user.name,
-                  "aria-hidden": "true"
-                }, _toDisplayString(initials(s.user.name)), 9, ["title"]), _createElementVNode("button", {
-                  type: "button",
-                  class: "icon-button",
-                  "aria-label": "Sair",
-                  title: "Sair",
-                  disabled: s.busy,
-                  onClick: logout
-                }, [(_openBlock(), _createElementBlock("svg", {
-                  class: "ui-icon",
-                  "aria-hidden": "true"
-                }, [_createElementVNode("use", { href: "/ui-icons.svg#logout" })]))], 8, ["disabled", "onClick"])])
-              ]),
+              _createElementVNode("header", { class: "family-header" }, [_createElementVNode("button", {
+                id: "teacher-menu-toggle",
+                type: "button",
+                class: "icon-button family-menu-toggle",
+                "aria-label": "Abrir menu",
+                "aria-controls": "teacher-navigation",
+                "aria-expanded": s.menuOpen,
+                onClick: $event => (toggleMenu(true))
+              }, [(_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#menu" })]))], 8, ["aria-expanded", "onClick"]), _createElementVNode("div", { class: "family-header-school" }, [_createElementVNode("small", null, "INSTITUIÇÃO ATIVA"), (s.schools.length>1)
+                ? (_openBlock(), _createElementBlock("select", {
+                    key: 0,
+                    "aria-label": "Selecionar instituição",
+                    value: s.schoolId,
+                    disabled: s.busy,
+                    onChange: selectSchool
+                  }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.schools, (item) => {
+                    return (_openBlock(), _createElementBlock("option", {
+                      key: item.id,
+                      value: item.id
+                    }, _toDisplayString(item.name), 9, ["value"]))
+                  }), 128))], 40, ["value", "disabled", "onChange"]))
+                : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(s.schools[0]?.name || identity.display_name), 1))]), _createElementVNode("div", { class: "family-account" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.user.name), 1), _createElementVNode("small", null, _toDisplayString(s.user.role==='instructor'?'Professor de Oficina':'Professor'), 1)]), _createElementVNode("span", {
+                class: "family-avatar",
+                title: s.user.name,
+                "aria-hidden": "true"
+              }, _toDisplayString(initials(s.user.name)), 9, ["title"]), _createElementVNode("button", {
+                type: "button",
+                class: "icon-button",
+                "aria-label": "Sair",
+                title: "Sair",
+                disabled: s.busy,
+                onClick: logout
+              }, [(_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#logout" })]))], 8, ["disabled", "onClick"])])]),
               _createElementVNode("div", { class: "work-tabs teacher-tabs" }, [_createElementVNode("div", {
                 class: "work-tabs-list",
                 role: "tablist",
@@ -1945,16 +1926,15 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                 "aria-labelledby": 'teacher-tab-'+s.section
               }, [
                 (operator.open)
-                  ? (_openBlock(), _createElementBlock("section", {
-                      key: 0,
-                      class: "panel"
-                    }, [(_openBlock(), _createBlock(_component_assistant_operator, {
+                  ? (_openBlock(), _createElementBlock("section", { key: 0 }, [(_openBlock(), _createBlock(_component_assistant_operator, {
+                      docked: "",
+                      close: ()=>{operator.open=false},
                       key: s.schoolId,
                       root: '/schools/'+s.schoolId,
                       transport: operatorTransport,
                       download: download,
                       label: "Portal · instituição ativa"
-                    }, null, 8, ["root", "transport", "download"]))]))
+                    }, null, 8, ["close", "root", "transport", "download"]))]))
                   : _createCommentVNode("", true),
                 _createElementVNode("div", { class: "page-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "breadcrumb" }, "Portal do professor / " + _toDisplayString(title(s.section)), 1), _createElementVNode("h1", {
                   id: "teacher-title",

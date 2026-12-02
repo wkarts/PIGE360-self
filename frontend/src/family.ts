@@ -502,6 +502,7 @@ namespace PigeFamily {
       receipt:(kind:string,id:string)=>run(()=>download(base+'/operation-receipts/'+kind+'/'+id+'.pdf','comprovante.pdf'))};
   }};
   Vue.createApp({components:{'assistant-operator':PigeOperator.component,'workshop-panel':PigeWorkshops.component,'operation-portal':operationPortal,'portal-protocols':PigePortalProtocols.component,'portal-mail':PigePortalMail.component,'learning-portal':PigeLearning.component},render:PigeRenders.familyPortal,setup(){
+    PigeOperator.useLauncher({identity:()=>s.account?.id?'pige-family:'+s.account?.id:'',disabled:()=>s.busy||!s.schoolId,expanded:()=>operator.open,toggle:()=>{operator.open=!operator.open;}});
     Vue.watch(()=>[s.schoolId,s.account?.id,s.studentId,student()?.academic_authorized,student()?.financial_authorized,mail.state.available].join('|'),()=>rail.close());
     Vue.watch(()=>[s.ready,s.account?.id,s.account?.role,s.schoolId].join('|'),()=>{
       if(s.account&&s.schoolId)void PigeSupport.load(s.schoolId,s.account.role==='student'?'student_portal':'guardian_portal',s.account.id);

@@ -1929,21 +1929,6 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                       }, _toDisplayString(s.schools[id]||id), 9, ["value"]))
                     }), 128))], 40, ["value", "onChange", "disabled"])]))
                   : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(s.schools[s.schoolId] || identity.display_name), 1))]),
-                (s.schoolId)
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 0,
-                      type: "button",
-                      class: "icon-button",
-                      disabled: s.busy,
-                      onClick: $event => (operator.open=!operator.open),
-                      "aria-expanded": operator.open,
-                      "aria-label": operator.open?'Fechar assistente':'Abrir assistente',
-                      title: operator.open?'Fechar assistente':'Abrir assistente'
-                    }, [(_openBlock(), _createElementBlock("svg", {
-                      class: "ui-icon",
-                      "aria-hidden": "true"
-                    }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })]))], 8, ["disabled", "onClick", "aria-expanded", "aria-label", "title"]))
-                  : _createCommentVNode("", true),
                 _createElementVNode("div", { class: "family-account" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.account.name), 1), _createElementVNode("small", null, _toDisplayString(s.account.role==='student'?'Aluno':'Responsável'), 1)]), _createElementVNode("span", {
                   class: "family-avatar",
                   "aria-hidden": "true"
@@ -2023,16 +2008,15 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                 "aria-labelledby": s.tabs.length?'family-tab-'+s.section:'family-title'
               }, [
                 (operator.open)
-                  ? (_openBlock(), _createElementBlock("section", {
-                      key: 0,
-                      class: "panel"
-                    }, [(_openBlock(), _createBlock(_component_assistant_operator, {
+                  ? (_openBlock(), _createElementBlock("section", { key: 0 }, [(_openBlock(), _createBlock(_component_assistant_operator, {
+                      docked: "",
+                      close: ()=>{operator.open=false},
                       key: s.schoolId,
                       root: '/schools/'+s.schoolId,
                       transport: request,
                       download: download,
                       label: "Portal · instituição ativa"
-                    }, null, 8, ["root", "transport", "download"]))]))
+                    }, null, 8, ["close", "root", "transport", "download"]))]))
                   : _createCommentVNode("", true),
                 _createElementVNode("div", { class: "page-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "breadcrumb" }, _toDisplayString(portalName()) + " / " + _toDisplayString(title()), 1), _createElementVNode("h1", {
                   id: "family-title",

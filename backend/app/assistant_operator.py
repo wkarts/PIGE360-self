@@ -127,6 +127,8 @@ class Runtime:
                 store = Store(settings().storage_path.parent/'assistant', 'pige')
                 self.cipher = local_cipher(store.root)
                 self.vault = Vault(store, self.cipher)
+                from ._assistant_vendor.argws_assistant.gateway_client import configured_ai
+                self.ai = configured_ai(store)
                 self._store = store
         return self._store
     def resolve(self, binding): return Host(self, binding)
@@ -137,11 +139,25 @@ class Host:
     def __init__(self, runtime, binding):
         self.runtime, self._binding = runtime, binding
         self.store = runtime.state()
+        self.ai = runtime.ai
         self.native_request = self.request()
         self.manifest = Manifest('pige', settings().app_version, '2.0.0', tuple(b.operation for b in runtime.bindings.values()),
             sources=({'title': 'Serviços nativos do pacote PIGE360', 'path': 'backend/app', 'version': runtime.native_revision},))
 
     def binding(self): return self._binding
+
+    def can_configure_ai(self, context):
+        self.authorize(context, None)
+        with SessionLocal() as db:
+            _, user, school = self.identity(db)
+            return user.role == 'admin' and 'integrations.manage' in permissions_for(user, db, school.id)
+
+    def knowledge(self, context, query):
+        self.authorize(context, None)
+        from .assistant_knowledge import DOCUMENTS
+        from ._assistant_vendor.argws_assistant.chat import search_documents
+        portal = context.business['portal']
+        return search_documents([item for item in DOCUMENTS if portal in item['portals'] or 'all' in item['portals']], query)
 
     def request(self):
         raw = json.loads(self.runtime.cipher.decrypt(self._binding['sealed'].encode()))
@@ -350,6 +366,17 @@ class Host:
             except HTTPException as exc: raise Fault('invalid_attachment', str(exc.detail), exc.status_code) from None
         return self.runtime.vault.put(context, item.content, name=item.name, kind=item.kind,
             conversation=Engine(self.store, self).conversation(context)['id'])
+
+    def authorize_attachments(self, context):
+        from . import ocr
+        self.authorize(context, None)
+        try:
+            with SessionLocal() as db:
+                _, user, school = self.identity(db)
+                school_scope(school.id, db, user)
+                ocr.access(user)
+        except HTTPException as exc:
+            raise Fault('native_authorization', str(exc.detail), exc.status_code) from None
 
     def analyze(self, context, ids):
         from . import ocr

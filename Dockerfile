@@ -41,9 +41,10 @@ RUN if ! cmp -s requirements.txt /opt/pige360/requirements.txt; then \
       pip install --no-cache-dir -r requirements.txt && pip check; fi \
     && (getent group pige360 >/dev/null || groupadd -g 10001 pige360) \
     && (id pige360 >/dev/null 2>&1 || useradd -u 10001 -g pige360 -m pige360) \
-    && mkdir -p /data/documents /app/frontend
+    && mkdir -p /data/documents /app/frontend /run/assistant \
+    && chown 10001:10001 /run/assistant && chmod 0700 /run/assistant
 COPY --chown=pige360:pige360 backend/ /app/backend/
-RUN python -c "from app._assistant_vendor.argws_assistant.integrity import verify; assert verify()['version'] == '0.3.0'"
+RUN python -c "from app._assistant_vendor.argws_assistant.integrity import verify; assert verify()['version'] == '0.4.0'"
 COPY --from=frontend --chown=pige360:pige360 /build/frontend/dist/ /app/frontend/dist/
 COPY --chown=pige360:pige360 scripts/start.sh /app/start.sh
 RUN chmod 755 /app/start.sh && chown -R pige360:pige360 /data

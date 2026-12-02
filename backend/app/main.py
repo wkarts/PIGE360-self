@@ -134,7 +134,7 @@ async def security_headers(request: Request, call_next):
     response.headers['Referrer-Policy'] = 'no-referrer' if '/first-access' in request.url.path else 'same-origin'
     if not parents and not is_webmail:
         response.headers['X-Frame-Options'] = 'DENY'
-    response.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
+    response.headers['Permissions-Policy'] = 'camera=(self), microphone=(self), geolocation=()'
     hub_script_sources = ' '.join(hub_origins)
     # O SDK opcional do HUB injeta estilos Inter. Permissão restrita aos dois
     # hosts de fontes somente quando há um HUB ativo; a identidade da escola é local.

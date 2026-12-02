@@ -84,7 +84,7 @@ def allowed(path,method):
             return resource in {'catalog', 'conversation', 'monitors'} or bool(re.fullmatch(
                 r'operations/'+identifier+r'(?:/events)?|(?:attachments|artifacts)/'+identifier+r'/download', resource))
         if method == 'POST':
-            return resource in {'messages', 'operations', 'attachments', 'attachments/analyze', 'monitors', 'conversation/delete'} or bool(re.fullmatch(
+            return resource in {'messages', 'transcriptions', 'operations', 'attachments', 'attachments/analyze', 'monitors', 'conversation/delete'} or bool(re.fullmatch(
                 r'operations/'+identifier+r'/(?:approve|control)|monitors/'+identifier+r'/control', resource))
         return False
     protocols = re.fullmatch(r'/api/v1/(teacher|family)/schools/[0-9a-f-]{36}/protocols(?:/(.*))?', path)
@@ -203,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(403,b'Origin invalid')
             return self.proxy(self.path, webmail=True)
         if '%' in path or '\\' in path or '..' in path or self.path.startswith('//'):return self.respond(400,b'Invalid path')
-        if path in {'/assistant-assets/operator.js', '/assistant-assets/operator.css'}:
+        if path in {'/assistant-assets/operator.js', '/assistant-assets/operator.css', '/assistant-assets/launcher.js', '/assistant-assets/settings.js'}:
             return self.proxy(path) if self.command == 'GET' else self.respond(405, b'Method unavailable')
         if TEACHER_ONLY and path in ('/manifest.webmanifest', '/sw.js'):
             return self.respond(404, b'Not found')
@@ -272,7 +272,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length=int(self.headers.get('Content-Length','0'))
             if length<0 or length>MAX_BODY or self.headers.get('Transfer-Encoding'):return self.respond(413,b'Body too large')
-            conn=connection()
+            conn=connection(timeout=300) if re.fullmatch(r'/api/v1/schools/[0-9a-f-]{36}/assistant/v2/messages', path) else connection()
             headers={key:self.headers[key] for key in ('Content-Type','Cookie','Authorization','X-CSRF-Protection','X-School-ID','X-Assistant-Period','X-Assistant-Unit','Accept') if key in self.headers}
             if webmail:
                 for key in ('Accept-Language','Depth','Destination','Overwrite','If','If-Match','If-None-Match',
