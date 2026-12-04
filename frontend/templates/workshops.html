@@ -10,17 +10,18 @@
     <div class="x-heading"><div><h2>{{kinds[state.kind]}}</h2><p>{{sections[state.kind].guidance}}</p></div>
       <button v-if="can('workshops.manage') && !prerequisite()" type="button" class="btn btn-primary" @click="edit()">{{sections[state.kind].create}}</button>
     </div>
-    <div v-if="list(state.kind).length" class="filter-bar">
-      <label class="search-field"><input type="search" v-model="state.catalogQuery" aria-label="Buscar neste cadastro" placeholder="Buscar por nome ou detalhe"></label>
+    <form class="filter-bar workshop-search-bar" role="search" :aria-label="'Buscar em '+kinds[state.kind]" @submit.prevent>
+      <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" v-model="state.catalogQuery" aria-label="Buscar neste cadastro" :placeholder="'Buscar em '+kinds[state.kind].toLocaleLowerCase('pt-BR')+'…'"></label>
+      <label v-if="facetLabel() && facetOptions.length" class="field">{{facetLabel()}}<select v-model="state.catalogFacet"><option value="">Todas as opções</option><option v-for="option in facetOptions" :key="option.id" :value="option.id">{{option.name}}</option></select></label>
       <span class="muted small" role="status">{{visibleRows.length}} de {{list(state.kind).length}} registros</span>
-    </div>
+    </form>
     <div v-if="!list(state.kind).length && !state.busy && !state.error" class="empty-state">
       <h3>{{sections[state.kind].empty}}</h3>
       <p v-if="state.kind==='activities'">Comece pela atividade, depois abra uma turma para definir horários e vagas. Crie uma oferta para receber inscrições. A campanha só é necessária para divulgar online.</p>
       <template v-if="prerequisite()"><p>O primeiro passo é cadastrar {{({types:'um tipo de atividade',activities:'uma atividade',groups:'uma turma'})[prerequisite()]}}.</p>
         <button v-if="can('workshops.manage')" type="button" class="btn btn-secondary" @click="prerequisite()==='types' ? newPrerequisite() : visitCatalog(prerequisite())">{{({types:'Cadastrar tipo de atividade',activities:'Ir para atividades e oficinas',groups:'Abrir cadastro de turmas'})[prerequisite()]}}</button></template>
     </div>
-    <div v-else-if="list(state.kind).length && !visibleRows.length" class="empty-state"><p>Nenhum registro corresponde à busca.</p><button class="link-button" type="button" @click="state.catalogQuery=''">Limpar busca</button></div>
+    <div v-else-if="list(state.kind).length && !visibleRows.length" class="empty-state"><p>Nenhum registro corresponde à busca.</p><button class="link-button" type="button" @click="resetCatalogSearch">Limpar busca</button></div>
     <div v-else-if="visibleRows.length" class="table-scroll record-list" tabindex="0" role="region" :aria-label="kinds[state.kind]">
       <table><caption class="sr-only">{{kinds[state.kind]}}</caption>
         <thead><tr><th scope="col">Nome</th><th v-for="column in sections[state.kind].columns.filter(Boolean)" :key="column" scope="col">{{column}}</th><th v-if="can('workshops.manage') || state.kind==='campaigns'" scope="col">Ações</th></tr></thead>
@@ -55,13 +56,23 @@
       <button v-else-if="can('workshops.enroll') && can('workshops.manage') && !state.busy" type="button" class="btn btn-secondary" @click="visitCatalog('offers')">Consultar ofertas e combos</button>
     </div>
   </div>
-  <details v-if="state.tab==='records'" class="workshop-filters"><summary>Filtros de inscrições</summary>
-  <form class="form-grid" @submit.prevent="refreshRecords"><label class="field">Campanha<select aria-label="Campanha" v-model="state.filter.campaign_id"><option value="">Todas</option><option v-for="c in list('campaigns')" :value="c.id">{{c.name}}</option></select></label>
-    <label class="field">Oferta<select aria-label="Oferta" v-model="state.filter.offer_id"><option value="">Todas</option><option v-for="c in list('offers')" :value="c.id">{{c.name}}</option></select></label><label class="field">Turma<select aria-label="Turma" v-model="state.filter.group_id"><option value="">Todas</option><option v-for="c in list('groups')" :value="c.id">{{c.name}}</option></select></label>
-    <label class="field">Data<input type="date" v-model="state.filter.day"></label><label class="field">Situação<select aria-label="Situação" v-model="state.filter.status"><option value="">Todas</option><option v-for="v in statuses">{{v}}</option></select></label><button class="btn btn-secondary">Filtrar inscrições</button></form></details>
-  <section v-if="state.tab==='records'||(!guest&&state.tab==='family'&&state.guardianId)"><h3 v-if="!admin">Inscrições</h3><div v-if="!state.regs.length && !state.busy && !state.error" class="empty-state"><h4>Nenhuma inscrição encontrada.</h4><p v-if="admin">As inscrições feitas pelo Gestor e as recebidas online aparecem aqui. Se aplicou filtros, confira a seleção.</p></div>
+  <template v-if="admin && state.tab==='records'">
+    <form role="search" aria-label="Buscar inscrições" @submit.prevent="refreshRecords"><div class="filter-bar workshop-search-bar">
+      <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" v-model="state.recordQuery" placeholder="Buscar aluno, protocolo ou atividade…" aria-label="Buscar aluno, protocolo, oferta, atividade ou turma"></label>
+      <label class="field">Situação<select aria-label="Situação" v-model="state.filter.status"><option value="">Todas</option><option v-for="v in statuses" :key="v">{{v}}</option></select></label>
+      <label class="field">Solicitações da família<select v-model="state.pendingOnly"><option :value="false">Todas as inscrições</option><option :value="true">Com solicitação pendente</option></select></label>
+      <button class="btn btn-secondary" type="submit">Buscar</button>
+      <span class="muted small" role="status">{{filteredRegs.length}} inscrições</span></div>
+      <details class="workshop-filters"><summary>Mais filtros</summary><div class="form-grid">
+        <label class="field">Campanha<select aria-label="Campanha" v-model="state.filter.campaign_id"><option value="">Todas</option><option v-for="c in list('campaigns')" :key="c.id" :value="c.id">{{c.name}}</option></select></label>
+        <label class="field">Oferta<select aria-label="Oferta" v-model="state.filter.offer_id"><option value="">Todas</option><option v-for="c in list('offers')" :key="c.id" :value="c.id">{{c.name}}</option></select></label>
+        <label class="field">Turma<select aria-label="Turma" v-model="state.filter.group_id"><option value="">Todas</option><option v-for="c in list('groups')" :key="c.id" :value="c.id">{{c.name}}</option></select></label><label class="field">Data<input type="date" v-model="state.filter.day"></label><button class="btn btn-secondary" type="submit">Aplicar filtros</button>
+      </div></details>
+    </form>
+  </template>
+  <section v-if="state.tab==='records'||(!guest&&state.tab==='family'&&state.guardianId)"><h3 v-if="!admin">Inscrições</h3>
+    <div v-if="!state.regs.length && !state.busy && !state.error" class="empty-state"><h4>{{admin && state.appliedFilters?'Nenhuma inscrição corresponde aos filtros.':'Nenhuma inscrição cadastrada.'}}</h4><p v-if="admin && !state.appliedFilters">As inscrições feitas pelo Gestor e as recebidas online aparecem aqui.</p><button v-if="admin && state.appliedFilters" type="button" class="link-button" @click="clearRecords">Limpar filtros</button></div>
     <template v-if="admin && state.regs.length">
-      <div class="filter-bar"><label class="field">Solicitações da família<select v-model="state.pendingOnly"><option :value="false">Todas as inscrições</option><option :value="true">Com solicitação pendente</option></select></label><span class="muted small" role="status">{{filteredRegs.length}} de {{state.regs.length}} inscrições</span></div>
       <div v-if="filteredRegs.length" class="table-scroll record-list" tabindex="0" role="region" aria-label="Lista de inscrições">
         <table><caption class="sr-only">Inscrições de atividades complementares</caption>
           <thead><tr><th scope="col">Participante</th><th scope="col">Oferta e turmas</th><th scope="col">Situação</th><th scope="col">Solicitações</th><th scope="col">Ações</th></tr></thead>
@@ -70,7 +81,7 @@
             <td data-label="Solicitações">{{pendingCount(r) ? pendingCount(r)+(pendingCount(r)===1?' pendente':' pendentes') : 'Sem pendências'}}</td>
             <td data-label="Ações"><button type="button" class="link-button" @click="action(r,'detail')">Ver inscrição</button></td>
           </tr></tbody></table></div>
-      <div v-else class="empty-state">Nenhuma solicitação pendente para os filtros selecionados.</div>
+      <div v-else class="empty-state"><p>{{state.pendingOnly?'Nenhuma solicitação pendente para os filtros selecionados.':'Nenhuma inscrição corresponde à busca.'}}</p><button class="link-button" type="button" @click="clearRecords">Limpar filtros</button></div>
     </template>
     <template v-if="!admin"><article class="list-row" v-for="r in state.regs" :key="r.id"><div><strong>{{r.protocol}} · {{r.name}}</strong><p>{{r.status}} · {{r.selected.join(', ')}}</p>
       <small v-if="r.expires">Reserva até {{new Date(r.expires).toLocaleString('pt-BR')}}</small>
@@ -87,9 +98,10 @@
     <button class="btn btn-primary">Registrar</button><button type="button" class="btn btn-secondary" @click="state.action=''">Fechar</button>
   </form>
   <section v-if="state.tab==='agenda'||(state.tab==='family'&&!guest)"><h3>Agenda de oficinas</h3><p v-if="admin" class="muted">Consulte os encontros das turmas e abra a chamada de cada data.</p>
-    <form v-if="admin||teacher" class="actions" @submit.prevent="refreshAgenda"><label class="field">De<input type="date" required v-model="state.first"></label><label class="field">Até<input type="date" required v-model="state.last"></label><button class="btn btn-secondary">Consultar agenda</button></form>
+    <form v-if="admin||teacher" class="filter-bar workshop-search-bar" @submit.prevent="refreshAgenda"><label v-if="admin" class="search-field"><span aria-hidden="true">⌕</span><input type="search" v-model="state.agendaQuery" aria-label="Buscar na agenda" placeholder="Buscar turma, atividade, instrutor ou local…"></label><label class="field">De<input type="date" required v-model="state.first"></label><label class="field">Até<input type="date" required v-model="state.last"></label><button class="btn btn-secondary">Consultar agenda</button></form>
     <div v-if="!state.agenda.length && !state.busy && !state.error" class="empty-state"><h4>Nenhuma aula para esta seleção.</h4><p v-if="admin">Confira o período consultado e o calendário da turma.</p><button v-if="admin && can('workshops.manage')" type="button" class="btn btn-secondary" @click="visitCatalog('groups')">Consultar turmas</button></div>
-    <article class="list-row" v-for="a in state.agenda"><div><strong>{{dayLabel(a.day)}} · {{a.name}}</strong><p>{{a.begin.slice(0,5)}} – {{a.finish.slice(0,5)}} · {{a.location}}</p><small>{{a.instructors.join(', ')||'Instrutor a definir'}}</small><p v-if="a.notice">{{a.notice}}</p><p v-if="a.presence">{{a.presence}} · {{a.note}}</p>
+    <div v-if="state.agenda.length && !visibleAgenda.length" class="empty-state"><p>Nenhuma aula corresponde à busca.</p><button type="button" class="link-button" @click="state.agendaQuery=''">Limpar busca</button></div>
+    <article class="list-row" v-for="a in visibleAgenda" :key="a.id"><div><strong>{{dayLabel(a.day)}} · {{a.name}}</strong><p>{{a.begin.slice(0,5)}} – {{a.finish.slice(0,5)}} · {{a.location}}</p><small>{{a.instructors.join(', ')||'Instrutor a definir'}}</small><p v-if="a.notice">{{a.notice}}</p><p v-if="a.presence">{{a.presence}} · {{a.note}}</p>
       <p v-if="a.capacity">{{a.occupied}} / {{a.capacity}} vagas · Chamada {{a.marked}} / {{a.confirmed}}</p></div><button v-if="admin||teacher" class="btn btn-secondary" @click="openLesson(a)">Ver chamada</button></article>
     <section v-if="state.lesson"><h3>Chamada · {{state.lesson.name}} · {{dayLabel(state.lesson.day)}}</h3><p v-if="!state.roster.length">Nenhum participante confirmado.</p>
       <form class="form-grid" v-for="r in state.roster" @submit.prevent="saveMark(r)"><strong>{{r.name}}</strong><details v-if="r.history.length"><summary>Histórico da chamada</summary><p v-for="h in r.history">{{dayLabel(h.at)}} · {{h.author}} · {{h.mark}} {{h.note}}</p></details><label class="field">Frequência<select aria-label="Frequência" required v-model="r.mark"><option value="">Pendente</option><option v-for="v in ['presente','falta','justificada']">{{v}}</option></select></label><label class="field">Observação<textarea maxlength="1000" v-model="r.note"></textarea></label>
