@@ -10,11 +10,13 @@ var PigeWorkshops;
         offers: 'Ofertas e combos',
         campaigns: 'Campanhas',
     };
-    // Same catalog entities as the API. Navigation does not create records or publish a campaign.
-    const catalogAreas = [
-        { label: 'Preparar inscrições', items: ['activities', 'groups', 'offers', 'campaigns'] },
-        { label: 'Cadastros de apoio', items: ['types', 'programs', 'spaces'] },
-    ];
+    // Cada rota usa uma guia de trabalho do Gestor, não um seletor de telas.
+    PigeWorkshops.managerViews = {
+        workshops: { label: 'Cadastros', tab: 'catalog', kinds: ['activities', 'groups', 'types', 'programs', 'spaces'] },
+        workshopOffers: { label: 'Ofertas e campanhas', tab: 'catalog', kinds: ['offers', 'campaigns'] },
+        workshopRecords: { label: 'Inscrições', tab: 'records', kinds: [] },
+        workshopAgenda: { label: 'Agenda e presença', tab: 'agenda', kinds: [] },
+    };
     const offerFormats = { oficina: 'Oficina avulsa', combo: 'Combo de turmas', adicional: 'Atividade adicional', diária: 'Diária' };
     const sections = {
         activities: { create: 'Nova atividade', guidance: 'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty: 'Nenhuma atividade cadastrada.', columns: ['Tipo', 'Programa'], requires: 'types' },
@@ -92,7 +94,7 @@ var PigeWorkshops;
         }
     }
     PigeWorkshops.component = {
-        props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download'],
+        props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download', 'managerView', 'managerActive', 'navigate'],
         render: PigeRenders.workshops,
         setup(props) {
             const admin = props.area === 'manager', teacher = props.area === 'teacher', guest = props.area === 'public';
@@ -102,9 +104,11 @@ var PigeWorkshops;
             const initial = today();
             const until = new Date(initial + 'T12:00:00Z');
             until.setUTCDate(until.getUTCDate() + 30);
+            const view = PigeWorkshops.managerViews[props.managerView || 'workshops'];
+            const catalogKinds = view.kinds;
             const state = Vue.reactive({
-                tab: admin ? 'catalog' : teacher ? 'agenda' : 'family',
-                kind: 'activities',
+                tab: admin ? view.tab : teacher ? 'agenda' : 'family',
+                kind: catalogKinds[0] || 'activities',
                 catalogQuery: '',
                 returnKind: '',
                 items: [],
@@ -243,9 +247,10 @@ var PigeWorkshops;
             async function visitCatalog(kind) {
                 if (state.busy || !sections[kind])
                     return;
-                await tab('catalog');
-                if (!state.error)
+                if (catalogKinds.includes(kind))
                     selectKind(kind);
+                else
+                    await props.navigate?.(PigeWorkshops.managerViews.workshopOffers.kinds.some(key => key === kind) ? 'workshopOffers' : 'workshops');
             }
             function newPrerequisite() {
                 const next = prerequisite();
@@ -336,9 +341,11 @@ var PigeWorkshops;
                 const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
                 state.regs = await call(base + '/registrations?' + query);
             }
-            async function schedule() {
-                state.roster = [];
-                state.lesson = null;
+            async function schedule(preserveLesson = false) {
+                if (!preserveLesson) {
+                    state.roster = [];
+                    state.lesson = null;
+                }
                 state.agenda = await call(base + '/agenda?first=' + state.first + '&last=' + state.last);
             }
             async function loadFamily() {
@@ -357,11 +364,6 @@ var PigeWorkshops;
                 }
             }
             const workshopId = Vue.useId();
-            const managerTabs = () => [
-                { id: 'catalog', label: 'Cadastros e campanhas' },
-                ...(can('workshops.enroll') || can('workshops.bill') ? [{ id: 'records', label: 'Inscrições' }] : []),
-                { id: 'agenda', label: 'Agenda e presença' },
-            ];
             function workshopKeys(event) {
                 const choices = Array.from(event.currentTarget.querySelectorAll('[role="tab"]:not(:disabled)'));
                 const index = choices.indexOf(event.target);
@@ -372,34 +374,39 @@ var PigeWorkshops;
                 const target = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : (index + step + choices.length) % choices.length;
                 choices[target]?.focus();
             }
-            async function tab(name) {
-                state.tab = name;
-                state.orderOpen = false;
-                returnToCatalog();
-                state.form = null;
-                state.instructorGroup = '';
-                state.action = '';
-                state.preview = null;
-                await run(async () => {
-                    if (name === 'agenda')
-                        await schedule();
-                    else if (name === 'records') {
+            async function loadAdmin() {
+                if (state.tab === 'agenda') {
+                    if (!state.permissions.length)
                         await catalog();
+                    await schedule(true);
+                }
+                else {
+                    await catalog();
+                    if (state.tab === 'records')
                         await records();
-                    }
-                    else if (admin)
-                        await catalog();
-                });
+                }
             }
             Vue.onMounted(() => {
                 void run(async () => {
                     if (admin)
-                        await catalog();
+                        await loadAdmin();
                     else if (teacher)
                         await schedule();
                     else
                         await loadFamily();
                 });
+            });
+            let refreshOnReturn = false;
+            Vue.watch(() => [props.managerActive, state.busy, dialogTitle()], ([active, busy, dialog], [wasActive]) => {
+                // Atualize dados ao voltar para a guia; não remonte o componente nem substitua uma edição.
+                if (!admin)
+                    return;
+                if (active && !wasActive)
+                    refreshOnReturn = true;
+                if (active && refreshOnReturn && !busy && !dialog) {
+                    refreshOnReturn = false;
+                    void run(loadAdmin);
+                }
             });
             function edit(row) {
                 state.error = state.notice = '';
@@ -418,7 +425,7 @@ var PigeWorkshops;
                 initialDialog = dialogValues();
             }
             function selectKind(kind) {
-                if (state.busy || !sections[kind] || kind === state.kind)
+                if (state.busy || dialogTitle() || !catalogKinds.includes(kind) || kind === state.kind)
                     return;
                 state.returnKind = '';
                 state.kind = kind;
@@ -734,9 +741,9 @@ var PigeWorkshops;
                 money,
                 list,
                 can,
-                tab, workshopId, managerTabs, workshopKeys,
+                workshopId, catalogKinds, workshopKeys,
                 edit,
-                sections, catalogAreas, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
+                sections, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
                 dateAdd,
                 save,
                 choice,
