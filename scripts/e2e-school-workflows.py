@@ -128,7 +128,8 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
     assert client.get(public_path).json()==original_public
     admin.screenshot(path=str(OUT/'website-model-editor-applied.png'),full_page=True)
     admin.reload()
-    admin.get_by_role('button',name='Configurar site',exact=True).click()
+    expect(admin).to_have_url(URL+'/#/community/site')
+    expect(admin.locator('.website-editor')).to_be_visible()
     expect(admin.get_by_role('button',name='Restaurar cópia original',exact=True)).to_be_visible()
     admin.get_by_role('button',name='Restaurar cópia original',exact=True).click()
     admin.get_by_role('dialog',name='Site institucional').get_by_role('button',name='Restaurar rascunho',exact=True).click()
