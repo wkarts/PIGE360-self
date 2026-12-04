@@ -4301,7 +4301,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
         class: "btn btn-secondary",
         type: "button",
         onClick: $event => (s.open=true),
-        disabled: s.busy
+        disabled: s.busy||s.open
       }, "Configurar envio", 8, ["onClick", "disabled"]), _createElementVNode("button", {
         class: "btn btn-secondary",
         type: "button",
@@ -4334,9 +4334,15 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             onSubmit: _withModifiers(save, ["prevent"]),
             class: "x-form"
           }, [
-            _createElementVNode("fieldset", { disabled: s.busy }, [
+            _createElementVNode("fieldset", {
+              class: "portal-fieldset",
+              disabled: s.busy
+            }, [
               _createElementVNode("legend", null, "Servidor de envio"),
-              _createElementVNode("label", null, [_createTextVNode("Configuração"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.form.mode) = $event) }, [_createElementVNode("option", { value: "inherit" }, "Usar SMTP da instalação"), _createElementVNode("option", { value: "school" }, "Configurar SMTP desta escola"), _createElementVNode("option", { value: "disabled" }, "Desativar notificações por e-mail desta escola")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.mode]])]),
+              _createElementVNode("label", null, [_createTextVNode("Configuração"), _withDirectives(_createElementVNode("select", {
+                "onUpdate:modelValue": $event => ((s.form.mode) = $event),
+                "aria-label": "Modo de envio"
+              }, [_createElementVNode("option", { value: "inherit" }, "Usar SMTP da instalação"), _createElementVNode("option", { value: "school" }, "Configurar SMTP desta escola"), _createElementVNode("option", { value: "disabled" }, "Desativar notificações por e-mail desta escola")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.mode]])]),
               (s.form.mode==='inherit')
                 ? (_openBlock(), _createElementBlock("p", { key: 0 }, _toDisplayString(s.config.installation_configured?'A instalação possui servidor e remetente configurados.':'A instalação não possui servidor e remetente SMTP configurados. Configure o SMTP desta escola para habilitar o envio.'), 1))
                 : _createCommentVNode("", true),
@@ -4386,39 +4392,56 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 : _createCommentVNode("", true)
             ], 8, ["disabled"]),
             _createElementVNode("p", { class: "muted" }, "Use uma conta autorizada a enviar pelo remetente informado. A senha é armazenada criptografada. O certificado TLS é sempre verificado."),
-            _createElementVNode("div", { class: "actions" }, [
-              _createElementVNode("button", {
-                class: "btn btn-primary",
-                disabled: s.busy
-              }, "Salvar envio", 8, ["disabled"]),
-              (s.form.mode==='school')
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 0,
+            (s.discard)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 0,
+                  class: "alert info integration-discard"
+                }, [_createElementVNode("p", { role: "status" }, "Descartar as alterações não salvas no envio de avisos?"), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  onClick: $event => (s.discard=false)
+                }, "Continuar editando", 8, ["onClick"]), _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-danger",
+                  onClick: discard
+                }, "Descartar alterações", 8, ["onClick"])])]))
+              : (_openBlock(), _createElementBlock("div", {
+                  key: 1,
+                  class: "actions"
+                }, [
+                  _createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: s.busy
+                  }, "Salvar envio", 8, ["disabled"]),
+                  (s.form.mode==='school')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: validate,
+                        disabled: s.busy||dirty
+                      }, "Validar autenticação", 8, ["onClick", "disabled"]))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("button", {
                     type: "button",
                     class: "btn btn-secondary",
-                    onClick: validate,
-                    disabled: s.busy||dirty
-                  }, "Validar autenticação", 8, ["onClick", "disabled"]))
-                : _createCommentVNode("", true),
-              _createElementVNode("button", {
-                type: "button",
-                class: "btn btn-secondary",
-                onClick: test,
-                disabled: s.busy||dirty||!s.config.available
-              }, "Enviar teste para meu e-mail", 8, ["onClick", "disabled"]),
-              _createElementVNode("button", {
-                type: "button",
-                class: "btn btn-secondary",
-                onClick: cancel,
-                disabled: s.busy
-              }, "Fechar", 8, ["onClick", "disabled"])
-            ]),
+                    onClick: test,
+                    disabled: s.busy||dirty||!s.config.available
+                  }, "Enviar teste para meu e-mail", 8, ["onClick", "disabled"]),
+                  _createElementVNode("button", {
+                    type: "button",
+                    class: "btn btn-secondary",
+                    onClick: cancel,
+                    disabled: s.busy
+                  }, "Cancelar", 8, ["onClick", "disabled"])
+                ])),
             (s.config.checked_at)
-              ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Última validação: " + _toDisplayString(dateTime(s.config.checked_at)) + " · " + _toDisplayString(s.config.last_error||'Autenticação aceita'), 1))
+              ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Última validação: " + _toDisplayString(dateTime(s.config.checked_at)) + " · " + _toDisplayString(s.config.last_error||'Autenticação aceita'), 1))
               : _createCommentVNode("", true)
           ], 40, ["onSubmit"]))
         : _createCommentVNode("", true),
       _createElementVNode("p", { class: "muted" }, "“Aceito pelo servidor SMTP” confirma apenas a aceitação do envio. A entrega exige conferir o destinatário, spam e os registros do provedor. Resultados desconhecidos exigem conferência antes de reenviar."),
+      _createElementVNode("h3", null, "Fila recente de notificações"),
       (s.jobs.length)
         ? (_openBlock(), _createElementBlock("div", {
             key: 4,
@@ -5211,7 +5234,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page===key}),
                                   "aria-current": state.page===key?'page':undefined,
                                   onClick: _withModifiers($event => (navigate(key)), ["prevent"])
-                                }, [_createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+submenuIcons[key] }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
                               }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='materials-menu':state.materialsOpen]])], 2))
                             : _createCommentVNode("", true),
                           (pageAllowed('stockPlaces'))
@@ -5252,7 +5279,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page===key}),
                                   "aria-current": state.page===key?'page':undefined,
                                   onClick: _withModifiers($event => (navigate(key)), ["prevent"])
-                                }, [_createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+submenuIcons[key] }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
                               }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='stock-menu':state.stockOpen]])], 2))
                             : _createCommentVNode("", true),
                           (can('enrollments.read'))
@@ -5333,19 +5364,31 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page==='documents'}),
                                   "aria-current": state.page==='documents'?'page':undefined,
                                   onClick: _withModifiers($event => (navigate('documents')), ["prevent"])
-                                }, "Pendências documentais", 10, ["aria-current", "onClick"]),
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: "/ui-icons.svg#documents" })])), _createElementVNode("span", null, "Pendências documentais")], 10, ["aria-current", "onClick"]),
                                 _createElementVNode("a", {
                                   href: "#/contracts",
                                   class: _normalizeClass({active:state.page==='contracts'}),
                                   "aria-current": state.page==='contracts'?'page':undefined,
                                   onClick: _withModifiers($event => (navigate('contracts')), ["prevent"])
-                                }, "Modelos e contratos", 10, ["aria-current", "onClick"]),
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: "/ui-icons.svg#records" })])), _createElementVNode("span", null, "Modelos e contratos")], 10, ["aria-current", "onClick"]),
                                 _createElementVNode("a", {
                                   href: "#/pending-signatures",
                                   class: _normalizeClass({active:state.page==='pending-signatures'}),
                                   "aria-current": state.page==='pending-signatures'?'page':undefined,
                                   onClick: _withModifiers($event => (navigate('pending-signatures')), ["prevent"])
-                                }, "Assinaturas pendentes", 10, ["aria-current", "onClick"]),
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: "/ui-icons.svg#clock" })])), _createElementVNode("span", null, "Assinaturas pendentes")], 10, ["aria-current", "onClick"]),
                                 (can('documents.validate'))
                                   ? (_openBlock(), _createElementBlock("a", {
                                       key: 1,
@@ -5353,7 +5396,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       class: _normalizeClass({active:state.page==='signature-review'}),
                                       "aria-current": state.page==='signature-review'?'page':undefined,
                                       onClick: _withModifiers($event => (navigate('signature-review')), ["prevent"])
-                                    }, "Conferência de assinaturas", 10, ["aria-current", "onClick"]))
+                                    }, [(_openBlock(), _createElementBlock("svg", {
+                                      class: "nav-icon",
+                                      "aria-hidden": "true",
+                                      focusable: "false"
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#audit" })])), _createElementVNode("span", null, "Conferência de assinaturas")], 10, ["aria-current", "onClick"]))
                                   : _createCommentVNode("", true)
                               ], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='documents-menu':state.documentsOpen]])], 2))
                             : _createCommentVNode("", true),
@@ -5395,7 +5442,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page===key}),
                                   "aria-current": state.page===key?'page':undefined,
                                   onClick: _withModifiers($event => (navigate(key)), ["prevent"])
-                                }, _toDisplayString(workshopViews[key].label), 11, ["href", "aria-current", "onClick"]))
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+submenuIcons[key] }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(workshopViews[key].label), 1)], 10, ["href", "aria-current", "onClick"]))
                               }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='workshops-menu':state.workshopsOpen]])], 2))
                             : _createCommentVNode("", true),
                           (can('protocols.read'))
@@ -5610,7 +5661,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       class: "nav-icon",
                                       "aria-hidden": "true",
                                       focusable: "false"
-                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })])), _createElementVNode("span", { class: "nav-label" }, "Parâmetros de e-mail")], 10, ["aria-current", "onClick"]))
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#email" })])), _createElementVNode("span", { class: "nav-label" }, "Parâmetros de e-mail")], 10, ["aria-current", "onClick"]))
                                   : _createCommentVNode("", true),
                                 (state.user?.role==='admin' && pageAllowed('assistant'))
                                   ? (_openBlock(), _createElementBlock("a", {
@@ -5624,7 +5675,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       class: "nav-icon",
                                       "aria-hidden": "true",
                                       focusable: "false"
-                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })])), _createElementVNode("span", { class: "nav-label" }, "Assistant Core")], 10, ["aria-current", "onClick"]))
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#assistant" })])), _createElementVNode("span", { class: "nav-label" }, "Assistant Core")], 10, ["aria-current", "onClick"]))
                                   : _createCommentVNode("", true),
                                 (can('integrations.manage'))
                                   ? (_openBlock(), _createElementBlock("a", {
@@ -5642,7 +5693,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   : _createCommentVNode("", true)
                               ], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='integrations-menu':state.integrationsOpen]])], 2))
                             : _createCommentVNode("", true),
-                          _createElementVNode("div", { class: _normalizeClass(["nav-group", {selected:state.page==='community'}]) }, [_createElementVNode("button", {
+                          _createElementVNode("div", { class: _normalizeClass(["nav-group", {selected:['community','community/site'].includes(state.page)}]) }, [_createElementVNode("button", {
                             type: "button",
                             class: "nav-group-toggle",
                             "data-rail-trigger": "",
@@ -5676,16 +5727,18 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           }, [(_openBlock(), _createElementBlock("svg", {
                             class: "nav-icon",
                             "aria-hidden": "true"
-                          }, [_createElementVNode("use", { href: "/ui-icons.svg#online" })])), _createElementVNode("span", { class: "nav-label" }, "Notícias e eventos")], 10, ["aria-current", "onClick"]), (can('schools.manage'))
+                          }, [_createElementVNode("use", { href: "/ui-icons.svg#bell" })])), _createElementVNode("span", { class: "nav-label" }, "Notícias e eventos")], 10, ["aria-current", "onClick"]), (pageAllowed('community/site'))
                             ? (_openBlock(), _createElementBlock("a", {
                                 key: 1,
                                 href: "#/community/site",
+                                class: _normalizeClass({active:state.page==='community/site'}),
+                                "aria-current": state.page==='community/site'?'page':undefined,
                                 onClick: _withModifiers(openSiteEditor, ["prevent"]),
                                 title: "Site da escola"
                               }, [(_openBlock(), _createElementBlock("svg", {
                                 class: "nav-icon",
                                 "aria-hidden": "true"
-                              }, [_createElementVNode("use", { href: "/ui-icons.svg#online" })])), _createElementVNode("span", { class: "nav-label" }, "Site da escola")], 8, ["onClick"]))
+                              }, [_createElementVNode("use", { href: "/ui-icons.svg#website" })])), _createElementVNode("span", { class: "nav-label" }, "Site da escola")], 10, ["aria-current", "onClick"]))
                             : _createCommentVNode("", true)], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='publicity-menu':state.publicityOpen]])], 2),
                           (can('schools.manage'))
                             ? (_openBlock(), _createElementBlock("div", {
@@ -5721,7 +5774,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 class: _normalizeClass({active:state.page==='certificate'}),
                                 "aria-current": state.page==='certificate'?'page':undefined,
                                 onClick: _withModifiers($event => (navigate('certificate')), ["prevent"])
-                              }, "Certificados A1", 10, ["aria-current", "onClick"])], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='configuration-menu':state.configurationOpen]])], 2))
+                              }, [(_openBlock(), _createElementBlock("svg", {
+                                class: "nav-icon",
+                                "aria-hidden": "true",
+                                focusable: "false"
+                              }, [_createElementVNode("use", { href: "/ui-icons.svg#certificate" })])), _createElementVNode("span", null, "Certificados A1")], 10, ["aria-current", "onClick"])], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='configuration-menu':state.configurationOpen]])], 2))
                             : _createCommentVNode("", true),
                           (state.user?.role==='admin' || adminTool('legacy-import'))
                             ? (_openBlock(), _createElementBlock("div", {
@@ -6263,67 +6320,124 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             "school-id": state.schoolId
                           }, null, 8, ["school-id"]))
                         : _createCommentVNode("", true),
-                      (state.page==='email' && (state.user?.role==='admin' || state.emailAvailable))
+                      (state.page==='email' && emailTabs.length)
                         ? (_openBlock(), _createElementBlock("section", {
                             key: 6,
-                            class: "panel x-card webmail-preferences",
-                            "aria-labelledby": "webmail-preferences-title"
-                          }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "PREFERÊNCIAS · E-MAIL"), _createElementVNode("h2", { id: "webmail-preferences-title" }, "Seu acesso ao webmail"), _createElementVNode("p", null, "Escolha a caixa que será aberta para sua conta. A opção padrão acompanha a preferência da instituição.")])]), _createElementVNode("label", { class: "webmail-preference-choice" }, [_createTextVNode("Caixa de e-mail "), _createElementVNode("select", {
-                            value: state.webmailOverride,
-                            onChange: $event => (saveWebmailPreference($event.target.value))
-                          }, [_createElementVNode("option", { value: "inherit" }, "Usar o padrão da instituição (" + _toDisplayString(state.webmailDefault==='sogo'?'SOGo integrado':'caixa alternativa') + ")", 1), _createElementVNode("option", { value: "sogo" }, "SOGo integrado"), _createElementVNode("option", { value: "alternative" }, "Caixa alternativa PIGE360")], 40, ["value", "onChange"])])]))
-                        : _createCommentVNode("", true),
-                      (state.page==='email' && can('integrations.manage'))
-                        ? (_openBlock(), _createBlock(_component_notification_email, {
-                            key: state.schoolId+':notification-email',
-                            "school-id": state.schoolId
-                          }, null, 8, ["school-id"]))
-                        : _createCommentVNode("", true),
-                      (state.page==='email' && state.user?.role==='admin')
-                        ? (_openBlock(), _createBlock(_component_mailcow_panel, {
-                            key: state.schoolId,
-                            "school-id": state.schoolId
-                          }, null, 8, ["school-id"]))
-                        : _createCommentVNode("", true),
-                      (state.page==='email' && state.user?.role==='admin')
-                        ? (_openBlock(), _createElementBlock("section", {
-                            key: 9,
-                            class: "panel x-card",
-                            "aria-labelledby": "smtp-title"
-                          }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "INTEGRAÇÕES · E-MAIL"), _createElementVNode("h2", { id: "smtp-title" }, "Envio de avisos"), _createElementVNode("p", null, "Acompanhe a configuração de envio de mensagens da escola.")])]), (state.emailStatus==='configured')
-                            ? (_openBlock(), _createElementBlock("p", {
-                                key: 0,
-                                class: "alert success",
-                                role: "status"
-                              }, "Envio de e-mail configurado."))
-                            : (state.emailStatus==='missing')
-                              ? (_openBlock(), _createElementBlock("p", {
+                            class: "integration-settings",
+                            "aria-label": "Parâmetros de e-mail"
+                          }, [
+                            (emailTabs.length>1)
+                              ? (_openBlock(), _createElementBlock("div", {
+                                  key: 0,
+                                  class: "tabs integration-settings-tabs",
+                                  role: "tablist",
+                                  "aria-label": "Seções dos parâmetros de e-mail",
+                                  onKeydown: emailTabKeys
+                                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(emailTabs, (tab) => {
+                                  return (_openBlock(), _createElementBlock("button", {
+                                    key: tab.id,
+                                    type: "button",
+                                    role: "tab",
+                                    id: 'email-tab-'+tab.id,
+                                    "aria-controls": 'email-panel-'+tab.id,
+                                    "aria-selected": currentEmailTab===tab.id,
+                                    tabindex: currentEmailTab===tab.id?0:-1,
+                                    class: _normalizeClass({active:currentEmailTab===tab.id}),
+                                    onClick: $event => (emailTab.value=tab.id)
+                                  }, _toDisplayString(tab.label), 11, ["id", "aria-controls", "aria-selected", "tabindex", "onClick"]))
+                                }), 128))], 40, ["onKeydown"]))
+                              : _createCommentVNode("", true),
+                            (emailTabs.some(tab=>tab.id==='notifications'))
+                              ? _withDirectives((_openBlock(), _createElementBlock("div", {
                                   key: 1,
-                                  class: "alert warning",
-                                  role: "status"
-                                }, "O envio de e-mail ainda não está configurado nesta instalação."))
-                              : (state.emailStatus==='unavailable')
-                                ? (_openBlock(), _createElementBlock("p", {
-                                    key: 2,
-                                    class: "alert warning",
-                                    role: "status"
-                                  }, "Não foi possível consultar a configuração de envio. Tente novamente mais tarde."))
-                                : (_openBlock(), _createElementBlock("p", {
-                                    key: 3,
-                                    class: "muted",
-                                    role: "status"
-                                  }, "Consultando configuração de envio…")), _createElementVNode("details", null, [_createElementVNode("summary", null, "Configuração técnica"), _createElementVNode("p", { class: "muted" }, "Configure SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM e SMTP_SECURITY no .env da instalação. Reinicie os serviços para aplicar as alterações.")])]))
-                        : _createCommentVNode("", true),
-                      (state.page==='email' && state.user?.role==='admin')
-                        ? (_openBlock(), _createElementBlock("section", {
-                            key: 10,
-                            class: "panel x-card webmail-default",
-                            "aria-labelledby": "webmail-default-title"
-                          }, [_createElementVNode("h2", { id: "webmail-default-title" }, "Webmail padrão da instituição"), _createElementVNode("p", null, "Aplica-se a todos os usuários que não escolheram uma opção pessoal."), _createElementVNode("div", { class: "actions" }, [_createElementVNode("label", null, [_createTextVNode("Cliente de e-mail "), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.webmailDefault) = $event) }, [_createElementVNode("option", { value: "sogo" }, "SOGo integrado"), _createElementVNode("option", { value: "alternative" }, "Caixa alternativa PIGE360")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.webmailDefault]])]), _createElementVNode("button", {
-                            type: "button",
-                            class: "btn btn-primary",
-                            onClick: saveWebmailDefault
-                          }, "Salvar padrão", 8, ["onClick"])])]))
+                                  id: "email-panel-notifications",
+                                  role: "tabpanel",
+                                  "aria-labelledby": emailTabs.length>1?'email-tab-notifications':undefined,
+                                  "aria-label": emailTabs.length===1?emailTabs[0].label:undefined,
+                                  tabindex: "0",
+                                  class: "integration-settings-stack"
+                                }, [(can('integrations.manage'))
+                                  ? (_openBlock(), _createBlock(_component_notification_email, {
+                                      key: state.schoolId+':notification-email',
+                                      "school-id": state.schoolId
+                                    }, null, 8, ["school-id"]))
+                                  : _createCommentVNode("", true), (state.user?.role==='admin')
+                                  ? (_openBlock(), _createElementBlock("section", {
+                                      key: 1,
+                                      class: "panel x-card",
+                                      "aria-labelledby": "smtp-title"
+                                    }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", { id: "smtp-title" }, "SMTP da instalação"), _createElementVNode("p", null, "Conexão padrão disponível para as instituições que optarem por herdar a configuração.")])]), (state.emailStatus==='configured')
+                                      ? (_openBlock(), _createElementBlock("p", {
+                                          key: 0,
+                                          class: "alert success",
+                                          role: "status"
+                                        }, "Envio de e-mail configurado."))
+                                      : (state.emailStatus==='missing')
+                                        ? (_openBlock(), _createElementBlock("p", {
+                                            key: 1,
+                                            class: "alert warning",
+                                            role: "status"
+                                          }, "O envio de e-mail ainda não está configurado nesta instalação."))
+                                        : (state.emailStatus==='unavailable')
+                                          ? (_openBlock(), _createElementBlock("p", {
+                                              key: 2,
+                                              class: "alert warning",
+                                              role: "status"
+                                            }, "Não foi possível consultar a configuração de envio. Tente novamente mais tarde."))
+                                          : (_openBlock(), _createElementBlock("p", {
+                                              key: 3,
+                                              class: "muted",
+                                              role: "status"
+                                            }, "Consultando configuração de envio…")), _createElementVNode("details", null, [_createElementVNode("summary", null, "Configuração técnica"), _createElementVNode("p", { class: "muted" }, "Configure SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM e SMTP_SECURITY no .env da instalação. Reinicie os serviços para aplicar as alterações.")])]))
+                                  : _createCommentVNode("", true)], 8, ["aria-labelledby", "aria-label"])), [[_vShow, currentEmailTab==='notifications']])
+                              : _createCommentVNode("", true),
+                            (emailTabs.some(tab=>tab.id==='mailboxes'))
+                              ? _withDirectives((_openBlock(), _createElementBlock("div", {
+                                  key: 2,
+                                  id: "email-panel-mailboxes",
+                                  role: "tabpanel",
+                                  "aria-labelledby": emailTabs.length>1?'email-tab-mailboxes':undefined,
+                                  "aria-label": emailTabs.length===1?emailTabs[0].label:undefined,
+                                  tabindex: "0",
+                                  class: "integration-settings-stack"
+                                }, [(state.user?.role==='admin')
+                                  ? (_openBlock(), _createBlock(_component_mailcow_panel, {
+                                      key: state.schoolId,
+                                      "school-id": state.schoolId
+                                    }, null, 8, ["school-id"]))
+                                  : _createCommentVNode("", true)], 8, ["aria-labelledby", "aria-label"])), [[_vShow, currentEmailTab==='mailboxes']])
+                              : _createCommentVNode("", true),
+                            (emailTabs.some(tab=>tab.id==='webmail'))
+                              ? _withDirectives((_openBlock(), _createElementBlock("div", {
+                                  key: 3,
+                                  id: "email-panel-webmail",
+                                  role: "tabpanel",
+                                  "aria-labelledby": emailTabs.length>1?'email-tab-webmail':undefined,
+                                  "aria-label": emailTabs.length===1?emailTabs[0].label:undefined,
+                                  tabindex: "0",
+                                  class: "integration-settings-stack"
+                                }, [(state.user?.role==='admin')
+                                  ? (_openBlock(), _createElementBlock("section", {
+                                      key: 0,
+                                      class: "panel x-card webmail-default",
+                                      "aria-labelledby": "webmail-default-title"
+                                    }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", { id: "webmail-default-title" }, "Webmail padrão da instituição"), _createElementVNode("p", null, "Aplica-se aos usuários que não escolheram uma opção pessoal.")])]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("label", null, [_createTextVNode("Cliente de e-mail "), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.webmailDefault) = $event) }, [_createElementVNode("option", { value: "sogo" }, "SOGo integrado"), _createElementVNode("option", { value: "alternative" }, "Caixa alternativa PIGE360")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.webmailDefault]])]), _createElementVNode("button", {
+                                      type: "button",
+                                      class: "btn btn-primary",
+                                      onClick: saveWebmailDefault
+                                    }, "Salvar padrão", 8, ["onClick"])])]))
+                                  : _createCommentVNode("", true), (state.user?.role==='admin' || state.emailAvailable)
+                                  ? (_openBlock(), _createElementBlock("section", {
+                                      key: 1,
+                                      class: "panel x-card webmail-preferences",
+                                      "aria-labelledby": "webmail-preferences-title"
+                                    }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "PREFERÊNCIAS · E-MAIL"), _createElementVNode("h2", { id: "webmail-preferences-title" }, "Seu acesso ao webmail"), _createElementVNode("p", null, "Escolha a caixa que será aberta para sua conta. A opção padrão acompanha a preferência da instituição.")])]), _createElementVNode("label", { class: "webmail-preference-choice" }, [_createTextVNode("Caixa de e-mail "), _createElementVNode("select", {
+                                      value: state.webmailOverride,
+                                      onChange: $event => (saveWebmailPreference($event.target.value))
+                                    }, [_createElementVNode("option", { value: "inherit" }, "Usar o padrão da instituição (" + _toDisplayString(state.webmailDefault==='sogo'?'SOGo integrado':'caixa alternativa') + ")", 1), _createElementVNode("option", { value: "sogo" }, "SOGo integrado"), _createElementVNode("option", { value: "alternative" }, "Caixa alternativa PIGE360")], 40, ["value", "onChange"])])]))
+                                  : _createCommentVNode("", true)], 8, ["aria-labelledby", "aria-label"])), [[_vShow, currentEmailTab==='webmail']])
+                              : _createCommentVNode("", true)
+                          ]))
                         : _createCommentVNode("", true),
                       (['finOverview','finReceive','finInvoices','finRules','finPay','finCash','finMatch','finReports','finSettings','products','supplyLists','supplyDesk','stockPlaces','stockRequests','stockLedger','stockCount','stockReports'].includes(state.page))
                         ? (_openBlock(), _createBlock(_component_operations_panel, {
@@ -6373,7 +6487,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='help')
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 16,
+                            key: 12,
                             class: "school-guide",
                             "aria-labelledby": "guide-title"
                           }, [
@@ -6556,15 +6670,19 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                               : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("p", null, "Se o formulário indicar um campo obrigatório ou inválido, corrija o campo destacado e tente salvar novamente."), _createElementVNode("p", null, "Se outra pessoa tiver alterado o cadastro, atualize a tela e confira os dados antes de repetir a operação.")], 64)), _createElementVNode("p", null, "Se a dificuldade continuar, informe à equipe de suporte a mensagem e o código de referência exibidos na tela, quando houver.")])])
                           ]))
                         : _createCommentVNode("", true),
-                      (state.page==='assistant' && state.user?.role==='admin'  && can('integrations.manage'))
-                        ? (_openBlock(), _createBlock(_component_assistant_operator, {
+                      (state.page==='assistant' && state.user?.role==='admin' && can('integrations.manage'))
+                        ? (_openBlock(), _createElementBlock("section", {
+                            key: 13,
+                            class: "panel x-card integration-settings integration-assistant",
+                            "aria-labelledby": "assistant-settings-heading"
+                          }, [_createElementVNode("header", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "Integrações"), _createElementVNode("h2", { id: "assistant-settings-heading" }, "Configurações da IA"), _createElementVNode("p", null, "Defina como o assistente funciona nesta instalação.")])]), (_openBlock(), _createBlock(_component_assistant_operator, {
                             configuration: "",
                             key: state.schoolId,
                             root: base(),
                             transport: assistantTransport,
                             download: assistantDownload,
                             label: "Configurações da IA"
-                          }, null, 8, ["root", "transport", "download"]))
+                          }, null, 8, ["root", "transport", "download"]))]))
                         : (state.page==='assistant' && pageAllowed('assistant'))
                           ? (_openBlock(), _createBlock(_component_assistant_operator, {
                               key: state.schoolId,
@@ -6576,7 +6694,10 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             }, null, 8, ["root", "transport", "download", "period"]))
                           : _createCommentVNode("", true),
                       (state.page==='assistant' && pageAllowed('assistant') && assistantStatus.value.configured)
-                        ? (_openBlock(), _createElementBlock("details", { key: 19 }, [_createElementVNode("summary", null, "Compatibilidade da integração v1"), (_openBlock(), _createBlock(_component_assistant_core_panel, {
+                        ? (_openBlock(), _createElementBlock("details", {
+                            key: 15,
+                            class: "panel x-card integration-settings"
+                          }, [_createElementVNode("summary", null, "Compatibilidade da integração v1"), (_openBlock(), _createBlock(_component_assistant_core_panel, {
                             key: state.schoolId,
                             root: base(),
                             status: assistantStatus.value,
@@ -6585,7 +6706,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='dashboard' && !isProfileRole())
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 20,
+                            key: 16,
                             class: "dashboard",
                             "aria-label": "Painel da escola",
                             "aria-busy": state.loading
@@ -6704,7 +6825,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='dashboard' && isProfileRole())
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 21,
+                            key: 17,
                             class: "dashboard"
                           }, [(_openBlock(), _createBlock(_component_school_community, {
                             key: state.schoolId+'-feed',
@@ -6845,7 +6966,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.personRecord)
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 22,
+                            key: 18,
                             class: "student-detail",
                             "aria-label": "Ficha cadastral"
                           }, [_createElementVNode("div", { class: "student-banner" }, [
@@ -6925,7 +7046,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='students' && state.selectedStudent)
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 23,
+                            key: 19,
                             class: "student-detail"
                           }, [
                             _createElementVNode("div", { class: "student-banner" }, [
@@ -7277,7 +7398,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           ]))
                         : _createCommentVNode("", true),
                       (['people','students','teachers','employees','guardians','suppliers','providers','customers','partners','academic','enrollments','documents','protocols'].includes(state.page) && !state.selectedStudent && !state.personRecord)
-                        ? (_openBlock(), _createElementBlock("section", { key: 24 }, [
+                        ? (_openBlock(), _createElementBlock("section", { key: 20 }, [
                             (state.page==='academic' && can('academic.write'))
                               ? (_openBlock(), _createBlock(_component_academic_preparation, {
                                   key: state.schoolId+':year-preparation',
@@ -8492,14 +8613,15 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             download: download
                           }, null, 8, ["manager-view", "manager-active", "navigate", "school-id", "request", "download"]))
                         : _createCommentVNode("", true),
-                      (state.page==='community')
+                      (['community','community/site'].includes(state.page))
                         ? (_openBlock(), _createBlock(_component_school_community, {
-                            key: state.schoolId,
+                            key: state.schoolId+state.page,
+                            "site-only": state.page==='community/site',
                             "website-request": state.websiteRequest,
                             "school-id": state.schoolId,
                             permissions: state.user.permissions,
                             request: request
-                          }, null, 8, ["website-request", "school-id", "permissions", "request"]))
+                          }, null, 8, ["site-only", "website-request", "school-id", "permissions", "request"]))
                         : _createCommentVNode("", true),
                       (state.page==='users' && can('users.manage'))
                         ? (_openBlock(), _createBlock(_component_users_panel, {
@@ -8521,7 +8643,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='settings')
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 31,
+                            key: 27,
                             class: "institution-workspace"
                           }, [
                             _createElementVNode("header", { class: "institution-summary" }, [_createElementVNode("div", { class: "institution-mark" }, [(identity.logo_url)
@@ -8713,7 +8835,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page!=='webmail')
                         ? (_openBlock(), _createElementBlock("footer", {
-                            key: 33,
+                            key: 29,
                             class: "content-footer"
                           }, [_createElementVNode("span", null, _toDisplayString(identity.display_name), 1), _createElementVNode("a", {
                             href: '/news?school='+state.schoolId,
@@ -15814,170 +15936,97 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             ], 8, ["disabled"])])])]))
           : _createCommentVNode("", true)], 8, ["to"])),
         (props.page==='connect')
-          ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
-              _createElementVNode("section", { class: "panel x-card" }, [
-                _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "WhatsApp"), _createElementVNode("p", null, "Instâncias e fila de mensagens da instituição. Atendimento e conversação permanecem fora deste módulo.")]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                  class: "btn btn-secondary",
-                  onClick: connectTest
-                }, "Testar conexão", 8, ["onClick"]), _createElementVNode("button", {
-                  class: "btn btn-secondary",
-                  onClick: $event => (run(load))
-                }, "Atualizar", 8, ["onClick"])])]),
-                _createElementVNode("label", null, [_createTextVNode("Provedor de WhatsApp"), _createElementVNode("select", {
-                  disabled: "",
-                  "aria-label": "Provedor de WhatsApp"
-                }, [_createElementVNode("option", { value: "connect_api" }, "Connect API")])]),
-                (!s.connect.configured)
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 0,
-                      class: "alert warning"
-                    }, [
-                      _createTextVNode("Configure o provedor no ambiente da instalação com "),
-                      _createElementVNode("code", null, "CONNECT_API_BASE_URL"),
-                      _createTextVNode(" e "),
-                      _createElementVNode("code", null, "CONNECT_API_KEY"),
-                      _createTextVNode(". "),
-                      _createElementVNode("code", null, "CONNECT_ALLOWED_HOSTS"),
-                      _createTextVNode(" é opcional para restringir ainda mais o hostname; quando vazio, somente o host exato da URL configurada é aceito.")
-                    ]))
-                  : (_openBlock(), _createElementBlock("div", {
-                      key: 1,
-                      class: "alert info"
-                    }, "Provedor configurado em " + _toDisplayString(s.connect.base_url) + " · chave global presente · host efetivo " + _toDisplayString(s.connect.effective_host) + " · prefixo de instância " + _toDisplayString(s.connect.instance_prefix), 1)),
-                _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("form", {
-                  class: "x-form",
-                  onSubmit: _withModifiers(connectCreate, ["prevent"])
-                }, [
-                  _createElementVNode("h3", null, "Criar nova instância"),
-                  _createElementVNode("label", null, [_createTextVNode("Telefone da instância"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((s.connectCreatePhone) = $event),
-                    inputmode: "tel",
-                    autocomplete: "tel",
-                    minlength: "10",
-                    maxlength: "24",
-                    required: "",
-                    placeholder: "+5575999990000"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.connectCreatePhone]])]),
-                  _createElementVNode("label", null, [_createTextVNode("Rótulo adicional (opcional)"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((s.connectLabel) = $event),
-                    maxlength: "40",
-                    placeholder: "Ex.: Secretaria 2"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.connectLabel]])]),
-                  _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                    type: "checkbox",
-                    "onUpdate:modelValue": $event => ((s.connectPrimary) = $event)
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.connectPrimary]]), _createTextVNode("Usar como preferencial desta escola")]),
-                  _createElementVNode("p", { class: "muted" }, "O telefone é obrigatório e ficará associado à instância para geração do código de pareamento. A instância recebe nome padronizado com empresa e CNPJ."),
-                  _createElementVNode("button", {
-                    class: "btn btn-primary",
-                    disabled: s.busy||!s.connect.configured||s.connectCreatePhone.replace(/\D/g,'').length<10
-                  }, _toDisplayString(s.connectOperation.kind==='create'?'Criando instância…':'Criar instância'), 9, ["disabled"])
-                ], 40, ["onSubmit"]), _createElementVNode("form", {
-                  class: "x-form",
-                  onSubmit: _withModifiers(connectAdoptNamed, ["prevent"])
-                }, [
-                  _createElementVNode("h3", null, "Usar instância existente"),
-                  _createElementVNode("p", null, "Informe o nome exato de qualquer instância disponível no provedor configurado ou consulte a lista. Instâncias já vinculadas a outra instituição não aparecem como disponíveis."),
-                  _createElementVNode("label", null, [_createTextVNode("Nome da instância existente"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((s.connectAdoptName) = $event),
-                    maxlength: "100",
-                    required: "",
-                    autocomplete: "off",
-                    placeholder: "Nome cadastrado no serviço de WhatsApp"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.connectAdoptName]])]),
-                  _createElementVNode("button", {
-                    class: "btn btn-primary",
-                    disabled: s.busy||!s.connect.configured||!s.connectAdoptName.trim()
-                  }, "Vincular a esta instituição", 8, ["disabled"]),
-                  _createElementVNode("button", {
-                    type: "button",
-                    class: "btn btn-secondary",
-                    onClick: connectInventory,
-                    disabled: s.busy||!s.connect.configured
-                  }, "Consultar instâncias disponíveis", 8, ["onClick", "disabled"])
-                ], 40, ["onSubmit"])])
-              ]),
-              (s.connectLegacyReview)
-                ? (_openBlock(), _createElementBlock("section", {
+          ? (_openBlock(), _createElementBlock("section", {
+              key: 2,
+              class: "integration-settings",
+              "aria-label": "Configurações do WhatsApp"
+            }, [
+              _createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Conexão do WhatsApp"), _createElementVNode("p", null, "Gerencie as instâncias e notificações da instituição."), _createElementVNode("span", { class: "badge" }, "Connect API · " + _toDisplayString(s.connect.configured?'Configurado':'Não configurado'), 1)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                type: "button",
+                class: "btn btn-secondary",
+                disabled: !s.connect.configured,
+                onClick: connectTest
+              }, "Testar conexão", 8, ["disabled", "onClick"]), _createElementVNode("button", {
+                type: "button",
+                class: "btn btn-secondary",
+                onClick: $event => (run(load))
+              }, "Atualizar", 8, ["onClick"])])]), _createElementVNode("details", null, [_createElementVNode("summary", null, "Detalhes técnicos"), (!s.connect.configured)
+                ? (_openBlock(), _createElementBlock("div", {
                     key: 0,
-                    class: "panel x-card",
-                    "aria-label": "Revisão de vínculos do WhatsApp"
-                  }, [_createElementVNode("h3", null, "Vínculo anterior precisa de revisão"), _createElementVNode("p", null, "O vínculo antigo não permite identificar uma única instituição responsável. Remova os vínculos desta instituição e depois vincule a instância pelo nome na instituição responsável."), _createElementVNode("button", {
-                    type: "button",
-                    class: "btn btn-secondary",
-                    onClick: connectReleaseLegacy,
-                    disabled: s.busy
-                  }, "Revisar vínculo anterior", 8, ["onClick", "disabled"])]))
-                : _createCommentVNode("", true),
-              (s.connectInventoryLoaded)
-                ? (_openBlock(), _createElementBlock("section", {
+                    class: "alert warning"
+                  }, [
+                    _createTextVNode("Configure o provedor no ambiente da instalação com "),
+                    _createElementVNode("code", null, "CONNECT_API_BASE_URL"),
+                    _createTextVNode(" e "),
+                    _createElementVNode("code", null, "CONNECT_API_KEY"),
+                    _createTextVNode(". "),
+                    _createElementVNode("code", null, "CONNECT_ALLOWED_HOSTS"),
+                    _createTextVNode(" é opcional para restringir ainda mais o hostname; quando vazio, somente o host exato da URL configurada é aceito.")
+                  ]))
+                : (_openBlock(), _createElementBlock("div", {
                     key: 1,
-                    class: "panel x-card"
-                  }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Instâncias disponíveis no provedor"), _createElementVNode("p", null, "Selecione uma instância existente ou confira a conexão das instâncias já vinculadas à instituição ativa.")]), _createElementVNode("button", {
-                    class: "btn btn-secondary",
-                    onClick: connectInventory
-                  }, "Atualizar inventário", 8, ["onClick"])]), (!s.connectRemote.length)
-                    ? (_openBlock(), _createElementBlock("p", {
-                        key: 0,
-                        class: "empty"
-                      }, "Nenhuma instância disponível foi encontrada no provedor."))
-                    : (_openBlock(), _createElementBlock("div", {
-                        key: 1,
-                        class: "table-wrap"
-                      }, [_createElementVNode("table", null, [_createElementVNode("thead", null, [_createElementVNode("tr", null, [
-                        _createElementVNode("th", null, "Instância"),
-                        _createElementVNode("th", null, "Estado"),
-                        _createElementVNode("th", null, "Integração"),
-                        _createElementVNode("th", null, "Uso local"),
-                        _createElementVNode("th", null, "Ação")
-                      ])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.connectRemote, (r) => {
-                        return (_openBlock(), _createElementBlock("tr", { key: r.name }, [
-                          _createElementVNode("td", null, [_createElementVNode("strong", null, _toDisplayString(r.name), 1), (r.number)
-                            ? (_openBlock(), _createElementBlock("small", {
-                                key: 0,
-                                class: "block"
-                              }, _toDisplayString(r.number), 1))
-                            : _createCommentVNode("", true)]),
-                          _createElementVNode("td", null, _toDisplayString(label(r.state||'unknown')), 1),
-                          _createElementVNode("td", null, _toDisplayString(r.integration||'—'), 1),
-                          _createElementVNode("td", null, _toDisplayString(r.registered?'Já vinculada':'Disponível'), 1),
-                          _createElementVNode("td", null, [(!r.registered)
-                            ? (_openBlock(), _createElementBlock("button", {
-                                key: 0,
-                                class: "btn btn-primary small-button",
-                                onClick: $event => (connectAdopt(r))
-                              }, "Usar nesta escola", 8, ["onClick"]))
-                            : (_openBlock(), _createElementBlock("span", {
-                                key: 1,
-                                class: "badge"
-                              }, "Vinculada"))])
-                        ]))
-                      }), 128))])])]))]))
-                : _createCommentVNode("", true),
-              _createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("h2", null, "Instâncias da instituição"), _createElementVNode("span", null, _toDisplayString(s.connectInstances.length) + " cadastrada(s)", 1)]), (!s.connectInstances.length)
+                    class: "alert info"
+                  }, "Provedor configurado em " + _toDisplayString(s.connect.base_url) + " · chave global presente · host efetivo " + _toDisplayString(s.connect.effective_host) + " · prefixo de instância " + _toDisplayString(s.connect.instance_prefix), 1))])]),
+              _createElementVNode("div", {
+                class: "tabs integration-settings-tabs",
+                role: "tablist",
+                "aria-label": "Seções do WhatsApp",
+                onKeydown: connectTabKeys
+              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(connectTabs, (tab) => {
+                return (_openBlock(), _createElementBlock("button", {
+                  key: tab.id,
+                  type: "button",
+                  role: "tab",
+                  id: 'connect-tab-'+tab.id,
+                  "aria-controls": 'connect-panel-'+tab.id,
+                  "aria-selected": s.connectTab===tab.id,
+                  tabindex: s.connectTab===tab.id?0:-1,
+                  class: _normalizeClass({active:s.connectTab===tab.id}),
+                  onClick: $event => (s.connectTab=tab.id)
+                }, _toDisplayString(tab.label), 11, ["id", "aria-controls", "aria-selected", "tabindex", "onClick"]))
+              }), 128))], 40, ["onKeydown"]),
+              _withDirectives(_createElementVNode("div", {
+                id: "connect-panel-instances",
+                role: "tabpanel",
+                "aria-labelledby": "connect-tab-instances",
+                tabindex: "0",
+                class: "integration-settings-stack"
+              }, [_createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("h2", null, "Instâncias da instituição"), _createElementVNode("span", null, _toDisplayString(s.connectInstances.length) + " cadastrada(s)", 1)]), (!s.connectInstances.length)
                 ? (_openBlock(), _createElementBlock("p", {
                     key: 0,
-                    class: "empty"
-                  }, "Nenhuma instância foi vinculada a esta instituição."))
+                    class: "empty-state"
+                  }, "Nenhuma instância vinculada. Use a guia Adicionar para criar ou vincular uma instância."))
                 : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.connectInstances, (i) => {
                 return (_openBlock(), _createElementBlock("article", {
                   key: i.id,
                   class: "x-charge"
+                }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [
+                  _createElementVNode("p", { class: "eyebrow" }, _toDisplayString(i.preferred_for_school?'PREFERENCIAL DESTA ESCOLA':(i.managed_by_pige360?'CRIADA PELO PIGE360':'PREEXISTENTE')), 1),
+                  _createElementVNode("h3", null, _toDisplayString(i.display_name), 1),
+                  _createElementVNode("code", { class: "x-url" }, _toDisplayString(i.name), 1),
+                  _createElementVNode("p", null, [
+                    _createElementVNode("span", { class: "badge" }, _toDisplayString(i.managed_by_pige360?'Gerenciada':'Vinculada'), 1),
+                    _createTextVNode(" · Estado: "),
+                    _createElementVNode("span", { class: "badge" }, _toDisplayString(connectStatus(i.connection_state||i.status)), 1),
+                    _createTextVNode(" · " + _toDisplayString(i.remote_configured?'API pronta':'API não configurada'), 1)
+                  ]),
+                  (i.last_synced_at)
+                    ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Última consulta: " + _toDisplayString(date(i.last_synced_at)), 1))
+                    : _createCommentVNode("", true)
+                ]), _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  id: 'connect-details-toggle-'+i.id,
+                  "aria-expanded": s.connectInstanceOpen===i.id,
+                  "aria-controls": 'connect-details-'+i.id,
+                  onClick: $event => (s.connectInstanceOpen=s.connectInstanceOpen===i.id?'':i.id)
+                }, _toDisplayString(s.connectInstanceOpen===i.id?'Recolher detalhes':'Gerenciar instância'), 9, ["id", "aria-expanded", "aria-controls", "onClick"])]), _withDirectives(_createElementVNode("div", {
+                  id: 'connect-details-'+i.id,
+                  class: "integration-instance-details",
+                  role: "region",
+                  "aria-label": 'Configuração da instância '+i.display_name
                 }, [
-                  _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [
-                    _createElementVNode("p", { class: "eyebrow" }, _toDisplayString(i.preferred_for_school?'PREFERENCIAL DESTA ESCOLA':(i.managed_by_pige360?'CRIADA PELO PIGE360':'PREEXISTENTE')), 1),
-                    _createElementVNode("h3", null, _toDisplayString(i.display_name), 1),
-                    _createElementVNode("code", { class: "x-url" }, _toDisplayString(i.name), 1),
-                    _createElementVNode("p", null, [
-                      _createElementVNode("span", { class: "badge" }, _toDisplayString(i.managed_by_pige360?'Gerenciada':'Vinculada'), 1),
-                      _createTextVNode(" · Estado: "),
-                      _createElementVNode("span", { class: "badge" }, _toDisplayString(label(i.connection_state||i.status)), 1),
-                      _createTextVNode(" · " + _toDisplayString(i.remote_configured?'API pronta':'API não configurada'), 1)
-                    ]),
-                    (i.last_synced_at)
-                      ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Última consulta: " + _toDisplayString(date(i.last_synced_at)), 1))
-                      : _createCommentVNode("", true)
-                  ]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
                     class: "btn btn-secondary",
                     onClick: $event => (connectSync(i)),
                     disabled: s.busy
@@ -16021,7 +16070,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         class: "btn btn-secondary",
                         onClick: $event => (connectDelete(i)),
                         disabled: s.busy
-                      }, "Desvincular", 8, ["onClick", "disabled"]))])]),
+                      }, "Desvincular", 8, ["onClick", "disabled"]))]),
                   (s.connectOperation.instanceId===i.id&&['qr','pairing'].includes(s.connectOperation.kind))
                     ? (_openBlock(), _createElementBlock("p", {
                         key: 0,
@@ -16086,11 +16135,135 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             : _createCommentVNode("", true)], 64))
                         : _createCommentVNode("", true)], 64))
                     : _createCommentVNode("", true)
-                ]))
-              }), 128))]),
-              (s.connectUnits.length)
+                ], 8, ["id", "aria-label"]), [[_vShow, s.connectInstanceOpen===i.id]])]))
+              }), 128))]), (s.connectLegacyReview)
                 ? (_openBlock(), _createElementBlock("section", {
-                    key: 2,
+                    key: 0,
+                    class: "panel x-card",
+                    "aria-label": "Revisão de vínculos do WhatsApp"
+                  }, [_createElementVNode("h3", null, "Vínculo anterior precisa de revisão"), _createElementVNode("p", null, "O vínculo antigo não permite identificar uma única instituição responsável. Remova os vínculos desta instituição e depois vincule a instância pelo nome na instituição responsável."), _createElementVNode("button", {
+                    type: "button",
+                    class: "btn btn-secondary",
+                    onClick: connectReleaseLegacy,
+                    disabled: s.busy
+                  }, "Revisar vínculo anterior", 8, ["onClick", "disabled"])]))
+                : _createCommentVNode("", true)], 512), [[_vShow, s.connectTab==='instances']]),
+              _withDirectives(_createElementVNode("div", {
+                id: "connect-panel-add",
+                role: "tabpanel",
+                "aria-labelledby": "connect-tab-add",
+                tabindex: "0",
+                class: "integration-settings-stack"
+              }, [_createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Adicionar uma instância"), _createElementVNode("p", null, "Crie uma conexão ou vincule uma instância existente à instituição ativa.")])]), _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("form", {
+                class: "x-form",
+                onSubmit: _withModifiers(connectCreate, ["prevent"])
+              }, [
+                _createElementVNode("h3", null, "Criar nova instância"),
+                _createElementVNode("label", null, [_createTextVNode("Telefone da instância"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((s.connectCreatePhone) = $event),
+                  inputmode: "tel",
+                  autocomplete: "tel",
+                  minlength: "10",
+                  maxlength: "24",
+                  required: "",
+                  placeholder: "+5575999990000"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.connectCreatePhone]])]),
+                _createElementVNode("label", null, [_createTextVNode("Rótulo adicional (opcional)"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((s.connectLabel) = $event),
+                  maxlength: "40",
+                  placeholder: "Ex.: Secretaria 2"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.connectLabel]])]),
+                _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                  type: "checkbox",
+                  "onUpdate:modelValue": $event => ((s.connectPrimary) = $event)
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.connectPrimary]]), _createTextVNode("Usar como preferencial desta escola")]),
+                _createElementVNode("p", { class: "muted" }, "O telefone é obrigatório e ficará associado à instância para geração do código de pareamento. A instância recebe nome padronizado com empresa e CNPJ."),
+                _createElementVNode("button", {
+                  class: "btn btn-primary",
+                  disabled: s.busy||!s.connect.configured||s.connectCreatePhone.replace(/\D/g,'').length<10
+                }, _toDisplayString(s.connectOperation.kind==='create'?'Criando instância…':'Criar instância'), 9, ["disabled"])
+              ], 40, ["onSubmit"]), _createElementVNode("form", {
+                class: "x-form",
+                onSubmit: _withModifiers(connectAdoptNamed, ["prevent"])
+              }, [
+                _createElementVNode("h3", null, "Usar instância existente"),
+                _createElementVNode("p", null, "Informe o nome exato de qualquer instância disponível no provedor configurado ou consulte a lista. Instâncias já vinculadas a outra instituição não aparecem como disponíveis."),
+                _createElementVNode("label", null, [_createTextVNode("Nome da instância existente"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((s.connectAdoptName) = $event),
+                  maxlength: "100",
+                  required: "",
+                  autocomplete: "off",
+                  placeholder: "Nome cadastrado no serviço de WhatsApp"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.connectAdoptName]])]),
+                _createElementVNode("button", {
+                  class: "btn btn-primary",
+                  disabled: s.busy||!s.connect.configured||!s.connectAdoptName.trim()
+                }, "Vincular a esta instituição", 8, ["disabled"]),
+                _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  onClick: connectInventory,
+                  disabled: s.busy||!s.connect.configured
+                }, "Consultar instâncias disponíveis", 8, ["onClick", "disabled"])
+              ], 40, ["onSubmit"])])]), (s.connectInventoryLoaded)
+                ? (_openBlock(), _createElementBlock("section", {
+                    key: 0,
+                    class: "panel x-card"
+                  }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Instâncias disponíveis no provedor"), _createElementVNode("p", null, "Selecione uma instância existente ou confira a conexão das instâncias já vinculadas à instituição ativa.")]), _createElementVNode("button", {
+                    class: "btn btn-secondary",
+                    onClick: connectInventory
+                  }, "Atualizar inventário", 8, ["onClick"])]), (!s.connectRemote.length)
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 0,
+                        class: "empty"
+                      }, "Nenhuma instância disponível foi encontrada no provedor."))
+                    : (_openBlock(), _createElementBlock("div", {
+                        key: 1,
+                        class: "table-wrap"
+                      }, [_createElementVNode("table", null, [_createElementVNode("thead", null, [_createElementVNode("tr", null, [
+                        _createElementVNode("th", null, "Instância"),
+                        _createElementVNode("th", null, "Estado"),
+                        _createElementVNode("th", null, "Integração"),
+                        _createElementVNode("th", null, "Uso local"),
+                        _createElementVNode("th", null, "Ação")
+                      ])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.connectRemote, (r) => {
+                        return (_openBlock(), _createElementBlock("tr", { key: r.name }, [
+                          _createElementVNode("td", null, [_createElementVNode("strong", null, _toDisplayString(r.name), 1), (r.number)
+                            ? (_openBlock(), _createElementBlock("small", {
+                                key: 0,
+                                class: "block"
+                              }, _toDisplayString(r.number), 1))
+                            : _createCommentVNode("", true)]),
+                          _createElementVNode("td", null, _toDisplayString(connectStatus(r.state||'unknown')), 1),
+                          _createElementVNode("td", null, _toDisplayString(r.integration||'—'), 1),
+                          _createElementVNode("td", null, _toDisplayString(r.registered?'Já vinculada':'Disponível'), 1),
+                          _createElementVNode("td", null, [(!r.registered)
+                            ? (_openBlock(), _createElementBlock("button", {
+                                key: 0,
+                                class: "btn btn-primary small-button",
+                                onClick: $event => (connectAdopt(r))
+                              }, "Usar nesta escola", 8, ["onClick"]))
+                            : (_openBlock(), _createElementBlock("span", {
+                                key: 1,
+                                class: "badge"
+                              }, "Vinculada"))])
+                        ]))
+                      }), 128))])])]))]))
+                : _createCommentVNode("", true)], 512), [[_vShow, s.connectTab==='add']]),
+              _withDirectives(_createElementVNode("div", {
+                id: "connect-panel-units",
+                role: "tabpanel",
+                "aria-labelledby": "connect-tab-units",
+                tabindex: "0",
+                class: "integration-settings-stack"
+              }, [(!s.connectUnits.length)
+                ? (_openBlock(), _createElementBlock("section", {
+                    key: 0,
+                    class: "panel x-card"
+                  }, [_createElementVNode("div", { class: "empty-state" }, [_createElementVNode("h2", null, "Nenhuma unidade disponível"), _createElementVNode("p", null, "Sem uma preferência específica, vale a conexão definida para a instituição.")])]))
+                : _createCommentVNode("", true), (s.connectUnits.length)
+                ? (_openBlock(), _createElementBlock("section", {
+                    key: 1,
                     class: "panel x-card"
                   }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Preferência por unidade"), _createElementVNode("p", null, "Opcional. Sem escolha específica, a unidade usa a instância preferencial da escola.")])]), _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.connectUnits, (u) => {
                     return (_openBlock(), _createElementBlock("div", {
@@ -16106,8 +16279,14 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                       }, _toDisplayString(i.display_name) + " · " + _toDisplayString(i.managed_by_pige360?'gerenciada':'preexistente'), 9, ["value"]))
                     }), 128))], 40, ["value", "onChange"])])]))
                   }), 128))])]))
-                : _createCommentVNode("", true),
-              _createElementVNode("section", { class: "panel x-card" }, [
+                : _createCommentVNode("", true)], 512), [[_vShow, s.connectTab==='units']]),
+              _withDirectives(_createElementVNode("div", {
+                id: "connect-panel-queue",
+                role: "tabpanel",
+                "aria-labelledby": "connect-tab-queue",
+                tabindex: "0",
+                class: "integration-settings-stack"
+              }, [_createElementVNode("section", { class: "panel x-card" }, [
                 _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Fila operacional do WhatsApp"), _createElementVNode("p", null, "Mensagens e notificações geradas pelo PIGE360. Este módulo não implementa caixa de entrada nem interface de conversação.")]), _createElementVNode("button", {
                   class: "btn btn-secondary",
                   onClick: connectJobs
@@ -16147,8 +16326,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   maxlength: "1000",
                   rows: "2"
                 }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.reason]])])
-              ])
-            ], 64))
+              ])], 512), [[_vShow, s.connectTab==='queue']])
+            ]))
           : _createCommentVNode("", true),
         (props.page==='integrations')
           ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
@@ -22007,7 +22186,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       class: "community-page",
       "data-workspace-dirty": hasUnsavedChanges(),
       "aria-busy": s.busy,
-      "aria-label": "Notícias e agenda da escola"
+      "aria-label": props.siteOnly?'Site da escola':'Notícias e agenda da escola'
     }, [
       (manage()&&!props.compact)
         ? (_openBlock(), _createElementBlock("section", {
@@ -23085,20 +23264,6 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               }, null, 44, ["onLoad", "srcdoc"])]))
             : _createCommentVNode("", true)]))
         : _createCommentVNode("", true),
-      _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNIDADE ESCOLAR"), _createElementVNode("h2", null, _toDisplayString(props.compact?'Acontece na escola':'Notícias e agenda'), 1), (!props.compact)
-        ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Informações, encontros e momentos importantes da escola."))
-        : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-        class: "btn btn-secondary",
-        onClick: $event => (run(load)),
-        disabled: s.busy
-      }, "Atualizar", 8, ["onClick", "disabled"]), (manage())
-        ? (_openBlock(), _createElementBlock("button", {
-            key: 0,
-            class: "btn btn-primary",
-            onClick: $event => (edit()),
-            disabled: s.busy
-          }, "+ Nova publicação", 8, ["onClick", "disabled"]))
-        : _createCommentVNode("", true)])]),
       (s.error&&!s.editing)
         ? (_openBlock(), _createElementBlock("div", {
             key: 1,
@@ -23113,443 +23278,461 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             role: "status"
           }, _toDisplayString(s.notice), 1))
         : _createCommentVNode("", true),
-      (!props.compact)
-        ? (_openBlock(), _createElementBlock("section", {
-            key: 3,
-            class: "panel x-card"
-          }, [_createElementVNode("form", {
-            class: "x-filter",
-            onSubmit: _withModifiers(search, ["prevent"])
-          }, [
-            _createElementVNode("label", null, [_createTextVNode("Pesquisar"), _withDirectives(_createElementVNode("input", {
-              "onUpdate:modelValue": $event => ((s.q) = $event),
-              maxlength: "160",
-              placeholder: "Notícia, assunto ou evento"
-            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.q]])]),
-            _createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("select", {
-              "aria-label": "Conteúdo",
-              "onUpdate:modelValue": $event => ((s.kind) = $event)
-            }, [_createElementVNode("option", { value: "" }, "Notícias e eventos"), _createElementVNode("option", { value: "news" }, "Notícias"), _createElementVNode("option", { value: "event" }, "Eventos")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.kind]])]),
-            (manage())
-              ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
-                  "aria-label": "Situação",
-                  "onUpdate:modelValue": $event => ((s.status) = $event)
-                }, [_createElementVNode("option", { value: "" }, "Todas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(statusLabels, (label, value) => {
-                  return (_openBlock(), _createElementBlock("option", {
-                    key: value,
-                    value: value
-                  }, _toDisplayString(label), 9, ["value"]))
-                }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.status]])]))
-              : (_openBlock(), _createElementBlock("label", {
-                  key: 1,
-                  class: "x-check"
-                }, [_withDirectives(_createElementVNode("input", {
-                  type: "checkbox",
-                  "onUpdate:modelValue": $event => ((s.upcoming) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.upcoming]]), _createTextVNode("Somente próximos eventos")])),
-            _createElementVNode("button", {
-              class: "btn btn-primary",
+      (!props.siteOnly)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
+            _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNIDADE ESCOLAR"), _createElementVNode("h2", null, _toDisplayString(props.compact?'Acontece na escola':'Notícias e agenda'), 1), (!props.compact)
+              ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Informações, encontros e momentos importantes da escola."))
+              : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+              class: "btn btn-secondary",
+              onClick: $event => (run(load)),
               disabled: s.busy
-            }, "Pesquisar", 8, ["disabled"])
-          ], 40, ["onSubmit"])]))
-        : _createCommentVNode("", true),
-      (s.busy&&!s.items.length)
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 4,
-            class: "empty",
-            role: "status"
-          }, "Carregando publicações…"))
-        : (!s.items.length)
-          ? (_openBlock(), _createElementBlock("section", {
-              key: 5,
-              class: "panel community-empty"
-            }, [
-              _createElementVNode("span", {
-                class: "community-empty-icon",
-                "aria-hidden": "true"
-              }, "▤"),
-              _createElementVNode("h3", null, _toDisplayString(manage()?'Comece a compartilhar as novidades':'Nenhuma publicação neste momento'), 1),
-              _createElementVNode("p", null, _toDisplayString(manage()?'Publique notícias e organize os próximos eventos da escola.':'As novidades e os eventos da escola aparecerão aqui.'), 1),
-              (manage())
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 0,
-                    class: "btn btn-primary",
-                    onClick: $event => (edit())
-                  }, "Criar publicação", 8, ["onClick"]))
-                : _createCommentVNode("", true)
-            ]))
-          : _createCommentVNode("", true),
-      _createElementVNode("div", { class: "community-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.items, (post) => {
-        return (_openBlock(), _createElementBlock("article", {
-          key: post.id,
-          class: "panel community-card"
-        }, [
-          _createElementVNode("div", { class: "community-card-meta" }, [_createElementVNode("span", { class: "badge" }, _toDisplayString(post.kind==='event'?'Evento':'Notícia'), 1), (post.pinned)
-            ? (_openBlock(), _createElementBlock("span", {
-                key: 0,
-                class: "small muted"
-              }, "Em destaque"))
-            : _createCommentVNode("", true), (manage())
-            ? (_openBlock(), _createElementBlock("span", {
-                key: 1,
-                class: "small muted"
-              }, _toDisplayString(scheduled(post)?'Agendado':expired(post)?'Encerrado':statusLabels[post.status]), 1))
-            : _createCommentVNode("", true)]),
-          (post.kind==='event')
-            ? (_openBlock(), _createElementBlock("div", {
-                key: 0,
-                class: "community-event-date"
-              }, [_createElementVNode("strong", null, _toDisplayString(date(post.event_start,true)), 1), (post.location)
-                ? (_openBlock(), _createElementBlock("span", { key: 0 }, _toDisplayString(post.location), 1))
-                : _createCommentVNode("", true)]))
-            : _createCommentVNode("", true),
-          _createElementVNode("h3", null, _toDisplayString(post.title), 1),
-          _createElementVNode("p", { class: "community-excerpt" }, _toDisplayString(post.summary||post.content.slice(0,220)+(post.content.length>220?'…':'')), 1),
-          (manage())
-            ? (_openBlock(), _createElementBlock("small", {
-                key: 1,
-                class: "muted"
-              }, _toDisplayString(audienceLabels[post.audience]), 1))
-            : _createCommentVNode("", true),
-          _createElementVNode("div", { class: "community-card-footer" }, [_createElementVNode("span", { class: "small muted" }, _toDisplayString(post.publish_at?date(post.publish_at):'Não publicado'), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-            class: "btn btn-secondary small-button",
-            onClick: $event => (open(post))
-          }, "Ler publicação", 8, ["onClick"]), (manage())
-            ? (_openBlock(), _createElementBlock("button", {
-                key: 0,
-                class: "btn btn-secondary small-button",
-                onClick: $event => (edit(post))
-              }, "Editar", 8, ["onClick"]))
-            : _createCommentVNode("", true)])])
-        ]))
-      }), 128))]),
-      (!props.compact&&s.total>12)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 6,
-            class: "pagination"
-          }, [_createElementVNode("span", null, _toDisplayString(s.total) + " publicação(ões) · página " + _toDisplayString(s.page), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-            class: "btn btn-secondary",
-            onClick: $event => (page(-1)),
-            disabled: s.busy||s.page<=1
-          }, "Anterior", 8, ["onClick", "disabled"]), _createElementVNode("button", {
-            class: "btn btn-secondary",
-            onClick: $event => (page(1)),
-            disabled: s.busy||s.page*12>=s.total
-          }, "Próxima", 8, ["onClick", "disabled"])])]))
-        : _createCommentVNode("", true),
-      (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.selected)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 0,
-            class: "modal-backdrop",
-            onClick: _withModifiers($event => (s.selected=null), ["self"])
-          }, [_createElementVNode("section", {
-            class: "modal community-detail",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-labelledby": "community-post-title"
-          }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(s.selected.kind==='event'?'AGENDA DA ESCOLA':'NOTÍCIA'), 1), _createElementVNode("h2", {
-            id: "community-post-title",
-            "data-dialog-title": ""
-          }, _toDisplayString(s.selected.title), 1)]), _createElementVNode("button", {
-            class: "icon-button",
-            "data-dialog-close": "",
-            "aria-label": "Fechar publicação",
-            onClick: $event => (s.selected=null)
-          }, "×", 8, ["onClick"])]), _createElementVNode("div", { class: "modal-body" }, [
-            (s.selected.kind==='event')
-              ? (_openBlock(), _createElementBlock("div", {
+            }, "Atualizar", 8, ["onClick", "disabled"]), (manage())
+              ? (_openBlock(), _createElementBlock("button", {
                   key: 0,
-                  class: "community-event-date"
-                }, [_createElementVNode("strong", null, _toDisplayString(date(s.selected.event_start,true)), 1), (s.selected.event_end)
-                  ? (_openBlock(), _createElementBlock("span", { key: 0 }, "Até " + _toDisplayString(date(s.selected.event_end,true)), 1))
-                  : _createCommentVNode("", true), (s.selected.location)
-                  ? (_openBlock(), _createElementBlock("span", { key: 1 }, _toDisplayString(s.selected.location), 1))
-                  : _createCommentVNode("", true)]))
+                  class: "btn btn-primary",
+                  onClick: $event => (edit()),
+                  disabled: s.busy
+                }, "+ Nova publicação", 8, ["onClick", "disabled"]))
+              : _createCommentVNode("", true)])]),
+            (!props.compact)
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 0,
+                  class: "panel x-card"
+                }, [_createElementVNode("form", {
+                  class: "x-filter",
+                  onSubmit: _withModifiers(search, ["prevent"])
+                }, [
+                  _createElementVNode("label", null, [_createTextVNode("Pesquisar"), _withDirectives(_createElementVNode("input", {
+                    "onUpdate:modelValue": $event => ((s.q) = $event),
+                    maxlength: "160",
+                    placeholder: "Notícia, assunto ou evento"
+                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.q]])]),
+                  _createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("select", {
+                    "aria-label": "Conteúdo",
+                    "onUpdate:modelValue": $event => ((s.kind) = $event)
+                  }, [_createElementVNode("option", { value: "" }, "Notícias e eventos"), _createElementVNode("option", { value: "news" }, "Notícias"), _createElementVNode("option", { value: "event" }, "Eventos")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.kind]])]),
+                  (manage())
+                    ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
+                        "aria-label": "Situação",
+                        "onUpdate:modelValue": $event => ((s.status) = $event)
+                      }, [_createElementVNode("option", { value: "" }, "Todas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(statusLabels, (label, value) => {
+                        return (_openBlock(), _createElementBlock("option", {
+                          key: value,
+                          value: value
+                        }, _toDisplayString(label), 9, ["value"]))
+                      }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.status]])]))
+                    : (_openBlock(), _createElementBlock("label", {
+                        key: 1,
+                        class: "x-check"
+                      }, [_withDirectives(_createElementVNode("input", {
+                        type: "checkbox",
+                        "onUpdate:modelValue": $event => ((s.upcoming) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.upcoming]]), _createTextVNode("Somente próximos eventos")])),
+                  _createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: s.busy
+                  }, "Pesquisar", 8, ["disabled"])
+                ], 40, ["onSubmit"])]))
               : _createCommentVNode("", true),
-            (s.selected.summary)
+            (s.busy&&!s.items.length)
               ? (_openBlock(), _createElementBlock("p", {
                   key: 1,
-                  class: "community-lead"
-                }, _toDisplayString(s.selected.summary), 1))
-              : _createCommentVNode("", true),
-            _createElementVNode("div", { class: "community-prose" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraphs(s.selected.content), (paragraph, index) => {
-              return (_openBlock(), _createElementBlock("p", { key: index }, _toDisplayString(paragraph), 1))
-            }), 128))]),
-            _createElementVNode("p", { class: "small muted" }, _toDisplayString(s.selected.publish_at?'Publicado em '+date(s.selected.publish_at):'Prévia do rascunho'), 1)
-          ]), _createElementVNode("footer", { class: "modal-footer" }, [(manage())
-            ? (_openBlock(), _createElementBlock("button", {
-                key: 0,
-                class: "btn btn-secondary",
-                onClick: $event => (edit(s.selected))
-              }, "Editar publicação", 8, ["onClick"]))
-            : _createCommentVNode("", true), _createElementVNode("button", {
-            class: "btn btn-primary",
-            "data-dialog-close": "",
-            onClick: $event => (s.selected=null)
-          }, "Concluir leitura", 8, ["onClick"])])])], 8, ["onClick"]))
-        : _createCommentVNode("", true)], 8, ["to"])),
-      (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.editing)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 0,
-            class: "modal-backdrop",
-            onClick: _withModifiers($event => (closeEditor()), ["self"])
-          }, [_createElementVNode("section", {
-            class: "modal community-editor",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-labelledby": "community-editor-title",
-            "data-inline-discard": ""
-          }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNICAÇÃO DA ESCOLA"), _createElementVNode("h2", {
-            id: "community-editor-title",
-            "data-dialog-title": ""
-          }, _toDisplayString(s.form.id?'Editar publicação':'Nova publicação'), 1)]), _createElementVNode("button", {
-            class: "icon-button",
-            "data-dialog-close": "",
-            "aria-label": "Fechar editor",
-            onClick: $event => (closeEditor()),
-            disabled: s.busy
-          }, "×", 8, ["onClick", "disabled"])]), _createElementVNode("form", {
-            class: "modal-form",
-            onSubmit: _withModifiers(save, ["prevent"]),
-            onInvalidCapture: revealInvalidPostField
-          }, [_createElementVNode("div", { class: "modal-body" }, [
-            (s.error)
-              ? (_openBlock(), _createElementBlock("div", {
-                  key: 0,
-                  class: "alert error",
-                  role: "alert"
-                }, _toDisplayString(s.error), 1))
-              : _createCommentVNode("", true),
-            _createElementVNode("nav", {
-              class: "editor-steps",
-              "aria-label": "Etapas da publicação"
-            }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(editorSteps, (step) => {
-              return (_openBlock(), _createElementBlock("button", {
-                key: step.id,
-                type: "button",
-                "aria-current": s.editorStep===step.id?'step':undefined,
-                onClick: $event => (setEditorStep(step.id))
-              }, [_createElementVNode("span", null, _toDisplayString(step.number), 1), _createTextVNode(_toDisplayString(step.label), 1)], 8, ["aria-current", "onClick"]))
-            }), 128))]),
-            _createElementVNode("p", { class: "editor-step-summary" }, _toDisplayString(editorStepSummary()), 1),
-            _createElementVNode("fieldset", {
-              class: "dialog-fields x-form",
-              disabled: s.busy
-            }, [
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "content"
-              }, [_createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Tipo"), _withDirectives(_createElementVNode("select", {
-                "aria-label": "Tipo",
-                "onUpdate:modelValue": $event => ((s.form.kind) = $event)
-              }, [_createElementVNode("option", { value: "news" }, "Notícia"), _createElementVNode("option", { value: "event" }, "Evento")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.kind]])]), _createElementVNode("label", null, [_createTextVNode("Público"), _withDirectives(_createElementVNode("select", {
-                "aria-label": "Público",
-                "onUpdate:modelValue": $event => ((s.form.audience) = $event)
-              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(audienceLabels, (label, value) => {
-                return (_openBlock(), _createElementBlock("option", {
-                  key: value,
-                  value: value
-                }, _toDisplayString(label), 9, ["value"]))
-              }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.audience]])])]), _createElementVNode("label", null, [_createTextVNode("Título"), _withDirectives(_createElementVNode("input", {
-                "onUpdate:modelValue": $event => ((s.form.title) = $event),
-                required: "",
-                minlength: "3",
-                maxlength: "160",
-                placeholder: "O que a comunidade precisa saber?"
-              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.title]])]), _createElementVNode("label", null, [_createTextVNode("Resumo"), _withDirectives(_createElementVNode("textarea", {
-                "onUpdate:modelValue": $event => ((s.form.summary) = $event),
-                rows: "2",
-                maxlength: "400",
-                placeholder: "Uma apresentação breve para a lista de publicações."
-              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.summary]])])], 512), [[_vShow, s.editorStep==='content']]),
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "media"
-              }, [_createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Foto da publicação"), (!s.form.image)
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 0,
-                    type: "button",
-                    class: "btn btn-secondary",
-                    onClick: $event => (s.form.image=newImage())
-                  }, "Adicionar fotografia", 8, ["onClick"]))
-                : (_openBlock(), _createElementBlock("div", {
-                    key: 1,
-                    class: "x-form"
+                  class: "empty",
+                  role: "status"
+                }, "Carregando publicações…"))
+              : (!s.items.length)
+                ? (_openBlock(), _createElementBlock("section", {
+                    key: 2,
+                    class: "panel community-empty"
                   }, [
-                    _createElementVNode("label", null, [_createTextVNode("Enviar fotografia (JPEG, PNG ou WebP, até 3 MB)"), _createElementVNode("input", {
-                      type: "file",
-                      accept: "image/jpeg,image/png,image/webp",
-                      onChange: $event => (uploadSiteImage($event,s.form.image))
-                    }, null, 40, ["onChange"])]),
-                    _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: loadSiteAssets
-                    }, "Carregar fotos da escola", 8, ["onClick"]),
-                    (s.assets.length)
-                      ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Reutilizar fotografia"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.form.image.url) = $event) }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.assets, (asset, assetIndex) => {
-                          return (_openBlock(), _createElementBlock("option", {
-                            key: asset.id,
-                            value: asset.url
-                          }, "Foto " + _toDisplayString(assetIndex+1) + " · " + _toDisplayString(asset.sha256.slice(0,8)), 9, ["value"]))
-                        }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.image.url]])]))
-                      : _createCommentVNode("", true),
-                    _createElementVNode("label", null, [_createTextVNode("Endereço da imagem"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((s.form.image.url) = $event),
-                      maxlength: "1000",
-                      placeholder: "https://… ou envie uma fotografia acima"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.url]])]),
-                    _createElementVNode("label", null, [_createTextVNode("Descrição acessível da foto"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((s.form.image.alt) = $event),
-                      maxlength: "200"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.alt]])]),
-                    _createElementVNode("label", null, [_createTextVNode("Legenda visível"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((s.form.image.caption) = $event),
-                      maxlength: "200"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.caption]])]),
-                    _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Foco horizontal (%)"), _withDirectives(_createElementVNode("input", {
-                      type: "number",
-                      min: "0",
-                      max: "100",
-                      "onUpdate:modelValue": $event => ((s.form.image.focal_x) = $event)
-                    }, null, 8, ["onUpdate:modelValue"]), [[
-                      _vModelText,
-                      s.form.image.focal_x,
-                      void 0,
-                      { number: true }
-                    ]])]), _createElementVNode("label", null, [_createTextVNode("Foco vertical (%)"), _withDirectives(_createElementVNode("input", {
-                      type: "number",
-                      min: "0",
-                      max: "100",
-                      "onUpdate:modelValue": $event => ((s.form.image.focal_y) = $event)
-                    }, null, 8, ["onUpdate:modelValue"]), [[
-                      _vModelText,
-                      s.form.image.focal_y,
-                      void 0,
-                      { number: true }
-                    ]])])]),
-                    _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: $event => (s.form.image=null)
-                    }, "Retirar fotografia", 8, ["onClick"])
-                  ]))])], 512), [[_vShow, s.editorStep==='media']]),
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "content"
-              }, [_createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("textarea", {
-                "onUpdate:modelValue": $event => ((s.form.content) = $event),
-                rows: "8",
-                required: "",
-                minlength: "10",
-                maxlength: "16000",
-                placeholder: "Escreva o texto completo da publicação."
-              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.content]])])], 512), [[_vShow, s.editorStep==='content']]),
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "publish"
+                    _createElementVNode("span", {
+                      class: "community-empty-icon",
+                      "aria-hidden": "true"
+                    }, "▤"),
+                    _createElementVNode("h3", null, _toDisplayString(manage()?'Comece a compartilhar as novidades':'Nenhuma publicação neste momento'), 1),
+                    _createElementVNode("p", null, _toDisplayString(manage()?'Publique notícias e organize os próximos eventos da escola.':'As novidades e os eventos da escola aparecerão aqui.'), 1),
+                    (manage())
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 0,
+                          class: "btn btn-primary",
+                          onClick: $event => (edit())
+                        }, "Criar publicação", 8, ["onClick"]))
+                      : _createCommentVNode("", true)
+                  ]))
+                : _createCommentVNode("", true),
+            _createElementVNode("div", { class: "community-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.items, (post) => {
+              return (_openBlock(), _createElementBlock("article", {
+                key: post.id,
+                class: "panel community-card"
               }, [
-                (s.form.kind==='event')
-                  ? (_openBlock(), _createElementBlock("div", {
+                _createElementVNode("div", { class: "community-card-meta" }, [_createElementVNode("span", { class: "badge" }, _toDisplayString(post.kind==='event'?'Evento':'Notícia'), 1), (post.pinned)
+                  ? (_openBlock(), _createElementBlock("span", {
                       key: 0,
-                      class: "community-event-fields"
-                    }, [
-                      _createElementVNode("h3", null, "Quando e onde"),
-                      _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
-                        type: "datetime-local",
-                        "onUpdate:modelValue": $event => ((s.form.event_start) = $event),
-                        required: ""
-                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.event_start]])]), _createElementVNode("label", null, [_createTextVNode("Encerramento"), _withDirectives(_createElementVNode("input", {
-                        type: "datetime-local",
-                        "onUpdate:modelValue": $event => ((s.form.event_end) = $event),
-                        min: s.form.event_start||undefined
-                      }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.event_end]])])]),
-                      _createElementVNode("label", null, [_createTextVNode("Local"), _withDirectives(_createElementVNode("input", {
-                        "onUpdate:modelValue": $event => ((s.form.location) = $event),
-                        maxlength: "240",
-                        placeholder: "Auditório, pátio ou endereço do encontro"
-                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.location]])]),
-                      _createElementVNode("small", { class: "muted" }, "Horários de Brasília / Bahia (UTC−3).")
-                    ]))
-                  : _createCommentVNode("", true),
-                _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
-                  "aria-label": "Situação",
-                  "onUpdate:modelValue": $event => ((s.form.status) = $event)
-                }, [_createElementVNode("option", { value: "draft" }, "Rascunho"), _createElementVNode("option", { value: "published" }, "Publicado"), _createElementVNode("option", { value: "archived" }, "Arquivado")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.status]])]), _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                  type: "checkbox",
-                  "onUpdate:modelValue": $event => ((s.form.pinned) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.form.pinned]]), _createTextVNode("Destacar na lista")])]),
-                (s.form.status==='published'&&s.form.audience==='public')
-                  ? (_openBlock(), _createElementBlock("p", {
+                      class: "small muted"
+                    }, "Em destaque"))
+                  : _createCommentVNode("", true), (manage())
+                  ? (_openBlock(), _createElementBlock("span", {
                       key: 1,
                       class: "small muted"
-                    }, "Esta publicação ficará disponível a qualquer visitante da página pública da escola."))
+                    }, _toDisplayString(scheduled(post)?'Agendado':expired(post)?'Encerrado':statusLabels[post.status]), 1))
+                  : _createCommentVNode("", true)]),
+                (post.kind==='event')
+                  ? (_openBlock(), _createElementBlock("div", {
+                      key: 0,
+                      class: "community-event-date"
+                    }, [_createElementVNode("strong", null, _toDisplayString(date(post.event_start,true)), 1), (post.location)
+                      ? (_openBlock(), _createElementBlock("span", { key: 0 }, _toDisplayString(post.location), 1))
+                      : _createCommentVNode("", true)]))
                   : _createCommentVNode("", true),
-                _createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Período de exibição"), _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Publicar a partir de"), _withDirectives(_createElementVNode("input", {
-                  type: "datetime-local",
-                  "onUpdate:modelValue": $event => ((s.form.publish_at) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.publish_at]])]), _createElementVNode("label", null, [_createTextVNode("Retirar da exibição em"), _withDirectives(_createElementVNode("input", {
-                  type: "datetime-local",
-                  "onUpdate:modelValue": $event => ((s.form.expires_at) = $event),
-                  min: s.form.publish_at||undefined
-                }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.expires_at]])])]), _createElementVNode("p", { class: "small muted" }, "Deixe o fim em branco para manter a publicação no ar. Horários da Bahia (UTC−3).")]),
-                (s.savedPostStatus==='published'&&s.form.status==='draft')
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 2,
-                      role: "status"
-                    }, "Ao confirmar, a notícia ou evento sai do mural e volta para os rascunhos. Para excluir, reabra o rascunho salvo."))
+                _createElementVNode("h3", null, _toDisplayString(post.title), 1),
+                _createElementVNode("p", { class: "community-excerpt" }, _toDisplayString(post.summary||post.content.slice(0,220)+(post.content.length>220?'…':'')), 1),
+                (manage())
+                  ? (_openBlock(), _createElementBlock("small", {
+                      key: 1,
+                      class: "muted"
+                    }, _toDisplayString(audienceLabels[post.audience]), 1))
                   : _createCommentVNode("", true),
-                (canDeleteDraft())
+                _createElementVNode("div", { class: "community-card-footer" }, [_createElementVNode("span", { class: "small muted" }, _toDisplayString(post.publish_at?date(post.publish_at):'Não publicado'), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  class: "btn btn-secondary small-button",
+                  onClick: $event => (open(post))
+                }, "Ler publicação", 8, ["onClick"]), (manage())
                   ? (_openBlock(), _createElementBlock("button", {
-                      key: 3,
-                      type: "button",
-                      class: "btn btn-danger",
-                      onClick: remove
-                    }, "Excluir rascunho", 8, ["onClick"]))
-                  : _createCommentVNode("", true)
-              ], 512), [[_vShow, s.editorStep==='publish']])
-            ], 8, ["disabled"])
-          ]), _createElementVNode("footer", { class: "modal-footer" }, [
-            (s.savedPostStatus==='published'&&s.form.status==='published')
-              ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      class: "btn btn-secondary small-button",
+                      onClick: $event => (edit(post))
+                    }, "Editar", 8, ["onClick"]))
+                  : _createCommentVNode("", true)])])
+              ]))
+            }), 128))]),
+            (!props.compact&&s.total>12)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 3,
+                  class: "pagination"
+                }, [_createElementVNode("span", null, _toDisplayString(s.total) + " publicação(ões) · página " + _toDisplayString(s.page), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  onClick: $event => (page(-1)),
+                  disabled: s.busy||s.page<=1
+                }, "Anterior", 8, ["onClick", "disabled"]), _createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  onClick: $event => (page(1)),
+                  disabled: s.busy||s.page*12>=s.total
+                }, "Próxima", 8, ["onClick", "disabled"])])]))
+              : _createCommentVNode("", true),
+            (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.selected)
+              ? (_openBlock(), _createElementBlock("div", {
                   key: 0,
-                  type: "button",
-                  class: "btn btn-secondary",
-                  onClick: prepareUnpublish,
+                  class: "modal-backdrop",
+                  onClick: _withModifiers($event => (s.selected=null), ["self"])
+                }, [_createElementVNode("section", {
+                  class: "modal community-detail",
+                  role: "dialog",
+                  "aria-modal": "true",
+                  "aria-labelledby": "community-post-title"
+                }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(s.selected.kind==='event'?'AGENDA DA ESCOLA':'NOTÍCIA'), 1), _createElementVNode("h2", {
+                  id: "community-post-title",
+                  "data-dialog-title": ""
+                }, _toDisplayString(s.selected.title), 1)]), _createElementVNode("button", {
+                  class: "icon-button",
+                  "data-dialog-close": "",
+                  "aria-label": "Fechar publicação",
+                  onClick: $event => (s.selected=null)
+                }, "×", 8, ["onClick"])]), _createElementVNode("div", { class: "modal-body" }, [
+                  (s.selected.kind==='event')
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 0,
+                        class: "community-event-date"
+                      }, [_createElementVNode("strong", null, _toDisplayString(date(s.selected.event_start,true)), 1), (s.selected.event_end)
+                        ? (_openBlock(), _createElementBlock("span", { key: 0 }, "Até " + _toDisplayString(date(s.selected.event_end,true)), 1))
+                        : _createCommentVNode("", true), (s.selected.location)
+                        ? (_openBlock(), _createElementBlock("span", { key: 1 }, _toDisplayString(s.selected.location), 1))
+                        : _createCommentVNode("", true)]))
+                    : _createCommentVNode("", true),
+                  (s.selected.summary)
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 1,
+                        class: "community-lead"
+                      }, _toDisplayString(s.selected.summary), 1))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("div", { class: "community-prose" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraphs(s.selected.content), (paragraph, index) => {
+                    return (_openBlock(), _createElementBlock("p", { key: index }, _toDisplayString(paragraph), 1))
+                  }), 128))]),
+                  _createElementVNode("p", { class: "small muted" }, _toDisplayString(s.selected.publish_at?'Publicado em '+date(s.selected.publish_at):'Prévia do rascunho'), 1)
+                ]), _createElementVNode("footer", { class: "modal-footer" }, [(manage())
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      class: "btn btn-secondary",
+                      onClick: $event => (edit(s.selected))
+                    }, "Editar publicação", 8, ["onClick"]))
+                  : _createCommentVNode("", true), _createElementVNode("button", {
+                  class: "btn btn-primary",
+                  "data-dialog-close": "",
+                  onClick: $event => (s.selected=null)
+                }, "Concluir leitura", 8, ["onClick"])])])], 8, ["onClick"]))
+              : _createCommentVNode("", true)], 8, ["to"])),
+            (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.editing)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 0,
+                  class: "modal-backdrop",
+                  onClick: _withModifiers($event => (closeEditor()), ["self"])
+                }, [_createElementVNode("section", {
+                  class: "modal community-editor",
+                  role: "dialog",
+                  "aria-modal": "true",
+                  "aria-labelledby": "community-editor-title",
+                  "data-inline-discard": ""
+                }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNICAÇÃO DA ESCOLA"), _createElementVNode("h2", {
+                  id: "community-editor-title",
+                  "data-dialog-title": ""
+                }, _toDisplayString(s.form.id?'Editar publicação':'Nova publicação'), 1)]), _createElementVNode("button", {
+                  class: "icon-button",
+                  "data-dialog-close": "",
+                  "aria-label": "Fechar editor",
+                  onClick: $event => (closeEditor()),
                   disabled: s.busy
-                }, "Despublicar", 8, ["onClick", "disabled"]))
-              : _createCommentVNode("", true),
-            (s.editorStep!=='content')
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 1,
-                  type: "button",
-                  class: "btn btn-secondary",
-                  onClick: previousEditorStep,
-                  disabled: s.busy
-                }, "Voltar", 8, ["onClick", "disabled"]))
-              : _createCommentVNode("", true),
-            (s.editorStep!=='publish')
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 2,
-                  type: "button",
-                  class: "btn btn-secondary",
-                  onClick: nextEditorStep,
-                  disabled: s.busy
-                }, "Continuar", 8, ["onClick", "disabled"]))
-              : _createCommentVNode("", true),
-            _createElementVNode("button", {
-              type: "button",
-              class: "btn btn-secondary",
-              onClick: $event => (closeEditor()),
-              disabled: s.busy
-            }, "Cancelar", 8, ["onClick", "disabled"]),
-            _createElementVNode("button", {
-              class: "btn btn-primary",
-              disabled: s.busy
-            }, _toDisplayString(s.busy?'Salvando…':postSaveLabel()), 9, ["disabled"])
-          ])], 40, ["onSubmit", "onInvalidCapture"])])], 8, ["onClick"]))
-        : _createCommentVNode("", true)], 8, ["to"]))
-    ], 8, ["data-workspace-dirty", "aria-busy"]))
+                }, "×", 8, ["onClick", "disabled"])]), _createElementVNode("form", {
+                  class: "modal-form",
+                  onSubmit: _withModifiers(save, ["prevent"]),
+                  onInvalidCapture: revealInvalidPostField
+                }, [_createElementVNode("div", { class: "modal-body" }, [
+                  (s.error)
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 0,
+                        class: "alert error",
+                        role: "alert"
+                      }, _toDisplayString(s.error), 1))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("nav", {
+                    class: "editor-steps",
+                    "aria-label": "Etapas da publicação"
+                  }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(editorSteps, (step) => {
+                    return (_openBlock(), _createElementBlock("button", {
+                      key: step.id,
+                      type: "button",
+                      "aria-current": s.editorStep===step.id?'step':undefined,
+                      onClick: $event => (setEditorStep(step.id))
+                    }, [_createElementVNode("span", null, _toDisplayString(step.number), 1), _createTextVNode(_toDisplayString(step.label), 1)], 8, ["aria-current", "onClick"]))
+                  }), 128))]),
+                  _createElementVNode("p", { class: "editor-step-summary" }, _toDisplayString(editorStepSummary()), 1),
+                  _createElementVNode("fieldset", {
+                    class: "dialog-fields x-form",
+                    disabled: s.busy
+                  }, [
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "content"
+                    }, [_createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Tipo"), _withDirectives(_createElementVNode("select", {
+                      "aria-label": "Tipo",
+                      "onUpdate:modelValue": $event => ((s.form.kind) = $event)
+                    }, [_createElementVNode("option", { value: "news" }, "Notícia"), _createElementVNode("option", { value: "event" }, "Evento")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.kind]])]), _createElementVNode("label", null, [_createTextVNode("Público"), _withDirectives(_createElementVNode("select", {
+                      "aria-label": "Público",
+                      "onUpdate:modelValue": $event => ((s.form.audience) = $event)
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(audienceLabels, (label, value) => {
+                      return (_openBlock(), _createElementBlock("option", {
+                        key: value,
+                        value: value
+                      }, _toDisplayString(label), 9, ["value"]))
+                    }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.audience]])])]), _createElementVNode("label", null, [_createTextVNode("Título"), _withDirectives(_createElementVNode("input", {
+                      "onUpdate:modelValue": $event => ((s.form.title) = $event),
+                      required: "",
+                      minlength: "3",
+                      maxlength: "160",
+                      placeholder: "O que a comunidade precisa saber?"
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.title]])]), _createElementVNode("label", null, [_createTextVNode("Resumo"), _withDirectives(_createElementVNode("textarea", {
+                      "onUpdate:modelValue": $event => ((s.form.summary) = $event),
+                      rows: "2",
+                      maxlength: "400",
+                      placeholder: "Uma apresentação breve para a lista de publicações."
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.summary]])])], 512), [[_vShow, s.editorStep==='content']]),
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "media"
+                    }, [_createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Foto da publicação"), (!s.form.image)
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 0,
+                          type: "button",
+                          class: "btn btn-secondary",
+                          onClick: $event => (s.form.image=newImage())
+                        }, "Adicionar fotografia", 8, ["onClick"]))
+                      : (_openBlock(), _createElementBlock("div", {
+                          key: 1,
+                          class: "x-form"
+                        }, [
+                          _createElementVNode("label", null, [_createTextVNode("Enviar fotografia (JPEG, PNG ou WebP, até 3 MB)"), _createElementVNode("input", {
+                            type: "file",
+                            accept: "image/jpeg,image/png,image/webp",
+                            onChange: $event => (uploadSiteImage($event,s.form.image))
+                          }, null, 40, ["onChange"])]),
+                          _createElementVNode("button", {
+                            type: "button",
+                            class: "btn btn-secondary",
+                            onClick: loadSiteAssets
+                          }, "Carregar fotos da escola", 8, ["onClick"]),
+                          (s.assets.length)
+                            ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Reutilizar fotografia"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.form.image.url) = $event) }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.assets, (asset, assetIndex) => {
+                                return (_openBlock(), _createElementBlock("option", {
+                                  key: asset.id,
+                                  value: asset.url
+                                }, "Foto " + _toDisplayString(assetIndex+1) + " · " + _toDisplayString(asset.sha256.slice(0,8)), 9, ["value"]))
+                              }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.image.url]])]))
+                            : _createCommentVNode("", true),
+                          _createElementVNode("label", null, [_createTextVNode("Endereço da imagem"), _withDirectives(_createElementVNode("input", {
+                            "onUpdate:modelValue": $event => ((s.form.image.url) = $event),
+                            maxlength: "1000",
+                            placeholder: "https://… ou envie uma fotografia acima"
+                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.url]])]),
+                          _createElementVNode("label", null, [_createTextVNode("Descrição acessível da foto"), _withDirectives(_createElementVNode("input", {
+                            "onUpdate:modelValue": $event => ((s.form.image.alt) = $event),
+                            maxlength: "200"
+                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.alt]])]),
+                          _createElementVNode("label", null, [_createTextVNode("Legenda visível"), _withDirectives(_createElementVNode("input", {
+                            "onUpdate:modelValue": $event => ((s.form.image.caption) = $event),
+                            maxlength: "200"
+                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.caption]])]),
+                          _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Foco horizontal (%)"), _withDirectives(_createElementVNode("input", {
+                            type: "number",
+                            min: "0",
+                            max: "100",
+                            "onUpdate:modelValue": $event => ((s.form.image.focal_x) = $event)
+                          }, null, 8, ["onUpdate:modelValue"]), [[
+                            _vModelText,
+                            s.form.image.focal_x,
+                            void 0,
+                            { number: true }
+                          ]])]), _createElementVNode("label", null, [_createTextVNode("Foco vertical (%)"), _withDirectives(_createElementVNode("input", {
+                            type: "number",
+                            min: "0",
+                            max: "100",
+                            "onUpdate:modelValue": $event => ((s.form.image.focal_y) = $event)
+                          }, null, 8, ["onUpdate:modelValue"]), [[
+                            _vModelText,
+                            s.form.image.focal_y,
+                            void 0,
+                            { number: true }
+                          ]])])]),
+                          _createElementVNode("button", {
+                            type: "button",
+                            class: "btn btn-secondary",
+                            onClick: $event => (s.form.image=null)
+                          }, "Retirar fotografia", 8, ["onClick"])
+                        ]))])], 512), [[_vShow, s.editorStep==='media']]),
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "content"
+                    }, [_createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("textarea", {
+                      "onUpdate:modelValue": $event => ((s.form.content) = $event),
+                      rows: "8",
+                      required: "",
+                      minlength: "10",
+                      maxlength: "16000",
+                      placeholder: "Escreva o texto completo da publicação."
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.content]])])], 512), [[_vShow, s.editorStep==='content']]),
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "publish"
+                    }, [
+                      (s.form.kind==='event')
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 0,
+                            class: "community-event-fields"
+                          }, [
+                            _createElementVNode("h3", null, "Quando e onde"),
+                            _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
+                              type: "datetime-local",
+                              "onUpdate:modelValue": $event => ((s.form.event_start) = $event),
+                              required: ""
+                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.event_start]])]), _createElementVNode("label", null, [_createTextVNode("Encerramento"), _withDirectives(_createElementVNode("input", {
+                              type: "datetime-local",
+                              "onUpdate:modelValue": $event => ((s.form.event_end) = $event),
+                              min: s.form.event_start||undefined
+                            }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.event_end]])])]),
+                            _createElementVNode("label", null, [_createTextVNode("Local"), _withDirectives(_createElementVNode("input", {
+                              "onUpdate:modelValue": $event => ((s.form.location) = $event),
+                              maxlength: "240",
+                              placeholder: "Auditório, pátio ou endereço do encontro"
+                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.location]])]),
+                            _createElementVNode("small", { class: "muted" }, "Horários de Brasília / Bahia (UTC−3).")
+                          ]))
+                        : _createCommentVNode("", true),
+                      _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
+                        "aria-label": "Situação",
+                        "onUpdate:modelValue": $event => ((s.form.status) = $event)
+                      }, [_createElementVNode("option", { value: "draft" }, "Rascunho"), _createElementVNode("option", { value: "published" }, "Publicado"), _createElementVNode("option", { value: "archived" }, "Arquivado")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.status]])]), _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                        type: "checkbox",
+                        "onUpdate:modelValue": $event => ((s.form.pinned) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.form.pinned]]), _createTextVNode("Destacar na lista")])]),
+                      (s.form.status==='published'&&s.form.audience==='public')
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 1,
+                            class: "small muted"
+                          }, "Esta publicação ficará disponível a qualquer visitante da página pública da escola."))
+                        : _createCommentVNode("", true),
+                      _createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Período de exibição"), _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Publicar a partir de"), _withDirectives(_createElementVNode("input", {
+                        type: "datetime-local",
+                        "onUpdate:modelValue": $event => ((s.form.publish_at) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.publish_at]])]), _createElementVNode("label", null, [_createTextVNode("Retirar da exibição em"), _withDirectives(_createElementVNode("input", {
+                        type: "datetime-local",
+                        "onUpdate:modelValue": $event => ((s.form.expires_at) = $event),
+                        min: s.form.publish_at||undefined
+                      }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.expires_at]])])]), _createElementVNode("p", { class: "small muted" }, "Deixe o fim em branco para manter a publicação no ar. Horários da Bahia (UTC−3).")]),
+                      (s.savedPostStatus==='published'&&s.form.status==='draft')
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 2,
+                            role: "status"
+                          }, "Ao confirmar, a notícia ou evento sai do mural e volta para os rascunhos. Para excluir, reabra o rascunho salvo."))
+                        : _createCommentVNode("", true),
+                      (canDeleteDraft())
+                        ? (_openBlock(), _createElementBlock("button", {
+                            key: 3,
+                            type: "button",
+                            class: "btn btn-danger",
+                            onClick: remove
+                          }, "Excluir rascunho", 8, ["onClick"]))
+                        : _createCommentVNode("", true)
+                    ], 512), [[_vShow, s.editorStep==='publish']])
+                  ], 8, ["disabled"])
+                ]), _createElementVNode("footer", { class: "modal-footer" }, [
+                  (s.savedPostStatus==='published'&&s.form.status==='published')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: prepareUnpublish,
+                        disabled: s.busy
+                      }, "Despublicar", 8, ["onClick", "disabled"]))
+                    : _createCommentVNode("", true),
+                  (s.editorStep!=='content')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 1,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: previousEditorStep,
+                        disabled: s.busy
+                      }, "Voltar", 8, ["onClick", "disabled"]))
+                    : _createCommentVNode("", true),
+                  (s.editorStep!=='publish')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 2,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: nextEditorStep,
+                        disabled: s.busy
+                      }, "Continuar", 8, ["onClick", "disabled"]))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("button", {
+                    type: "button",
+                    class: "btn btn-secondary",
+                    onClick: $event => (closeEditor()),
+                    disabled: s.busy
+                  }, "Cancelar", 8, ["onClick", "disabled"]),
+                  _createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: s.busy
+                  }, _toDisplayString(s.busy?'Salvando…':postSaveLabel()), 9, ["disabled"])
+                ])], 40, ["onSubmit", "onInvalidCapture"])])], 8, ["onClick"]))
+              : _createCommentVNode("", true)], 8, ["to"]))
+          ], 64))
+        : _createCommentVNode("", true)
+    ], 8, ["data-workspace-dirty", "aria-busy", "aria-label"]))
   }
 },news:function render(_ctx, _cache) {
   with (_ctx) {
@@ -23619,7 +23802,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       class: "mailcow-page",
       "aria-label": "E-mail institucional"
     }, [
-      _createElementVNode("header", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "INTEGRAÇÕES"), _createElementVNode("h2", null, "E-mail institucional"), _createElementVNode("p", null, "Contas da escola para professores, funcionários e alunos.")]), _createElementVNode("div", { class: "actions" }, [
+      _createElementVNode("header", { class: "panel x-card" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "E-mail institucional"), _createElementVNode("p", null, "Contas da escola para professores, funcionários e alunos.")]), _createElementVNode("div", { class: "actions" }, [
         _createElementVNode("button", {
           type: "button",
           class: "btn btn-secondary",
@@ -23649,7 +23832,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               disabled: state.busy||dirty
             }, "Nova caixa de e-mail", 8, ["onClick", "disabled"]))
           : _createCommentVNode("", true)
-      ])]),
+      ])])]),
       (state.error)
         ? (_openBlock(), _createElementBlock("p", {
             key: 0,
@@ -23724,21 +23907,37 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   role: "status"
                 }, "Alterações ainda não salvas. Salve e teste para validar esta configuração."))
               : _createCommentVNode("", true),
-            _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-              class: "btn btn-primary",
-              type: "submit",
-              disabled: state.busy
-            }, "Salvar configuração", 8, ["disabled"]), _createElementVNode("button", {
-              type: "submit",
-              value: "test",
-              class: "btn btn-secondary",
-              disabled: state.busy
-            }, "Salvar e testar", 8, ["disabled"]), _createElementVNode("button", {
-              type: "button",
-              class: "btn btn-secondary",
-              onClick: closeConfig,
-              disabled: state.busy
-            }, "Cancelar", 8, ["onClick", "disabled"])])
+            (state.discardConfig)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 1,
+                  class: "alert info integration-discard"
+                }, [_createElementVNode("p", { role: "status" }, "Descartar as alterações não salvas na configuração do servidor?"), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  onClick: $event => (state.discardConfig=false)
+                }, "Continuar editando", 8, ["onClick"]), _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-danger",
+                  onClick: discardConfig
+                }, "Descartar alterações", 8, ["onClick"])])]))
+              : (_openBlock(), _createElementBlock("div", {
+                  key: 2,
+                  class: "actions"
+                }, [_createElementVNode("button", {
+                  class: "btn btn-primary",
+                  type: "submit",
+                  disabled: state.busy
+                }, "Salvar configuração", 8, ["disabled"]), _createElementVNode("button", {
+                  type: "submit",
+                  value: "test",
+                  class: "btn btn-secondary",
+                  disabled: state.busy
+                }, "Salvar e testar", 8, ["disabled"]), _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  onClick: closeConfig,
+                  disabled: state.busy
+                }, "Cancelar", 8, ["onClick", "disabled"])]))
           ], 40, ["onSubmit"]))
         : _createCommentVNode("", true),
       (state.config.configured)
@@ -23848,15 +24047,31 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               { number: true }
             ]])])]),
             _createElementVNode("p", { class: "muted" }, "A senha inicial será gerada automaticamente. Após a criação, consulte-a uma única vez para entregar ao usuário."),
-            _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-              class: "btn btn-primary",
-              type: "submit",
-              disabled: state.busy
-            }, "Criar caixa", 8, ["disabled"]), _createElementVNode("button", {
-              type: "button",
-              class: "btn btn-secondary",
-              onClick: $event => (state.showNew=false)
-            }, "Cancelar", 8, ["onClick"])])
+            (state.discardNew)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 0,
+                  class: "alert info integration-discard"
+                }, [_createElementVNode("p", { role: "status" }, "Descartar as alterações não salvas da nova caixa de e-mail?"), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  onClick: $event => (state.discardNew=false)
+                }, "Continuar editando", 8, ["onClick"]), _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-danger",
+                  onClick: discardNew
+                }, "Descartar alterações", 8, ["onClick"])])]))
+              : (_openBlock(), _createElementBlock("div", {
+                  key: 1,
+                  class: "actions"
+                }, [_createElementVNode("button", {
+                  class: "btn btn-primary",
+                  type: "submit",
+                  disabled: state.busy
+                }, "Criar caixa", 8, ["disabled"]), _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  onClick: cancelNew
+                }, "Cancelar", 8, ["onClick"])]))
           ], 40, ["onSubmit"]))
         : _createCommentVNode("", true),
       _createElementVNode("div", { class: "panel x-card" }, [_createElementVNode("h3", null, [_createTextVNode("Caixas institucionais "), _createElementVNode("span", { class: "badge" }, _toDisplayString(state.mailboxes.length), 1)]), (!state.mailboxes.length)

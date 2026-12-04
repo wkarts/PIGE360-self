@@ -3,7 +3,7 @@ namespace PigeCommunity {
   export type Post={image?:SiteImage|null;id:string;school_id:string;version?:number;title:string;summary:string;content:string;kind:'news'|'event';audience:string;status?:string;pinned:boolean;publish_at:string|null;expires_at:string|null;event_start:string|null;event_end:string|null;location:string};
   type Page={items:Post[];total:number;page:number;page_size:number};
   type Transport=(path:string,options?:RequestInit)=>Promise<unknown>;
-  type Props={schoolId:string;permissions?:string[];publicMode?:boolean;portalMode?:boolean;request?:Transport;compact?:boolean;websiteRequest?:number};
+  type Props={schoolId:string;permissions?:string[];publicMode?:boolean;portalMode?:boolean;request?:Transport;compact?:boolean;websiteRequest?:number;siteOnly?:boolean};
   const audienceLabels:Record<string,string>={public:'Público — qualquer visitante',authenticated:'Comunidade escolar autenticada',students:'Alunos',guardians:'Pais e responsáveis',teachers:'Professores'};
   const statusLabels:Record<string,string>={draft:'Rascunho',published:'Publicado',archived:'Arquivado'};
   const empty=()=>({image:null as SiteImage|null,id:'',version:1,title:'',summary:'',content:'',kind:'news' as 'news'|'event',audience:'authenticated',status:'draft',pinned:false,publish_at:'',expires_at:'',event_start:'',event_end:'',location:''});
@@ -33,7 +33,7 @@ namespace PigeCommunity {
   interface Website {has_checkpoint?:boolean;design?:SiteDesign;admission_url?:string;brand?:{display_name:string;primary_color:string;secondary_color:string;font_family:string};draft?:Record<string,unknown>|null;published_version?:number;version?:number;enabled:boolean;theme:string;headline:string;introduction:string;about:string;public_url:string;portal_url:string;notice:string}
   interface AdmissionReadiness {ready:boolean;campaigns:Array<{id:string;title:string;slug:string;opens_on:string;closes_on:string;ready:boolean;reasons:string[]}>;issues:Array<{code:string;message:string}>}
   interface SiteModel {id:string;name:string;description:string;website:Partial<Website>}
-  export const component={props:['schoolId','permissions','publicMode','portalMode','request','compact','websiteRequest'],render:PigeRenders.community,setup(props:Props){
+  export const component={props:['schoolId','permissions','publicMode','portalMode','request','compact','websiteRequest','siteOnly'],render:PigeRenders.community,setup(props:Props){
     type EditorStep='content'|'media'|'publish';
     const editorSteps:ReadonlyArray<{id:EditorStep;number:string;label:string;description:string}>=[
       {id:'content',number:'1',label:'Conteúdo',description:'Defina o tipo, público, título, resumo e texto da publicação.'},
@@ -249,14 +249,14 @@ namespace PigeCommunity {
     const paragraphs=(value:string)=>value.split(/\n\s*\n/).filter(Boolean);
     let handledRequest=0;
     function openRequestedSite():void{
-      const request=props.websiteRequest||0;
+      const request=props.websiteRequest||(props.siteOnly?1:0);
       if(!manage()||!request||request===handledRequest||s.busy)return;
       handledRequest=request;
       if(!s.websiteOpen)void toggleWebsite();
     }
     Vue.watch(()=>props.websiteRequest,openRequestedSite);
     Vue.watch(()=>s.busy,openRequestedSite);
-    Vue.onMounted(()=>{void run(async()=>{await load();await loadWebsite();}).then(openRequestedSite);});
+    Vue.onMounted(()=>{void run(async()=>{if(!props.siteOnly)await load();await loadWebsite();}).then(openRequestedSite);});
     return {hasUnsavedChanges,dialogTarget:Vue.inject<HTMLElement|string>('school-dialog-host','body')||'body',siteGuides,editorSteps,openModelPreview,revealInvalidSiteField,s,props,manage,run,load,toggleWebsite,loadSiteAssets,loadAdmissionReadiness,removeSiteAsset,uploadSiteImage,move,removeSiteItem,addSection,loadSiteModels,selectedModel,modelReady,clearModelPreview,modelNewPages,modelRenames,previewModel,previewDraftPage,previewModelPage,bindPreviewLinks,closePreview,applyModel,restoreModelCheckpoint,markDemoReplaced,editingPage,contentSections,selectSitePage,addSitePage,moveSitePage,removeSitePage,addPageToMenu,inheritBrand,newImage,newLink,newItem,sectionLabels,saveWebsite,publishWebsite,previewWebsite,unpublishWebsite,search,page,open,edit,closeEditor,save,remove,date,audienceLabels,statusLabels,scheduled,expired,paragraphs,prepareUnpublish,canDeleteDraft,postSaveLabel,revealInvalidPostField,admissionReasonLabel,editorStepSummary,setEditorStep,nextEditorStep,previousEditorStep};
   }};
 }
