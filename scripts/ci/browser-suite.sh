@@ -12,6 +12,7 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-workspace.py
     python scripts/e2e-mobile.py
     python scripts/e2e-email-client.py
+    PIGE_INTEGRATION_SETTINGS_EVIDENCE=ci-evidence/integration-settings python scripts/e2e-integration-settings.py
     ;;
   secretaria)
     python scripts/e2e-record-lifecycle.py

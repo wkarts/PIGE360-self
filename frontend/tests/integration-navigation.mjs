@@ -48,7 +48,8 @@ async function boot(hash,role,permissions,configured=true){
   for(let retry=0;retry<16&&(context.state.schoolId!==school.id||context.state.schoolLoading||context.state.loading||(context.state.page==='email'&&context.state.emailStatus==='idle'));retry++)await flush();
   assert.equal(context.state.schoolId,school.id,'Escola carregada antes de verificar a navegação');
   assert.equal(context.state.loading,false,'Página inicial pronta');
-  const render=()=>options.render.call(context,context,[]);
+  const expose=sandbox.Vue.proxyRefs(context);
+  const render=()=>options.render.call(expose,expose,[]);
   return{context,render,calls,location,listeners,sandbox};
 }
 
@@ -70,6 +71,7 @@ assert.ok(Array.from(admin.context.documentPages).includes('contracts'),'Modelos
 assert.equal(admin.context.pageLabels.webmail,'E-mail');
 for(const oldLabel of ['Financeiro / ASAAS','Connect API'])assert.ok(!content(adminTree).includes(oldLabel),'Menu antigo ausente: '+oldLabel);
 assert.match(content(adminTree),/Envio de e-mail configurado/);
+assert.deepEqual(nodes(adminTree).filter(node=>node.props?.role==='tab'&&node.props.id?.startsWith('email-tab-')).map(node=>node.props.id),['email-tab-notifications','email-tab-mailboxes','email-tab-webmail']);
 assert.ok(admin.calls.includes('/diagnostics/summary'));
 await admin.context.navigate('connect');assert.equal(admin.context.state.page,'connect');
 await admin.context.navigate('integrations');assert.equal(admin.context.state.page,'integrations');

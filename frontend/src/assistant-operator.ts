@@ -15,6 +15,43 @@ namespace PigeOperator {
     async function update():Promise<void>{const id=options.identity();if(!id){++epoch;avatar?.destroy();avatar=undefined;key='';return;}if(id!==key){const current=++epoch;avatar?.destroy();avatar=undefined;key=id;try{await load();if(!alive||current!==epoch)return;avatar=(window as unknown as Browser).ARGWSLauncher.mount(document.body,{key:id,toggle:options.toggle});}catch{return;}}avatar?.update(options.disabled(),options.expanded());}
     Vue.onMounted(()=>{void update();});Vue.watch(()=>[options.identity(),options.disabled(),options.expanded()].join('|'),()=>{void update();});Vue.onUnmounted(()=>{alive=false;++epoch;avatar?.destroy();});
   }
+  /** Apresentação só das configurações do Gestor; conserva o formulário e transporte do SDK. */
+  function settingsActions(element:HTMLElement):(data:unknown)=>void {
+    const form=element.querySelector<HTMLFormElement>('form.argws-settings');
+    const save=form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const reset=form?.querySelector<HTMLButtonElement>('button[type="button"]');
+    if(!form||!save||!reset)return()=>{};
+    const inputs=Array.from(form.querySelectorAll<HTMLInputElement>('input[name]'));
+    let persisted:Record<string,unknown>|undefined;
+    const changed=()=>Boolean(persisted&&inputs.some(input=>input.name==='api_key'
+      ? input.value.trim()!==''
+      : input.type==='checkbox'
+        ? input.checked!==(persisted?.[input.name]===true)
+        : input.value.trim()!==String(persisted?.[input.name]??'')));
+    const actions=document.createElement('div');
+    actions.className='actions integration-assistant-actions';
+    save.className='btn btn-primary';reset.className='btn btn-secondary';
+    form.append(actions);actions.append(save,reset);
+    const notice=document.createElement('div');
+    notice.className='alert info integration-discard';
+    notice.hidden=true;
+    const question=document.createElement('p');
+    question.setAttribute('role','status');question.textContent='Descartar as alterações não salvas do assistente?';
+    const buttons=document.createElement('div');buttons.className='actions';
+    const keep=document.createElement('button');
+    keep.type='button';keep.className='btn btn-secondary';keep.textContent='Continuar editando';
+    const discard=document.createElement('button');
+    discard.type='button';discard.className='btn btn-danger';discard.textContent='Descartar alterações';
+    notice.append(question,buttons);buttons.append(keep,discard);form.append(notice);
+    const prompt=(open:boolean)=>{notice.hidden=!open;actions.hidden=open;(open?keep:reset).focus();};
+    reset.addEventListener('click',event=>{
+      if(!changed())return;
+      event.preventDefault();event.stopImmediatePropagation();prompt(true);
+    },true);
+    keep.addEventListener('click',()=>prompt(false));
+    discard.addEventListener('click',()=>{reset.onclick?.(new MouseEvent('click'));prompt(false);});
+    return data=>{if(data&&typeof data==='object')persisted=data as Record<string,unknown>;};
+  }
   export const component={props:{root:{type:String,required:true},transport:{type:Function,required:true},download:{type:Function,required:true},period:{type:String,default:'all'},unit:{type:String,default:'all'},label:{type:String,default:'Instituição ativa'},docked:Boolean,configuration:Boolean,close:Function,settings:Function},render:PigeRenders.assistantOperator,
     setup(props:Props){
       const state=Vue.reactive({target:'assistant-'+crypto.randomUUID(),error:''});let panel:Panel|undefined,sequence=0;let controller=new AbortController();
@@ -28,7 +65,15 @@ namespace PigeOperator {
           if(token!==sequence)throw new DOMException('Contexto alterado','AbortError');return result;
         }
         const browser=window as unknown as Browser;
-        if(props.configuration)panel=browser.ARGWSSettings.mount(element,{request:(options:{method?:string;body?:unknown})=>request('/settings',options)});
+        if(props.configuration){
+          let sync=(data:unknown):void=>{void data;};
+          panel=browser.ARGWSSettings.mount(element,{request:async(options:{method?:string;body?:unknown})=>{
+            const result=await request('/settings',options);
+            sync(result);
+            return result;
+          }});
+          sync=settingsActions(element);
+        }
         else panel=browser.ARGWSOperator.mount(element,{
           contextLabel:props.label+' · '+(period==='all'?'Todos os anos letivos':period)+' · '+(unit==='all'?'Todas as unidades':unit),
           request,docked:props.docked,close:props.close,onSettings:props.settings,

@@ -102,7 +102,14 @@ with sync_playwright() as pw:
     native = pg.get_by_role("button", name="Atividades", exact=True).locator(".nav-icon")
     assert native.get_attribute("class") == pg.get_by_role("button", name="Documentos", exact=True).locator(".nav-icon").get_attribute("class")
     open_workshops("Cadastros")
-    expect(pg.locator("#workshops-menu a svg")).to_have_count(0)
+    expect(pg.locator("#workshops-menu a svg.nav-icon")).to_have_count(4)
+    assert pg.locator("#school-navigation .nav-group-items a").evaluate_all("""links => links.length >= 30 && links.every(link => {
+        const icons = link.querySelectorAll('svg.nav-icon');
+        return icons.length === 1 && icons[0].getAttribute('aria-hidden') === 'true' &&
+          icons[0].querySelector('use')?.getAttribute('href')?.startsWith('/ui-icons.svg#') &&
+          getComputedStyle(icons[0]).width === '17px' && getComputedStyle(icons[0]).height === '17px';
+    })"""), "Todo submenu do Gestor usa um ícone nativo discreto e decorativo"
+
     assert pg.locator("#workshops-menu a").all_text_contents()==["Cadastros","Ofertas e campanhas","Inscrições","Agenda e presença"]
     first = sections.get_by_role("tab",name="Atividades",exact=True)
     first.focus()
@@ -119,9 +126,39 @@ with sync_playwright() as pw:
     expect(pg.get_by_role("heading",name="Agenda de oficinas")).to_be_visible()
     open_workshops("Cadastros")
     pg.get_by_role("button",name="Recolher menu lateral").click()
-    open_workshops("Ofertas e campanhas")
+    pg.get_by_role("button",name="Atividades",exact=True).click()
+    flyout = pg.locator("#workshops-menu")
+    expect(flyout.get_by_role("link",name="Ofertas e campanhas").locator("svg.nav-icon")).to_be_visible()
+    if args.evidencias:
+        pg.screenshot(path=args.evidencias/"menu-recolhido-icones.png",animations="disabled")
+    flyout.get_by_role("link",name="Ofertas e campanhas").click()
     expect(pg).to_have_url(base+"/#/workshopOffers")
     pg.get_by_role("button",name="Expandir menu lateral").click()
+    open_workshops("Cadastros")
+    pg.get_by_role("button",name="Publicidade",exact=True).click()
+    site = pg.locator("#publicity-menu").get_by_role("link",name="Site da escola",exact=True)
+    news = pg.locator("#publicity-menu").get_by_role("link",name="Notícias e eventos",exact=True)
+    assert site.locator("use").get_attribute("href")=="/ui-icons.svg#website"
+    assert news.locator("use").get_attribute("href")=="/ui-icons.svg#bell"
+    integrations = pg.locator("#integrations-menu")
+    assert integrations.get_by_role("link",name="Assistant Core",include_hidden=True).locator("use").get_attribute("href")=="/ui-icons.svg#assistant"
+    assert integrations.get_by_role("link",name="Parâmetros de e-mail",include_hidden=True).locator("use").get_attribute("href")=="/ui-icons.svg#email"
+    site.click()
+    expect(pg).to_have_url(base+"/#/community/site")
+    expect(site).to_have_attribute("aria-current","page")
+    expect(news).not_to_have_attribute("aria-current","page")
+    expect(pg.locator(".website-editor")).to_be_visible()
+    expect(pg.get_by_role("button",name="Nova publicação")).to_have_count(0)
+    news.click()
+    expect(pg).to_have_url(base+"/#/community")
+    expect(news).to_have_attribute("aria-current","page")
+    expect(site).not_to_have_attribute("aria-current","page")
+    expect(pg.get_by_role("button",name="Nova publicação")).to_be_visible()
+    site.click()
+    expect(site).to_have_attribute("aria-current","page")
+    expect(pg.locator(".website-editor")).to_be_visible()
+    if args.evidencias:
+        pg.screenshot(path=args.evidencias/"site-ativo-no-menu.png",animations="disabled")
     open_workshops("Cadastros")
     def selecionar_catalogo(label):
         sections.get_by_role("tab",name="Atividades" if label=="Atividades e oficinas" else label,exact=True).click()
@@ -294,7 +331,7 @@ with sync_playwright() as pw:
     pg.set_viewport_size(dict(width=390,height=844))
     pg.get_by_role("button",name="Abrir menu",exact=True).click()
     if args.evidencias:
-        pg.locator("#workshops-menu").get_by_role("link",name="Cadastros").wait_for()
+        expect(pg.locator("#workshops-menu").get_by_role("link",name="Cadastros").locator("svg.nav-icon")).to_be_visible()
         pg.screenshot(path=args.evidencias/"menu-atividades-celular.png",animations="disabled")
     open_workshops("Cadastros")
     expect(pg).to_have_url(base+"/#/workshops")

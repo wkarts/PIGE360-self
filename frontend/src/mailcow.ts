@@ -7,11 +7,14 @@ namespace PigeMailcow {
   type Credentials={address:string;password:string;webmail_url:string};
   const defaults=():Config=>({configured:false,enabled:false,base_url:'',domain:'',default_quota_mb:1024,allow_private_network:false,api_key_configured:false,version:null});
   export const component={props:['schoolId'],render:PigeRenders.mailcow,setup(props:{schoolId:string}){
-    const state=Vue.reactive({busy:false,error:'',notice:'',config:defaults(),draft:defaults(),apiKey:'',testResult:null as ConnectionTest|null,mailboxes:[] as Mailbox[],users:[] as PigeAPI.User[],showConfig:false,showNew:false,showExisting:false,candidates:[] as Candidate[],candidateTotal:0,candidateOffset:0,userId:'',localPart:'',quota:1024,credentials:null as Credentials|null});
+    const state=Vue.reactive({busy:false,error:'',notice:'',config:defaults(),draft:defaults(),apiKey:'',testResult:null as ConnectionTest|null,mailboxes:[] as Mailbox[],users:[] as PigeAPI.User[],showConfig:false,discardConfig:false,showNew:false,discardNew:false,showExisting:false,candidates:[] as Candidate[],candidateTotal:0,candidateOffset:0,userId:'',localPart:'',quota:1024,credentials:null as Credentials|null});
     const base=()=>'/schools/'+props.schoolId+'/mailcow';
     const dirty=Vue.computed(()=>state.apiKey.trim()!==''||(['enabled','base_url','domain','default_quota_mb','allow_private_network'] as const).some(key=>state.draft[key]!==state.config[key]));
     function openConfig():void{state.draft={...state.config};state.apiKey='';state.showConfig=true;state.error='';}
-    function closeConfig():void{state.draft={...state.config};state.apiKey='';state.showConfig=false;}
+    function discardConfig():void{state.draft={...state.config};state.apiKey='';state.discardConfig=false;state.showConfig=false;}
+    function closeConfig():void{if(dirty.value){state.discardConfig=true;}else{discardConfig();}}
+    function discardNew():void{state.discardNew=false;state.showNew=false;}
+    function cancelNew():void{if(state.userId||state.localPart||Number(state.quota)!==state.config.default_quota_mb){state.discardNew=true;}else{discardNew();}}
     function toggleConfig():void{if(state.showConfig)closeConfig();else openConfig();}
     async function run(action:()=>Promise<void>):Promise<void>{if(state.busy)return;state.busy=true;state.error='';state.notice='';try{await action();}catch(e){state.error=e instanceof Error?e.message:'Não foi possível concluir a operação.';}finally{state.busy=false;}}
     async function load():Promise<void>{const [config,mailboxes,users]=await Promise.all([PigeAPI.request<Config>(base()+'/config'),PigeAPI.request<Mailbox[]>(base()+'/mailboxes'),PigeAPI.request<PigeAPI.User[]>('/schools/'+props.schoolId+'/users')]);state.config=config;state.draft={...config};state.mailboxes=mailboxes;state.users=users.filter(user=>user.active&&user.school_ids.includes(props.schoolId));state.quota=config.default_quota_mb;if(!config.configured)state.showConfig=true;}
@@ -24,11 +27,11 @@ namespace PigeMailcow {
     async function save(testAfter=false):Promise<void>{await run(async()=>{
       const c=state.draft;
       state.config=await PigeAPI.request<Config>(base()+'/config',{method:'PUT',body:JSON.stringify({enabled:c.enabled,base_url:c.base_url.trim(),domain:c.domain.trim(),default_quota_mb:Number(c.default_quota_mb),allow_private_network:c.allow_private_network,version:c.version,api_key:state.apiKey.trim()})});
-      state.draft={...state.config};state.apiKey='';state.testResult=null;state.notice='Configuração de e-mail salva.';
+      state.draft={...state.config};state.apiKey='';state.discardConfig=false;state.testResult=null;state.notice='Configuração de e-mail salva.';
       if(testAfter){await testSaved();}else{state.showConfig=false;}
     });}
     async function test():Promise<void>{await run(async()=>{if(dirty.value)throw new Error('Há alterações não salvas. Use Salvar e testar para validar a nova configuração.');await testSaved();});}
-    function beginNew():void{state.showNew=true;state.userId='';state.localPart='';state.quota=state.config.default_quota_mb;state.error='';}
+    function beginNew():void{if(state.showNew)return;state.showNew=true;state.discardNew=false;state.userId='';state.localPart='';state.quota=state.config.default_quota_mb;state.error='';}
     function selectUser():void{state.localPart=state.users.find(user=>user.id===state.userId)?.email.split('@')[0]||'';}
     const availableUsers=Vue.computed(()=>state.users.filter(user=>!state.mailboxes.some(box=>box.user_id===user.id)));
     async function create():Promise<void>{await run(async()=>{if(!state.userId)throw new Error('Selecione o usuário que receberá a caixa de e-mail.');await PigeAPI.post<Mailbox>(base()+'/mailboxes',{user_id:state.userId,local_part:state.localPart,quota_mb:Number(state.quota)});state.showNew=false;await load();state.notice='Caixa solicitada. A criação será processada em segundo plano.';});}
@@ -43,6 +46,6 @@ namespace PigeMailcow {
     let poll:number|undefined;let disposed=false;
     Vue.onMounted(()=>{void refresh();poll=window.setInterval(()=>{if(!state.busy&&state.mailboxes.some(box=>['pending','processing','retry'].includes(box.job_status))){void PigeAPI.request<Mailbox[]>(base()+'/mailboxes').then(boxes=>{if(!disposed)state.mailboxes=boxes;}).catch(()=>{});}},10000);});
     Vue.onUnmounted(()=>{disposed=true;if(poll!==undefined)window.clearInterval(poll);state.apiKey='';state.credentials=null;});
-    return{state,dirty,openConfig,closeConfig,toggleConfig,availableUsers,refresh,save,test,beginNew,selectUser,create,existingPage,reconcile,action,credentials,status,issue,usage};
+    return{state,dirty,openConfig,closeConfig,toggleConfig,availableUsers,refresh,save,test,discardConfig,discardNew,cancelNew,beginNew,selectUser,create,existingPage,reconcile,action,credentials,status,issue,usage};
   }};
 }
