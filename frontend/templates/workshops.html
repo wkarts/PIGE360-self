@@ -1,17 +1,12 @@
 <section :class="{panel:!admin}" :aria-busy="state.busy" :data-workspace-dirty="dialogDirty()">
-  <div v-if="admin" class="tabs" role="tablist" aria-label="Áreas de atividades complementares" @keydown="workshopKeys">
-    <button v-for="item in managerTabs()" :key="item.id" :id="workshopId+'-'+item.id" type="button" role="tab" :aria-controls="workshopId+'-panel'" :aria-selected="state.tab===item.id" :tabindex="state.tab===item.id?0:-1" :class="{active:state.tab===item.id}" :disabled="state.busy" @click="tab(item.id)">{{item.label}}</button>
-  </div>
   <p v-if="state.error && !(admin && dialogTitle())" class="alert error" role="alert">{{state.error}}</p>
   <p v-if="state.notice && !(admin && dialogTitle())" class="alert success" role="status">{{state.notice}}</p>
-  <div :id="admin?workshopId+'-panel':undefined" :role="admin?'tabpanel':undefined" :aria-labelledby="admin?workshopId+'-'+state.tab:undefined" :tabindex="admin?0:undefined">
+  <div v-if="admin && catalogKinds.length" class="tabs" role="tablist" aria-label="Seções desta página de atividades" @keydown="workshopKeys">
+    <button v-for="kind in catalogKinds" :key="kind" :id="workshopId+'-'+kind" type="button" role="tab" :aria-controls="workshopId+'-panel'" :aria-selected="state.kind===kind" :tabindex="state.kind===kind?0:-1" :class="{active:state.kind===kind}" :disabled="state.busy||!!dialogTitle()" @click="selectKind(kind)">{{kind==='activities'?'Atividades':kinds[kind]}}</button>
+  </div>
+  <div :id="admin&&catalogKinds.length ? workshopId+'-panel':undefined" :role="admin&&catalogKinds.length?'tabpanel':undefined" :aria-labelledby="admin&&catalogKinds.length?workshopId+'-'+state.kind:undefined" :tabindex="admin&&catalogKinds.length?0:undefined">
   <fieldset :disabled="state.busy" :class="admin ? 'panel x-card' : 'dialog-fields'">
   <template v-if="state.tab==='catalog'">
-    <div class="filter-bar">
-      <label class="field">Cadastro<select aria-label="Cadastro" :value="state.kind" @change="selectKind($event.target.value)">
-        <optgroup v-for="area in catalogAreas" :key="area.label" :label="area.label"><option v-for="k in area.items" :key="k" :value="k">{{kinds[k]}}</option></optgroup>
-      </select></label>
-    </div>
     <div class="x-heading"><div><h2>{{kinds[state.kind]}}</h2><p>{{sections[state.kind].guidance}}</p></div>
       <button v-if="can('workshops.manage') && !prerequisite()" type="button" class="btn btn-primary" @click="edit()">{{sections[state.kind].create}}</button>
     </div>
@@ -23,7 +18,7 @@
       <h3>{{sections[state.kind].empty}}</h3>
       <p v-if="state.kind==='activities'">Comece pela atividade, depois abra uma turma para definir horários e vagas. Crie uma oferta para receber inscrições. A campanha só é necessária para divulgar online.</p>
       <template v-if="prerequisite()"><p>O primeiro passo é cadastrar {{({types:'um tipo de atividade',activities:'uma atividade',groups:'uma turma'})[prerequisite()]}}.</p>
-        <button v-if="can('workshops.manage')" type="button" class="btn btn-secondary" @click="prerequisite()==='types' ? newPrerequisite() : selectKind(prerequisite())">{{({types:'Cadastrar tipo de atividade',activities:'Ir para atividades e oficinas',groups:'Ir para turmas'})[prerequisite()]}}</button></template>
+        <button v-if="can('workshops.manage')" type="button" class="btn btn-secondary" @click="prerequisite()==='types' ? newPrerequisite() : visitCatalog(prerequisite())">{{({types:'Cadastrar tipo de atividade',activities:'Ir para atividades e oficinas',groups:'Abrir cadastro de turmas'})[prerequisite()]}}</button></template>
     </div>
     <div v-else-if="list(state.kind).length && !visibleRows.length" class="empty-state"><p>Nenhum registro corresponde à busca.</p><button class="link-button" type="button" @click="state.catalogQuery=''">Limpar busca</button></div>
     <div v-else-if="visibleRows.length" class="table-scroll record-list" tabindex="0" role="region" :aria-label="kinds[state.kind]">

@@ -13,75 +13,60 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
   }
 },workshops:function render(_ctx, _cache) {
   with (_ctx) {
-    const { renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, toDisplayString: _toDisplayString, normalizeClass: _normalizeClass, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox, withModifiers: _withModifiers, Teleport: _Teleport, createBlock: _createBlock } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, normalizeClass: _normalizeClass, createElementVNode: _createElementVNode, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, createTextVNode: _createTextVNode, vModelCheckbox: _vModelCheckbox, withModifiers: _withModifiers, Teleport: _Teleport, createBlock: _createBlock } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       class: _normalizeClass({panel:!admin}),
       "aria-busy": state.busy,
       "data-workspace-dirty": dialogDirty()
     }, [
-      admin
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 0,
-            class: "tabs",
-            role: "tablist",
-            "aria-label": "Áreas de atividades complementares",
-            onKeydown: workshopKeys
-          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(managerTabs(), (item) => {
-            return (_openBlock(), _createElementBlock("button", {
-              key: item.id,
-              id: workshopId+'-'+item.id,
-              type: "button",
-              role: "tab",
-              "aria-controls": workshopId+'-panel',
-              "aria-selected": state.tab===item.id,
-              tabindex: state.tab===item.id?0:-1,
-              class: _normalizeClass({active:state.tab===item.id}),
-              disabled: state.busy,
-              onClick: $event => (tab(item.id))
-            }, _toDisplayString(item.label), 11, ["id", "aria-controls", "aria-selected", "tabindex", "disabled", "onClick"]))
-          }), 128))], 40, ["onKeydown"]))
-        : _createCommentVNode("", true),
       (state.error && !(admin && dialogTitle()))
         ? (_openBlock(), _createElementBlock("p", {
-            key: 1,
+            key: 0,
             class: "alert error",
             role: "alert"
           }, _toDisplayString(state.error), 1))
         : _createCommentVNode("", true),
       (state.notice && !(admin && dialogTitle()))
         ? (_openBlock(), _createElementBlock("p", {
-            key: 2,
+            key: 1,
             class: "alert success",
             role: "status"
           }, _toDisplayString(state.notice), 1))
         : _createCommentVNode("", true),
+      (admin && catalogKinds.length)
+        ? (_openBlock(), _createElementBlock("div", {
+            key: 2,
+            class: "tabs",
+            role: "tablist",
+            "aria-label": "Seções desta página de atividades",
+            onKeydown: workshopKeys
+          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(catalogKinds, (kind) => {
+            return (_openBlock(), _createElementBlock("button", {
+              key: kind,
+              id: workshopId+'-'+kind,
+              type: "button",
+              role: "tab",
+              "aria-controls": workshopId+'-panel',
+              "aria-selected": state.kind===kind,
+              tabindex: state.kind===kind?0:-1,
+              class: _normalizeClass({active:state.kind===kind}),
+              disabled: state.busy||!!dialogTitle(),
+              onClick: $event => (selectKind(kind))
+            }, _toDisplayString(kind==='activities'?'Atividades':kinds[kind]), 11, ["id", "aria-controls", "aria-selected", "tabindex", "disabled", "onClick"]))
+          }), 128))], 40, ["onKeydown"]))
+        : _createCommentVNode("", true),
       _createElementVNode("div", {
-        id: admin?workshopId+'-panel':undefined,
-        role: admin?'tabpanel':undefined,
-        "aria-labelledby": admin?workshopId+'-'+state.tab:undefined,
-        tabindex: admin?0:undefined
+        id: admin&&catalogKinds.length ? workshopId+'-panel':undefined,
+        role: admin&&catalogKinds.length?'tabpanel':undefined,
+        "aria-labelledby": admin&&catalogKinds.length?workshopId+'-'+state.kind:undefined,
+        tabindex: admin&&catalogKinds.length?0:undefined
       }, [_createElementVNode("fieldset", {
         disabled: state.busy,
         class: _normalizeClass(admin ? 'panel x-card' : 'dialog-fields')
       }, [
         (state.tab==='catalog')
           ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-              _createElementVNode("div", { class: "filter-bar" }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Cadastro"), _createElementVNode("select", {
-                "aria-label": "Cadastro",
-                value: state.kind,
-                onChange: $event => (selectKind($event.target.value))
-              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(catalogAreas, (area) => {
-                return (_openBlock(), _createElementBlock("optgroup", {
-                  key: area.label,
-                  label: area.label
-                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(area.items, (k) => {
-                  return (_openBlock(), _createElementBlock("option", {
-                    key: k,
-                    value: k
-                  }, _toDisplayString(kinds[k]), 9, ["value"]))
-                }), 128))], 8, ["label"]))
-              }), 128))], 40, ["value", "onChange"])])]),
               _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, _toDisplayString(kinds[state.kind]), 1), _createElementVNode("p", null, _toDisplayString(sections[state.kind].guidance), 1)]), (can('workshops.manage') && !prerequisite())
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -116,8 +101,8 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                             key: 0,
                             type: "button",
                             class: "btn btn-secondary",
-                            onClick: $event => (prerequisite()==='types' ? newPrerequisite() : selectKind(prerequisite()))
-                          }, _toDisplayString(({types:'Cadastrar tipo de atividade',activities:'Ir para atividades e oficinas',groups:'Ir para turmas'})[prerequisite()]), 9, ["onClick"]))
+                            onClick: $event => (prerequisite()==='types' ? newPrerequisite() : visitCatalog(prerequisite()))
+                          }, _toDisplayString(({types:'Cadastrar tipo de atividade',activities:'Ir para atividades e oficinas',groups:'Abrir cadastro de turmas'})[prerequisite()]), 9, ["onClick"]))
                         : _createCommentVNode("", true)], 64))
                     : _createCommentVNode("", true)]))
                 : (list(state.kind).length && !visibleRows.length)
