@@ -511,7 +511,57 @@ def test_private_scope_poster_and_snapshot(api):
     )
     assert api.client.get(public + "/" + r["id"] + "/receipt", headers=headers).content.startswith(b"%PDF")
     own = api.client.get(public, headers=headers).json()["registrations"][0]
+    req = own["requests"][0]
+    assert (req["action"], req["status"]) == ("cancelamento", "pendente")
+    path = BASE + "/registrations/" + r["id"]
+    # A decisão avulsa não responde pedidos sem vínculo explícito.
+    decision = dict(version=r["version"], status="confirmada", reason="Nota restrita da Secretaria")
+    api.post(path + "/decision", dict(decision, request_id=req["id"]), 422)
+    updated = api.post(path + "/decision", decision, 200)
+    own = api.client.get(public, headers=headers).json()["registrations"][0]
+    assert own["requests"][0]["status"] == "pendente" and "Nota restrita" not in str(own)
+    assert api.client.post(public + "/" + r["id"] + "/change", headers=headers,
+                           json=dict(action="troca", reason="Segundo pedido")).status_code == 200
+    requests = api.client.get(public, headers=headers).json()["registrations"][0]["requests"]
+    swap = next(x for x in requests if x["action"] == "troca")
+    decline = path + "/requests/" + swap["id"] + "/decline"
+    decision = dict(version=updated["version"], reason="Parecer privado")
+    next_version = api.post(decline, decision, 200)["version"]
+    api.post(decline, dict(decision, version=next_version), 409)
+    decision = dict(version=next_version, reason="Autorização interna", status="cancelada", request_id=req["id"])
+    api.post(path + "/decision", dict(decision, request_id=swap["id"]), 409)
+    api.post(path + "/decision", decision, 200)
+    own = api.client.get(public, headers=headers).json()["registrations"][0]
+    assert {x["id"]:x["status"] for x in own["requests"]} == {req["id"]:"aprovada", swap["id"]:"indeferida"}
+    assert "Parecer privado" not in str(own) and "Autorização interna" not in str(own)
+    assert [x["status"] for x in own["movements"]] == ["confirmada", "cancelada"]
     assert own["bills"] == [] and own["price"] is None and own["condition"] is None
+
+
+def test_linked_change_preserves_place_and_only_answers_its_own_request(api):
+    typ = create(api, "types", "Esporte")
+    home = group(api, "Grupo de origem", typ["id"])
+    other = create(api, "groups", "Outro horário", **dict(home["config"], begin="16:00", finish="17:00", capacity=1))
+    off = offer(api, "Esporte em dois horários", [choice("Uma turma", [home, other])], changes=True, on_submit="confirmada")
+    child, guardian = family(api, "Pedido da família")
+    reg = api.post(BASE + "/registrations", order(api, off, [home], child, guardian))
+    second = api.post(BASE + "/registrations", order(api, off, [other], *family(api, "Outra família")))
+    headers = account(api, guardian["id"], "guardian")
+    public = "/api/v1/family/students/" + child["id"] + "/workshops"
+    assert api.client.post(public + "/" + reg["id"] + "/change", headers=headers,
+                           json=dict(action="troca", reason="Mudança de horário")).status_code == 200
+    req = api.client.get(public, headers=headers).json()["registrations"][0]["requests"][0]["id"]
+    path = BASE + "/registrations/"
+    move = dict(version=reg["version"], groups=[other["id"]], request_id=req, reason="Parecer interno")
+    api.post(path + second["id"] + "/transfer", dict(move, version=second["version"]), 404)
+    api.post(path + reg["id"] + "/transfer", move, 409)
+    before = api.client.get(public, headers=headers).json()["registrations"][0]
+    assert before["groups"] == [home["id"]] and before["requests"][0]["status"] == "pendente"
+    api.post(path + second["id"] + "/decision", dict(version=second["version"], status="cancelada", reason="Liberar vaga fictícia"), 200)
+    api.post(path + reg["id"] + "/transfer", move, 200)
+    after = api.client.get(public, headers=headers).json()["registrations"][0]
+    assert after["groups"] == [other["id"]] and after["requests"][0]["status"] == "aprovada"
+    assert "Parecer interno" not in str(after)
 
 
 def test_upgrade_preserves_existing_and_restart_is_empty(tmp_path, monkeypatch):

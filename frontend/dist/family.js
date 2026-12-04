@@ -110,6 +110,8 @@ var PigeWorkshops;
                 items: [],
                 instructors: [],
                 regs: [],
+                pendingOnly: false,
+                request: null,
                 agenda: [],
                 roster: [],
                 permissions: [],
@@ -166,7 +168,7 @@ var PigeWorkshops;
             });
             const dialogTarget = Vue.inject('school-dialog-host', 'body') || 'body';
             const names = { activities: 'atividade', types: 'tipo de atividade', programs: 'programa', spaces: 'espaço', groups: 'turma', offers: 'oferta', campaigns: 'campanha' };
-            const operations = { history: 'Histórico da inscrição', decision: 'Analisar inscrição', transfer: 'Trocar turma', invoice: 'Faturar pelo CRM', condition: 'Condição especial', settlement: 'Registrar acerto financeiro', 'approve-billing': 'Autorizar cobrança posterior' };
+            const operations = { detail: 'Detalhes da inscrição', decline: 'Indeferir solicitação', history: 'Histórico da inscrição', decision: 'Analisar inscrição', transfer: 'Trocar turma', invoice: 'Faturar pelo CRM', condition: 'Condição especial', settlement: 'Registrar acerto financeiro', 'approve-billing': 'Autorizar cobrança posterior' };
             function dialogTitle() {
                 if (state.orderOpen)
                     return 'Nova inscrição';
@@ -598,7 +600,10 @@ var PigeWorkshops;
                         await loadFamily();
                 });
             }
-            function action(reg, name) {
+            function action(reg, name, request = null) {
+                state.request = request;
+                if (name === 'decision')
+                    state.decision = request ? 'cancelada' : reg.status === 'confirmada' ? 'confirmada' : 'reservada';
                 state.error = state.notice = '';
                 state.conditionAmount = '';
                 state.conditionFrom = today();
@@ -620,6 +625,10 @@ var PigeWorkshops;
                         state.history = await call(base + '/registrations/' + reg.id + '/history');
                     });
             }
+            function pendingCount(reg) {
+                return reg.requests.filter((r) => r.status === 'pendente').length;
+            }
+            const filteredRegs = Vue.computed(() => state.pendingOnly ? state.regs.filter(pendingCount) : state.regs);
             async function execute() {
                 await run(async () => {
                     const r = state.reg, a = state.action;
@@ -627,16 +636,18 @@ var PigeWorkshops;
                     if (a === 'decision')
                         await call(path + a, 'POST', {
                             version: r.version,
-                            status: state.decision,
+                            status: state.decision, request_id: state.request?.id,
                             reason: state.reason,
                         });
                     if (a === 'transfer')
                         await call(path + a, 'POST', {
                             version: r.version,
-                            groups: state.selected,
+                            groups: state.selected, request_id: state.request?.id,
                             day: state.day || null,
                             reason: state.reason,
                         });
+                    if (a === 'decline' && state.request)
+                        await call(path + 'requests/' + state.request.id + '/decline', 'POST', { version: r.version, reason: state.reason });
                     if (a === 'invoice')
                         await call(path + a, 'POST', {
                             client_id: state.clientId,
@@ -753,7 +764,7 @@ var PigeWorkshops;
                 studentChanged,
                 review,
                 submit,
-                action,
+                action, pendingCount, filteredRegs,
                 execute,
                 openLesson,
                 saveMark,
