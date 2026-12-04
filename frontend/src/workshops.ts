@@ -129,6 +129,8 @@ namespace PigeWorkshops {
         items: [] as Row[],
         instructors: [] as Row[],
         regs: [] as Row[],
+        pendingOnly: false,
+        request: null as Row | null,
         agenda: [] as Row[],
         roster: [] as Row[],
         permissions: [] as string[],
@@ -185,7 +187,7 @@ namespace PigeWorkshops {
       });
       const dialogTarget = Vue.inject<HTMLElement|string>('school-dialog-host','body') || 'body';
       const names: Record<string,string> = {activities:'atividade',types:'tipo de atividade',programs:'programa',spaces:'espaço',groups:'turma',offers:'oferta',campaigns:'campanha'};
-      const operations: Record<string,string> = {history:'Histórico da inscrição',decision:'Analisar inscrição',transfer:'Trocar turma',invoice:'Faturar pelo CRM',condition:'Condição especial',settlement:'Registrar acerto financeiro','approve-billing':'Autorizar cobrança posterior'};
+      const operations: Record<string,string> = {detail:'Detalhes da inscrição',decline:'Indeferir solicitação',history:'Histórico da inscrição',decision:'Analisar inscrição',transfer:'Trocar turma',invoice:'Faturar pelo CRM',condition:'Condição especial',settlement:'Registrar acerto financeiro','approve-billing':'Autorizar cobrança posterior'};
       function dialogTitle(): string {
         if(state.orderOpen)return 'Nova inscrição';
         if(state.form)return (state.editId?'Editar ':'Cadastrar ')+names[state.kind];
@@ -578,7 +580,9 @@ namespace PigeWorkshops {
           if (!admin && !guest) await loadFamily();
         });
       }
-      function action(reg: Row, name: string) {
+      function action(reg: Row, name: string, request: Row | null = null) {
+        state.request = request;
+        if(name==='decision')state.decision = request ? 'cancelada' : reg.status==='confirmada' ? 'confirmada' : 'reservada';
         state.error=state.notice='';
         state.conditionAmount = '';
         state.conditionFrom = today();
@@ -600,6 +604,10 @@ namespace PigeWorkshops {
             state.history = await call<Row[]>(base + '/registrations/' + reg.id + '/history');
           });
       }
+      function pendingCount(reg: Row): number {
+        return reg.requests.filter((r:Row)=>r.status==='pendente').length;
+      }
+      const filteredRegs = Vue.computed(()=>state.pendingOnly ? state.regs.filter(pendingCount) : state.regs);
       async function execute() {
         await run(async () => {
           const r = state.reg!,
@@ -608,16 +616,18 @@ namespace PigeWorkshops {
           if (a === 'decision')
             await call(path + a, 'POST', {
               version: r.version,
-              status: state.decision,
+              status: state.decision, request_id: state.request?.id,
               reason: state.reason,
             });
           if (a === 'transfer')
             await call(path + a, 'POST', {
               version: r.version,
-              groups: state.selected,
+              groups: state.selected, request_id: state.request?.id,
               day: state.day || null,
               reason: state.reason,
             });
+          if (a === 'decline' && state.request)
+            await call(path + 'requests/' + state.request.id + '/decline', 'POST', {version:r.version, reason:state.reason});
           if (a === 'invoice')
             await call(path + a, 'POST', {
               client_id: state.clientId,
@@ -731,7 +741,7 @@ namespace PigeWorkshops {
         studentChanged,
         review,
         submit,
-        action,
+        action, pendingCount, filteredRegs,
         execute,
         openLesson,
         saveMark,

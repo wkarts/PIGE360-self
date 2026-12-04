@@ -179,6 +179,7 @@ class Order(Input):
 
 
 class Decision(Input):
+    request_id: Id | None = None
     status: Literal["reservada", "confirmada", "espera", "cancelada"]
     reason: str = Field(min_length=1, max_length=500)
     version: int

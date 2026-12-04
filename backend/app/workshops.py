@@ -16,10 +16,11 @@ from .profiles import allowed_school
 from .security import Actor, DB, Scope, fail, require, scoped
 from .workshop_catalog import ADMIN, item, lock, offer_view, public_url, published, router, rows
 from .workshop_models import ActivityBill, Attendance, Catalog, Instructor, Lesson, Registration, Seat
+from .workshop_change_requests import public_movements, requests_by_registration
 from .workshop_orders import effective, eligible_age, live, result
 
 
-def registrations_view(db, reg, financial=False):
+def registrations_view(db, reg, financial=False, requests=None, *, family=False):
     snap = reg.snapshot
     view = dict(
         result(reg),
@@ -36,24 +37,7 @@ def registrations_view(db, reg, financial=False):
         changes=snap["policy"]["changes"],
         created_at=reg.created_at,
     )
-    view["requests"] = [
-        dict(
-            action=e.details.get("status") or e.details.get("action"),
-            reason=e.details.get("reason"),
-            at=e.created_at,
-        )
-        for e in db.scalars(
-            select(m.AuditEvent)
-            .where(
-                m.AuditEvent.entity_id == reg.id,
-                m.AuditEvent.school_id == reg.school_id,
-                m.AuditEvent.action.in_(
-                    ["workshop.change_requested", "workshop.decision", "workshop.transferred"]
-                ),
-            )
-            .order_by(m.AuditEvent.created_at)
-        )
-    ]
+    view["requests"] = requests or []
     if financial:
         approved = snap.get("approved_billing")
         view.update(
@@ -64,7 +48,9 @@ def registrations_view(db, reg, financial=False):
             else None,
             billing="crm" if approved else snap["policy"]["billing"],
             approved_billing=approved["amount"] if approved else None,
-            financial_review=snap.get("financial_review"),
+            financial_review=({key: value for key, value in snap["financial_review"].items()
+                               if key in ("action", "policy", "status")}
+                              if family and snap.get("financial_review") else snap.get("financial_review")),
         )
         view.update(
             price=snap["amount"] if snap["offer"]["price"] is not None else None,
@@ -243,13 +229,15 @@ def registrations(
         if day:
             matches = matches.where(Lesson.day == day)
         query = query.where(Registration.id.in_(matches))
+    regs = [r for r in db.scalars(query.order_by(Registration.created_at.desc())) if not status or status == effective(r)]
+    requests = requests_by_registration(db, school.id, [r.id for r in regs])
+    financial = "banking.read" in permissions_for(user, db, school.id)
     return [
         dict(
-            registrations_view(db, r, "banking.read" in permissions_for(user, db, school.id)),
+            registrations_view(db, r, financial, requests.get(r.id)),
             student=participant(db, r),
         )
-        for r in db.scalars(query.order_by(Registration.created_at.desc()))
-        if not status or status == effective(r)
+        for r in regs
     ]
 
 
@@ -405,7 +393,12 @@ def family(student_id: str, db: DB, user: Actor):
             )
         )
     )
-    entries = [registrations_view(db, r, finance) for r in regs] if guardian else []
+    requests = requests_by_registration(db, student.school_id, [r.id for r in regs]) if guardian else {}
+    movements = public_movements(db, student.school_id, [r.id for r in regs]) if guardian else {}
+    entries = [
+        dict(registrations_view(db, r, finance, requests.get(r.id), family=True), movements=movements.get(r.id, []))
+        for r in regs
+    ] if guardian else []
     visible = db.execute(
         select(Lesson, Attendance)
         .select_from(Seat)
