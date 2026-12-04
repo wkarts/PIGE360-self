@@ -5100,7 +5100,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page===key}),
                                   "aria-current": state.page===key?'page':undefined,
                                   onClick: _withModifiers($event => (navigate(key)), ["prevent"])
-                                }, [_createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+submenuIcons[key] }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
                               }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='materials-menu':state.materialsOpen]])], 2))
                             : _createCommentVNode("", true),
                           (pageAllowed('stockPlaces'))
@@ -5141,7 +5145,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page===key}),
                                   "aria-current": state.page===key?'page':undefined,
                                   onClick: _withModifiers($event => (navigate(key)), ["prevent"])
-                                }, [_createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+submenuIcons[key] }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(pageLabels[key]), 1)], 10, ["href", "aria-current", "onClick"]))
                               }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='stock-menu':state.stockOpen]])], 2))
                             : _createCommentVNode("", true),
                           (can('enrollments.read'))
@@ -5222,19 +5230,31 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page==='documents'}),
                                   "aria-current": state.page==='documents'?'page':undefined,
                                   onClick: _withModifiers($event => (navigate('documents')), ["prevent"])
-                                }, "Pendências documentais", 10, ["aria-current", "onClick"]),
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: "/ui-icons.svg#documents" })])), _createElementVNode("span", null, "Pendências documentais")], 10, ["aria-current", "onClick"]),
                                 _createElementVNode("a", {
                                   href: "#/contracts",
                                   class: _normalizeClass({active:state.page==='contracts'}),
                                   "aria-current": state.page==='contracts'?'page':undefined,
                                   onClick: _withModifiers($event => (navigate('contracts')), ["prevent"])
-                                }, "Modelos e contratos", 10, ["aria-current", "onClick"]),
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: "/ui-icons.svg#records" })])), _createElementVNode("span", null, "Modelos e contratos")], 10, ["aria-current", "onClick"]),
                                 _createElementVNode("a", {
                                   href: "#/pending-signatures",
                                   class: _normalizeClass({active:state.page==='pending-signatures'}),
                                   "aria-current": state.page==='pending-signatures'?'page':undefined,
                                   onClick: _withModifiers($event => (navigate('pending-signatures')), ["prevent"])
-                                }, "Assinaturas pendentes", 10, ["aria-current", "onClick"]),
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: "/ui-icons.svg#clock" })])), _createElementVNode("span", null, "Assinaturas pendentes")], 10, ["aria-current", "onClick"]),
                                 (can('documents.validate'))
                                   ? (_openBlock(), _createElementBlock("a", {
                                       key: 1,
@@ -5242,7 +5262,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       class: _normalizeClass({active:state.page==='signature-review'}),
                                       "aria-current": state.page==='signature-review'?'page':undefined,
                                       onClick: _withModifiers($event => (navigate('signature-review')), ["prevent"])
-                                    }, "Conferência de assinaturas", 10, ["aria-current", "onClick"]))
+                                    }, [(_openBlock(), _createElementBlock("svg", {
+                                      class: "nav-icon",
+                                      "aria-hidden": "true",
+                                      focusable: "false"
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#audit" })])), _createElementVNode("span", null, "Conferência de assinaturas")], 10, ["aria-current", "onClick"]))
                                   : _createCommentVNode("", true)
                               ], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='documents-menu':state.documentsOpen]])], 2))
                             : _createCommentVNode("", true),
@@ -5284,7 +5308,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   class: _normalizeClass({active:state.page===key}),
                                   "aria-current": state.page===key?'page':undefined,
                                   onClick: _withModifiers($event => (navigate(key)), ["prevent"])
-                                }, _toDisplayString(workshopViews[key].label), 11, ["href", "aria-current", "onClick"]))
+                                }, [(_openBlock(), _createElementBlock("svg", {
+                                  class: "nav-icon",
+                                  "aria-hidden": "true",
+                                  focusable: "false"
+                                }, [_createElementVNode("use", { href: '/ui-icons.svg#'+submenuIcons[key] }, null, 8, ["href"])])), _createElementVNode("span", null, _toDisplayString(workshopViews[key].label), 1)], 10, ["href", "aria-current", "onClick"]))
                               }), 128))], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='workshops-menu':state.workshopsOpen]])], 2))
                             : _createCommentVNode("", true),
                           (can('protocols.read'))
@@ -5499,7 +5527,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       class: "nav-icon",
                                       "aria-hidden": "true",
                                       focusable: "false"
-                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })])), _createElementVNode("span", { class: "nav-label" }, "Parâmetros de e-mail")], 10, ["aria-current", "onClick"]))
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#email" })])), _createElementVNode("span", { class: "nav-label" }, "Parâmetros de e-mail")], 10, ["aria-current", "onClick"]))
                                   : _createCommentVNode("", true),
                                 (state.user?.role==='admin' && pageAllowed('assistant'))
                                   ? (_openBlock(), _createElementBlock("a", {
@@ -5513,7 +5541,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       class: "nav-icon",
                                       "aria-hidden": "true",
                                       focusable: "false"
-                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#integrations" })])), _createElementVNode("span", { class: "nav-label" }, "Assistant Core")], 10, ["aria-current", "onClick"]))
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#assistant" })])), _createElementVNode("span", { class: "nav-label" }, "Assistant Core")], 10, ["aria-current", "onClick"]))
                                   : _createCommentVNode("", true),
                                 (can('integrations.manage'))
                                   ? (_openBlock(), _createElementBlock("a", {
@@ -5531,7 +5559,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   : _createCommentVNode("", true)
                               ], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='integrations-menu':state.integrationsOpen]])], 2))
                             : _createCommentVNode("", true),
-                          _createElementVNode("div", { class: _normalizeClass(["nav-group", {selected:state.page==='community'}]) }, [_createElementVNode("button", {
+                          _createElementVNode("div", { class: _normalizeClass(["nav-group", {selected:['community','community/site'].includes(state.page)}]) }, [_createElementVNode("button", {
                             type: "button",
                             class: "nav-group-toggle",
                             "data-rail-trigger": "",
@@ -5565,16 +5593,18 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           }, [(_openBlock(), _createElementBlock("svg", {
                             class: "nav-icon",
                             "aria-hidden": "true"
-                          }, [_createElementVNode("use", { href: "/ui-icons.svg#online" })])), _createElementVNode("span", { class: "nav-label" }, "Notícias e eventos")], 10, ["aria-current", "onClick"]), (can('schools.manage'))
+                          }, [_createElementVNode("use", { href: "/ui-icons.svg#bell" })])), _createElementVNode("span", { class: "nav-label" }, "Notícias e eventos")], 10, ["aria-current", "onClick"]), (pageAllowed('community/site'))
                             ? (_openBlock(), _createElementBlock("a", {
                                 key: 1,
                                 href: "#/community/site",
+                                class: _normalizeClass({active:state.page==='community/site'}),
+                                "aria-current": state.page==='community/site'?'page':undefined,
                                 onClick: _withModifiers(openSiteEditor, ["prevent"]),
                                 title: "Site da escola"
                               }, [(_openBlock(), _createElementBlock("svg", {
                                 class: "nav-icon",
                                 "aria-hidden": "true"
-                              }, [_createElementVNode("use", { href: "/ui-icons.svg#online" })])), _createElementVNode("span", { class: "nav-label" }, "Site da escola")], 8, ["onClick"]))
+                              }, [_createElementVNode("use", { href: "/ui-icons.svg#website" })])), _createElementVNode("span", { class: "nav-label" }, "Site da escola")], 10, ["aria-current", "onClick"]))
                             : _createCommentVNode("", true)], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='publicity-menu':state.publicityOpen]])], 2),
                           (can('schools.manage'))
                             ? (_openBlock(), _createElementBlock("div", {
@@ -5610,7 +5640,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 class: _normalizeClass({active:state.page==='certificate'}),
                                 "aria-current": state.page==='certificate'?'page':undefined,
                                 onClick: _withModifiers($event => (navigate('certificate')), ["prevent"])
-                              }, "Certificados A1", 10, ["aria-current", "onClick"])], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='configuration-menu':state.configurationOpen]])], 2))
+                              }, [(_openBlock(), _createElementBlock("svg", {
+                                class: "nav-icon",
+                                "aria-hidden": "true",
+                                focusable: "false"
+                              }, [_createElementVNode("use", { href: "/ui-icons.svg#certificate" })])), _createElementVNode("span", null, "Certificados A1")], 10, ["aria-current", "onClick"])], 8, ["popover", "data-rail-open"]), [[_vShow, sidebarRail()?rail.state.active==='configuration-menu':state.configurationOpen]])], 2))
                             : _createCommentVNode("", true),
                           (state.user?.role==='admin' || adminTool('legacy-import'))
                             ? (_openBlock(), _createElementBlock("div", {
@@ -8381,14 +8415,15 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             download: download
                           }, null, 8, ["manager-view", "manager-active", "navigate", "school-id", "request", "download"]))
                         : _createCommentVNode("", true),
-                      (state.page==='community')
+                      (['community','community/site'].includes(state.page))
                         ? (_openBlock(), _createBlock(_component_school_community, {
-                            key: state.schoolId,
+                            key: state.schoolId+state.page,
+                            "site-only": state.page==='community/site',
                             "website-request": state.websiteRequest,
                             "school-id": state.schoolId,
                             permissions: state.user.permissions,
                             request: request
-                          }, null, 8, ["website-request", "school-id", "permissions", "request"]))
+                          }, null, 8, ["site-only", "website-request", "school-id", "permissions", "request"]))
                         : _createCommentVNode("", true),
                       (state.page==='users' && can('users.manage'))
                         ? (_openBlock(), _createBlock(_component_users_panel, {
@@ -21896,7 +21931,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       class: "community-page",
       "data-workspace-dirty": hasUnsavedChanges(),
       "aria-busy": s.busy,
-      "aria-label": "Notícias e agenda da escola"
+      "aria-label": props.siteOnly?'Site da escola':'Notícias e agenda da escola'
     }, [
       (manage()&&!props.compact)
         ? (_openBlock(), _createElementBlock("section", {
@@ -22974,20 +23009,6 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               }, null, 44, ["onLoad", "srcdoc"])]))
             : _createCommentVNode("", true)]))
         : _createCommentVNode("", true),
-      _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNIDADE ESCOLAR"), _createElementVNode("h2", null, _toDisplayString(props.compact?'Acontece na escola':'Notícias e agenda'), 1), (!props.compact)
-        ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Informações, encontros e momentos importantes da escola."))
-        : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-        class: "btn btn-secondary",
-        onClick: $event => (run(load)),
-        disabled: s.busy
-      }, "Atualizar", 8, ["onClick", "disabled"]), (manage())
-        ? (_openBlock(), _createElementBlock("button", {
-            key: 0,
-            class: "btn btn-primary",
-            onClick: $event => (edit()),
-            disabled: s.busy
-          }, "+ Nova publicação", 8, ["onClick", "disabled"]))
-        : _createCommentVNode("", true)])]),
       (s.error&&!s.editing)
         ? (_openBlock(), _createElementBlock("div", {
             key: 1,
@@ -23002,443 +23023,461 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             role: "status"
           }, _toDisplayString(s.notice), 1))
         : _createCommentVNode("", true),
-      (!props.compact)
-        ? (_openBlock(), _createElementBlock("section", {
-            key: 3,
-            class: "panel x-card"
-          }, [_createElementVNode("form", {
-            class: "x-filter",
-            onSubmit: _withModifiers(search, ["prevent"])
-          }, [
-            _createElementVNode("label", null, [_createTextVNode("Pesquisar"), _withDirectives(_createElementVNode("input", {
-              "onUpdate:modelValue": $event => ((s.q) = $event),
-              maxlength: "160",
-              placeholder: "Notícia, assunto ou evento"
-            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.q]])]),
-            _createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("select", {
-              "aria-label": "Conteúdo",
-              "onUpdate:modelValue": $event => ((s.kind) = $event)
-            }, [_createElementVNode("option", { value: "" }, "Notícias e eventos"), _createElementVNode("option", { value: "news" }, "Notícias"), _createElementVNode("option", { value: "event" }, "Eventos")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.kind]])]),
-            (manage())
-              ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
-                  "aria-label": "Situação",
-                  "onUpdate:modelValue": $event => ((s.status) = $event)
-                }, [_createElementVNode("option", { value: "" }, "Todas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(statusLabels, (label, value) => {
-                  return (_openBlock(), _createElementBlock("option", {
-                    key: value,
-                    value: value
-                  }, _toDisplayString(label), 9, ["value"]))
-                }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.status]])]))
-              : (_openBlock(), _createElementBlock("label", {
-                  key: 1,
-                  class: "x-check"
-                }, [_withDirectives(_createElementVNode("input", {
-                  type: "checkbox",
-                  "onUpdate:modelValue": $event => ((s.upcoming) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.upcoming]]), _createTextVNode("Somente próximos eventos")])),
-            _createElementVNode("button", {
-              class: "btn btn-primary",
+      (!props.siteOnly)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
+            _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNIDADE ESCOLAR"), _createElementVNode("h2", null, _toDisplayString(props.compact?'Acontece na escola':'Notícias e agenda'), 1), (!props.compact)
+              ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Informações, encontros e momentos importantes da escola."))
+              : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+              class: "btn btn-secondary",
+              onClick: $event => (run(load)),
               disabled: s.busy
-            }, "Pesquisar", 8, ["disabled"])
-          ], 40, ["onSubmit"])]))
-        : _createCommentVNode("", true),
-      (s.busy&&!s.items.length)
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 4,
-            class: "empty",
-            role: "status"
-          }, "Carregando publicações…"))
-        : (!s.items.length)
-          ? (_openBlock(), _createElementBlock("section", {
-              key: 5,
-              class: "panel community-empty"
-            }, [
-              _createElementVNode("span", {
-                class: "community-empty-icon",
-                "aria-hidden": "true"
-              }, "▤"),
-              _createElementVNode("h3", null, _toDisplayString(manage()?'Comece a compartilhar as novidades':'Nenhuma publicação neste momento'), 1),
-              _createElementVNode("p", null, _toDisplayString(manage()?'Publique notícias e organize os próximos eventos da escola.':'As novidades e os eventos da escola aparecerão aqui.'), 1),
-              (manage())
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 0,
-                    class: "btn btn-primary",
-                    onClick: $event => (edit())
-                  }, "Criar publicação", 8, ["onClick"]))
-                : _createCommentVNode("", true)
-            ]))
-          : _createCommentVNode("", true),
-      _createElementVNode("div", { class: "community-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.items, (post) => {
-        return (_openBlock(), _createElementBlock("article", {
-          key: post.id,
-          class: "panel community-card"
-        }, [
-          _createElementVNode("div", { class: "community-card-meta" }, [_createElementVNode("span", { class: "badge" }, _toDisplayString(post.kind==='event'?'Evento':'Notícia'), 1), (post.pinned)
-            ? (_openBlock(), _createElementBlock("span", {
-                key: 0,
-                class: "small muted"
-              }, "Em destaque"))
-            : _createCommentVNode("", true), (manage())
-            ? (_openBlock(), _createElementBlock("span", {
-                key: 1,
-                class: "small muted"
-              }, _toDisplayString(scheduled(post)?'Agendado':expired(post)?'Encerrado':statusLabels[post.status]), 1))
-            : _createCommentVNode("", true)]),
-          (post.kind==='event')
-            ? (_openBlock(), _createElementBlock("div", {
-                key: 0,
-                class: "community-event-date"
-              }, [_createElementVNode("strong", null, _toDisplayString(date(post.event_start,true)), 1), (post.location)
-                ? (_openBlock(), _createElementBlock("span", { key: 0 }, _toDisplayString(post.location), 1))
-                : _createCommentVNode("", true)]))
-            : _createCommentVNode("", true),
-          _createElementVNode("h3", null, _toDisplayString(post.title), 1),
-          _createElementVNode("p", { class: "community-excerpt" }, _toDisplayString(post.summary||post.content.slice(0,220)+(post.content.length>220?'…':'')), 1),
-          (manage())
-            ? (_openBlock(), _createElementBlock("small", {
-                key: 1,
-                class: "muted"
-              }, _toDisplayString(audienceLabels[post.audience]), 1))
-            : _createCommentVNode("", true),
-          _createElementVNode("div", { class: "community-card-footer" }, [_createElementVNode("span", { class: "small muted" }, _toDisplayString(post.publish_at?date(post.publish_at):'Não publicado'), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-            class: "btn btn-secondary small-button",
-            onClick: $event => (open(post))
-          }, "Ler publicação", 8, ["onClick"]), (manage())
-            ? (_openBlock(), _createElementBlock("button", {
-                key: 0,
-                class: "btn btn-secondary small-button",
-                onClick: $event => (edit(post))
-              }, "Editar", 8, ["onClick"]))
-            : _createCommentVNode("", true)])])
-        ]))
-      }), 128))]),
-      (!props.compact&&s.total>12)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 6,
-            class: "pagination"
-          }, [_createElementVNode("span", null, _toDisplayString(s.total) + " publicação(ões) · página " + _toDisplayString(s.page), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-            class: "btn btn-secondary",
-            onClick: $event => (page(-1)),
-            disabled: s.busy||s.page<=1
-          }, "Anterior", 8, ["onClick", "disabled"]), _createElementVNode("button", {
-            class: "btn btn-secondary",
-            onClick: $event => (page(1)),
-            disabled: s.busy||s.page*12>=s.total
-          }, "Próxima", 8, ["onClick", "disabled"])])]))
-        : _createCommentVNode("", true),
-      (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.selected)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 0,
-            class: "modal-backdrop",
-            onClick: _withModifiers($event => (s.selected=null), ["self"])
-          }, [_createElementVNode("section", {
-            class: "modal community-detail",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-labelledby": "community-post-title"
-          }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(s.selected.kind==='event'?'AGENDA DA ESCOLA':'NOTÍCIA'), 1), _createElementVNode("h2", {
-            id: "community-post-title",
-            "data-dialog-title": ""
-          }, _toDisplayString(s.selected.title), 1)]), _createElementVNode("button", {
-            class: "icon-button",
-            "data-dialog-close": "",
-            "aria-label": "Fechar publicação",
-            onClick: $event => (s.selected=null)
-          }, "×", 8, ["onClick"])]), _createElementVNode("div", { class: "modal-body" }, [
-            (s.selected.kind==='event')
-              ? (_openBlock(), _createElementBlock("div", {
+            }, "Atualizar", 8, ["onClick", "disabled"]), (manage())
+              ? (_openBlock(), _createElementBlock("button", {
                   key: 0,
-                  class: "community-event-date"
-                }, [_createElementVNode("strong", null, _toDisplayString(date(s.selected.event_start,true)), 1), (s.selected.event_end)
-                  ? (_openBlock(), _createElementBlock("span", { key: 0 }, "Até " + _toDisplayString(date(s.selected.event_end,true)), 1))
-                  : _createCommentVNode("", true), (s.selected.location)
-                  ? (_openBlock(), _createElementBlock("span", { key: 1 }, _toDisplayString(s.selected.location), 1))
-                  : _createCommentVNode("", true)]))
+                  class: "btn btn-primary",
+                  onClick: $event => (edit()),
+                  disabled: s.busy
+                }, "+ Nova publicação", 8, ["onClick", "disabled"]))
+              : _createCommentVNode("", true)])]),
+            (!props.compact)
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 0,
+                  class: "panel x-card"
+                }, [_createElementVNode("form", {
+                  class: "x-filter",
+                  onSubmit: _withModifiers(search, ["prevent"])
+                }, [
+                  _createElementVNode("label", null, [_createTextVNode("Pesquisar"), _withDirectives(_createElementVNode("input", {
+                    "onUpdate:modelValue": $event => ((s.q) = $event),
+                    maxlength: "160",
+                    placeholder: "Notícia, assunto ou evento"
+                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.q]])]),
+                  _createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("select", {
+                    "aria-label": "Conteúdo",
+                    "onUpdate:modelValue": $event => ((s.kind) = $event)
+                  }, [_createElementVNode("option", { value: "" }, "Notícias e eventos"), _createElementVNode("option", { value: "news" }, "Notícias"), _createElementVNode("option", { value: "event" }, "Eventos")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.kind]])]),
+                  (manage())
+                    ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
+                        "aria-label": "Situação",
+                        "onUpdate:modelValue": $event => ((s.status) = $event)
+                      }, [_createElementVNode("option", { value: "" }, "Todas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(statusLabels, (label, value) => {
+                        return (_openBlock(), _createElementBlock("option", {
+                          key: value,
+                          value: value
+                        }, _toDisplayString(label), 9, ["value"]))
+                      }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.status]])]))
+                    : (_openBlock(), _createElementBlock("label", {
+                        key: 1,
+                        class: "x-check"
+                      }, [_withDirectives(_createElementVNode("input", {
+                        type: "checkbox",
+                        "onUpdate:modelValue": $event => ((s.upcoming) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.upcoming]]), _createTextVNode("Somente próximos eventos")])),
+                  _createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: s.busy
+                  }, "Pesquisar", 8, ["disabled"])
+                ], 40, ["onSubmit"])]))
               : _createCommentVNode("", true),
-            (s.selected.summary)
+            (s.busy&&!s.items.length)
               ? (_openBlock(), _createElementBlock("p", {
                   key: 1,
-                  class: "community-lead"
-                }, _toDisplayString(s.selected.summary), 1))
-              : _createCommentVNode("", true),
-            _createElementVNode("div", { class: "community-prose" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraphs(s.selected.content), (paragraph, index) => {
-              return (_openBlock(), _createElementBlock("p", { key: index }, _toDisplayString(paragraph), 1))
-            }), 128))]),
-            _createElementVNode("p", { class: "small muted" }, _toDisplayString(s.selected.publish_at?'Publicado em '+date(s.selected.publish_at):'Prévia do rascunho'), 1)
-          ]), _createElementVNode("footer", { class: "modal-footer" }, [(manage())
-            ? (_openBlock(), _createElementBlock("button", {
-                key: 0,
-                class: "btn btn-secondary",
-                onClick: $event => (edit(s.selected))
-              }, "Editar publicação", 8, ["onClick"]))
-            : _createCommentVNode("", true), _createElementVNode("button", {
-            class: "btn btn-primary",
-            "data-dialog-close": "",
-            onClick: $event => (s.selected=null)
-          }, "Concluir leitura", 8, ["onClick"])])])], 8, ["onClick"]))
-        : _createCommentVNode("", true)], 8, ["to"])),
-      (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.editing)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 0,
-            class: "modal-backdrop",
-            onClick: _withModifiers($event => (closeEditor()), ["self"])
-          }, [_createElementVNode("section", {
-            class: "modal community-editor",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-labelledby": "community-editor-title",
-            "data-inline-discard": ""
-          }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNICAÇÃO DA ESCOLA"), _createElementVNode("h2", {
-            id: "community-editor-title",
-            "data-dialog-title": ""
-          }, _toDisplayString(s.form.id?'Editar publicação':'Nova publicação'), 1)]), _createElementVNode("button", {
-            class: "icon-button",
-            "data-dialog-close": "",
-            "aria-label": "Fechar editor",
-            onClick: $event => (closeEditor()),
-            disabled: s.busy
-          }, "×", 8, ["onClick", "disabled"])]), _createElementVNode("form", {
-            class: "modal-form",
-            onSubmit: _withModifiers(save, ["prevent"]),
-            onInvalidCapture: revealInvalidPostField
-          }, [_createElementVNode("div", { class: "modal-body" }, [
-            (s.error)
-              ? (_openBlock(), _createElementBlock("div", {
-                  key: 0,
-                  class: "alert error",
-                  role: "alert"
-                }, _toDisplayString(s.error), 1))
-              : _createCommentVNode("", true),
-            _createElementVNode("nav", {
-              class: "editor-steps",
-              "aria-label": "Etapas da publicação"
-            }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(editorSteps, (step) => {
-              return (_openBlock(), _createElementBlock("button", {
-                key: step.id,
-                type: "button",
-                "aria-current": s.editorStep===step.id?'step':undefined,
-                onClick: $event => (setEditorStep(step.id))
-              }, [_createElementVNode("span", null, _toDisplayString(step.number), 1), _createTextVNode(_toDisplayString(step.label), 1)], 8, ["aria-current", "onClick"]))
-            }), 128))]),
-            _createElementVNode("p", { class: "editor-step-summary" }, _toDisplayString(editorStepSummary()), 1),
-            _createElementVNode("fieldset", {
-              class: "dialog-fields x-form",
-              disabled: s.busy
-            }, [
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "content"
-              }, [_createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Tipo"), _withDirectives(_createElementVNode("select", {
-                "aria-label": "Tipo",
-                "onUpdate:modelValue": $event => ((s.form.kind) = $event)
-              }, [_createElementVNode("option", { value: "news" }, "Notícia"), _createElementVNode("option", { value: "event" }, "Evento")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.kind]])]), _createElementVNode("label", null, [_createTextVNode("Público"), _withDirectives(_createElementVNode("select", {
-                "aria-label": "Público",
-                "onUpdate:modelValue": $event => ((s.form.audience) = $event)
-              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(audienceLabels, (label, value) => {
-                return (_openBlock(), _createElementBlock("option", {
-                  key: value,
-                  value: value
-                }, _toDisplayString(label), 9, ["value"]))
-              }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.audience]])])]), _createElementVNode("label", null, [_createTextVNode("Título"), _withDirectives(_createElementVNode("input", {
-                "onUpdate:modelValue": $event => ((s.form.title) = $event),
-                required: "",
-                minlength: "3",
-                maxlength: "160",
-                placeholder: "O que a comunidade precisa saber?"
-              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.title]])]), _createElementVNode("label", null, [_createTextVNode("Resumo"), _withDirectives(_createElementVNode("textarea", {
-                "onUpdate:modelValue": $event => ((s.form.summary) = $event),
-                rows: "2",
-                maxlength: "400",
-                placeholder: "Uma apresentação breve para a lista de publicações."
-              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.summary]])])], 512), [[_vShow, s.editorStep==='content']]),
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "media"
-              }, [_createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Foto da publicação"), (!s.form.image)
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 0,
-                    type: "button",
-                    class: "btn btn-secondary",
-                    onClick: $event => (s.form.image=newImage())
-                  }, "Adicionar fotografia", 8, ["onClick"]))
-                : (_openBlock(), _createElementBlock("div", {
-                    key: 1,
-                    class: "x-form"
+                  class: "empty",
+                  role: "status"
+                }, "Carregando publicações…"))
+              : (!s.items.length)
+                ? (_openBlock(), _createElementBlock("section", {
+                    key: 2,
+                    class: "panel community-empty"
                   }, [
-                    _createElementVNode("label", null, [_createTextVNode("Enviar fotografia (JPEG, PNG ou WebP, até 3 MB)"), _createElementVNode("input", {
-                      type: "file",
-                      accept: "image/jpeg,image/png,image/webp",
-                      onChange: $event => (uploadSiteImage($event,s.form.image))
-                    }, null, 40, ["onChange"])]),
-                    _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: loadSiteAssets
-                    }, "Carregar fotos da escola", 8, ["onClick"]),
-                    (s.assets.length)
-                      ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Reutilizar fotografia"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.form.image.url) = $event) }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.assets, (asset, assetIndex) => {
-                          return (_openBlock(), _createElementBlock("option", {
-                            key: asset.id,
-                            value: asset.url
-                          }, "Foto " + _toDisplayString(assetIndex+1) + " · " + _toDisplayString(asset.sha256.slice(0,8)), 9, ["value"]))
-                        }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.image.url]])]))
-                      : _createCommentVNode("", true),
-                    _createElementVNode("label", null, [_createTextVNode("Endereço da imagem"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((s.form.image.url) = $event),
-                      maxlength: "1000",
-                      placeholder: "https://… ou envie uma fotografia acima"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.url]])]),
-                    _createElementVNode("label", null, [_createTextVNode("Descrição acessível da foto"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((s.form.image.alt) = $event),
-                      maxlength: "200"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.alt]])]),
-                    _createElementVNode("label", null, [_createTextVNode("Legenda visível"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((s.form.image.caption) = $event),
-                      maxlength: "200"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.caption]])]),
-                    _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Foco horizontal (%)"), _withDirectives(_createElementVNode("input", {
-                      type: "number",
-                      min: "0",
-                      max: "100",
-                      "onUpdate:modelValue": $event => ((s.form.image.focal_x) = $event)
-                    }, null, 8, ["onUpdate:modelValue"]), [[
-                      _vModelText,
-                      s.form.image.focal_x,
-                      void 0,
-                      { number: true }
-                    ]])]), _createElementVNode("label", null, [_createTextVNode("Foco vertical (%)"), _withDirectives(_createElementVNode("input", {
-                      type: "number",
-                      min: "0",
-                      max: "100",
-                      "onUpdate:modelValue": $event => ((s.form.image.focal_y) = $event)
-                    }, null, 8, ["onUpdate:modelValue"]), [[
-                      _vModelText,
-                      s.form.image.focal_y,
-                      void 0,
-                      { number: true }
-                    ]])])]),
-                    _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: $event => (s.form.image=null)
-                    }, "Retirar fotografia", 8, ["onClick"])
-                  ]))])], 512), [[_vShow, s.editorStep==='media']]),
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "content"
-              }, [_createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("textarea", {
-                "onUpdate:modelValue": $event => ((s.form.content) = $event),
-                rows: "8",
-                required: "",
-                minlength: "10",
-                maxlength: "16000",
-                placeholder: "Escreva o texto completo da publicação."
-              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.content]])])], 512), [[_vShow, s.editorStep==='content']]),
-              _withDirectives(_createElementVNode("div", {
-                class: "editor-step-panel",
-                "data-editor-step": "publish"
+                    _createElementVNode("span", {
+                      class: "community-empty-icon",
+                      "aria-hidden": "true"
+                    }, "▤"),
+                    _createElementVNode("h3", null, _toDisplayString(manage()?'Comece a compartilhar as novidades':'Nenhuma publicação neste momento'), 1),
+                    _createElementVNode("p", null, _toDisplayString(manage()?'Publique notícias e organize os próximos eventos da escola.':'As novidades e os eventos da escola aparecerão aqui.'), 1),
+                    (manage())
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 0,
+                          class: "btn btn-primary",
+                          onClick: $event => (edit())
+                        }, "Criar publicação", 8, ["onClick"]))
+                      : _createCommentVNode("", true)
+                  ]))
+                : _createCommentVNode("", true),
+            _createElementVNode("div", { class: "community-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.items, (post) => {
+              return (_openBlock(), _createElementBlock("article", {
+                key: post.id,
+                class: "panel community-card"
               }, [
-                (s.form.kind==='event')
-                  ? (_openBlock(), _createElementBlock("div", {
+                _createElementVNode("div", { class: "community-card-meta" }, [_createElementVNode("span", { class: "badge" }, _toDisplayString(post.kind==='event'?'Evento':'Notícia'), 1), (post.pinned)
+                  ? (_openBlock(), _createElementBlock("span", {
                       key: 0,
-                      class: "community-event-fields"
-                    }, [
-                      _createElementVNode("h3", null, "Quando e onde"),
-                      _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
-                        type: "datetime-local",
-                        "onUpdate:modelValue": $event => ((s.form.event_start) = $event),
-                        required: ""
-                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.event_start]])]), _createElementVNode("label", null, [_createTextVNode("Encerramento"), _withDirectives(_createElementVNode("input", {
-                        type: "datetime-local",
-                        "onUpdate:modelValue": $event => ((s.form.event_end) = $event),
-                        min: s.form.event_start||undefined
-                      }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.event_end]])])]),
-                      _createElementVNode("label", null, [_createTextVNode("Local"), _withDirectives(_createElementVNode("input", {
-                        "onUpdate:modelValue": $event => ((s.form.location) = $event),
-                        maxlength: "240",
-                        placeholder: "Auditório, pátio ou endereço do encontro"
-                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.location]])]),
-                      _createElementVNode("small", { class: "muted" }, "Horários de Brasília / Bahia (UTC−3).")
-                    ]))
-                  : _createCommentVNode("", true),
-                _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
-                  "aria-label": "Situação",
-                  "onUpdate:modelValue": $event => ((s.form.status) = $event)
-                }, [_createElementVNode("option", { value: "draft" }, "Rascunho"), _createElementVNode("option", { value: "published" }, "Publicado"), _createElementVNode("option", { value: "archived" }, "Arquivado")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.status]])]), _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                  type: "checkbox",
-                  "onUpdate:modelValue": $event => ((s.form.pinned) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.form.pinned]]), _createTextVNode("Destacar na lista")])]),
-                (s.form.status==='published'&&s.form.audience==='public')
-                  ? (_openBlock(), _createElementBlock("p", {
+                      class: "small muted"
+                    }, "Em destaque"))
+                  : _createCommentVNode("", true), (manage())
+                  ? (_openBlock(), _createElementBlock("span", {
                       key: 1,
                       class: "small muted"
-                    }, "Esta publicação ficará disponível a qualquer visitante da página pública da escola."))
+                    }, _toDisplayString(scheduled(post)?'Agendado':expired(post)?'Encerrado':statusLabels[post.status]), 1))
+                  : _createCommentVNode("", true)]),
+                (post.kind==='event')
+                  ? (_openBlock(), _createElementBlock("div", {
+                      key: 0,
+                      class: "community-event-date"
+                    }, [_createElementVNode("strong", null, _toDisplayString(date(post.event_start,true)), 1), (post.location)
+                      ? (_openBlock(), _createElementBlock("span", { key: 0 }, _toDisplayString(post.location), 1))
+                      : _createCommentVNode("", true)]))
                   : _createCommentVNode("", true),
-                _createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Período de exibição"), _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Publicar a partir de"), _withDirectives(_createElementVNode("input", {
-                  type: "datetime-local",
-                  "onUpdate:modelValue": $event => ((s.form.publish_at) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.publish_at]])]), _createElementVNode("label", null, [_createTextVNode("Retirar da exibição em"), _withDirectives(_createElementVNode("input", {
-                  type: "datetime-local",
-                  "onUpdate:modelValue": $event => ((s.form.expires_at) = $event),
-                  min: s.form.publish_at||undefined
-                }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.expires_at]])])]), _createElementVNode("p", { class: "small muted" }, "Deixe o fim em branco para manter a publicação no ar. Horários da Bahia (UTC−3).")]),
-                (s.savedPostStatus==='published'&&s.form.status==='draft')
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 2,
-                      role: "status"
-                    }, "Ao confirmar, a notícia ou evento sai do mural e volta para os rascunhos. Para excluir, reabra o rascunho salvo."))
+                _createElementVNode("h3", null, _toDisplayString(post.title), 1),
+                _createElementVNode("p", { class: "community-excerpt" }, _toDisplayString(post.summary||post.content.slice(0,220)+(post.content.length>220?'…':'')), 1),
+                (manage())
+                  ? (_openBlock(), _createElementBlock("small", {
+                      key: 1,
+                      class: "muted"
+                    }, _toDisplayString(audienceLabels[post.audience]), 1))
                   : _createCommentVNode("", true),
-                (canDeleteDraft())
+                _createElementVNode("div", { class: "community-card-footer" }, [_createElementVNode("span", { class: "small muted" }, _toDisplayString(post.publish_at?date(post.publish_at):'Não publicado'), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  class: "btn btn-secondary small-button",
+                  onClick: $event => (open(post))
+                }, "Ler publicação", 8, ["onClick"]), (manage())
                   ? (_openBlock(), _createElementBlock("button", {
-                      key: 3,
-                      type: "button",
-                      class: "btn btn-danger",
-                      onClick: remove
-                    }, "Excluir rascunho", 8, ["onClick"]))
-                  : _createCommentVNode("", true)
-              ], 512), [[_vShow, s.editorStep==='publish']])
-            ], 8, ["disabled"])
-          ]), _createElementVNode("footer", { class: "modal-footer" }, [
-            (s.savedPostStatus==='published'&&s.form.status==='published')
-              ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      class: "btn btn-secondary small-button",
+                      onClick: $event => (edit(post))
+                    }, "Editar", 8, ["onClick"]))
+                  : _createCommentVNode("", true)])])
+              ]))
+            }), 128))]),
+            (!props.compact&&s.total>12)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 3,
+                  class: "pagination"
+                }, [_createElementVNode("span", null, _toDisplayString(s.total) + " publicação(ões) · página " + _toDisplayString(s.page), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  onClick: $event => (page(-1)),
+                  disabled: s.busy||s.page<=1
+                }, "Anterior", 8, ["onClick", "disabled"]), _createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  onClick: $event => (page(1)),
+                  disabled: s.busy||s.page*12>=s.total
+                }, "Próxima", 8, ["onClick", "disabled"])])]))
+              : _createCommentVNode("", true),
+            (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.selected)
+              ? (_openBlock(), _createElementBlock("div", {
                   key: 0,
-                  type: "button",
-                  class: "btn btn-secondary",
-                  onClick: prepareUnpublish,
+                  class: "modal-backdrop",
+                  onClick: _withModifiers($event => (s.selected=null), ["self"])
+                }, [_createElementVNode("section", {
+                  class: "modal community-detail",
+                  role: "dialog",
+                  "aria-modal": "true",
+                  "aria-labelledby": "community-post-title"
+                }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(s.selected.kind==='event'?'AGENDA DA ESCOLA':'NOTÍCIA'), 1), _createElementVNode("h2", {
+                  id: "community-post-title",
+                  "data-dialog-title": ""
+                }, _toDisplayString(s.selected.title), 1)]), _createElementVNode("button", {
+                  class: "icon-button",
+                  "data-dialog-close": "",
+                  "aria-label": "Fechar publicação",
+                  onClick: $event => (s.selected=null)
+                }, "×", 8, ["onClick"])]), _createElementVNode("div", { class: "modal-body" }, [
+                  (s.selected.kind==='event')
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 0,
+                        class: "community-event-date"
+                      }, [_createElementVNode("strong", null, _toDisplayString(date(s.selected.event_start,true)), 1), (s.selected.event_end)
+                        ? (_openBlock(), _createElementBlock("span", { key: 0 }, "Até " + _toDisplayString(date(s.selected.event_end,true)), 1))
+                        : _createCommentVNode("", true), (s.selected.location)
+                        ? (_openBlock(), _createElementBlock("span", { key: 1 }, _toDisplayString(s.selected.location), 1))
+                        : _createCommentVNode("", true)]))
+                    : _createCommentVNode("", true),
+                  (s.selected.summary)
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 1,
+                        class: "community-lead"
+                      }, _toDisplayString(s.selected.summary), 1))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("div", { class: "community-prose" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraphs(s.selected.content), (paragraph, index) => {
+                    return (_openBlock(), _createElementBlock("p", { key: index }, _toDisplayString(paragraph), 1))
+                  }), 128))]),
+                  _createElementVNode("p", { class: "small muted" }, _toDisplayString(s.selected.publish_at?'Publicado em '+date(s.selected.publish_at):'Prévia do rascunho'), 1)
+                ]), _createElementVNode("footer", { class: "modal-footer" }, [(manage())
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      class: "btn btn-secondary",
+                      onClick: $event => (edit(s.selected))
+                    }, "Editar publicação", 8, ["onClick"]))
+                  : _createCommentVNode("", true), _createElementVNode("button", {
+                  class: "btn btn-primary",
+                  "data-dialog-close": "",
+                  onClick: $event => (s.selected=null)
+                }, "Concluir leitura", 8, ["onClick"])])])], 8, ["onClick"]))
+              : _createCommentVNode("", true)], 8, ["to"])),
+            (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.editing)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 0,
+                  class: "modal-backdrop",
+                  onClick: _withModifiers($event => (closeEditor()), ["self"])
+                }, [_createElementVNode("section", {
+                  class: "modal community-editor",
+                  role: "dialog",
+                  "aria-modal": "true",
+                  "aria-labelledby": "community-editor-title",
+                  "data-inline-discard": ""
+                }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "COMUNICAÇÃO DA ESCOLA"), _createElementVNode("h2", {
+                  id: "community-editor-title",
+                  "data-dialog-title": ""
+                }, _toDisplayString(s.form.id?'Editar publicação':'Nova publicação'), 1)]), _createElementVNode("button", {
+                  class: "icon-button",
+                  "data-dialog-close": "",
+                  "aria-label": "Fechar editor",
+                  onClick: $event => (closeEditor()),
                   disabled: s.busy
-                }, "Despublicar", 8, ["onClick", "disabled"]))
-              : _createCommentVNode("", true),
-            (s.editorStep!=='content')
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 1,
-                  type: "button",
-                  class: "btn btn-secondary",
-                  onClick: previousEditorStep,
-                  disabled: s.busy
-                }, "Voltar", 8, ["onClick", "disabled"]))
-              : _createCommentVNode("", true),
-            (s.editorStep!=='publish')
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 2,
-                  type: "button",
-                  class: "btn btn-secondary",
-                  onClick: nextEditorStep,
-                  disabled: s.busy
-                }, "Continuar", 8, ["onClick", "disabled"]))
-              : _createCommentVNode("", true),
-            _createElementVNode("button", {
-              type: "button",
-              class: "btn btn-secondary",
-              onClick: $event => (closeEditor()),
-              disabled: s.busy
-            }, "Cancelar", 8, ["onClick", "disabled"]),
-            _createElementVNode("button", {
-              class: "btn btn-primary",
-              disabled: s.busy
-            }, _toDisplayString(s.busy?'Salvando…':postSaveLabel()), 9, ["disabled"])
-          ])], 40, ["onSubmit", "onInvalidCapture"])])], 8, ["onClick"]))
-        : _createCommentVNode("", true)], 8, ["to"]))
-    ], 8, ["data-workspace-dirty", "aria-busy"]))
+                }, "×", 8, ["onClick", "disabled"])]), _createElementVNode("form", {
+                  class: "modal-form",
+                  onSubmit: _withModifiers(save, ["prevent"]),
+                  onInvalidCapture: revealInvalidPostField
+                }, [_createElementVNode("div", { class: "modal-body" }, [
+                  (s.error)
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 0,
+                        class: "alert error",
+                        role: "alert"
+                      }, _toDisplayString(s.error), 1))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("nav", {
+                    class: "editor-steps",
+                    "aria-label": "Etapas da publicação"
+                  }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(editorSteps, (step) => {
+                    return (_openBlock(), _createElementBlock("button", {
+                      key: step.id,
+                      type: "button",
+                      "aria-current": s.editorStep===step.id?'step':undefined,
+                      onClick: $event => (setEditorStep(step.id))
+                    }, [_createElementVNode("span", null, _toDisplayString(step.number), 1), _createTextVNode(_toDisplayString(step.label), 1)], 8, ["aria-current", "onClick"]))
+                  }), 128))]),
+                  _createElementVNode("p", { class: "editor-step-summary" }, _toDisplayString(editorStepSummary()), 1),
+                  _createElementVNode("fieldset", {
+                    class: "dialog-fields x-form",
+                    disabled: s.busy
+                  }, [
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "content"
+                    }, [_createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Tipo"), _withDirectives(_createElementVNode("select", {
+                      "aria-label": "Tipo",
+                      "onUpdate:modelValue": $event => ((s.form.kind) = $event)
+                    }, [_createElementVNode("option", { value: "news" }, "Notícia"), _createElementVNode("option", { value: "event" }, "Evento")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.kind]])]), _createElementVNode("label", null, [_createTextVNode("Público"), _withDirectives(_createElementVNode("select", {
+                      "aria-label": "Público",
+                      "onUpdate:modelValue": $event => ((s.form.audience) = $event)
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(audienceLabels, (label, value) => {
+                      return (_openBlock(), _createElementBlock("option", {
+                        key: value,
+                        value: value
+                      }, _toDisplayString(label), 9, ["value"]))
+                    }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.audience]])])]), _createElementVNode("label", null, [_createTextVNode("Título"), _withDirectives(_createElementVNode("input", {
+                      "onUpdate:modelValue": $event => ((s.form.title) = $event),
+                      required: "",
+                      minlength: "3",
+                      maxlength: "160",
+                      placeholder: "O que a comunidade precisa saber?"
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.title]])]), _createElementVNode("label", null, [_createTextVNode("Resumo"), _withDirectives(_createElementVNode("textarea", {
+                      "onUpdate:modelValue": $event => ((s.form.summary) = $event),
+                      rows: "2",
+                      maxlength: "400",
+                      placeholder: "Uma apresentação breve para a lista de publicações."
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.summary]])])], 512), [[_vShow, s.editorStep==='content']]),
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "media"
+                    }, [_createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Foto da publicação"), (!s.form.image)
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 0,
+                          type: "button",
+                          class: "btn btn-secondary",
+                          onClick: $event => (s.form.image=newImage())
+                        }, "Adicionar fotografia", 8, ["onClick"]))
+                      : (_openBlock(), _createElementBlock("div", {
+                          key: 1,
+                          class: "x-form"
+                        }, [
+                          _createElementVNode("label", null, [_createTextVNode("Enviar fotografia (JPEG, PNG ou WebP, até 3 MB)"), _createElementVNode("input", {
+                            type: "file",
+                            accept: "image/jpeg,image/png,image/webp",
+                            onChange: $event => (uploadSiteImage($event,s.form.image))
+                          }, null, 40, ["onChange"])]),
+                          _createElementVNode("button", {
+                            type: "button",
+                            class: "btn btn-secondary",
+                            onClick: loadSiteAssets
+                          }, "Carregar fotos da escola", 8, ["onClick"]),
+                          (s.assets.length)
+                            ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Reutilizar fotografia"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.form.image.url) = $event) }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.assets, (asset, assetIndex) => {
+                                return (_openBlock(), _createElementBlock("option", {
+                                  key: asset.id,
+                                  value: asset.url
+                                }, "Foto " + _toDisplayString(assetIndex+1) + " · " + _toDisplayString(asset.sha256.slice(0,8)), 9, ["value"]))
+                              }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.image.url]])]))
+                            : _createCommentVNode("", true),
+                          _createElementVNode("label", null, [_createTextVNode("Endereço da imagem"), _withDirectives(_createElementVNode("input", {
+                            "onUpdate:modelValue": $event => ((s.form.image.url) = $event),
+                            maxlength: "1000",
+                            placeholder: "https://… ou envie uma fotografia acima"
+                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.url]])]),
+                          _createElementVNode("label", null, [_createTextVNode("Descrição acessível da foto"), _withDirectives(_createElementVNode("input", {
+                            "onUpdate:modelValue": $event => ((s.form.image.alt) = $event),
+                            maxlength: "200"
+                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.alt]])]),
+                          _createElementVNode("label", null, [_createTextVNode("Legenda visível"), _withDirectives(_createElementVNode("input", {
+                            "onUpdate:modelValue": $event => ((s.form.image.caption) = $event),
+                            maxlength: "200"
+                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.image.caption]])]),
+                          _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Foco horizontal (%)"), _withDirectives(_createElementVNode("input", {
+                            type: "number",
+                            min: "0",
+                            max: "100",
+                            "onUpdate:modelValue": $event => ((s.form.image.focal_x) = $event)
+                          }, null, 8, ["onUpdate:modelValue"]), [[
+                            _vModelText,
+                            s.form.image.focal_x,
+                            void 0,
+                            { number: true }
+                          ]])]), _createElementVNode("label", null, [_createTextVNode("Foco vertical (%)"), _withDirectives(_createElementVNode("input", {
+                            type: "number",
+                            min: "0",
+                            max: "100",
+                            "onUpdate:modelValue": $event => ((s.form.image.focal_y) = $event)
+                          }, null, 8, ["onUpdate:modelValue"]), [[
+                            _vModelText,
+                            s.form.image.focal_y,
+                            void 0,
+                            { number: true }
+                          ]])])]),
+                          _createElementVNode("button", {
+                            type: "button",
+                            class: "btn btn-secondary",
+                            onClick: $event => (s.form.image=null)
+                          }, "Retirar fotografia", 8, ["onClick"])
+                        ]))])], 512), [[_vShow, s.editorStep==='media']]),
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "content"
+                    }, [_createElementVNode("label", null, [_createTextVNode("Conteúdo"), _withDirectives(_createElementVNode("textarea", {
+                      "onUpdate:modelValue": $event => ((s.form.content) = $event),
+                      rows: "8",
+                      required: "",
+                      minlength: "10",
+                      maxlength: "16000",
+                      placeholder: "Escreva o texto completo da publicação."
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.content]])])], 512), [[_vShow, s.editorStep==='content']]),
+                    _withDirectives(_createElementVNode("div", {
+                      class: "editor-step-panel",
+                      "data-editor-step": "publish"
+                    }, [
+                      (s.form.kind==='event')
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 0,
+                            class: "community-event-fields"
+                          }, [
+                            _createElementVNode("h3", null, "Quando e onde"),
+                            _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
+                              type: "datetime-local",
+                              "onUpdate:modelValue": $event => ((s.form.event_start) = $event),
+                              required: ""
+                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.event_start]])]), _createElementVNode("label", null, [_createTextVNode("Encerramento"), _withDirectives(_createElementVNode("input", {
+                              type: "datetime-local",
+                              "onUpdate:modelValue": $event => ((s.form.event_end) = $event),
+                              min: s.form.event_start||undefined
+                            }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.event_end]])])]),
+                            _createElementVNode("label", null, [_createTextVNode("Local"), _withDirectives(_createElementVNode("input", {
+                              "onUpdate:modelValue": $event => ((s.form.location) = $event),
+                              maxlength: "240",
+                              placeholder: "Auditório, pátio ou endereço do encontro"
+                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.location]])]),
+                            _createElementVNode("small", { class: "muted" }, "Horários de Brasília / Bahia (UTC−3).")
+                          ]))
+                        : _createCommentVNode("", true),
+                      _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
+                        "aria-label": "Situação",
+                        "onUpdate:modelValue": $event => ((s.form.status) = $event)
+                      }, [_createElementVNode("option", { value: "draft" }, "Rascunho"), _createElementVNode("option", { value: "published" }, "Publicado"), _createElementVNode("option", { value: "archived" }, "Arquivado")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.form.status]])]), _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                        type: "checkbox",
+                        "onUpdate:modelValue": $event => ((s.form.pinned) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.form.pinned]]), _createTextVNode("Destacar na lista")])]),
+                      (s.form.status==='published'&&s.form.audience==='public')
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 1,
+                            class: "small muted"
+                          }, "Esta publicação ficará disponível a qualquer visitante da página pública da escola."))
+                        : _createCommentVNode("", true),
+                      _createElementVNode("fieldset", { class: "portal-fieldset" }, [_createElementVNode("legend", null, "Período de exibição"), _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Publicar a partir de"), _withDirectives(_createElementVNode("input", {
+                        type: "datetime-local",
+                        "onUpdate:modelValue": $event => ((s.form.publish_at) = $event)
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.form.publish_at]])]), _createElementVNode("label", null, [_createTextVNode("Retirar da exibição em"), _withDirectives(_createElementVNode("input", {
+                        type: "datetime-local",
+                        "onUpdate:modelValue": $event => ((s.form.expires_at) = $event),
+                        min: s.form.publish_at||undefined
+                      }, null, 8, ["onUpdate:modelValue", "min"]), [[_vModelText, s.form.expires_at]])])]), _createElementVNode("p", { class: "small muted" }, "Deixe o fim em branco para manter a publicação no ar. Horários da Bahia (UTC−3).")]),
+                      (s.savedPostStatus==='published'&&s.form.status==='draft')
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 2,
+                            role: "status"
+                          }, "Ao confirmar, a notícia ou evento sai do mural e volta para os rascunhos. Para excluir, reabra o rascunho salvo."))
+                        : _createCommentVNode("", true),
+                      (canDeleteDraft())
+                        ? (_openBlock(), _createElementBlock("button", {
+                            key: 3,
+                            type: "button",
+                            class: "btn btn-danger",
+                            onClick: remove
+                          }, "Excluir rascunho", 8, ["onClick"]))
+                        : _createCommentVNode("", true)
+                    ], 512), [[_vShow, s.editorStep==='publish']])
+                  ], 8, ["disabled"])
+                ]), _createElementVNode("footer", { class: "modal-footer" }, [
+                  (s.savedPostStatus==='published'&&s.form.status==='published')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: prepareUnpublish,
+                        disabled: s.busy
+                      }, "Despublicar", 8, ["onClick", "disabled"]))
+                    : _createCommentVNode("", true),
+                  (s.editorStep!=='content')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 1,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: previousEditorStep,
+                        disabled: s.busy
+                      }, "Voltar", 8, ["onClick", "disabled"]))
+                    : _createCommentVNode("", true),
+                  (s.editorStep!=='publish')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 2,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: nextEditorStep,
+                        disabled: s.busy
+                      }, "Continuar", 8, ["onClick", "disabled"]))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("button", {
+                    type: "button",
+                    class: "btn btn-secondary",
+                    onClick: $event => (closeEditor()),
+                    disabled: s.busy
+                  }, "Cancelar", 8, ["onClick", "disabled"]),
+                  _createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: s.busy
+                  }, _toDisplayString(s.busy?'Salvando…':postSaveLabel()), 9, ["disabled"])
+                ])], 40, ["onSubmit", "onInvalidCapture"])])], 8, ["onClick"]))
+              : _createCommentVNode("", true)], 8, ["to"]))
+          ], 64))
+        : _createCommentVNode("", true)
+    ], 8, ["data-workspace-dirty", "aria-busy", "aria-label"]))
   }
 },news:function render(_ctx, _cache) {
   with (_ctx) {
