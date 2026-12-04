@@ -1,6 +1,13 @@
 # Atividades Complementares
 
-No Gestor, abra **Secretaria → Atividades Complementares**. Uma instalação nova exibe o catálogo vazio. Cada cadastro, oferta e publicação depende de uma ação do operador na escola selecionada.
+No Gestor, abra **Secretaria → Atividades**:
+
+- **Cadastros**: Atividades, Turmas, Tipos de atividade, Programas e Espaços compartilhados.
+- **Ofertas e campanhas**: Ofertas e combos; Campanhas.
+- **Inscrições**: inscrições online e pelo Gestor, conforme a permissão de inscrição ou faturamento.
+- **Agenda e presença**: encontros das turmas e acesso às chamadas.
+
+Os itens abrem guias de trabalho nativas. Dentro de **Cadastros** e **Ofertas e campanhas**, use as abas da página para alternar listas. O endereço antigo `#/workshops` continua abrindo Cadastros. Uma instalação nova exibe o catálogo vazio. Cada cadastro, oferta e publicação depende de uma ação do operador na escola selecionada.
 
 ## A tela deve guiar a operação, não expor a estrutura do banco
 
