@@ -94,7 +94,7 @@ var PigeWorkshops;
         }
     }
     PigeWorkshops.component = {
-        props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download', 'managerView', 'managerActive', 'navigate'],
+        props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download', 'managerView', 'managerActive', 'campaignRequest', 'navigate'],
         render: PigeRenders.workshops,
         setup(props) {
             const admin = props.area === 'manager', teacher = props.area === 'teacher', guest = props.area === 'public';
@@ -110,6 +110,7 @@ var PigeWorkshops;
                 tab: admin ? view.tab : teacher ? 'agenda' : 'family',
                 kind: catalogKinds[0] || 'activities',
                 catalogQuery: '',
+                catalogFacet: '', recordQuery: '', agendaQuery: '', appliedFilters: false,
                 returnKind: '',
                 items: [],
                 instructors: [],
@@ -308,9 +309,25 @@ var PigeWorkshops;
                     default: return [String(links.value.get(row.id) || 0)];
                 }
             }
+            const facetLabel = () => ({ activities: 'Tipo de atividade', groups: 'Atividade', offers: 'Formato', campaigns: 'Situação' }[state.kind] || '');
+            const facetOptions = Vue.computed(() => {
+                if (state.kind === 'activities' || state.kind === 'groups')
+                    return list(state.kind === 'groups' ? 'activities' : 'types').map(row => ({ id: row.id, name: row.name }));
+                const map = state.kind === 'offers' ? offerFormats : state.kind === 'campaigns' ? campaignStates : {};
+                return Object.entries(map).map(([id, name]) => ({ id, name }));
+            });
+            function resetCatalogSearch() { state.catalogQuery = ''; state.catalogFacet = ''; }
+            function groupActivity(groupId) {
+                const group = byId.value.get(groupId);
+                return byId.value.get(group?.config.activity_id)?.name || '';
+            }
             const visibleRows = Vue.computed(() => {
                 const q = normalize(state.catalogQuery);
-                return list(state.kind).filter(row => !q || [row.name, ...catalogCells(row)].some(v => normalize(v).includes(q)));
+                return list(state.kind).filter(row => {
+                    const facet = row.kind === 'activities' ? row.config.type_id : row.kind === 'groups' ? row.config.activity_id : row.kind === 'offers' ? row.config.kind : row.state;
+                    return (!state.catalogFacet || facet === state.catalogFacet) &&
+                        (!q || [row.name, ...catalogCells(row), ...(instructorLabels.value.get(row.id) || [])].some(v => normalize(v).includes(q)));
+                });
             });
             const selectedOffer = () => state.offers.find((o) => o.id === state.offerId);
             const can = (p) => state.permissions.includes(p);
@@ -342,6 +359,7 @@ var PigeWorkshops;
             async function records() {
                 const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
                 state.regs = await call(base + '/registrations?' + query);
+                state.appliedFilters = query.size > 0;
             }
             async function schedule(preserveLesson = false) {
                 if (!preserveLesson) {
@@ -410,6 +428,15 @@ var PigeWorkshops;
                     void run(loadAdmin);
                 }
             });
+            // Aplicar o atalho somente nesta guia, depois da carga e sem descartar uma edição minimizada.
+            let handledCampaignRequest = 0;
+            Vue.watch(() => [props.campaignRequest, props.managerActive, state.busy, dialogTitle()], () => {
+                const id = props.campaignRequest || 0;
+                if (!id || handledCampaignRequest === id || props.managerView !== 'workshopOffers' || !props.managerActive || state.busy || dialogTitle())
+                    return;
+                selectKind('campaigns');
+                handledCampaignRequest = id;
+            });
             function edit(row) {
                 state.error = state.notice = '';
                 state.extraDate = state.exceptDate = state.limitDate = '';
@@ -431,7 +458,7 @@ var PigeWorkshops;
                     return;
                 state.returnKind = '';
                 state.kind = kind;
-                state.catalogQuery = '';
+                resetCatalogSearch();
                 state.error = state.notice = '';
                 state.form = null;
                 state.preview = null;
@@ -635,7 +662,22 @@ var PigeWorkshops;
             function pendingCount(reg) {
                 return reg.requests.filter((r) => r.status === 'pendente').length;
             }
-            const filteredRegs = Vue.computed(() => state.pendingOnly ? state.regs.filter(pendingCount) : state.regs);
+            const matches = (q, values) => !q || values.some(v => normalize(String(v ?? '')).includes(q));
+            const filteredRegs = Vue.computed(() => {
+                const q = normalize(state.recordQuery);
+                return state.regs.filter(r => (!state.pendingOnly || pendingCount(r) > 0) && matches(q, [r.student, r.protocol, r.name, ...r.selected, ...r.groups.map(groupActivity)]));
+            });
+            const visibleAgenda = Vue.computed(() => {
+                const q = admin ? normalize(state.agendaQuery) : '';
+                return state.agenda.filter(a => matches(q, [a.name, groupActivity(a.group_id), a.location, ...a.instructors]));
+            });
+            async function clearRecords() {
+                state.recordQuery = '';
+                state.pendingOnly = false;
+                for (const key of Object.keys(state.filter))
+                    state.filter[key] = '';
+                await run(records);
+            }
             async function execute() {
                 await run(async () => {
                     const r = state.reg, a = state.action;
@@ -771,7 +813,7 @@ var PigeWorkshops;
                 studentChanged,
                 review,
                 submit,
-                action, pendingCount, filteredRegs,
+                action, pendingCount, filteredRegs, visibleAgenda, clearRecords, resetCatalogSearch, facetLabel, facetOptions,
                 execute,
                 openLesson,
                 saveMark,
@@ -2013,7 +2055,7 @@ var PigeExpansion;
     const defaultPrivacyNotice = "A instituição é responsável pelo tratamento dos dados pessoais informados neste processo de inscrição e matrícula.\n\nOs dados do aluno e de seus responsáveis serão utilizados para receber e analisar a inscrição, conferir documentos, manter contato com a família, organizar o atendimento escolar, preparar e efetivar a matrícula quando aprovada, cumprir obrigações legais e regulatórias e proteger a segurança do processo.\n\nPoderão ser tratados dados de identificação, contato, endereço, informações acadêmicas e documentos necessários à inscrição. Dados pessoais sensíveis somente deverão ser solicitados e utilizados quando forem necessários ao atendimento educacional, à segurança, à acessibilidade, ao cumprimento de obrigação legal ou à proteção dos direitos do aluno, sempre considerando o seu melhor interesse.\n\nA instituição poderá utilizar prestadores indispensáveis à operação do serviço, como hospedagem, armazenamento, comunicação, meios de pagamento e suporte técnico, observando medidas de segurança e confidencialidade. Dados também poderão ser fornecidos a autoridades públicas quando houver obrigação legal ou determinação válida. Os dados não serão comercializados.\n\nAs informações serão mantidas pelo período necessário à análise da inscrição, à execução da relação escolar, ao cumprimento de obrigações legais e à preservação de direitos. Registros que não precisem mais ser mantidos deverão seguir a política de retenção da instituição.\n\nO responsável poderá solicitar à instituição informações sobre o tratamento, correção de dados inexatos e o exercício dos demais direitos aplicáveis previstos na legislação de proteção de dados, pelos canais oficiais de atendimento da escola.\n\nA instituição adota medidas técnicas e administrativas para proteger os dados contra acessos não autorizados, perda, alteração ou divulgação indevida. O envio de dados pela internet, entretanto, exige também que o responsável proteja suas credenciais de acesso e utilize dispositivos confiáveis.\n\nAutorizações opcionais, como o recebimento de comunicações por WhatsApp, devem ser apresentadas separadamente e podem ser alteradas conforme as opções disponibilizadas pela instituição.\n\nAo prosseguir, o responsável declara que leu este aviso e que as informações fornecidas são verdadeiras, sem que essa ciência substitua bases legais específicas exigidas para cada atividade de tratamento.";
     const emptyCampaign = () => ({ fee_enabled: false, fee_amount: '', fee_billing_type: 'PIX', fee_connection_id: '', fee_due_days: 3, academic_year_id: '', id: '', version: 1, slug: '', title: '', instructions: defaultGuardianInstructions, privacy_notice: defaultPrivacyNotice, terms_version: '1', class_group_ids: [], opens_on: new Date().toISOString().slice(0, 10), closes_on: '', active: false, show_student_portal_button: true, require_verified_contact: true, require_documents: false, require_payment_before_enrollment: false, payment_reservation_hours: null, contract_template_id: '' });
     const connectConfig = () => ({ base_url: '', instance: '', send_text_path: '', connection_state_path: '', api_key_header: 'apikey', auth_scheme: '', number_field: 'number', text_field: 'text', message_id_path: 'key.id', contract_confirmed: false });
-    PigeExpansion.component = { get components() { return { 'asaas-panel': PigeAsaas.component, 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'page', 'permissions', 'role'], emits: ['view-student'], render: PigeRenders.expansion, setup(props, context) {
+    PigeExpansion.component = { get components() { return { 'asaas-panel': PigeAsaas.component, 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'page', 'permissions', 'role'], emits: ['view-student', 'workshop-campaigns'], render: PigeRenders.expansion, setup(props, context) {
             const s = Vue.reactive({ bankTab: props.permissions.includes('banking.read') ? 'charges' : props.permissions.includes('asaas.reports.read') ? 'reports' : 'monitor', identificationFooter: false, bridgeConfig: { enabled: false, base_url: '', issuer_id: '', account_id: '', environment: 'sandbox' }, bridgeSecret: '', bridgeMessage: '', bridgeCharge: '', bridgeClient: '', bridgeInvoice: '', bridgePayer: '', bridgeBilling: 'PIX', bridgeProvider: 'asaas', bridgeBB: { payer_address: '', payer_district: '', payer_zip: '', payer_city: '', payer_state: '', species: '', acceptance: '' }, bridgeRecovery: {}, bridgeExternal: [], bridgeRequests: [], readiness: null, busy: false, error: '', notice: '', q: '', status: '', page: 1, total: 0, tab: 'queue', rows: [], selected: null, campaigns: [], campaignForm: emptyCampaign(), feeAccounts: [], feeAccountsError: false, editingCampaign: false, groups: [], campaignYears: [], campaignUnits: [], admissionStage: 'documents', contractDraftKey: '', contractDraftVersion: 0, contractDraftDirty: false, finalReadiness: null, contractTargetId: '', contractChangeReason: '', contractTemplates: [], contractFields: [], contractPreview: null, contractValues: {}, contractPreviewStale: false, counts: {}, reason: '', action: 'review', identity: false, existingStudent: '', existingGuardian: '', financialPerson: '', eligiblePayers: [], matchQ: '', studentMatchQ: '', guardianMatchQ: '', matchWarnings: [], matchNotice: '', matchError: '', matchTruncated: false, reviewPreset: '', studentMatches: [], guardianMatches: [], message: '', internal: false, charges: [], bankSummary: [], bankDueFrom: '', bankDueTo: '', bankingStatus: null, webhookEmail: '', showBankOperations: false, selectedCharge: null, bankEvents: [], receiptForm: { amount: '', paid_on: '', payment_method: 'cash', reference: '', client_key: PigeOnline.newId() }, bankReason: '', chargeOpen: false, chargeInitial: '', chargeForm: { admission_id: '', enrollment_id: '', amount: '', due_on: '', description: '', collection_mode: 'manual', billing_type: 'MANUAL', client_key: PigeOnline.newId(), installment_count: 1, use_recurring_card: false, required_for_enrollment: false }, enrollmentQ: '', enrollmentMatches: [], connections: [], jobs: [], jobTotal: 0, jobPage: 1, jobStatus: '', provider: 'asaas', connectionForm: { version: undefined, enabled: false, environment: 'sandbox', api_key: '', webhook_token: '', config: connectConfig() }, editingConnection: false, connect: { configured: false, base_url: '', api_key_configured: false, instance_prefix: 'PG360', host_policy: 'base_url', effective_host: '' }, connectInstances: [], connectTab: 'instances', connectInstanceOpen: '', connectRemote: [], connectInventoryLoaded: false, connectAdoptName: '', connectLegacyReview: false, connectLegacyReason: '', connectUnits: [], connectJobs: [], connectJobTotal: 0, connectJobPage: 1, connectJobStatus: '', connectLabel: '', connectPrimary: false, connectCreatePhone: '', connectPhoneDrafts: {}, connectOperation: { instanceId: '', kind: '' }, connectQr: { instanceId: '', base64: '', code: '', pairingCode: '', pending: false, connected: false, kind: '' } });
             let active = true;
             const draftDirty = () => s.contractDraftDirty;
@@ -9229,7 +9271,7 @@ var PigeUI;
                 return state.guideChoices().find(item => item.id === guideSelection.topic) || walkthroughs[0];
             },
             embeddingProbe: { busy: false, message: '', frame_policy: '', x_frame_options: '' },
-            portalTarget: null, websiteRequest: 0, assistSource: '', institutionTab: 'general', adminMenuOpen: false, archiveFilter: 'active', schoolLoading: false, documentsOpen: true, workshopsOpen: false, configurationOpen: false, financeOpen: false, materialsOpen: false, stockOpen: false, publicityOpen: false,
+            portalTarget: null, websiteRequest: 0, workshopCampaignRequest: 0, assistSource: '', institutionTab: 'general', adminMenuOpen: false, archiveFilter: 'active', schoolLoading: false, documentsOpen: true, workshopsOpen: false, configurationOpen: false, financeOpen: false, materialsOpen: false, stockOpen: false, publicityOpen: false,
             lifecycleTarget: null,
             academicFilter: { year: '', unit: '', grade: '', shift: '' },
             emailAvailable: false, certificateAlerts: [],
@@ -9895,6 +9937,13 @@ var PigeUI;
             }
             state.portalTarget = target;
             await navigate('users');
+        }
+        async function openWorkshopCampaigns() {
+            if (!pageAllowed('workshopOffers'))
+                return;
+            await navigate('workshopOffers');
+            if (currentDesk?.context.state.page === 'workshopOffers')
+                currentDesk.context.state.workshopCampaignRequest++;
         }
         async function openSiteEditor() {
             if (!can('schools.manage'))
@@ -11785,7 +11834,7 @@ var PigeUI;
             clearPhotos();
             clearProfilePreview();
         }
-        return { operator, tabIcon, rail, assistantTransport: PigeAPI.request, assistantDownload: PigeAPI.download, assistantStatus, assistantVisible, updateAssistantStatus, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, submenuIcons, workshopPages, workshopViews: PigeWorkshops.managerViews, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, financeNav, financePages, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, emailTab, emailTabs, currentEmailTab, emailTabKeys, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
+        return { operator, tabIcon, rail, assistantTransport: PigeAPI.request, assistantDownload: PigeAPI.download, assistantStatus, assistantVisible, updateAssistantStatus, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openWorkshopCampaigns, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, submenuIcons, workshopPages, workshopViews: PigeWorkshops.managerViews, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, financeNav, financePages, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, emailTab, emailTabs, currentEmailTab, emailTabKeys, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
     }
     const components = { 'assistant-operator': PigeOperator.component, 'assistant-core-panel': PigeAssistant.component, 'workshop-panel': PigeWorkshops.component, 'operations-panel': PigeOperations.component, 'educacenso-panel': PigeEducacenso.component, 'contract-value-field': PigeContractFields.component, 'enrollment-workflow': PigeEnrollmentWorkflow.component, 'academic-preparation': PigeAcademicPreparation.component, 'notification-email': PigeNotificationEmail.component, 'camera-capture': PigeCamera.component, 'users-panel': PigeUsers.component, 'institutional-email': PigeEmail.component, 'audit-panel': PigeAudit.component, 'lifecycle-panel': PigeLifecycle.component, 'mailcow-panel': PigeMailcow.component, 'school-community': PigeCommunity.component, 'learning-panel': PigeLearning.component, 'reports-panel': PigeReports.component, 'legacy-import-panel': PigeLegacyImport.component, 'diagnostics-panel': PigeDiagnostics.component, 'expansion-panel': PigeExpansion.component, 'diary-panel': PigeDiary.component, 'contracts-panel': PigeContracts.component, 'signing-panel': PigeSigning.component, 'assist-panel': PigeAssist.component };
     function mountDesk(page, shared, portalTarget) {

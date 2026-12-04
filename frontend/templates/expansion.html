@@ -2,6 +2,11 @@
   <div v-if="s.error" class="alert error" role="alert">{{s.error}}</div><div v-if="s.notice" class="alert success" role="status">{{s.notice}}</div><div v-if="s.busy" class="loading-strip" role="status">Processando…</div>
   <fieldset :disabled="s.busy" class="portal-fieldset">
     <template v-if="props.page==='online'">
+      <nav v-if="can('workshops.read') && !s.selected && !s.editingCampaign" class="panel x-card" aria-label="Publicar inscrições online">
+        <h2>Publicar inscrições online</h2><p>Escolha o que pretende divulgar às famílias.</p>
+        <div class="list-row"><div><strong>Matrícula escolar</strong><p>Defina o ano letivo, as turmas e as regras do processo de matrícula.</p></div><button class="btn btn-secondary" type="button" @click="s.tab='campaigns'">Ver processos de matrícula</button></div>
+        <div class="list-row"><div><strong>Atividades complementares</strong><p>Reúna as ofertas em uma campanha, revise a página e publique para obter o link. A inscrição na atividade não cria uma matrícula escolar.</p></div><button class="btn btn-secondary" type="button" @click="$emit('workshop-campaigns')">Abrir campanhas de atividades</button></div>
+      </nav>
       <section v-if="s.readiness&&!s.selected" class="panel x-card" aria-label="Disponibilidade da matrícula online">
         <div class="x-heading"><div><h2>Matrícula online · {{s.readiness.ready?'Disponível':'Configuração pendente'}}</h2><p>{{s.readiness.ready?'O portal está pronto para receber inscrições.':'Conclua os itens abaixo para abrir as inscrições.'}}</p></div><a class="btn btn-secondary" :href="'/online?school='+props.schoolId" target="_blank" rel="noopener">Ver portal</a></div>
         <p v-for="issue in s.readiness.issues" :key="issue.code" class="alert warning">{{issue.message}}</p>

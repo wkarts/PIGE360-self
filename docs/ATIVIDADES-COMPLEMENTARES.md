@@ -9,6 +9,16 @@ No Gestor, abra **Secretaria → Atividades**:
 
 Os itens abrem guias de trabalho nativas. Dentro de **Cadastros** e **Ofertas e campanhas**, use as abas da página para alternar listas. O endereço antigo `#/workshops` continua abrindo Cadastros. Uma instalação nova exibe o catálogo vazio. Cada cadastro, oferta e publicação depende de uma ação do operador na escola selecionada.
 
+### Como abrir inscrições online
+
+Em **Inscrições online**, use **Ver processos de matrícula** para a matrícula escolar do ano letivo. Para oficinas ou contraturno, use **Abrir campanhas de atividades**: o Gestor abre a guia **Ofertas e campanhas** na seção **Campanhas**, sem copiar nem converter um processo escolar. Quem só tem permissão de matrícula continua no fluxo escolar; **Atividades** mantém suas próprias permissões.
+
+Cadastre as ofertas e a campanha, informe a janela de inscrição e salve. O rascunho não libera link. Use **Revisar página** e, se estiver tudo certo e você tiver permissão, **Publicar para inscrição online**. Só então use **Abrir link** ou **Baixar QR Code**. Para atender no balcão, use **Atividades → Inscrições → Nova inscrição**; não é necessário criar campanha nem publicar um link.
+
+### Como localizar registros
+
+A busca aparece no alto da lista mesmo quando ela está vazia. Em **Cadastros**, pesquise nome e detalhes; em **Ofertas e campanhas**, também é possível filtrar por formato ou situação. Em **Inscrições**, busque aluno, protocolo, oferta, atividade ou turma. Situação e solicitações da família ficam à vista. Em **Mais filtros**, combine campanha, oferta, turma e data. Em **Agenda e presença**, selecione o período e pesquise por turma, atividade, instrutor ou local.
+
 ## A tela deve guiar a operação, não expor a estrutura do banco
 
 O Gestor deve permitir achar cada cadastro sem adivinhar em um seletor genérico. Use cabeçalho, navegação, barra de ações, filtros, tabelas, paginação quando disponível e estados vazios do próprio Gestor. Mostre uma ação principal com o nome do que será criado. O estado vazio explica o próximo passo e, quando houver permissão, oferece a ação que resolve o pré-requisito. Se não há tipo cadastrado, por exemplo, indique **Cadastrar tipo** antes de abrir uma atividade nova. Nunca cadastre tipos, turmas, ofertas ou campanhas automaticamente.

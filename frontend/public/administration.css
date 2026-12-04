@@ -36,3 +36,10 @@
 /* Workshop filters share the registry form and expand only when needed. */
 .workshop-filters > summary{cursor:pointer;font-weight:600;padding-block:.65rem;color:var(--ink)}
 .workshop-filters[open] > summary{margin-bottom:.5rem}
+
+/* Reutiliza a busca de Cadastro Único sem sobrepor a lupa ao texto nos painéis. */
+.workshop-search-bar{flex-wrap:wrap}
+.x-card .workshop-search-bar .search-field input[type="search"]{padding-inline-start:39px}
+@media(max-width:640px){
+  .workspace .filter-bar.workshop-search-bar .search-field{flex:1 0 100%;max-width:none;min-width:0}
+}

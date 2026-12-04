@@ -5,6 +5,7 @@ namespace PigeWorkshops {
     schoolId: string;
     managerView?: ManagerView;
     managerActive?: boolean;
+    campaignRequest?: number;
     navigate?: (page: ManagerView) => Promise<void>;
     studentId?: string;
     campaign?: string;
@@ -107,7 +108,7 @@ namespace PigeWorkshops {
     }
   }
   export const component = {
-    props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download', 'managerView', 'managerActive', 'navigate'],
+    props: ['area', 'schoolId', 'studentId', 'campaign', 'request', 'download', 'managerView', 'managerActive', 'campaignRequest', 'navigate'],
     render: PigeRenders.workshops,
     setup(props: Props) {
       const admin = props.area === 'manager',
@@ -125,6 +126,7 @@ namespace PigeWorkshops {
         tab: admin ? view.tab : teacher ? 'agenda' : 'family',
         kind: catalogKinds[0] || 'activities',
         catalogQuery: '',
+        catalogFacet: '', recordQuery: '', agendaQuery: '', appliedFilters: false,
         returnKind: '',
         items: [] as Row[],
         instructors: [] as Row[],
@@ -291,9 +293,24 @@ namespace PigeWorkshops {
           default: return [String(links.value.get(row.id) || 0)];
         }
       }
+      const facetLabel = () => ({activities:'Tipo de atividade',groups:'Atividade',offers:'Formato',campaigns:'Situação'}[state.kind] || '');
+      const facetOptions = Vue.computed((): {id:string;name:string}[] => {
+        if (state.kind === 'activities' || state.kind === 'groups') return list(state.kind==='groups'?'activities':'types').map(row=>({id:row.id,name:row.name}));
+        const map=state.kind==='offers'?offerFormats:state.kind==='campaigns'?campaignStates:{};
+        return Object.entries(map).map(([id,name])=>({id,name}));
+      });
+      function resetCatalogSearch() { state.catalogQuery=''; state.catalogFacet=''; }
+      function groupActivity(groupId:string):string {
+        const group=byId.value.get(groupId);
+        return byId.value.get(group?.config.activity_id)?.name || '';
+      }
       const visibleRows = Vue.computed(() => {
         const q=normalize(state.catalogQuery);
-        return list(state.kind).filter(row=>!q || [row.name,...catalogCells(row)].some(v=>normalize(v).includes(q)));
+        return list(state.kind).filter(row=>{
+          const facet=row.kind==='activities'?row.config.type_id:row.kind==='groups'?row.config.activity_id:row.kind==='offers'?row.config.kind:row.state;
+          return (!state.catalogFacet || facet===state.catalogFacet) &&
+            (!q || [row.name,...catalogCells(row),...(instructorLabels.value.get(row.id)||[])].some(v=>normalize(v).includes(q)));
+        });
       });
       const selectedOffer = () => state.offers.find((o) => o.id === state.offerId);
       const can = (p: string) => state.permissions.includes(p);
@@ -321,6 +338,7 @@ namespace PigeWorkshops {
       async function records() {
         const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
         state.regs = await call<Row[]>(base + '/registrations?' + query);
+        state.appliedFilters = query.size > 0;
       }
       async function schedule(preserveLesson = false) {
         if(!preserveLesson){state.roster = [];state.lesson = null;}
@@ -380,6 +398,13 @@ namespace PigeWorkshops {
           void run(loadAdmin);
         }
       });
+      // Aplicar o atalho somente nesta guia, depois da carga e sem descartar uma edição minimizada.
+      let handledCampaignRequest=0;
+      Vue.watch(()=>[props.campaignRequest,props.managerActive,state.busy,dialogTitle()] as const,()=>{
+        const id=props.campaignRequest||0;
+        if(!id || handledCampaignRequest===id || props.managerView!=='workshopOffers' || !props.managerActive || state.busy || dialogTitle())return;
+        selectKind('campaigns'); handledCampaignRequest=id;
+      });
       function edit(row?: Row) {
         state.error=state.notice='';
         state.extraDate=state.exceptDate=state.limitDate='';
@@ -400,7 +425,7 @@ namespace PigeWorkshops {
         if (state.busy || dialogTitle() || !catalogKinds.includes(kind) || kind===state.kind) return;
         state.returnKind = '';
         state.kind = kind;
-        state.catalogQuery = '';
+        resetCatalogSearch();
         state.error = state.notice = '';
         state.form = null;
         state.preview = null;
@@ -607,7 +632,20 @@ namespace PigeWorkshops {
       function pendingCount(reg: Row): number {
         return reg.requests.filter((r:Row)=>r.status==='pendente').length;
       }
-      const filteredRegs = Vue.computed(()=>state.pendingOnly ? state.regs.filter(pendingCount) : state.regs);
+      const matches=(q:string,values:unknown[])=>!q || values.some(v=>normalize(String(v??'')).includes(q));
+      const filteredRegs = Vue.computed(()=>{
+        const q=normalize(state.recordQuery);
+        return state.regs.filter(r=>(!state.pendingOnly || pendingCount(r)>0) && matches(q,[r.student,r.protocol,r.name,...r.selected,...r.groups.map(groupActivity)]));
+      });
+      const visibleAgenda=Vue.computed(()=>{
+        const q=admin?normalize(state.agendaQuery):'';
+        return state.agenda.filter(a=>matches(q,[a.name,groupActivity(a.group_id),a.location,...a.instructors]));
+      });
+      async function clearRecords() {
+        state.recordQuery='';state.pendingOnly=false;
+        for(const key of Object.keys(state.filter) as (keyof typeof state.filter)[])state.filter[key]='';
+        await run(records);
+      }
       async function execute() {
         await run(async () => {
           const r = state.reg!,
@@ -741,7 +779,7 @@ namespace PigeWorkshops {
         studentChanged,
         review,
         submit,
-        action, pendingCount, filteredRegs,
+        action, pendingCount, filteredRegs, visibleAgenda, clearRecords, resetCatalogSearch, facetLabel, facetOptions,
         execute,
         openLesson,
         saveMark,
