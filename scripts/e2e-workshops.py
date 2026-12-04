@@ -34,7 +34,7 @@ api = t.API(client, admin, school)
 def seed_after_first_type(typ):
     music = group(api, "Música de teste", typ["id"])
     off = offer(
-        api, "Oferta musical", [choice("Incluso", [music])], on_submit="solicitada", term="Termo fictício."
+        api, "Oferta musical", [choice("Incluso", [music])], on_submit="solicitada", changes=True, term="Termo fictício."
     )
     camp = campaign(api, [off])
     child, guardian = family(api, "Portal navegador")
@@ -222,7 +222,12 @@ with sync_playwright() as pw:
     pf.get_by_role("button", name="Enviar inscrição").click()
     expect(pf.get_by_text("Protocolo AC-", exact=False)).to_be_visible()
     sections.get_by_role("tab", name="Inscrições", exact=True).click()
-    pg.get_by_role("button", name="Analisar").click()
+    fila = pg.get_by_role("region", name="Lista de inscrições")
+    expect(fila.get_by_text("Oferta musical")).to_be_visible()
+    if args.evidencias:
+        pg.screenshot(path=args.evidencias/"inscricoes-fila-desktop.png")
+    fila.get_by_role("button", name="Ver inscrição").click()
+    pg.get_by_role("button", name="Analisar", exact=True).click()
     pg.get_by_label("Decisão").select_option("confirmada")
     pg.get_by_label("Motivo", exact=True).fill("Homologação local")
     pg.get_by_role("button", name="Registrar", exact=True).click()
@@ -242,6 +247,29 @@ with sync_playwright() as pw:
     expect(pf.get_by_text("presente", exact=False).first).to_be_visible()
     assert pf.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     assert pt.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    # A família acompanha a resposta do seu pedido; observações internas ficam na Secretaria.
+    pf.get_by_role("button", name="Solicitar alteração").click()
+    pf.get_by_label("Motivo", exact=True).fill("Solicitação de teste da família")
+    pf.get_by_role("button", name="Registrar", exact=True).click()
+    expect(pf.get_by_text("Pedido de troca · pendente")).to_be_visible()
+    pg.locator("details.workshop-filters summary").click()
+    pg.get_by_role("button", name="Filtrar inscrições").click()
+    pg.get_by_role("combobox",name="Solicitações da família").select_option(label="Com solicitação pendente")
+    pg.set_viewport_size(dict(width=390, height=844))
+    expect(fila.get_by_text("1 pendente")).to_be_visible()
+    fila.get_by_role("button", name="Ver inscrição").click()
+    expect(pg.get_by_text("Solicitação de teste da família", exact=False)).to_be_visible()
+    if args.evidencias:
+        pg.screenshot(path=args.evidencias/"inscricao-pedido-mobile.png")
+    pg.get_by_role("button", name="Indeferir", exact=True).click()
+    pg.get_by_label("Motivo", exact=False).fill("Nota interna de teste")
+    pg.get_by_role("button",name="Registrar",exact=True).click()
+    expect(pg.get_by_text("Nenhuma solicitação pendente",exact=False)).to_be_visible()
+    pf.reload()
+    expect(pf.get_by_text("Pedido de troca · indeferida")).to_be_visible()
+    expect(pf.get_by_text("Nota interna de teste")).to_have_count(0)
+    pg.set_viewport_size(dict(width=1366, height=844))
+    pg.get_by_role("combobox",name="Solicitações da família").select_option(label="Todas as inscrições")
     # An independent enrollment at the counter uses the same API without a campaign.
     desk_child, desk_guardian = family(api,"Balcão fictício")
     pg.get_by_role("tab",name="Inscrições",exact=True).click()

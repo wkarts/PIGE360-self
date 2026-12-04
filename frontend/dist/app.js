@@ -110,6 +110,8 @@ var PigeWorkshops;
                 items: [],
                 instructors: [],
                 regs: [],
+                pendingOnly: false,
+                request: null,
                 agenda: [],
                 roster: [],
                 permissions: [],
@@ -166,7 +168,7 @@ var PigeWorkshops;
             });
             const dialogTarget = Vue.inject('school-dialog-host', 'body') || 'body';
             const names = { activities: 'atividade', types: 'tipo de atividade', programs: 'programa', spaces: 'espaço', groups: 'turma', offers: 'oferta', campaigns: 'campanha' };
-            const operations = { history: 'Histórico da inscrição', decision: 'Analisar inscrição', transfer: 'Trocar turma', invoice: 'Faturar pelo CRM', condition: 'Condição especial', settlement: 'Registrar acerto financeiro', 'approve-billing': 'Autorizar cobrança posterior' };
+            const operations = { detail: 'Detalhes da inscrição', decline: 'Indeferir solicitação', history: 'Histórico da inscrição', decision: 'Analisar inscrição', transfer: 'Trocar turma', invoice: 'Faturar pelo CRM', condition: 'Condição especial', settlement: 'Registrar acerto financeiro', 'approve-billing': 'Autorizar cobrança posterior' };
             function dialogTitle() {
                 if (state.orderOpen)
                     return 'Nova inscrição';
@@ -598,7 +600,10 @@ var PigeWorkshops;
                         await loadFamily();
                 });
             }
-            function action(reg, name) {
+            function action(reg, name, request = null) {
+                state.request = request;
+                if (name === 'decision')
+                    state.decision = request ? 'cancelada' : reg.status === 'confirmada' ? 'confirmada' : 'reservada';
                 state.error = state.notice = '';
                 state.conditionAmount = '';
                 state.conditionFrom = today();
@@ -620,6 +625,10 @@ var PigeWorkshops;
                         state.history = await call(base + '/registrations/' + reg.id + '/history');
                     });
             }
+            function pendingCount(reg) {
+                return reg.requests.filter((r) => r.status === 'pendente').length;
+            }
+            const filteredRegs = Vue.computed(() => state.pendingOnly ? state.regs.filter(pendingCount) : state.regs);
             async function execute() {
                 await run(async () => {
                     const r = state.reg, a = state.action;
@@ -627,16 +636,18 @@ var PigeWorkshops;
                     if (a === 'decision')
                         await call(path + a, 'POST', {
                             version: r.version,
-                            status: state.decision,
+                            status: state.decision, request_id: state.request?.id,
                             reason: state.reason,
                         });
                     if (a === 'transfer')
                         await call(path + a, 'POST', {
                             version: r.version,
-                            groups: state.selected,
+                            groups: state.selected, request_id: state.request?.id,
                             day: state.day || null,
                             reason: state.reason,
                         });
+                    if (a === 'decline' && state.request)
+                        await call(path + 'requests/' + state.request.id + '/decline', 'POST', { version: r.version, reason: state.reason });
                     if (a === 'invoice')
                         await call(path + a, 'POST', {
                             client_id: state.clientId,
@@ -753,7 +764,7 @@ var PigeWorkshops;
                 studentChanged,
                 review,
                 submit,
-                action,
+                action, pendingCount, filteredRegs,
                 execute,
                 openLesson,
                 saveMark,
@@ -7973,6 +7984,7 @@ var PigeOperations;
                 key: '',
                 edit: '',
                 advanced: false,
+                context: null,
                 preview: null,
             });
             const can = (p) => props.permissions.includes(p);
@@ -7984,6 +7996,7 @@ var PigeOperations;
             const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
             function clearDialog() {
                 s.form = null;
+                s.context = null;
                 s.detail = null;
                 s.preview = null;
                 s.quick = '';
@@ -8021,7 +8034,7 @@ var PigeOperations;
             function set(k, rows) {
                 s.options[k] = rows.map((r) => ({
                     id: r.id,
-                    name: r.name || r.label || r.description || r.reference || r.memo || r.id,
+                    name: k === 'entries' ? [r.reference || s.data.titles?.find((t) => t.id === r.title_id)?.label || r.kind, financeDay(r.day), financeAmount(r.amount)].filter(Boolean).join(' · ') : r.name || r.label || r.description || r.reference || r.memo || r.id,
                 }));
             }
             async function lookup(k, q = '') {
@@ -8154,7 +8167,7 @@ var PigeOperations;
             function fieldsFlat(fs) {
                 return fs.flatMap((v) => [v, ...fieldsFlat(v.children || [])]);
             }
-            async function startForm(form, row) {
+            async function startForm(form, row, context) {
                 clearDialog();
                 s.form = form;
                 s.edit = row?.id || '';
@@ -8180,6 +8193,10 @@ var PigeOperations;
                     s.values.student_id = s.student;
                 if (s.account && 'account_id' in s.values)
                     s.values.account_id = s.account;
+                if (context) {
+                    s.context = { field: context.field, row: context.row };
+                    Object.assign(s.values, context.preset, { [context.field]: context.row.id });
+                }
                 initialDialog = dialogValues();
                 await Promise.all([
                     ...new Set(fieldsFlat(form.fields)
@@ -8187,11 +8204,38 @@ var PigeOperations;
                         .filter(Boolean)),
                 ].map((v) => lookup(v)));
             }
+            function financeAction(path, row, suggestion) {
+                const form = actions[props.page]?.find(f => f.path === path);
+                if (!form || !can(form.permission))
+                    return;
+                let field = 'id', preset = {};
+                if (path === 'cash') {
+                    if (!['finReceive', 'finPay'].includes(props.page) || row.balance <= 0)
+                        return;
+                    field = 'title_id';
+                    preset = { amount: row.balance / 100 };
+                }
+                else if (path.startsWith('statement-')) {
+                    if (row.state === 'matched' || !s.account || row.account_id !== s.account)
+                        return;
+                    field = 'line_id';
+                    if (suggestion) {
+                        const item = row.suggestions?.find((x) => x.id === suggestion.id && x.type === suggestion.type);
+                        if (!item)
+                            return;
+                        preset = { kind: 'títulos', allocations: [{ [item.type === 'cash' ? 'entry_id' : 'title_id']: item.id, amount: Math.abs(item.amount) / 100 }] };
+                    }
+                }
+                return guarded(() => startForm(form, undefined, { field, row, preset }));
+            }
+            const expensesForReview = () => (s.data.invoices || []).filter((d) => d.kind === 'expense' && ['draft', 'approved'].includes(d.state));
             const targets = { Turma: 'class_id', Série: 'grade_id', Aluno: 'student_id' };
             function visibleFields() {
                 const form = s.form;
                 if (!form)
                     return [];
+                if (s.context)
+                    return form.fields.filter(f => f.name !== s.context.field);
                 if (form.path === 'products')
                     return s.advanced ? form.fields.filter(f => f.name !== 'description') : [];
                 if (form.path !== 'lists')
@@ -8456,7 +8500,7 @@ var PigeOperations;
                 can,
                 reload, selectStatementAccount,
                 guarded,
-                startForm,
+                startForm, financeAction, expensesForReview,
                 submit,
                 choices,
                 visibleFields,

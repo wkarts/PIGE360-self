@@ -599,6 +599,7 @@ namespace PigeOperations {
         key: '',
         edit: '',
         advanced: false,
+        context: null as { field:string; row:Row } | null,
         preview: null as Row | null,
       });
       const can = (p: string) => props.permissions.includes(p);
@@ -612,6 +613,7 @@ namespace PigeOperations {
       const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
       function clearDialog() {
         s.form = null;
+        s.context = null;
         s.detail = null;
         s.preview = null;
         s.quick = '';
@@ -640,7 +642,7 @@ namespace PigeOperations {
       function set(k: string, rows: Row[]) {
         s.options[k] = rows.map((r) => ({
           id: r.id,
-          name: r.name || r.label || r.description || r.reference || r.memo || r.id,
+          name: k === 'entries' ? [r.reference || s.data.titles?.find((t:Row)=>t.id===r.title_id)?.label || r.kind, financeDay(r.day), financeAmount(r.amount)].filter(Boolean).join(' · ') : r.name || r.label || r.description || r.reference || r.memo || r.id,
         }));
       }
       async function lookup(k: string, q = '') {
@@ -788,7 +790,7 @@ namespace PigeOperations {
       function fieldsFlat(fs: Field[]): Field[] {
         return fs.flatMap((v) => [v, ...fieldsFlat(v.children || [])]);
       }
-      async function startForm(form: Form, row?: Row) {
+      async function startForm(form: Form, row?: Row, context?: {field:string; row:Row; preset:Row}) {
         clearDialog();
         s.form = form;
         s.edit = row?.id || '';
@@ -809,6 +811,10 @@ namespace PigeOperations {
         if (form.path === 'finance-policy') Object.assign(s.values, s.data.policy);
         if (s.student && 'student_id' in s.values && form.path !== 'lists') s.values.student_id = s.student;
         if (s.account && 'account_id' in s.values) s.values.account_id = s.account;
+        if(context){
+          s.context = {field:context.field,row:context.row};
+          Object.assign(s.values,context.preset,{[context.field]:context.row.id});
+        }
         initialDialog = dialogValues();
         await Promise.all(
           [
@@ -820,10 +826,30 @@ namespace PigeOperations {
           ].map((v) => lookup(v!)),
         );
       }
+      function financeAction(path:string,row:Row,suggestion?:Row) {
+        const form=actions[props.page]?.find(f=>f.path===path);
+        if(!form || !can(form.permission))return;
+        let field='id', preset:Row={};
+        if(path==='cash'){
+          if(!['finReceive','finPay'].includes(props.page) || row.balance<=0)return;
+          field='title_id'; preset={amount:row.balance/100};
+        } else if(path.startsWith('statement-')){
+          if(row.state==='matched' || !s.account || row.account_id!==s.account)return;
+          field='line_id';
+          if(suggestion){
+            const item=row.suggestions?.find((x:Row)=>x.id===suggestion.id && x.type===suggestion.type);
+            if(!item)return;
+            preset={kind:'títulos',allocations:[{[item.type==='cash'?'entry_id':'title_id']:item.id,amount:Math.abs(item.amount)/100}]};
+          }
+        }
+        return guarded(()=>startForm(form,undefined,{field,row,preset}));
+      }
+      const expensesForReview=()=> (s.data.invoices||[]).filter((d:Row)=>d.kind==='expense' && ['draft','approved'].includes(d.state));
       const targets: Record<string, string> = { Turma: 'class_id', Série: 'grade_id', Aluno: 'student_id' };
       function visibleFields() {
         const form = s.form;
         if (!form) return [];
+        if(s.context)return form.fields.filter(f=>f.name!==s.context!.field);
         if (form.path === 'products') return s.advanced ? form.fields.filter(f => f.name !== 'description') : [];
         if (form.path !== 'lists') return form.fields;
         return form.fields.filter(f => !Object.values(targets).includes(f.name) || targets[s.values.audience] === f.name);
@@ -1068,7 +1094,7 @@ namespace PigeOperations {
         can,
         reload, selectStatementAccount,
         guarded,
-        startForm,
+        startForm, financeAction, expensesForReview,
         submit,
         choices,
         visibleFields,
