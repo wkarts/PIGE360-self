@@ -295,7 +295,9 @@ with sync_playwright() as pw:
     form.get_by_label("Motivo", exact=True).fill("Uso individual em sala")
     form.get_by_role("button", name="Registrar conferência", exact=True).click()
     expect(form).to_have_count(0)
-    expect(pg.get_by_text("Em custódia 1", exact=False).first).to_contain_text("Utilizado 1")
+    custody = pg.get_by_role("table", name="Lista de conferência fictícia").get_by_role("row").filter(has_text="Caderno escolar do navegador")
+    for label, qty in (("Recebido","2"),("Pendente","3"),("Em custódia","1"),("Utilizado","1")):
+        expect(custody.locator(f'td[data-label="{label}"]')).to_have_text(qty)
     assert api.get("/operations/stock")["balances"] == []
     pf.goto(base + "/family?view=supplies")
     expect(pf.get_by_role("heading", name="Lista e entrega de material")).to_be_visible()
@@ -307,6 +309,73 @@ with sync_playwright() as pw:
     print(
         "Lista individual criada e publicada no Gestor, recepção de duas unidades e uso individual de uma sem movimentar estoque, família com três unidades pendentes e comprovante PDF conferido."
     )
+    # Padronização de apresentação: passar por cada destino, com pesquisa e volumes reais
+    # de operação em um banco descartável, inclusive com um inventário apenas em revisão.
+    stock_product = api.get("/operations/products")[0]["id"]
+    store = post(api, "locations", 201, name="Armário didático", shelf="Prateleira Azul")["id"]
+    move = dict(product_id=stock_product, location_id=store, lot="Lote didático", reason="Teste local")
+    for kind, qty in (("abertura", 9), ("requisição", 2), ("inventário", 8)):
+        post(api, "stock-movements", 201, kind=kind, quantity=qty, sector="Artes", **move)
+    pages = [
+        ("products","Produtos e materiais","Caderno escolar do navegador","caderno"),
+        ("supplyLists","Listas escolares","Lista de conferência fictícia","conferencia"),
+        ("supplyDesk","Lista de conferência fictícia","Caderno escolar do navegador","caderno"),
+        ("stockPlaces","Almoxarifados","Armário didático","armario"),
+        ("stockRequests","Requisições e dispensação","Caderno escolar do navegador","artes"),
+        ("stockLedger","Movimentações e Kardex","Caderno escolar do navegador","lote didatico"),
+        ("stockCount","Inventário","Caderno escolar do navegador","em revisao"),
+        ("stockReports","Saldos por material e local","Caderno escolar do navegador","lote didatico"),
+    ]
+    for width in (1366,390):
+        pg.set_viewport_size({"width":width,"height":844})
+        for route, title, witness, term in pages:
+            pg.goto(base + "/#/" + route)
+            if route=="supplyDesk":
+                selt=pg.get_by_role("combobox",name="Aluno",exact=True)
+                expect(selt.locator("option").last).to_have_text("Aluno do navegador")
+                selt.select_option(child["id"])
+            if route=="stockReports":
+                # As guias do Gestor preservam o relatório selecionado ao alternar.
+                pg.get_by_role("combobox",name="Relatório",exact=True).select_option("saldos")
+            table=pg.get_by_role("table",name=title,exact=True)
+            expect(table.get_by_text(witness,exact=True).first).to_be_visible()
+            q=pg.get_by_role("searchbox",name="Buscar registros",exact=True)
+            expect(q).to_be_visible()
+            q.fill("texto inexistente")
+            if route=="products": q.press("Enter")
+            expect(table).to_have_count(0)
+            q.fill(term)
+            if route=="products": q.press("Enter")
+            expect(table.get_by_text(witness,exact=True).first).to_be_visible()
+            if route=="supplyLists":
+                selector=pg.get_by_role("combobox",name="Lista por",exact=True)
+                selector.select_option("Turma")
+                expect(table).to_have_count(0)
+                selector.select_option("Aluno")
+                expect(table).to_be_visible()
+            if route=="stockRequests":
+                table.get_by_role("button",name="Atender requisição").click()
+                frm=pg.get_by_role("dialog",name="Reservar ou atender material")
+                expect(frm.get_by_role("combobox",name="Operação",exact=True)).to_have_value("atendimento")
+                expect(frm.get_by_role("combobox",name="Produto",exact=True)).to_have_value(stock_product)
+                frm.get_by_role("button",name="Cancelar",exact=True).click()
+                expect(frm).to_be_hidden()
+            if route=="stockCount":
+                table.get_by_role("button",name="Revisar ajuste").click()
+                frm=pg.get_by_role("dialog",name="Efetivar ajuste")
+                expect(frm.get_by_role("combobox",name="Contagem",exact=True)).not_to_have_value("")
+                frm.get_by_role("button",name="Cancelar",exact=True).click()
+                expect(frm).to_be_hidden()
+            if route=="stockReports":
+                sel=pg.get_by_role("combobox",name="Relatório",exact=True)
+                sel.select_option("kardex")
+                expect(pg.get_by_role("table",name="Histórico do Kardex")).to_be_visible()
+            assert pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), (route,width)
+            if args.screenshots and route in ("stockCount","supplyDesk"):
+                pg.screenshot(path=args.screenshots/f"{route}-{width}.png",animations="disabled")
+    final_stock=api.get("/operations/stock")
+    assert len(final_stock["movements"])==2 and final_stock["balances"][0]["available"]==7000
+    print("OK: 8 destinos em desktop e celular, origem individual preservada, contagem e atendimento sem baixa implícita.")
     fam.close()
     mgr.close()
 server.should_exit = True
