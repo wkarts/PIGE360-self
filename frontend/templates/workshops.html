@@ -65,13 +65,26 @@
     <label class="field">Oferta<select aria-label="Oferta" v-model="state.filter.offer_id"><option value="">Todas</option><option v-for="c in list('offers')" :value="c.id">{{c.name}}</option></select></label><label class="field">Turma<select aria-label="Turma" v-model="state.filter.group_id"><option value="">Todas</option><option v-for="c in list('groups')" :value="c.id">{{c.name}}</option></select></label>
     <label class="field">Data<input type="date" v-model="state.filter.day"></label><label class="field">Situação<select aria-label="Situação" v-model="state.filter.status"><option value="">Todas</option><option v-for="v in statuses">{{v}}</option></select></label><button class="btn btn-secondary">Filtrar inscrições</button></form></details>
   <section v-if="state.tab==='records'||(!guest&&state.tab==='family'&&state.guardianId)"><h3 v-if="!admin">Inscrições</h3><div v-if="!state.regs.length && !state.busy && !state.error" class="empty-state"><h4>Nenhuma inscrição encontrada.</h4><p v-if="admin">As inscrições feitas pelo Gestor e as recebidas online aparecem aqui. Se aplicou filtros, confira a seleção.</p></div>
-    <article class="list-row" v-for="r in state.regs"><div><strong>{{r.protocol}} · {{r.name}}</strong><p>{{r.student}} · {{r.status}}</p><small>{{r.selected.join(', ')}} {{dayLabel(r.day)}}</small><p v-if="r.expires">Reserva até {{new Date(r.expires).toLocaleString('pt-BR')}}</p>
-      <details><summary>Comprovante da adesão</summary><p>{{dayLabel(r.created_at)}} · {{r.source}}</p><p v-if="r.term">{{r.term}} · {{r.accepted?'Aceito':'Aguardando aceite'}}</p><p v-if="r.price!=null">{{money(r.price)}} · {{r.frequency}}</p><p v-if="r.financial_review">Acerto financeiro · {{r.financial_review.policy}} · {{r.financial_review.status}}</p><p v-if="r.approved_billing!=null">Cobrança autorizada posteriormente · {{money(r.approved_billing)}}</p><p v-for="b in r.bills">{{b.period}} · {{money(Number(b.amount)*100)}} · {{dayLabel(b.due)}} · {{b.status}}</p><p v-if="r.condition">Condição aprovada · {{r.condition.kind}} · {{dayLabel(r.condition.starts)}}</p><p v-for="e in r.requests">{{e.action}} · {{e.reason}} · {{dayLabel(e.at)}}</p></details></div>
-      <div class="actions"><button v-if="!admin||can('workshops.enroll')" @click="receipt(r)">Baixar comprovante</button><template v-if="admin&&can('workshops.enroll')"><button @click="action(r,'decision')">Analisar</button><button @click="action(r,'transfer')">Trocar turma</button><button @click="action(r,'history')">Histórico</button></template>
-      <button v-if="admin && can('workshops.bill') && can('banking.write') && r.billing!=='crm'" @click="action(r,'approve-billing')">Autorizar cobrança posterior</button>
-      <template v-if="admin && can('workshops.bill') && can('banking.write') && r.billing==='crm'"><button @click="action(r,'invoice')">Faturar pelo CRM</button><button @click="action(r,'condition')">Condição especial</button></template>
-      <button v-if="admin && can('workshops.bill') && can('banking.write') && r.financial_review?.status==='pendente'" @click="action(r,'settlement')">Registrar acerto financeiro</button>
-      <button v-if="!admin&&r.changes" @click="action(r,'change')">Solicitar alteração</button></div></article></section>
+    <template v-if="admin && state.regs.length">
+      <div class="filter-bar"><label class="field">Solicitações da família<select v-model="state.pendingOnly"><option :value="false">Todas as inscrições</option><option :value="true">Com solicitação pendente</option></select></label><span class="muted small" role="status">{{filteredRegs.length}} de {{state.regs.length}} inscrições</span></div>
+      <div v-if="filteredRegs.length" class="table-scroll record-list" tabindex="0" role="region" aria-label="Lista de inscrições">
+        <table><caption class="sr-only">Inscrições de atividades complementares</caption>
+          <thead><tr><th scope="col">Participante</th><th scope="col">Oferta e turmas</th><th scope="col">Situação</th><th scope="col">Solicitações</th><th scope="col">Ações</th></tr></thead>
+          <tbody><tr v-for="r in filteredRegs" :key="r.id"><td data-label="Participante"><strong>{{r.student}}</strong><small>{{r.protocol}}</small></td>
+            <td data-label="Oferta e turmas">{{r.name}}<small>{{r.selected.join(', ')}}</small></td><td data-label="Situação">{{r.status}}</td>
+            <td data-label="Solicitações">{{pendingCount(r) ? pendingCount(r)+(pendingCount(r)===1?' pendente':' pendentes') : 'Sem pendências'}}</td>
+            <td data-label="Ações"><button type="button" class="link-button" @click="action(r,'detail')">Ver inscrição</button></td>
+          </tr></tbody></table></div>
+      <div v-else class="empty-state">Nenhuma solicitação pendente para os filtros selecionados.</div>
+    </template>
+    <template v-if="!admin"><article class="list-row" v-for="r in state.regs" :key="r.id"><div><strong>{{r.protocol}} · {{r.name}}</strong><p>{{r.status}} · {{r.selected.join(', ')}}</p>
+      <small v-if="r.expires">Reserva até {{new Date(r.expires).toLocaleString('pt-BR')}}</small>
+      <details><summary>Comprovante da adesão</summary><p>{{dayLabel(r.created_at)}} · {{r.source}}</p><p v-if="r.term">{{r.term}} · {{r.accepted?'Aceito':'Aguardando aceite'}}</p><p v-if="r.price!=null">{{money(r.price)}} · {{r.frequency}}</p><p v-if="r.financial_review">Acerto financeiro · {{r.financial_review.policy}} · {{r.financial_review.status}}</p><p v-if="r.approved_billing!=null">Cobrança autorizada posteriormente · {{money(r.approved_billing)}}</p><p v-for="b in r.bills">{{b.period}} · {{money(Number(b.amount)*100)}} · {{dayLabel(b.due)}} · {{b.status}}</p><p v-if="r.condition">Condição aprovada · {{r.condition.kind}} · {{dayLabel(r.condition.starts)}}</p></details>
+      <details v-if="r.movements?.length"><summary>Histórico da inscrição</summary><p v-for="e in r.movements">{{dayLabel(e.at)}} · {{e.status}}</p></details>
+      <div v-for="e in r.requests" :key="e.id"><strong>Pedido de {{e.action}} · {{e.status}}</strong><small>{{dayLabel(e.at)}} · {{e.reason}}</small><small v-if="e.decided_at">Resposta da Secretaria: {{dayLabel(e.decided_at)}}</small></div></div>
+      <div class="actions"><button type="button" class="btn btn-secondary" @click="receipt(r)">Baixar comprovante</button>
+      <button type="button" class="btn btn-secondary" v-if="r.changes && r.status!=='cancelada'" @click="action(r,'change')">Solicitar alteração</button></div>
+    </article></template></section>
   <form v-if="!admin && state.action==='change'" class="panel form-grid" @submit.prevent="execute">
     <h3 class="wide">{{state.reg.protocol}} · {{state.reg.name}}</h3>
     <label class="field">Solicitação<select v-model="state.change"><option>troca</option><option>cancelamento</option></select></label>
@@ -175,24 +188,41 @@
                 <label class="field">A partir de<input type="date" required v-model="state.assignment.starts"></label><label class="field">Até<input type="date" v-model="state.assignment.ends"></label>
                 <label class="field">Motivo<input required v-model="state.assignment.reason"></label>
               </template>
+              <template v-else-if="state.action==='detail'">
+                <div class="wide"><p class="eyebrow">{{state.reg.protocol}} · {{state.reg.status}}</p><h3>{{state.reg.student}}</h3><p>{{state.reg.name}} · {{state.reg.selected.join(', ')}}</p>
+                  <p v-if="state.reg.expires">Reserva até {{new Date(state.reg.expires).toLocaleString('pt-BR')}}</p>
+                  <details><summary>Comprovante da adesão</summary><p>{{dayLabel(state.reg.created_at)}} · {{state.reg.source}}</p><p v-if="state.reg.term">{{state.reg.term}} · {{state.reg.accepted?'Aceito':'Aguardando aceite'}}</p><p v-if="state.reg.price!=null">{{money(state.reg.price)}} · {{state.reg.frequency}}</p><p v-if="state.reg.financial_review">Acerto financeiro · {{state.reg.financial_review.policy}} · {{state.reg.financial_review.status}}</p><p v-if="state.reg.approved_billing!=null">Cobrança autorizada posteriormente · {{money(state.reg.approved_billing)}}</p><p v-for="b in state.reg.bills">{{b.period}} · {{money(Number(b.amount)*100)}} · {{dayLabel(b.due)}} · {{b.status}}</p><p v-if="state.reg.condition">Condição aprovada · {{state.reg.condition.kind}} · {{dayLabel(state.reg.condition.starts)}}</p></details>
+                </div>
+                <section class="wide"><h3>Solicitações da família</h3><p v-if="!state.reg.requests.length" class="muted">Nenhuma solicitação registrada.</p>
+                  <article v-for="e in state.reg.requests" :key="e.id" class="list-row"><div><strong>Pedido de {{e.action}}</strong><p>{{dayLabel(e.at)}} · {{e.reason}}</p><small>{{e.status}}</small></div>
+                    <div v-if="e.status==='pendente' && can('workshops.enroll')" class="actions compact">
+                      <button type="button" class="link-button" v-if="state.reg.status!=='cancelada' && (e.action==='cancelamento'||['confirmada','reservada'].includes(state.reg.status))" @click="action(state.reg,e.action==='troca'?'transfer':'decision',e)">Atender pedido</button>
+                      <button type="button" class="link-button" @click="action(state.reg,'decline',e)">Indeferir</button></div>
+                  </article></section><section class="wide"><h3>Ações da inscrição</h3><div class="actions"><button type="button" class="btn btn-secondary" v-if="can('workshops.enroll')" @click="receipt(state.reg)">Baixar comprovante</button><template v-if="admin&&can('workshops.enroll')"><button type="button" class="btn btn-secondary" @click="action(state.reg,'decision')">Analisar</button><button type="button" class="btn btn-secondary" @click="action(state.reg,'transfer')">Trocar turma</button><button type="button" class="btn btn-secondary" @click="action(state.reg,'history')">Histórico</button></template>
+      <button type="button" class="btn btn-secondary" v-if="admin && can('workshops.bill') && can('banking.write') && state.reg.billing!=='crm'" @click="action(state.reg,'approve-billing')">Autorizar cobrança posterior</button>
+      <template v-if="admin && can('workshops.bill') && can('banking.write') && state.reg.billing==='crm'"><button type="button" class="btn btn-secondary" @click="action(state.reg,'invoice')">Faturar pelo CRM</button><button type="button" class="btn btn-secondary" @click="action(state.reg,'condition')">Condição especial</button></template>
+      <button type="button" class="btn btn-secondary" v-if="admin && can('workshops.bill') && can('banking.write') && state.reg.financial_review?.status==='pendente'" @click="action(state.reg,'settlement')">Registrar acerto financeiro</button>
+</div></section>
+              </template>
               <template v-else-if="state.action==='history'">
                 <p v-for="e in state.history">{{dayLabel(e.at)}} · {{e.actor}} · {{e.details.status||e.details.action||e.action}} {{e.details.reason}}</p>
               </template>
               <template v-else>
                 <p class="wide">{{state.reg.protocol}} · {{state.reg.name}}</p>
-                <label v-if="state.action==='decision'" class="field">Decisão<select v-model="state.decision"><option v-for="v in ['reservada','confirmada','espera','cancelada']">{{v}}</option></select></label>
+                <p v-if="state.request" class="wide"><strong>Pedido de {{state.request.action}}</strong> · {{state.request.reason}}</p>
+                <label v-if="state.action==='decision'" class="field">Decisão<select v-model="state.decision" :disabled="!!state.request"><option v-for="v in ['reservada','confirmada','espera','cancelada']">{{v}}</option></select></label>
                 <template v-if="state.action==='transfer'"><fieldset v-for="c in selectedOffer()?.groups"><legend>{{c.name}}</legend><label v-for="o in c.options"><input type="checkbox" :value="o.id" v-model="state.selected">{{o.name}}</label></fieldset><label v-if="selectedOffer()?.kind==='diária'" class="field">Nova data<input required type="date" v-model="state.day"></label></template>
                 <template v-if="state.action==='settlement'"><p>{{state.reg.financial_review.policy}} · {{state.reg.financial_review.action}}</p><label class="field">Valor do acerto realizado (R$)<input type="number" min="0" step=".01" required v-model="state.conditionAmount"></label><label class="field">Referência da decisão ou comprovante no CRM<input required v-model="state.settlementRef"></label></template>
                 <template v-if="state.action==='invoice'"><label class="field">Cliente vinculado no CRM (ID)<input type="number" required min="1" v-model.number="state.clientId"></label><label class="field">Vencimento<input type="date" required v-model="state.due"></label><label class="field">Conexão financeira da escola<input required v-model.trim="state.crm" placeholder="Identificador da conexão no CRM"></label></template>
                 <label v-if="state.action==='approve-billing'" class="field">Valor autorizado para emissão posterior (R$)<input type="number" min=".01" step=".01" required v-model="state.conditionAmount"></label>
                 <template v-if="state.action==='condition'"><label class="field">Condição<select aria-label="Condição" v-model="state.condition"><option v-for="v in ['desconto','gratuidade','bolsa','isenção']">{{v}}</option></select></label><label class="field">Valor final aprovado (R$)<input type="number" min="0" step=".01" required v-model="state.conditionAmount"></label><label class="field">Início<input required type="date" v-model="state.conditionFrom"></label><label class="field">Fim<input type="date" v-model="state.conditionUntil"></label></template>
-                <label v-if="state.action!=='invoice'" class="field">Motivo<input required v-model.trim="state.reason"></label>
+                <label v-if="state.action!=='invoice'" class="field">Motivo <small v-if="state.request">(uso interno)</small><input required maxlength="500" v-model.trim="state.reason"></label>
               </template>
             </fieldset>
           </div></div>
           <footer class="modal-footer">
-            <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="closeDialog">{{state.action==='history'?'Fechar':'Cancelar'}}</button>
-            <button v-if="state.action!=='history'" class="btn btn-primary" type="submit" :disabled="state.busy || (state.orderOpen && !selectedOffer()) || (state.action==='invoice' && !state.crm)">{{state.orderOpen?(state.confirmReview?'Enviar inscrição':'Revisar inscrição'):state.form?'Salvar cadastro':state.instructorGroup?'Salvar vínculo':'Registrar'}}</button>
+            <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="closeDialog">{{['detail','history'].includes(state.action)?'Fechar':'Cancelar'}}</button>
+            <button v-if="!['detail','history'].includes(state.action)" class="btn btn-primary" type="submit" :disabled="state.busy || (state.orderOpen && !selectedOffer()) || (state.action==='invoice' && !state.crm)">{{state.orderOpen?(state.confirmReview?'Enviar inscrição':'Revisar inscrição'):state.form?'Salvar cadastro':state.instructorGroup?'Salvar vínculo':'Registrar'}}</button>
           </footer>
         </form>
       </section>

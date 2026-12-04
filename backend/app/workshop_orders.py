@@ -16,6 +16,7 @@ from .db import now
 from .family_portal import guardian_student
 from .portal_access import today
 from .security import Actor, DB, Scope, check_version, fail, require, scoped, utc
+from .workshop_change_requests import ANSWER, pending
 from .workshop_catalog import ADMIN, fingerprint, item, lock, offer_view, published, router
 from .workshop_models import ActivityBill, Catalog, Lesson, Registration, Seat
 
@@ -387,6 +388,10 @@ def decide(ident: str, data: s.Decision, db: DB, school: Scope, user: Actor, req
     lock(db, school.id)
     reg = scoped(db, Registration, ident, school.id)
     check_version(reg, data.version)
+    if data.request_id:
+        pending(db, reg, data.request_id, "cancelamento")
+        if data.status != "cancelada":
+            fail(422, "Aprovar o cancelamento exige cancelar a inscrição.")
     if reg.status == "cancelada" or (
         reg.status == "confirmada" and data.status not in ("confirmada", "cancelada")
     ):
@@ -397,10 +402,13 @@ def decide(ident: str, data: s.Decision, db: DB, school: Scope, user: Actor, req
     audit(
         db, request, user, "workshop.decision", reg, school.id, {"status": data.status, "reason": data.reason}
     )
+    if data.request_id:
+        audit(db, request, user, ANSWER, reg, school.id, {"request_id": data.request_id, "status": "aprovada"})
     return result(reg)
 
 
 class Transfer(s.Input):
+    request_id: s.Id | None = None
     groups: list[s.Id] = Field(min_length=1, max_length=100)
     day: date | None = None
     version: int
@@ -415,6 +423,10 @@ def transfer(ident: str, data: Transfer, db: DB, school: Scope, user: Actor, req
     lock(db, school.id)
     reg = scoped(db, Registration, ident, school.id)
     check_version(reg, data.version)
+    if data.request_id:
+        pending(db, reg, data.request_id, "troca")
+        if set(data.groups) == set(reg.snapshot["selected"]) and (data.day.isoformat() if data.day else None) == reg.snapshot["day"]:
+            fail(422, "Selecione a nova turma ou data para atender à troca.")
     if effective(reg) not in ("confirmada", "reservada"):
         fail(409, "A troca exige inscrição confirmada ou reservada.")
     original = reg.snapshot
@@ -450,6 +462,26 @@ def transfer(ident: str, data: Transfer, db: DB, school: Scope, user: Actor, req
         school.id,
         {"from": list(original["selected"]), "to": data.groups, "reason": data.reason},
     )
+    if data.request_id:
+        audit(db, request, user, ANSWER, reg, school.id, {"request_id": data.request_id, "status": "aprovada"})
+    return result(reg)
+
+
+class Decline(s.Input):
+    version: int
+    reason: str = Field(min_length=1, max_length=500)
+
+
+@router.post(ADMIN + "/registrations/{ident}/requests/{request_id}/decline")
+def decline_change(ident: str, request_id: str, data: Decline, db: DB, school: Scope, user: Actor, request: Request):
+    require(user, "workshops.enroll")
+    lock(db, school.id)
+    reg = scoped(db, Registration, ident, school.id)
+    check_version(reg, data.version)
+    pending(db, reg, request_id)
+    reg.version += 1
+    audit(db, request, user, ANSWER, reg, school.id,
+          {"request_id": request_id, "status": "indeferida", "reason": data.reason})
     return result(reg)
 
 

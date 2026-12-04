@@ -62,11 +62,18 @@
     </div>
     <div v-if="financeRows().length" class="table-scroll record-list" role="region" :aria-label="pages[page]" tabindex="0">
       <table><caption class="sr-only">{{pages[page]}}</caption>
-        <thead><tr><th v-for="column in financeColumns[page]" :key="column" scope="col">{{column}}</th><th v-if="page!=='finRules'&&page!=='finMatch'" scope="col">Ações</th></tr></thead>
+        <thead><tr><th v-for="column in financeColumns[page]" :key="column" scope="col">{{column}}</th><th v-if="page!=='finRules'" scope="col">Ações</th></tr></thead>
         <tbody><tr v-for="r in financeRows()" :key="r.id">
-          <td v-for="(value,i) in financeCells(r)" :key="i" :data-label="financeColumns[page][i]"><strong v-if="i===0">{{value}}</strong><span v-else-if="financeColumns[page][i]==='Situação'" class="badge" :class="r.status||r.state">{{value}}</span><span v-else class="record-value">{{value}}</span></td>
-          <td v-if="page!=='finRules'&&page!=='finMatch'" data-label="Ações"><div class="record-value"><div class="actions compact">
-            <button v-if="page!=='finCash'" type="button" class="link-button" @click="openDetail(r)">Ver detalhes</button>
+          <td v-for="(value,i) in financeCells(r)" :key="i" :data-label="financeColumns[page][i]"><strong v-if="i===0">{{value}}</strong><span v-else-if="financeColumns[page][i]==='Situação'" class="badge" :class="r.status||r.state">{{value}}</span><div v-else-if="page==='finMatch'&&financeColumns[page][i]==='Sugestões' && r.suggestions?.length" class="record-value">
+              <button v-for="item in r.suggestions" :key="item.type+item.id" type="button" class="link-button" :disabled="item.type==='title' && !can('finance.settle')" :title="item.type==='title' && !can('finance.settle') ? 'Sem permissão para registrar baixa' : undefined" @click="financeAction('statement-matches',r,item)">Revisar {{item.type==='cash'?'baixa':'título'}}: {{item.ref||financeDay(item.day)}} · {{financeAmount(item.amount)}}</button></div><span v-else class="record-value">{{value}}</span></td>
+          <td v-if="page!=='finRules'" data-label="Ações"><div class="record-value"><div class="actions compact">
+            <button v-if="!['finCash','finMatch'].includes(page)" type="button" class="link-button" @click="openDetail(r)">Ver detalhes</button>
+            <template v-if="page==='finMatch' && can('finance.reconcile') && r.state!=='matched'">
+              <button type="button" class="link-button" @click="financeAction('statement-matches',r)">Conciliar</button>
+              <button v-if="r.state!=='divergent'" type="button" class="link-button" @click="financeAction('statement-divergences',r)">Marcar divergência</button>
+            </template>
+            <span v-if="page==='finMatch' && r.state==='matched'" class="muted">Concluído</span>
+            <button v-if="['finReceive','finPay'].includes(page)&&can('finance.settle')&&r.balance>0" type="button" class="link-button" @click="financeAction('cash',r)">{{page==='finPay'?'Registrar pagamento':'Registrar recebimento'}}</button>
             <button v-if="r.data?.file_id" type="button" class="link-button" @click="download('/attachments/'+(page==='finCash'?'cash':page==='finInvoices'?'invoice':'title')+'/'+r.id,'anexo')">Baixar anexo</button>
             <button v-if="page==='finCash'" type="button" class="link-button" @click="download('/receipt/cash/'+r.id+'.pdf','comprovante.pdf')">Comprovante</button>
           </div></div></td>
@@ -113,7 +120,13 @@
       </tbody>
     </table>
   </div>
-  <section v-if="page==='finPay'"><h3>Despesas para análise</h3><p v-for="d in s.data.invoices?.filter(v=>v.kind==='expense')">{{d.name}} · {{resultLabel(d)}} · {{money(d.data.total)}}</p></section>
+  <section v-if="page==='finPay'"><h3>Despesas para análise</h3>
+    <p v-if="!expensesForReview().length && !s.busy" class="muted">Nenhuma despesa aguardando aprovação ou efetivação.</p>
+    <div v-if="expensesForReview().length" class="table-scroll record-list" role="region" aria-label="Despesas para análise" tabindex="0"><table><thead><tr><th scope="col">Despesa</th><th scope="col">Valor</th><th scope="col">Situação</th><th scope="col">Próxima ação</th></tr></thead>
+      <tbody><tr v-for="d in expensesForReview()" :key="d.id"><td data-label="Despesa"><strong>{{d.name}}</strong></td><td data-label="Valor">{{money(d.data.total)}}</td><td data-label="Situação">{{resultLabel(d)}}</td>
+      <td data-label="Próxima ação"><template v-if="d.state==='draft'&&s.data.policy?.approval"><button v-if="can('finance.approve')" type="button" class="link-button" @click="financeAction('invoice-actions/aprovar',d)">Aprovar despesa</button><span v-else>Aguardando aprovação</span></template>
+      <button v-else-if="can('finance.write')" type="button" class="link-button" @click="financeAction('invoice-actions/efetivar',d)">Efetivar despesa</button><span v-else>Aguardando efetivação</span></td></tr></tbody>
+    </table></div></section>
 
   <teleport :to="dialogTarget">
     <div v-if="s.form || s.detail" class="modal-backdrop">
@@ -133,6 +146,9 @@
               <div v-if="s.form.path==='products'" class="wide">
                 <button type="button" class="link-button" :aria-expanded="s.advanced" @click="s.advanced=!s.advanced">{{s.advanced?'Recolher dados opcionais':'Dados opcionais do produto'}}</button>
               </div>
+              <div v-if="s.context" class="wide" role="group" aria-label="Registro selecionado"><strong>{{readable(s.context.row)}}</strong>
+                <p>{{s.context.field==='line_id' ? financeDay(s.context.row.day)+' · '+accountName(s.context.row.account_id) : s.context.field==='title_id' ? 'Vencimento: '+financeDay(s.context.row.due) : resultLabel(s.context.row)}} · {{s.context.field==='title_id'?'Saldo: ':''}}{{financeAmount(s.context.row.balance??s.context.row.amount??s.context.row.data?.total)}}</p>
+              </div>
               <operation-field v-for="field in visibleFields()" :key="field.name" :form="s.values" :field="field" :lookup="lookup" :options="s.options"></operation-field>
               <div v-if="s.form.path==='lists' && can('materials.catalog')" class="wide"><label class="field">Novo produto nesta lista<input v-model="s.quick"></label><button type="button" class="btn btn-secondary" :disabled="!s.quick.trim()||s.busy" @click="guarded(quickProduct)">Cadastrar e incluir na lista</button></div>
               <div v-if="s.preview && s.form.path==='statements/preview'" class="wide"><h4>Prévia do extrato</h4><p>{{s.preview.items.length}} linhas · {{s.preview.items.filter(v=>v.duplicate).length}} duplicadas</p><ul><li v-for="r in s.preview.items">{{r.day}} · {{r.memo}} · {{money(r.amount)}} {{r.duplicate?'· já importada':''}}</li></ul><button class="btn btn-primary" type="button" :disabled="s.busy" @click="submit(true)">Confirmar importação</button></div>
@@ -147,6 +163,9 @@
         </form>
         <template v-else>
           <div v-if="page==='supplyLists'" class="modal-body"><h3>{{s.detail.name}}</h3><p>{{s.detail.audience.kind}}: {{s.detail.audience.name}} · {{s.detail.audience.year}} · {{s.detail.data.period}} · {{resultLabel(s.detail)}}</p><div class="table-scroll"><table><thead><tr><th>Material</th><th>Quantidade</th><th>Prazo</th></tr></thead><tbody><tr v-for="i in s.detail.data.items" :key="i.product_id"><th scope="row">{{i.description}}<small v-if="i.optional"> · Opcional</small></th><td>{{i.expected/1000}} {{i.unit}}</td><td>{{i.due || 'Não definido'}}</td></tr></tbody></table></div></div>
+          <div v-else-if="['finReceive','finPay'].includes(page)" class="modal-body"><h3>{{readable(s.detail)}}</h3><p>{{resultLabel(s.detail)}} · Vencimento: {{financeDay(s.detail.due)}}</p>
+            <dl><dt>Valor original</dt><dd>{{financeAmount(s.detail.amount)}}</dd><dt>{{page==='finPay'?'Pago':'Recebido'}}</dt><dd>{{financeAmount(s.detail.paid)}}</dd><dt>Saldo em aberto</dt><dd>{{financeAmount(s.detail.balance)}}</dd></dl>
+            <button v-if="can('finance.settle') && s.detail.balance>0" type="button" class="btn btn-primary" @click="financeAction('cash',s.detail)">{{page==='finPay'?'Registrar pagamento':'Registrar recebimento'}}</button></div>
           <div v-else class="modal-body"><h3>{{readable(s.detail)}}</h3><p>{{s.detail.id}} · {{resultLabel(s.detail)}} · {{money(s.detail.amount??s.detail.data?.total??0)}}</p><p v-for="i in s.detail.data?.items">{{i.label}} · {{i.quantity}} × {{money(i.price)}}</p></div>
           <footer class="modal-footer"><button type="button" class="btn btn-secondary" @click="closeDialog">Fechar</button></footer>
         </template>
