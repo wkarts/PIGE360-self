@@ -7972,6 +7972,11 @@ var PigeOperations;
                 category: '',
                 filter: '',
                 financeQuery: '',
+                materialQuery: '',
+                audienceFilter: '',
+                studentQuery: '',
+                reportView: 'saldos',
+                appliedStockQuery: '',
                 activeFilter: '',
                 saleFilter: '',
                 person: '',
@@ -8165,7 +8170,9 @@ var PigeOperations;
                         }
                     }
                     if (can('stock.read') && (props.page.startsWith('stock') || props.page === 'supplyDesk')) {
-                        s.stock = await call('/stock?' + stockQuery());
+                        const query = stockQuery();
+                        s.stock = await call('/stock?' + query);
+                        s.appliedStockQuery = query;
                         for (const k of ['locations', 'movements', 'requests', 'inventories'])
                             set(k, s.stock[k]);
                     }
@@ -8474,6 +8481,131 @@ var PigeOperations;
                 }
             }
             const listSearch = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+            // Same list vocabulary and controls as Cadastro Único, without changing the ledger or its scopes.
+            const materialPages = {
+                products: 'Descrição, código ou código de barras', supplyLists: 'Nome da lista, público ou período',
+                supplyDesk: 'Material ou lista do aluno', stockPlaces: 'Nome do local, prateleira, produto ou lote',
+                stockRequests: 'Material, local, lote, situação ou setor', stockLedger: 'Material, operação, local, lote ou motivo',
+                stockCount: 'Material, local, lote ou situação', stockReports: 'Material, local ou lote',
+            };
+            const materialHeadings = {
+                products: 'Catálogo de materiais', supplyLists: 'Listas cadastradas', supplyDesk: 'Conferir materiais do aluno',
+                stockPlaces: 'Locais de armazenamento', stockRequests: 'Requisições de material', stockLedger: 'Histórico de movimentações',
+                stockCount: 'Contagens registradas', stockReports: 'Consultar posição e histórico',
+            };
+            const materialActions = () => {
+                const forms = formList();
+                if (props.page === 'stockPlaces')
+                    return [...forms.filter(v => v.path === 'locations'), ...forms.filter(v => v.path !== 'locations')];
+                return forms;
+            };
+            const columns = {
+                products: ['Material', 'Código', 'Código de barras', 'Categoria', 'Situação', 'Uso'],
+                supplyLists: ['Lista', 'Público', 'Ano letivo', 'Período', 'Situação'],
+                stockPlaces: ['Local', 'Prateleira', 'Responsáveis'],
+                balances: ['Material', 'Local', 'Lote', 'Físico', 'Reservado', 'Disponível'],
+                stockRequests: ['Material', 'Local', 'Lote', 'Quantidade solicitada', 'Setor', 'Situação'],
+                demands: ['Solicitação docente', 'Local', 'Quantidade', 'Motivo'],
+                stockLedger: ['Material', 'Data', 'Operação', 'Local', 'Lote', 'Variação física', 'Saldo anterior', 'Saldo final', 'Motivo'],
+                stockCount: ['Material', 'Local', 'Lote', 'Saldo na contagem', 'Contado', 'Diferença', 'Situação'],
+            };
+            const formatQty = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
+            const quantity = (n) => n == null ? '—' : formatQty.format(n / 1000);
+            const nameMaps = Vue.computed(() => {
+                const locations = new Map((s.stock.locations || []).map((r) => [r.id, r.name]));
+                const products = new Map(choices('produtos').map((r) => [r.id, r.name]));
+                for (const r of s.stock.movements || [])
+                    if (r.data?.description)
+                        products.set(r.product_id, r.data.description);
+                return { locations, products };
+            });
+            function materialCells(key, r) {
+                const d = r.data || {}, a = r.audience || {}, place = nameMaps.value.locations.get(r.location_id || d.location_id) || '—';
+                const name = r.name || d.description || r.description || '—', lot = r.lot || d.lot || '—', status = resultLabel(r) || '—';
+                switch (key) {
+                    case 'products': return [name, r.code || '—', r.specs?.barcode || '—', r.specs?.category || '—', r.active ? 'Ativo' : 'Inativo', r.for_sale ? 'Disponível para venda' : 'Uso interno'];
+                    case 'supplyLists': return [name, [a.kind, a.name].filter(Boolean).join(': ') || '—', a.year || '—', d.period || '—', status];
+                    case 'stockPlaces': return [name, d.shelf || '—', d.managers?.length ? d.managers.length + ' vinculado(s)' : 'Sem restrição por responsável'];
+                    case 'balances': return [nameMaps.value.products.get(r.product_id) || 'Produto ' + r.product_id, place, lot, quantity(r.physical), quantity(r.reserved), quantity(r.available)];
+                    case 'demands': return [name, place, d.quantity ?? '—', d.reason || '—'];
+                    case 'stockRequests': return [name, place, lot, quantity(d.requested), d.sector || '—', status];
+                    case 'stockCount': return [name, place, lot, quantity(d.before), quantity(d.counted), quantity(d.counted - d.before), status];
+                    case 'stockLedger': return [name, financeDay(r.created_at), r.kind, place, lot, quantity(r.delta), quantity(r.before), quantity(r.after), d.reason || '—'];
+                    default: return [];
+                }
+            }
+            const materialGroups = Vue.computed(() => {
+                const key = props.page, query = listSearch(s.materialQuery);
+                function group(section, title, rows) {
+                    const entries = rows.map(row => ({ row, cells: materialCells(section, row) }))
+                        .filter(({ row, cells }) => (section !== 'supplyLists' || !s.audienceFilter || row.audience?.kind === s.audienceFilter)
+                        && (!query || listSearch(cells.join(' ')).includes(query)));
+                    return { section, title, entries, headers: columns[section], total: rows.length };
+                }
+                if (!materialPages[key] || key === 'supplyDesk')
+                    return [];
+                const balance = () => group('balances', 'Saldos por material e local', s.stock.balances || []);
+                if (key === 'stockReports')
+                    return [s.reportView === 'kardex' ? group('stockLedger', 'Histórico do Kardex', s.stock.movements || []) : balance()];
+                const main = group(key, PigeOperations.pages[key], records());
+                if (key === 'stockPlaces')
+                    return [main, balance()];
+                if (key === 'stockRequests')
+                    return [main, group('demands', 'Solicitações docentes pendentes', s.stock.demands || [])];
+                return [main];
+            });
+            const materialTotal = () => materialGroups.value.reduce((n, g) => n + g.entries.length, 0);
+            const checklistResults = Vue.computed(() => {
+                const q = listSearch(s.materialQuery);
+                return s.checklists.map(l => ({ ...l, items: (l.items || []).filter((i) => !q || listSearch(l.name + ' ' + i.description).includes(q)) })).filter(l => l.items.length);
+            });
+            function materialForm(path, row, kind) {
+                const form = actions[props.page]?.find(f => f.path === path);
+                if (!form || !can(form.permission))
+                    return;
+                return guarded(async () => {
+                    await startForm(form);
+                    if (path === 'stock-movements')
+                        Object.assign(s.values, { kind, request_id: row.id, product_id: row.data.product_id, location_id: row.data.location_id, lot: row.data.lot });
+                    else
+                        s.values.id = row.id;
+                    initialDialog = dialogValues();
+                });
+            }
+            async function searchReceptionStudent() {
+                s.student = '';
+                s.checklists = [];
+                s.materialQuery = '';
+                set('deliveries', []);
+                await lookup('alunos', s.studentQuery);
+            }
+            async function switchReceptionStudent() {
+                s.checklists = [];
+                set('deliveries', []);
+                s.materialQuery = '';
+                await reload();
+            }
+            function resetMaterialFilters() {
+                s.materialQuery = '';
+                s.audienceFilter = '';
+                if (props.page === 'products') {
+                    s.filter = '';
+                    s.category = '';
+                    s.activeFilter = '';
+                    s.saleFilter = '';
+                    return guarded(reload);
+                }
+                if (props.page === 'stockReports') {
+                    s.product = '';
+                    s.place = '';
+                    s.movementKind = '';
+                    s.lot = '';
+                    s.classId = '';
+                    s.student = '';
+                    s.service = '';
+                    return guarded(reload);
+                }
+            }
             const financeRows = () => {
                 const query = listSearch(s.financeQuery);
                 return records().filter(r => !query || listSearch(financeCells(r).join(' ')).includes(query));
@@ -8513,6 +8645,7 @@ var PigeOperations;
                 visibleFields,
                 publishList,
                 lookup,
+                materialPages, materialHeadings, materialActions, materialCells, materialGroups, materialTotal, checklistResults, quantity, materialForm, resetMaterialFilters, searchReceptionStudent, switchReceptionStudent,
                 records, financeColumns, financeCells, financeRows, financeDay, financeAmount, accountName, dashboardTotals,
                 readable,
                 resultLabel,

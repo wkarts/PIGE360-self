@@ -1721,7 +1721,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
   }
 },operations:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelSelect: _vModelSelect, normalizeClass: _normalizeClass, resolveComponent: _resolveComponent, createBlock: _createBlock, withModifiers: _withModifiers, Teleport: _Teleport } = _Vue
+    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, normalizeClass: _normalizeClass, createCommentVNode: _createCommentVNode, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, createTextVNode: _createTextVNode, withModifiers: _withModifiers, resolveComponent: _resolveComponent, createBlock: _createBlock, Teleport: _Teleport } = _Vue
 
     const _component_operation_field = _resolveComponent("operation-field")
 
@@ -1730,29 +1730,50 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       "aria-busy": s.busy,
       "data-workspace-dirty": dialogDirty()
     }, [
-      _createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h2", null, _toDisplayString(page==='finOverview'?'Indicadores da instituição':page==='finMatch'?'Extrato bancário':page==='finCash'?'Movimentações de caixa':page==='finPay'?'Títulos a pagar':page==='finReceive'?'Títulos a receber':page==='finSettings'?'Parâmetros da instituição':page==='finReports'?'Consultar relatórios':financeColumns[page]?'Consultar '+pages[page].toLocaleLowerCase('pt-BR'):pages[page]), 1), _createElementVNode("button", {
-        type: "button",
-        class: "btn btn-secondary",
-        disabled: s.busy,
-        onClick: $event => (guarded(reload))
-      }, "Atualizar", 8, ["disabled", "onClick"])]),
+      (materialPages[page])
+        ? (_openBlock(), _createElementBlock("header", {
+            key: 0,
+            class: "panel-header"
+          }, [_createElementVNode("h2", null, _toDisplayString(materialHeadings[page]), 1), _createElementVNode("div", { class: "actions" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(materialActions(), (form, i) => {
+            return (_openBlock(), _createElementBlock("button", {
+              type: "button",
+              key: form.path+form.name,
+              class: _normalizeClass(i?'btn btn-secondary':'btn btn-primary'),
+              disabled: s.busy,
+              onClick: $event => (guarded(()=>startForm(form)))
+            }, _toDisplayString(form.name), 11, ["disabled", "onClick"]))
+          }), 128)), _createElementVNode("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            disabled: s.busy,
+            onClick: $event => (guarded(reload))
+          }, "Atualizar", 8, ["disabled", "onClick"])])]))
+        : (_openBlock(), _createElementBlock("div", {
+            key: 1,
+            class: "panel-header"
+          }, [_createElementVNode("h2", null, _toDisplayString(page==='finOverview'?'Indicadores da instituição':page==='finMatch'?'Extrato bancário':page==='finCash'?'Movimentações de caixa':page==='finPay'?'Títulos a pagar':page==='finReceive'?'Títulos a receber':page==='finSettings'?'Parâmetros da instituição':page==='finReports'?'Consultar relatórios':financeColumns[page]?'Consultar '+pages[page].toLocaleLowerCase('pt-BR'):pages[page]), 1), _createElementVNode("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            disabled: s.busy,
+            onClick: $event => (guarded(reload))
+          }, "Atualizar", 8, ["disabled", "onClick"])])),
       (s.error && !s.form && !s.detail)
         ? (_openBlock(), _createElementBlock("p", {
-            key: 0,
+            key: 2,
             class: "alert error",
             role: "alert"
           }, _toDisplayString(s.error), 1))
         : _createCommentVNode("", true),
       (s.notice)
         ? (_openBlock(), _createElementBlock("p", {
-            key: 1,
+            key: 3,
             class: "alert success",
             role: "status"
           }, _toDisplayString(s.notice), 1))
         : _createCommentVNode("", true),
-      (formList().length)
+      (!materialPages[page]&&formList().length)
         ? (_openBlock(), _createElementBlock("div", {
-            key: 2,
+            key: 4,
             class: "toolbar"
           }, [_createElementVNode("button", {
             type: "button",
@@ -1771,33 +1792,110 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               }), 128))])]))
             : _createCommentVNode("", true)]))
         : _createCommentVNode("", true),
-      (page==='products')
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 3,
-            class: "form-grid"
-          }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Categoria"), _withDirectives(_createElementVNode("input", {
-            "onUpdate:modelValue": $event => ((s.category) = $event),
-            onChange: $event => (guarded(reload))
-          }, null, 40, ["onUpdate:modelValue", "onChange"]), [[_vModelText, s.category]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
-            "onUpdate:modelValue": $event => ((s.activeFilter) = $event),
-            onChange: $event => (guarded(reload))
-          }, [_createElementVNode("option", { value: "" }, "Todas"), _createElementVNode("option", { value: "true" }, "Ativos"), _createElementVNode("option", { value: "false" }, "Inativos")], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, s.activeFilter]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Uso comercial"), _withDirectives(_createElementVNode("select", {
-            "onUpdate:modelValue": $event => ((s.saleFilter) = $event),
-            onChange: $event => (guarded(reload))
-          }, [_createElementVNode("option", { value: "" }, "Todos"), _createElementVNode("option", { value: "true" }, "Disponível para venda"), _createElementVNode("option", { value: "false" }, "Uso interno")], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, s.saleFilter]])])]))
-        : _createCommentVNode("", true),
-      (page==='products')
-        ? (_openBlock(), _createElementBlock("label", {
-            key: 4,
-            class: "field"
-          }, [_createTextVNode("Buscar por descrição, código ou código de barras"), _withDirectives(_createElementVNode("input", {
-            "onUpdate:modelValue": $event => ((s.filter) = $event),
-            type: "search",
-            onChange: $event => (guarded(reload))
-          }, null, 40, ["onUpdate:modelValue", "onChange"]), [[_vModelText, s.filter]])]))
+      (materialPages[page])
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [
+            (page==='supplyDesk')
+              ? (_openBlock(), _createElementBlock("form", {
+                  key: 0,
+                  class: "filter-bar",
+                  onSubmit: _withModifiers($event => (guarded(searchReceptionStudent)), ["prevent"])
+                }, [_createElementVNode("label", { class: "search-field" }, [_createElementVNode("span", { "aria-hidden": "true" }, "⌕"), _withDirectives(_createElementVNode("input", {
+                  type: "search",
+                  "aria-label": "Pesquisar aluno",
+                  placeholder: "Buscar aluno pelo nome…",
+                  "onUpdate:modelValue": $event => ((s.studentQuery) = $event)
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.studentQuery]])]), _createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  disabled: s.busy
+                }, "Buscar aluno", 8, ["disabled"]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Aluno"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((s.student) = $event),
+                  disabled: s.busy,
+                  onChange: $event => (guarded(switchReceptionStudent))
+                }, [_createElementVNode("option", { value: "" }, "Selecione o aluno"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(choices('alunos'), (v) => {
+                  return (_openBlock(), _createElementBlock("option", {
+                    key: v.id,
+                    value: v.id
+                  }, _toDisplayString(v.name), 9, ["value"]))
+                }), 128))], 40, ["onUpdate:modelValue", "disabled", "onChange"]), [[_vModelSelect, s.student]])])], 40, ["onSubmit"]))
+              : _createCommentVNode("", true),
+            (page!=='supplyDesk'||s.student)
+              ? (_openBlock(), _createElementBlock("form", {
+                  key: 1,
+                  class: "filter-bar",
+                  onSubmit: _withModifiers($event => (page==='products' && guarded(reload)), ["prevent"])
+                }, [
+                  _createElementVNode("label", { class: "search-field" }, [_createElementVNode("span", { "aria-hidden": "true" }, "⌕"), (page==='products')
+                    ? _withDirectives((_openBlock(), _createElementBlock("input", {
+                        key: 0,
+                        type: "search",
+                        "onUpdate:modelValue": $event => ((s.filter) = $event),
+                        "aria-label": "Buscar registros",
+                        placeholder: materialPages[page]+'…'
+                      }, null, 8, ["onUpdate:modelValue", "placeholder"])), [[_vModelText, s.filter]])
+                    : _withDirectives((_openBlock(), _createElementBlock("input", {
+                        key: 1,
+                        type: "search",
+                        "onUpdate:modelValue": $event => ((s.materialQuery) = $event),
+                        "aria-label": "Buscar registros",
+                        placeholder: materialPages[page]+'…'
+                      }, null, 8, ["onUpdate:modelValue", "placeholder"])), [[_vModelText, s.materialQuery]])]),
+                  (page==='products')
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        class: "btn btn-secondary",
+                        disabled: s.busy
+                      }, "Buscar", 8, ["disabled"]))
+                    : _createCommentVNode("", true),
+                  (page!=='supplyDesk')
+                    ? (_openBlock(), _createElementBlock("span", {
+                        key: 1,
+                        class: "muted small",
+                        role: "status"
+                      }, _toDisplayString(materialTotal()) + " registros" + _toDisplayString(page==='products'&&s.products.length>=500?' exibidos (limite por consulta)':''), 1))
+                    : _createCommentVNode("", true),
+                  (s.materialQuery||s.audienceFilter||(page==='products'&&(s.filter||s.category||s.saleFilter||s.activeFilter))||(page==='stockReports'&&s.appliedStockQuery))
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 2,
+                        type: "button",
+                        class: "link-button",
+                        disabled: s.busy,
+                        onClick: resetMaterialFilters
+                      }, "Limpar filtros", 8, ["disabled", "onClick"]))
+                    : _createCommentVNode("", true)
+                ], 40, ["onSubmit"]))
+              : _createCommentVNode("", true),
+            (page==='products')
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 2,
+                  class: "form-grid",
+                  role: "group",
+                  "aria-label": "Filtros de produtos"
+                }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Categoria"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((s.category) = $event),
+                  disabled: s.busy,
+                  onChange: $event => (guarded(reload))
+                }, null, 40, ["onUpdate:modelValue", "disabled", "onChange"]), [[_vModelText, s.category]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((s.activeFilter) = $event),
+                  disabled: s.busy,
+                  onChange: $event => (guarded(reload))
+                }, [_createElementVNode("option", { value: "" }, "Todas"), _createElementVNode("option", { value: "true" }, "Ativos"), _createElementVNode("option", { value: "false" }, "Inativos")], 40, ["onUpdate:modelValue", "disabled", "onChange"]), [[_vModelSelect, s.activeFilter]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Uso comercial"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((s.saleFilter) = $event),
+                  disabled: s.busy,
+                  onChange: $event => (guarded(reload))
+                }, [_createElementVNode("option", { value: "" }, "Todos"), _createElementVNode("option", { value: "true" }, "Disponível para venda"), _createElementVNode("option", { value: "false" }, "Uso interno")], 40, ["onUpdate:modelValue", "disabled", "onChange"]), [[_vModelSelect, s.saleFilter]])])]))
+              : _createCommentVNode("", true),
+            (page==='supplyLists')
+              ? (_openBlock(), _createElementBlock("label", {
+                  key: 3,
+                  class: "record-archive-filter"
+                }, [_createTextVNode("Lista por"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.audienceFilter) = $event) }, [_createElementVNode("option", { value: "" }, "Todos os públicos"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['Turma','Série','Aluno'], (kind) => {
+                  return (_openBlock(), _createElementBlock("option", { key: kind }, _toDisplayString(kind), 1))
+                }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.audienceFilter]])]))
+              : _createCommentVNode("", true)
+          ], 64))
         : _createCommentVNode("", true),
       (page==='finOverview')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [_createElementVNode("div", {
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 6 }, [_createElementVNode("div", {
             class: "stats-grid",
             role: "group",
             "aria-label": "Indicadores financeiros"
@@ -1854,7 +1952,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='finCash'&&s.data.accounts?.length)
         ? (_openBlock(), _createElementBlock("div", {
-            key: 6,
+            key: 7,
             class: "stats-grid",
             role: "group",
             "aria-label": "Saldos das contas"
@@ -1866,53 +1964,63 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
           }), 128))]))
         : _createCommentVNode("", true),
       (page==='supplyDesk')
-        ? (_openBlock(), _createElementBlock("div", { key: 7 }, [
-            _createElementVNode("label", { class: "field" }, [_createTextVNode("Pesquisar aluno"), _createElementVNode("input", {
-              type: "search",
-              placeholder: "Nome do aluno",
-              onChange: $event => (guarded(()=>lookup('alunos',$event.target.value)))
-            }, null, 40, ["onChange"])]),
-            _createElementVNode("label", { class: "field" }, [_createTextVNode("Aluno"), _withDirectives(_createElementVNode("select", {
-              "onUpdate:modelValue": $event => ((s.student) = $event),
-              onChange: $event => (guarded(reload))
-            }, [_createElementVNode("option", { value: "" }, "Selecione o aluno"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(choices('alunos'), (v) => {
-              return (_openBlock(), _createElementBlock("option", { value: v.id }, _toDisplayString(v.name), 9, ["value"]))
-            }), 256))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, s.student]])]),
-            (!s.student)
-              ? (_openBlock(), _createElementBlock("p", {
-                  key: 0,
+        ? (_openBlock(), _createElementBlock("section", {
+            key: 8,
+            "aria-label": "Conferência por aluno"
+          }, [(!s.student)
+            ? (_openBlock(), _createElementBlock("div", {
+                key: 0,
+                class: "empty-state"
+              }, [_createElementVNode("h3", null, "Selecione um aluno"), _createElementVNode("p", null, "Consulte as listas publicadas e a conferência individual dos materiais.")]))
+            : (!s.busy && !s.error && !checklistResults.length)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 1,
                   class: "empty-state"
-                }, "Selecione um aluno para consultar suas listas e o histórico de conferência."))
-              : (!s.busy && !s.checklists.length)
-                ? (_openBlock(), _createElementBlock("p", {
-                    key: 1,
-                    class: "empty-state"
-                  }, "Nenhuma lista publicada para este aluno."))
-                : _createCommentVNode("", true),
-            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.checklists, (l) => {
-              return (_openBlock(), _createElementBlock("article", {
-                class: "panel",
-                key: l.id
-              }, [_createElementVNode("h3", null, _toDisplayString(l.name), 1), _createElementVNode("p", null, _toDisplayString(l.audience.kind) + ": " + _toDisplayString(l.audience.name) + " · " + _toDisplayString(l.audience.year) + " · " + _toDisplayString(l.period), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(l.items, (r) => {
-                return (_openBlock(), _createElementBlock("div", { key: r.product_id }, [_createElementVNode("strong", null, _toDisplayString(r.description), 1), _createTextVNode(" · Previsto " + _toDisplayString(r.expected/1000) + " · Recebido " + _toDisplayString(r.received/1000) + " · Dispensado " + _toDisplayString(r.waived/1000) + " · Pendente " + _toDisplayString(r.pending/1000) + " · Em custódia " + _toDisplayString(r.custody/1000) + " · Utilizado " + _toDisplayString(r.consumed/1000), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.history, (e) => {
-                  return (_openBlock(), _createElementBlock("button", {
-                    type: "button",
-                    class: "link-button",
-                    onClick: $event => (download('/receipt/delivery/'+e.id+'.pdf','comprovante.pdf'))
-                  }, _toDisplayString(e.day) + " · " + _toDisplayString(e.kind) + " · Comprovante", 9, ["onClick"]))
-                }), 256))]))
-              }), 128))]))
-            }), 128))
-          ]))
+                }, [_createElementVNode("h3", null, _toDisplayString(s.materialQuery?'Nenhum resultado para a busca':'Nenhuma lista publicada para este aluno'), 1)]))
+              : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(checklistResults, (l) => {
+            return (_openBlock(), _createElementBlock("section", {
+              key: l.id,
+              "aria-label": l.name
+            }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, _toDisplayString(l.name), 1), _createElementVNode("p", { class: "muted" }, _toDisplayString(l.audience.kind) + ": " + _toDisplayString(l.audience.name) + " · " + _toDisplayString(l.audience.year) + " · " + _toDisplayString(l.period), 1)])]), _createElementVNode("div", {
+              class: "table-scroll record-list",
+              role: "region",
+              "aria-label": 'Materiais de '+l.name,
+              tabindex: "0"
+            }, [_createElementVNode("table", null, [_createElementVNode("caption", { class: "sr-only" }, _toDisplayString(l.name), 1), _createElementVNode("thead", null, [_createElementVNode("tr", null, [_createElementVNode("th", { scope: "col" }, "Material"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['Previsto','Recebido','Dispensado','Pendente','Em custódia','Utilizado','Comprovantes'], (v) => {
+              return (_openBlock(), _createElementBlock("th", {
+                scope: "col",
+                key: v
+              }, _toDisplayString(v), 1))
+            }), 128))])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(l.items, (r) => {
+              return (_openBlock(), _createElementBlock("tr", { key: r.product_id }, [_createElementVNode("td", { "data-label": "Material" }, [_createElementVNode("strong", null, _toDisplayString(r.description), 1)]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList([['expected','Previsto'],['received','Recebido'],['waived','Dispensado'],['pending','Pendente'],['custody','Em custódia'],['consumed','Utilizado']], ([k,label]) => {
+                return (_openBlock(), _createElementBlock("td", {
+                  key: k,
+                  "data-label": label
+                }, _toDisplayString(quantity(r[k])), 9, ["data-label"]))
+              }), 128)), _createElementVNode("td", { "data-label": "Comprovantes" }, [_createElementVNode("div", { class: "actions compact" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.history, (e) => {
+                return (_openBlock(), _createElementBlock("button", {
+                  key: e.id,
+                  type: "button",
+                  class: "link-button",
+                  onClick: $event => (download('/receipt/delivery/'+e.id+'.pdf','comprovante.pdf'))
+                }, _toDisplayString(financeDay(e.day)) + " · " + _toDisplayString(e.kind), 9, ["onClick"]))
+              }), 128)), (!r.history.length)
+                ? (_openBlock(), _createElementBlock("span", {
+                    key: 0,
+                    class: "muted"
+                  }, "Sem registros"))
+                : _createCommentVNode("", true)])])]))
+            }), 128))])])], 8, ["aria-label"])], 8, ["aria-label"]))
+          }), 128))]))
         : _createCommentVNode("", true),
       (page==='finMatch'&&s.account&&can('finance.reconcile'))
-        ? (_openBlock(), _createElementBlock("details", { key: 8 }, [_createElementVNode("summary", null, "Histórico das importações"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList((s.data.imports||[]).filter(v=>v.account_id===s.account), (batch) => {
+        ? (_openBlock(), _createElementBlock("details", { key: 9 }, [_createElementVNode("summary", null, "Histórico das importações"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList((s.data.imports||[]).filter(v=>v.account_id===s.account), (batch) => {
             return (_openBlock(), _createElementBlock("p", { key: batch.id }, [_createTextVNode(_toDisplayString(batch.name) + " · " + _toDisplayString(batch.lines) + " linha(s) · " + _toDisplayString(batch.duplicates) + " duplicada(s)", 1), _createElementVNode("br"), _createElementVNode("small", null, "SHA-256 " + _toDisplayString(batch.sha256), 1)]))
           }), 128))]))
         : _createCommentVNode("", true),
       (page==='finMatch'&&can('finance.reconcile'))
         ? (_openBlock(), _createElementBlock("label", {
-            key: 9,
+            key: 10,
             class: "field"
           }, [_createTextVNode("Conta do extrato"), _createElementVNode("select", {
             "aria-label": "Conta do extrato",
@@ -1925,13 +2033,13 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='finMatch'&&s.account&&s.busy)
         ? (_openBlock(), _createElementBlock("p", {
-            key: 10,
+            key: 11,
             class: "muted",
             role: "status"
           }, "Carregando o extrato da conta selecionada…"))
         : _createCommentVNode("", true),
       (page==='finReports')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 11 }, [_createElementVNode("div", {
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 12 }, [_createElementVNode("div", {
             class: "form-grid",
             role: "group",
             "aria-label": "Filtros do relatório"
@@ -2009,7 +2117,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (page==='finSettings'&&s.data.policy)
-        ? (_openBlock(), _createElementBlock("section", { key: 12 }, [_createElementVNode("div", {
+        ? (_openBlock(), _createElementBlock("section", { key: 13 }, [_createElementVNode("div", {
             class: "table-scroll record-list",
             role: "region",
             "aria-label": "Parâmetros financeiros",
@@ -2018,8 +2126,10 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='stockReports')
         ? (_openBlock(), _createElementBlock("div", {
-            key: 13,
-            class: "form-grid"
+            key: 14,
+            class: "filter-bar",
+            role: "group",
+            "aria-label": "Filtros do relatório"
           }, [
             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList([['product','Produto','produtos'],['place','Local','locations'],['classId','Turma','turmas'],['student','Aluno','alunos']], ([key,label,source]) => {
               return (_openBlock(), _createElementBlock("label", { class: "field" }, [_createTextVNode(_toDisplayString(label), 1), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s[key]) = $event) }, [_createElementVNode("option", { value: "" }, "Todos"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(choices(source), (v) => {
@@ -2035,25 +2145,149 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             }, "Aplicar filtros", 8, ["onClick"])
           ]))
         : _createCommentVNode("", true),
-      (page==='stockReports'||page==='stockPlaces')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 14 }, [(can('stock.export'))
-            ? (_openBlock(), _createElementBlock("div", {
-                key: 0,
-                class: "toolbar"
-              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['saldos','kardex'], (v) => {
-                return (_openBlock(), _createElementBlock("span", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['pdf','xlsx','csv'], (fmt) => {
-                  return (_openBlock(), _createElementBlock("button", {
-                    class: "link-button",
-                    onClick: $event => (download('/stock-report?view='+v+'&fmt='+fmt+'&'+stockQuery(),v+'.'+fmt))
-                  }, _toDisplayString(v) + " · " + _toDisplayString(fmt.toUpperCase()), 9, ["onClick"]))
-                }), 256))]))
-              }), 256))]))
-            : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.stock.balances, (r) => {
-            return (_openBlock(), _createElementBlock("article", { class: "panel" }, _toDisplayString(s.stock.movements.find(m=>m.product_id===r.product_id)?.data.description) + " · " + _toDisplayString(choices('locations').find(l=>l.id===r.location_id)?.name) + " · Lote " + _toDisplayString(r.lot||'—') + " · Físico " + _toDisplayString(r.physical/1000) + " · Reservado " + _toDisplayString(r.reserved/1000) + " · Disponível " + _toDisplayString(r.available/1000), 1))
-          }), 256))], 64))
+      (page==='stockReports')
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 15 }, [_createElementVNode("label", { class: "record-archive-filter" }, [_createTextVNode("Relatório"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.reportView) = $event) }, [_createElementVNode("option", { value: "saldos" }, "Saldos por material e local"), _createElementVNode("option", { value: "kardex" }, "Histórico do Kardex")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.reportView]])]), _createElementVNode("p", { class: "muted small" }, "Produto, local e lote filtram os saldos. Tipo, turma, aluno e setor filtram o histórico do Kardex.")], 64))
         : _createCommentVNode("", true),
+      ((page==='stockReports'||page==='stockPlaces')&&can('stock.export'))
+        ? (_openBlock(), _createElementBlock("div", {
+            key: 16,
+            class: "toolbar",
+            role: "group",
+            "aria-label": "Exportações com os filtros aplicados"
+          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList((page==='stockReports'?[s.reportView]:['saldos','kardex']), (v) => {
+            return (_openBlock(), _createElementBlock("span", { key: v }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['pdf','xlsx','csv'], (fmt) => {
+              return (_openBlock(), _createElementBlock("button", {
+                key: fmt,
+                type: "button",
+                class: "link-button",
+                disabled: s.busy,
+                onClick: $event => (download('/stock-report?view='+v+'&fmt='+fmt+'&'+s.appliedStockQuery,v+'.'+fmt))
+              }, "Exportar " + _toDisplayString(v) + " · " + _toDisplayString(fmt.toUpperCase()), 9, ["disabled", "onClick"]))
+            }), 128))]))
+          }), 128)), (s.materialQuery)
+            ? (_openBlock(), _createElementBlock("small", {
+                key: 0,
+                class: "muted"
+              }, "A busca por texto filtra a tela, não a exportação."))
+            : _createCommentVNode("", true)]))
+        : _createCommentVNode("", true),
+      (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(materialGroups, (g) => {
+        return (_openBlock(), _createElementBlock("section", {
+          key: g.section,
+          "aria-label": g.title
+        }, [(g.title!==pages[page])
+          ? (_openBlock(), _createElementBlock("h3", {
+              key: 0,
+              class: "panel-header"
+            }, _toDisplayString(g.title), 1))
+          : _createCommentVNode("", true), (g.entries.length)
+          ? (_openBlock(), _createElementBlock("div", {
+              key: 1,
+              class: "table-scroll record-list",
+              role: "region",
+              "aria-label": 'Resultados: '+g.title,
+              tabindex: "0"
+            }, [_createElementVNode("table", null, [_createElementVNode("caption", { class: "sr-only" }, _toDisplayString(g.title), 1), _createElementVNode("thead", null, [_createElementVNode("tr", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(g.headers, (col) => {
+              return (_openBlock(), _createElementBlock("th", {
+                key: col,
+                scope: "col"
+              }, _toDisplayString(col), 1))
+            }), 128)), (['products','supplyLists','stockCount','stockRequests','stockLedger','demands'].includes(g.section))
+              ? (_openBlock(), _createElementBlock("th", {
+                  key: 0,
+                  scope: "col"
+                }, "Ações"))
+              : _createCommentVNode("", true)])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(g.entries, ({row:r,cells}) => {
+              return (_openBlock(), _createElementBlock("tr", { key: r.id||JSON.stringify([r.product_id,r.location_id,r.lot]) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(cells, (value, i) => {
+                return (_openBlock(), _createElementBlock("td", {
+                  "data-label": g.headers[i],
+                  key: i
+                }, [(i===0)
+                  ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(value), 1))
+                  : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createTextVNode(_toDisplayString(value), 1)], 64)), (g.section==='stockLedger'&&i===0&&r.unit_cost!=null)
+                  ? (_openBlock(), _createElementBlock("small", { key: 2 }, " · Custo unitário " + _toDisplayString(money(r.unit_cost)), 1))
+                  : _createCommentVNode("", true)], 8, ["data-label"]))
+              }), 128)), (['products','supplyLists','stockCount','stockRequests','stockLedger','demands'].includes(g.section))
+                ? (_openBlock(), _createElementBlock("td", {
+                    key: 0,
+                    "data-label": "Ações"
+                  }, [_createElementVNode("div", { class: "record-value" }, [_createElementVNode("div", { class: "actions compact" }, [
+                    (g.section==='supplyLists')
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 0,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (openDetail(r))
+                        }, "Ver itens", 8, ["onClick"]))
+                      : _createCommentVNode("", true),
+                    (g.section==='supplyLists' && r.state==='draft' && can('materials.lists'))
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 1,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (guarded(()=>publishList(r)))
+                        }, "Publicar", 8, ["onClick"]))
+                      : _createCommentVNode("", true),
+                    (g.section==='products'&&can('materials.catalog'))
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 2,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (guarded(()=>startForm(editProduct,r)))
+                        }, "Editar", 8, ["onClick"]))
+                      : _createCommentVNode("", true),
+                    ((g.section==='products'&&r.specs?.photo_id)||(g.section==='stockLedger'&&r.data?.file_id))
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 3,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (download('/attachments/'+(g.section==='products'?'product':'stock')+'/'+r.id,'anexo'))
+                        }, "Baixar anexo", 8, ["onClick"]))
+                      : _createCommentVNode("", true),
+                    (g.section==='stockLedger')
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 4,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (download('/receipt/stock/'+r.id+'.pdf','comprovante.pdf'))
+                        }, "Comprovante", 8, ["onClick"]))
+                      : _createCommentVNode("", true),
+                    (g.section==='stockRequests'&&can('stock.issue')&&['reserved','partial'].includes(r.state))
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 5,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (materialForm('stock-movements',r,'atendimento'))
+                        }, "Atender requisição", 8, ["onClick"]))
+                      : _createCommentVNode("", true),
+                    (g.section==='stockCount'&&r.state==='review'&&can('stock.adjust'))
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 6,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (materialForm('inventory-adjustments',r))
+                        }, "Revisar ajuste", 8, ["onClick"]))
+                      : _createCommentVNode("", true),
+                    (g.section==='demands'&&can('stock.issue'))
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 7,
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => (guarded(()=>reserveDemand(r)))
+                        }, "Separar e reservar", 8, ["onClick"]))
+                      : _createCommentVNode("", true)
+                  ])])]))
+                : _createCommentVNode("", true)]))
+            }), 128))])])], 8, ["aria-label"]))
+          : (!s.busy&&!s.error)
+            ? (_openBlock(), _createElementBlock("div", {
+                key: 2,
+                class: "empty-state"
+              }, [_createElementVNode("h3", null, _toDisplayString(s.materialQuery||s.audienceFilter||(page==='products'&&(s.filter||s.category||s.activeFilter||s.saleFilter))||(page==='stockReports'&&s.appliedStockQuery)?'Nenhum resultado para os filtros':'Nenhum registro em '+g.title.toLocaleLowerCase('pt-BR')), 1)]))
+            : _createCommentVNode("", true)], 8, ["aria-label"]))
+      }), 128)),
       (financeColumns[page])
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 15 }, [(records().length)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 17 }, [(records().length)
             ? (_openBlock(), _createElementBlock("div", {
                 key: 0,
                 class: "filter-bar"
@@ -2187,131 +2421,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   : _createCommentVNode("", true)]))
               : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
-      (!financeColumns[page]&&!records().length&&!s.busy&&!['finSettings','stockReports','finReports','finOverview','supplyDesk'].includes(page))
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 16,
-            class: "empty-state"
-          }, "Nenhum registro encontrado."))
-        : _createCommentVNode("", true),
-      (page==='stockRequests')
-        ? (_openBlock(true), _createElementBlock(_Fragment, { key: 17 }, _renderList(s.stock.demands, (d) => {
-            return (_openBlock(), _createElementBlock("article", { class: "panel" }, [_createElementVNode("strong", null, "Solicitação docente · " + _toDisplayString(d.name), 1), _createElementVNode("p", null, _toDisplayString(d.data.quantity) + " · " + _toDisplayString(d.data.reason), 1), (can('stock.issue'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 0,
-                  class: "btn btn-secondary",
-                  onClick: $event => (guarded(()=>reserveDemand(d)))
-                }, "Separar e reservar", 8, ["onClick"]))
-              : _createCommentVNode("", true)]))
-          }), 256))
-        : _createCommentVNode("", true),
-      (!financeColumns[page]&&records().length)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 18,
-            class: "table-scroll"
-          }, [_createElementVNode("table", null, [_createElementVNode("thead", null, [_createElementVNode("tr", null, [
-            _createElementVNode("th", { scope: "col" }, "Descrição"),
-            _createElementVNode("th", { scope: "col" }, "Situação"),
-            (page==='products')
-              ? (_openBlock(), _createElementBlock("th", {
-                  key: 0,
-                  scope: "col"
-                }, "Identificação"))
-              : (_openBlock(), _createElementBlock("th", {
-                  key: 1,
-                  scope: "col"
-                }, "Dados do registro")),
-            _createElementVNode("th", { scope: "col" }, "Ações")
-          ])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(records(), (r) => {
-            return (_openBlock(), _createElementBlock("tr", { key: r.id }, [
-              _createElementVNode("th", { scope: "row" }, _toDisplayString(readable(r)), 1),
-              _createElementVNode("td", null, [(page==='products')
-                ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createTextVNode(_toDisplayString(r.active?'Ativo':'Inativo') + " · " + _toDisplayString(r.for_sale?'Disponível para venda':'Uso interno'), 1)], 64))
-                : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createTextVNode(_toDisplayString(resultLabel(r)||'—'), 1)], 64))]),
-              (page==='products')
-                ? (_openBlock(), _createElementBlock("td", { key: 0 }, _toDisplayString([r.code,r.barcode,r.category].filter(Boolean).join(' · ')||'—'), 1))
-                : (page==='supplyLists')
-                  ? (_openBlock(), _createElementBlock("td", { key: 1 }, _toDisplayString(r.audience.kind) + ": " + _toDisplayString(r.audience.name) + " · " + _toDisplayString(r.audience.year) + " · " + _toDisplayString(r.data.period), 1))
-                  : (_openBlock(), _createElementBlock("td", { key: 2 }, [
-                      (r.due)
-                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createTextVNode("Vencimento " + _toDisplayString(r.due), 1)], 64))
-                        : _createCommentVNode("", true),
-                      (r.amount!=null)
-                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createTextVNode(" · " + _toDisplayString(money(r.amount)), 1)], 64))
-                        : _createCommentVNode("", true),
-                      (r.balance!=null)
-                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [_createTextVNode(" · Saldo " + _toDisplayString(money(r.balance)), 1)], 64))
-                        : _createCommentVNode("", true),
-                      (r.kind==='recurrence')
-                        ? (_openBlock(), _createElementBlock("p", { key: 3 }, "Próximo ciclo " + _toDisplayString(r.data.next) + " · A cada " + _toDisplayString(r.data.interval) + " mês(es)", 1))
-                        : _createCommentVNode("", true),
-                      (r.data?.total!=null)
-                        ? (_openBlock(), _createElementBlock("p", { key: 4 }, "Total " + _toDisplayString(money(r.data.total)) + " · " + _toDisplayString(r.data.installments) + " parcela(s)", 1))
-                        : _createCommentVNode("", true),
-                      (r.suggestions?.length)
-                        ? (_openBlock(), _createElementBlock("p", { key: 5 }, "Correspondências possíveis · " + _toDisplayString(r.suggestions.map(v=>v.ref+' '+money(v.amount)).join(' · ')), 1))
-                        : _createCommentVNode("", true),
-                      (r.delta!=null)
-                        ? (_openBlock(), _createElementBlock("p", { key: 6 }, _toDisplayString(r.kind) + " · " + _toDisplayString(r.data.description) + " · " + _toDisplayString(r.before/1000) + " → " + _toDisplayString(r.after/1000) + " · " + _toDisplayString(r.data.reason), 1))
-                        : _createCommentVNode("", true),
-                      (page==='stockLedger'&&r.unit_cost!=null)
-                        ? (_openBlock(), _createElementBlock("span", { key: 7 }, "Custo unitário " + _toDisplayString(money(r.unit_cost)), 1))
-                        : _createCommentVNode("", true)
-                    ])),
-              _createElementVNode("td", null, [_createElementVNode("div", { class: "actions" }, [
-                (page==='supplyLists')
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 0,
-                      type: "button",
-                      class: "link-button",
-                      onClick: $event => (openDetail(r))
-                    }, "Ver itens", 8, ["onClick"]))
-                  : _createCommentVNode("", true),
-                (page==='supplyLists' && r.state==='draft' && can('materials.lists'))
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 1,
-                      type: "button",
-                      class: "link-button",
-                      onClick: $event => (guarded(()=>publishList(r)))
-                    }, "Publicar", 8, ["onClick"]))
-                  : _createCommentVNode("", true),
-                (page==='products'&&can('materials.catalog'))
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 2,
-                      type: "button",
-                      class: "link-button",
-                      onClick: $event => (guarded(()=>startForm(editProduct,r)))
-                    }, "Editar", 8, ["onClick"]))
-                  : _createCommentVNode("", true),
-                (['finInvoices','finReceive','finPay'].includes(page))
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 3,
-                      type: "button",
-                      class: "link-button",
-                      onClick: $event => (openDetail(r))
-                    }, "Ver detalhes", 8, ["onClick"]))
-                  : _createCommentVNode("", true),
-                (r.data?.file_id||r.specs?.photo_id)
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 4,
-                      type: "button",
-                      class: "link-button",
-                      onClick: $event => (download('/attachments/'+(page==='products'?'product':page==='finCash'?'cash':page==='stockLedger'?'stock':page==='finInvoices'?'invoice':'title')+'/'+r.id,'anexo'))
-                    }, "Baixar anexo", 8, ["onClick"]))
-                  : _createCommentVNode("", true),
-                (page==='finCash'||page==='stockLedger')
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 5,
-                      type: "button",
-                      class: "link-button",
-                      onClick: $event => (download('/receipt/'+(page==='finCash'?'cash':'stock')+'/'+r.id+'.pdf','comprovante.pdf'))
-                    }, "Comprovante", 8, ["onClick"]))
-                  : _createCommentVNode("", true)
-              ])])
-            ]))
-          }), 128))])])]))
-        : _createCommentVNode("", true),
       (page==='finPay')
-        ? (_openBlock(), _createElementBlock("section", { key: 19 }, [_createElementVNode("h3", null, "Despesas para análise"), (!expensesForReview().length && !s.busy)
+        ? (_openBlock(), _createElementBlock("section", { key: 18 }, [_createElementVNode("h3", null, "Despesas para análise"), (!expensesForReview().length && !s.busy)
             ? (_openBlock(), _createElementBlock("p", {
                 key: 0,
                 class: "muted"
