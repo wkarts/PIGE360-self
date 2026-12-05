@@ -2319,14 +2319,14 @@ var PigeOperator;
     function settingsActions(element) {
         const form = element.querySelector('form.argws-settings');
         const save = form?.querySelector('button[type="submit"]');
-        const reset = form?.querySelector('button[type="button"]');
+        const reset = form?.querySelector('button[data-action="reset"]');
         if (!form || !save || !reset)
             return () => { };
-        const inputs = Array.from(form.querySelectorAll('input[name]'));
+        const inputs = Array.from(form.querySelectorAll('input[name],select[name]'));
         let persisted;
         const changed = () => Boolean(persisted && inputs.some(input => input.name === 'api_key'
             ? input.value.trim() !== ''
-            : input.type === 'checkbox'
+            : input instanceof HTMLInputElement && input.type === 'checkbox'
                 ? input.checked !== (persisted?.[input.name] === true)
                 : input.value.trim() !== String(persisted?.[input.name] ?? '')));
         const actions = document.createElement('div');
@@ -2367,7 +2367,7 @@ var PigeOperator;
         return data => { if (data && typeof data === 'object')
             persisted = data; };
     }
-    PigeOperator.component = { props: { root: { type: String, required: true }, transport: { type: Function, required: true }, download: { type: Function, required: true }, period: { type: String, default: 'all' }, unit: { type: String, default: 'all' }, label: { type: String, default: 'Instituição ativa' }, docked: Boolean, configuration: Boolean, close: Function, settings: Function }, render: PigeRenders.assistantOperator,
+    PigeOperator.component = { props: { root: { type: String, required: true }, transport: { type: Function, required: true }, download: { type: Function, required: true }, period: { type: String, default: 'all' }, unit: { type: String, default: 'all' }, periodLabel: { type: String, default: '' }, unitLabel: { type: String, default: '' }, label: { type: String, default: 'Instituição ativa' }, docked: Boolean, configuration: Boolean, close: Function, settings: Function }, render: PigeRenders.assistantOperator,
         setup(props) {
             const state = Vue.reactive({ target: 'assistant-' + crypto.randomUUID(), error: '' });
             let panel, sequence = 0;
@@ -2391,7 +2391,7 @@ var PigeOperator;
                         if (token !== sequence)
                             throw new DOMException('Contexto alterado', 'AbortError');
                         const body = options.body instanceof FormData ? options.body : options.body === undefined ? undefined : JSON.stringify(options.body);
-                        const result = await props.transport(root + '/assistant/v2' + path, { method: options.method, body, headers, signal: controller.signal });
+                        const result = await props.transport(root + '/assistant/v2' + path, { method: options.method, body, headers, signal: options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal, onUploadProgress: options.onUploadProgress });
                         if (token !== sequence)
                             throw new DOMException('Contexto alterado', 'AbortError');
                         return result;
@@ -2403,12 +2403,12 @@ var PigeOperator;
                                 const result = await request('/settings', options);
                                 sync(result);
                                 return result;
-                            } });
+                            }, models: (options) => request('/models', options) });
                         sync = settingsActions(element);
                     }
                     else
                         panel = browser.ARGWSOperator.mount(element, {
-                            contextLabel: props.label + ' · ' + (period === 'all' ? 'Todos os anos letivos' : period) + ' · ' + (unit === 'all' ? 'Todas as unidades' : unit),
+                            contextLabel: props.label + ' · ' + (props.periodLabel || (period === 'all' ? 'Todos os anos letivos' : period)) + ' · ' + (props.unitLabel || (unit === 'all' ? 'Todas as unidades' : unit)),
                             request, docked: props.docked, close: props.close, onSettings: props.settings,
                             download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
                                 throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
@@ -2562,7 +2562,7 @@ var PigeFamily;
     async function raw(path, options = {}) { const headers = new Headers(options.headers); headers.set('X-CSRF-Protection', '1'); if (token)
         headers.set('Authorization', 'Bearer ' + token); if (s.schoolId)
         headers.set('X-School-Id', s.schoolId); if (typeof options.body === 'string')
-        headers.set('Content-Type', 'application/json'); return fetch('/api/v1' + path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' }); }
+        headers.set('Content-Type', 'application/json'); const operator = window.ARGWSOperator; const send = options.onUploadProgress && operator?.transfer ? operator.transfer : fetch; return send('/api/v1' + path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' }); }
     async function renew() {
         const epoch = authEpoch;
         if (!refreshing || refreshing.epoch !== epoch) {
