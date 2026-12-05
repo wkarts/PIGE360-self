@@ -82,10 +82,12 @@ def allowed(path,method):
         resource, identifier = assistant[1], r'[0-9a-f-]{36}'
         if method == 'GET':
             return resource in {'catalog', 'conversation', 'monitors'} or bool(re.fullmatch(
-                r'operations/'+identifier+r'(?:/events)?|(?:attachments|artifacts)/'+identifier+r'/download', resource))
+                r'operations/'+identifier+r'(?:/events)?|turns/'+identifier+r'|(?:attachments|artifacts)/'+identifier+r'/download', resource))
         if method == 'POST':
-            return resource in {'messages', 'transcriptions', 'operations', 'attachments', 'attachments/analyze', 'monitors', 'conversation/delete'} or bool(re.fullmatch(
-                r'operations/'+identifier+r'/(?:approve|control)|monitors/'+identifier+r'/control', resource))
+            return resource in {'messages', 'turns', 'transcriptions', 'operations', 'attachments', 'attachments/analyze', 'monitors', 'conversation/delete'} or bool(re.fullmatch(
+                r'operations/'+identifier+r'/(?:approve|control)|turns/'+identifier+r'/cancel|monitors/'+identifier+r'/control', resource))
+        if method == 'PUT':
+            return resource == 'conversation/data-sharing'
         return False
     protocols = re.fullmatch(r'/api/v1/(teacher|family)/schools/[0-9a-f-]{36}/protocols(?:/(.*))?', path)
     if protocols:

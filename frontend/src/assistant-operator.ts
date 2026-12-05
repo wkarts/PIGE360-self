@@ -1,6 +1,6 @@
 namespace PigeOperator {
   type Transport=(path:string,options?:RequestInit)=>Promise<unknown>;
-  interface Props {root:string;transport:Transport;download:(path:string,name:string,headers?:HeadersInit)=>Promise<void>;period:string;unit:string;label:string;docked:boolean;configuration:boolean;close?:()=>void;settings?:()=>void}
+  interface Props {root:string;transport:Transport;download:(path:string,name:string,headers?:HeadersInit)=>Promise<void>;period:string;unit:string;periodLabel:string;unitLabel:string;label:string;docked:boolean;configuration:boolean;close?:()=>void;settings?:()=>void}
   interface Panel {destroy():void}
   interface Launcher extends Panel {update(disabled:boolean,expanded:boolean):void}
   interface Browser {ARGWSOperator:{version:string;mount(element:HTMLElement,options:Record<string,unknown>):Panel};ARGWSSettings:{mount(element:HTMLElement,options:Record<string,unknown>):Panel};ARGWSLauncher:{mount(element:HTMLElement,options:Record<string,unknown>):Launcher}}
@@ -52,7 +52,7 @@ namespace PigeOperator {
     discard.addEventListener('click',()=>{reset.onclick?.(new MouseEvent('click'));prompt(false);});
     return data=>{if(data&&typeof data==='object')persisted=data as Record<string,unknown>;};
   }
-  export const component={props:{root:{type:String,required:true},transport:{type:Function,required:true},download:{type:Function,required:true},period:{type:String,default:'all'},unit:{type:String,default:'all'},label:{type:String,default:'Instituição ativa'},docked:Boolean,configuration:Boolean,close:Function,settings:Function},render:PigeRenders.assistantOperator,
+  export const component={props:{root:{type:String,required:true},transport:{type:Function,required:true},download:{type:Function,required:true},period:{type:String,default:'all'},unit:{type:String,default:'all'},periodLabel:{type:String,default:''},unitLabel:{type:String,default:''},label:{type:String,default:'Instituição ativa'},docked:Boolean,configuration:Boolean,close:Function,settings:Function},render:PigeRenders.assistantOperator,
     setup(props:Props){
       const state=Vue.reactive({target:'assistant-'+crypto.randomUUID(),error:''});let panel:Panel|undefined,sequence=0;let controller=new AbortController();
       async function mount():Promise<void>{const token=++sequence;panel?.destroy();controller.abort();controller=new AbortController();state.error='';const root=props.root,period=props.period,unit=props.unit;try{
@@ -75,7 +75,7 @@ namespace PigeOperator {
           sync=settingsActions(element);
         }
         else panel=browser.ARGWSOperator.mount(element,{
-          contextLabel:props.label+' · '+(period==='all'?'Todos os anos letivos':period)+' · '+(unit==='all'?'Todas as unidades':unit),
+          contextLabel:props.label+' · '+(props.periodLabel||(period==='all'?'Todos os anos letivos':period))+' · '+(props.unitLabel||(unit==='all'?'Todas as unidades':unit)),
           request,docked:props.docked,close:props.close,onSettings:props.settings,
           download:async(path:string,name:string)=>{const expected='/api/v1'+root+'/assistant/v2/artifacts/';if(token!==sequence||!path.startsWith(expected))throw Error('Link fora do contexto ativo.');await props.download(path.slice(7),name,headers);}
         });
