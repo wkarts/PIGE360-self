@@ -29,6 +29,33 @@ O financeiro distingue cobranças manuais das cobranças Asaas por Pix e boleto.
 
 O Educacenso trabalha com arquivos. A exportação oficial depende de leiaute do Inep validado para o ano e a etapa. Enquanto faltar essa validação, use os recursos de treinamento. Antes de uma declaração, confira o efeito de substituição sobre os dados já declarados. [Implementação dos leiautes](backend/app/educacenso_codec.py)
 
+## Agente integrado
+
+Nos parâmetros do assistente, em **Integrações**, o administrador informa a chave da API e seleciona os modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca e atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não troca a seleção silenciosamente.
+
+- Interface neutra, sem marca do fornecedor, com indicação do modelo usado.
+- Mensagem visível imediatamente, estados e tempo de envio, resposta acompanhada com o chat aberto.
+- Anexos com progresso real da transferência, confirmação e erro; originais mantidos na aplicação.
+- Gravação com estado e duração. Concluir inicia a transcrição automaticamente e acrescenta o texto ao rascunho; o usuário revisa e envia. Cancelar descarta a captura.
+- Sessão, instituição, unidade, ano letivo, permissões e confirmações dos serviços nativos são preservados. Compartilhar resultados e análises exige autorização.
+
+O motor usa uma interface de adaptação de provedores; somente o adaptador documentado está implementado. Neutralidade visual não garante compatibilidade com qualquer API. [Parâmetros, tempo real, validação e limites](docs/assistant/PARAMETROS-E-TEMPO-REAL.md).
+
+### Atualização coordenada
+
+A ordem de entrega é **Core primeiro → integração no PIGE360/Escriture → publicação → atualização da instalação**. Atualize os READMEs dos três projetos junto com cada mudança de recurso, configuração ou entrega. O [manifesto](deploy/assistant-image.lock.json) vincula SDK e imagem privada à mesma revisão; o build verifica ambos e a integridade do pacote, sem exigir uma versão antiga fixa.
+
+Os arquivos visuais são os do SDK incluído na aplicação. Um serviço antigo não substitui essa interface, e a integração informa incompatibilidade entre as versões. A imagem do serviço `assistant-core` é fixada por digest: atualizar apenas o aplicativo ou reiniciar contêineres não altera o digest gravado em um Compose antigo.
+
+Use o Compose da release correspondente, preservando nome do projeto, credenciais, volumes e configurações existentes. No Dockge, aplique a atualização do conjunto; pela CLI, depois de ajustar a referência da imagem do agente:
+
+```sh
+docker compose pull app assistant-core
+docker compose up -d app assistant-core
+```
+
+Recarregue o navegador e confira `/health/live`, o modelo selecionado, os textos, o envio, os anexos e a transcrição na interface real. Os workflows publicam imagens e pacotes; não fazem deploy automático em VPS. Consulte o [procedimento completo de instalação e atualização](instalacao.md), inclusive para workers e outros serviços da mesma release.
+
 ## Como a aplicação está organizada
 
 A interface Vue 3 com TypeScript atende ao navegador e à PWA. A API FastAPI usa PostgreSQL. O armazenamento de fotos e anexos pode ser local ou privado em S3/MinIO. Os workers processam documentos e integrações em segundo plano. O gestor, o site público e os portais têm públicos distintos. O guia de instalação mostra quais serviços e domínios configurar para a release escolhida. A especificação da API em execução fica em `/api/v1/openapi.json`. [Arquitetura](docs/ARQUITETURA-MODULAR-UNIFICADA.md) · [Referência de API do repositório](docs/openapi.json) · [Instalação](instalacao.md)

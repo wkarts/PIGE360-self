@@ -1,14 +1,14 @@
-# Assistente por API — Core 0.7.0
+# Assistente por API — Core 0.7.1
 
 O avatar móvel permanece disponível na aplicação autenticada. Clique para conversar;
 arraste para reposicionar; Alt + setas também move e ESC fecha o chat. O botão +
-anexa arquivos diretamente. A transcrição, quando habilitada, exige confirmação de
-envio da gravação e devolve texto editável ao rascunho. Não envia a mensagem sozinho.
+anexa arquivos diretamente. Ao concluir uma gravação, a transcrição habilitada inicia automaticamente
+e devolve texto editável ao rascunho. Não envia a mensagem sozinho.
 
 ## Configuração
 
 Abra Administração → Integrações → Assistente com perfil administrador. Informe a chave da API,
-o identificador do modelo com acesso no projeto e ative a conversa. Configure voz,
+consulte a lista de modelos, escolha o modelo do agente e ative a conversa. Configure voz,
 limite de resposta e compartilhamento de dados conforme necessário. Salvar não
 consome API. A chave não retorna ao navegador; o Core a armazena cifrada.
 A integração de IA atual usa a credencial da API. Novos provedores dependem de adaptadores instalados no núcleo.
@@ -23,8 +23,9 @@ a gravação exige a aprovação da versão exata da prévia no sistema.
 
 O Compose normal já inclui assistant-core, sem porta pública, por digest registrado
 em assistant-image.lock.json. Não instale um servidor central ou clone outro projeto.
-O backend importa o SDK do mesmo Core e acessa o serviço pela rede privada. O host
-continua responsável pela sessão, permissões e execução pelos serviços nativos.
+O backend importa o SDK do mesmo Core e acessa o serviço pela rede privada. A interface é sempre servida pelo SDK empacotado no host; o serviço antigo
+não pode substituir seus arquivos. Versões diferentes do SDK e do serviço são
+informadas pela integração. O host continua responsável pela sessão, permissões e execução pelos serviços nativos.
 
 O Core usa volumes assistant_state e assistant_transport exclusivos do projeto
 Compose; o backend só lê o transporte. Nunca compartilhe esses volumes entre
