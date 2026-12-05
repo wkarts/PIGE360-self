@@ -2,7 +2,7 @@
 DOCUMENTS = [{'path': 'README.md',
   'title': 'Visão geral do PIGE360',
   'portals': ['manager'],
-  'version': '158c87d1d11af3fc55a955dbc5b115f76937601e9bdaddbec525523ab2bc3e35',
+  'version': '5094c7e30e0218ffc48f174724f9d369cc5718526ed44b889722205c60d4dbd3',
   'text': '<picture>\n'
           '  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/branding/pige360/symbol.png" '
           'width="84" height="84">\n'
@@ -62,6 +62,51 @@ DOCUMENTS = [{'path': 'README.md',
           'etapa. Enquanto faltar essa validação, use os recursos de treinamento. Antes de uma declaração, confira o '
           'efeito de substituição sobre os dados já declarados. [Implementação dos '
           'leiautes](backend/app/educacenso_codec.py)\n'
+          '\n'
+          '## Agente integrado\n'
+          '\n'
+          'Nos parâmetros do assistente, em **Integrações**, o administrador informa a chave da API e seleciona os '
+          'modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca e '
+          'atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não troca '
+          'a seleção silenciosamente.\n'
+          '\n'
+          '- Interface neutra, sem marca do fornecedor, com indicação do modelo usado.\n'
+          '- Mensagem visível imediatamente, estados e tempo de envio, resposta acompanhada com o chat aberto.\n'
+          '- Anexos com progresso real da transferência, confirmação e erro; originais mantidos na aplicação.\n'
+          '- Gravação com estado e duração. Concluir inicia a transcrição automaticamente e acrescenta o texto ao '
+          'rascunho; o usuário revisa e envia. Cancelar descarta a captura.\n'
+          '- Sessão, instituição, unidade, ano letivo, permissões e confirmações dos serviços nativos são preservados. '
+          'Compartilhar resultados e análises exige autorização.\n'
+          '\n'
+          'O motor usa uma interface de adaptação de provedores; somente o adaptador documentado está implementado. '
+          'Neutralidade visual não garante compatibilidade com qualquer API. [Parâmetros, tempo real, validação e '
+          'limites](docs/assistant/PARAMETROS-E-TEMPO-REAL.md).\n'
+          '\n'
+          '### Atualização coordenada\n'
+          '\n'
+          'A ordem de entrega é **Core primeiro → integração no PIGE360/Escriture → publicação → atualização da '
+          'instalação**. Atualize os READMEs dos três projetos junto com cada mudança de recurso, configuração ou '
+          'entrega. O [manifesto](deploy/assistant-image.lock.json) vincula SDK e imagem privada à mesma revisão; o '
+          'build verifica ambos e a integridade do pacote, sem exigir uma versão antiga fixa.\n'
+          '\n'
+          'Os arquivos visuais são os do SDK incluído na aplicação. Um serviço antigo não substitui essa interface, e '
+          'a integração informa incompatibilidade entre as versões. A imagem do serviço `assistant-core` é fixada por '
+          'digest: atualizar apenas o aplicativo ou reiniciar contêineres não altera o digest gravado em um Compose '
+          'antigo.\n'
+          '\n'
+          'Use o Compose da release correspondente, preservando nome do projeto, credenciais, volumes e configurações '
+          'existentes. No Dockge, aplique a atualização do conjunto; pela CLI, depois de ajustar a referência da '
+          'imagem do agente:\n'
+          '\n'
+          '```sh\n'
+          'docker compose pull app assistant-core\n'
+          'docker compose up -d app assistant-core\n'
+          '```\n'
+          '\n'
+          'Recarregue o navegador e confira `/health/live`, o modelo selecionado, os textos, o envio, os anexos e a '
+          'transcrição na interface real. Os workflows publicam imagens e pacotes; não fazem deploy automático em VPS. '
+          'Consulte o [procedimento completo de instalação e atualização](instalacao.md), inclusive para workers e '
+          'outros serviços da mesma release.\n'
           '\n'
           '## Como a aplicação está organizada\n'
           '\n'
@@ -479,7 +524,7 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/ENTREGA.md',
   'title': 'Cobertura comprovada e limitações do adaptador',
   'portals': ['all'],
-  'version': 'b9e6c2a677b1bf0b7ab57bb889c82212e7c2cb34217f733f9d738cedbc6cdbd2',
+  'version': 'cde73ca385d6643a51240890512345b4f8ad259eeed4f17ef3cb1d962d219081',
   'text': '# Assistente integrado — revisão para develop\n'
           '\n'
           'Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz por '
@@ -492,7 +537,7 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           '## Distribuição e identidade\n'
           '\n'
-          'O Core 0.7.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a '
+          'O Core 0.7.1/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a '
           'revisão exata e a integridade por arquivo. O digest publicado consta em `deploy/assistant-image.lock.json`. '
           'O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o serviço Core por digest em '
           '`deploy/assistant-image.lock.json`, com rede privada e volumes próprios. O host continua executando os '
@@ -606,18 +651,18 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/IA-API.md',
   'title': 'Chat, anexos, voz e privacidade do assistente',
   'portals': ['all'],
-  'version': '42a0c753e9290812f82c26da73596dd89c92799bc4ad043bccd2c4733183ec96',
-  'text': '# Assistente por API — Core 0.7.0\n'
+  'version': 'b11d735aa332988d1b7a488fb7b937ab594d22275b5a9ede64aada121ce18a72',
+  'text': '# Assistente por API — Core 0.7.1\n'
           '\n'
           'O avatar móvel permanece disponível na aplicação autenticada. Clique para conversar;\n'
           'arraste para reposicionar; Alt + setas também move e ESC fecha o chat. O botão +\n'
-          'anexa arquivos diretamente. A transcrição, quando habilitada, exige confirmação de\n'
-          'envio da gravação e devolve texto editável ao rascunho. Não envia a mensagem sozinho.\n'
+          'anexa arquivos diretamente. Ao concluir uma gravação, a transcrição habilitada inicia automaticamente\n'
+          'e devolve texto editável ao rascunho. Não envia a mensagem sozinho.\n'
           '\n'
           '## Configuração\n'
           '\n'
           'Abra Administração → Integrações → Assistente com perfil administrador. Informe a chave da API,\n'
-          'o identificador do modelo com acesso no projeto e ative a conversa. Configure voz,\n'
+          'consulte a lista de modelos, escolha o modelo do agente e ative a conversa. Configure voz,\n'
           'limite de resposta e compartilhamento de dados conforme necessário. Salvar não\n'
           'consome API. A chave não retorna ao navegador; o Core a armazena cifrada.\n'
           'A integração de IA atual usa a credencial da API. Novos provedores dependem de adaptadores instalados no '
@@ -633,8 +678,11 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           'O Compose normal já inclui assistant-core, sem porta pública, por digest registrado\n'
           'em assistant-image.lock.json. Não instale um servidor central ou clone outro projeto.\n'
-          'O backend importa o SDK do mesmo Core e acessa o serviço pela rede privada. O host\n'
-          'continua responsável pela sessão, permissões e execução pelos serviços nativos.\n'
+          'O backend importa o SDK do mesmo Core e acessa o serviço pela rede privada. A interface é sempre servida '
+          'pelo SDK empacotado no host; o serviço antigo\n'
+          'não pode substituir seus arquivos. Versões diferentes do SDK e do serviço são\n'
+          'informadas pela integração. O host continua responsável pela sessão, permissões e execução pelos serviços '
+          'nativos.\n'
           '\n'
           'O Core usa volumes assistant_state e assistant_transport exclusivos do projeto\n'
           'Compose; o backend só lê o transporte. Nunca compartilhe esses volumes entre\n'
@@ -2779,10 +2827,10 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/CONVERSA-CONTEXTO.md',
   'title': 'Conversa progressiva, janela móvel e destino por unidade/ano',
   'portals': ['all'],
-  'version': '88dff8fb32156a19b9a5eb79789de81ed2ce37f40b5dc67a13eb3c6052adf3ef',
+  'version': 'ba61bb38a2633bc2f734bfb2ff492f7033236f74b1b74d21079aa5632ad4e822',
   'text': '# Conversa progressiva e destino das operações\n'
           '\n'
-          'O Assistant Core 0.7.0 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior '
+          'O Assistant Core 0.7.1 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior '
           'para redimensionar ou expanda a janela. Alt + setas funciona nos controles de movimento e tamanho. Esc '
           'fecha. O botão + recebe anexos; a voz, quando configurada, continua gerando um rascunho revisável.\n'
           '\n'

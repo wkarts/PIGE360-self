@@ -36,7 +36,7 @@ def execute(api, operation, arguments, confirm=True):
 
 def test_chat_document_review_create_correct_and_native_manager(api):
     catalog = call(api, 'GET', '/catalog')
-    assert catalog['core_version'] == '0.7.0'
+    assert catalog['core_version'] == '0.7.1'
     assert catalog['remote_provider_enabled'] is False
     target = BytesIO()
     pdf = canvas.Canvas(target)

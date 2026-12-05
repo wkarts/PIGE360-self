@@ -1,6 +1,6 @@
 # Conversa progressiva e destino das operações
 
-O Assistant Core 0.7.0 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior para redimensionar ou expanda a janela. Alt + setas funciona nos controles de movimento e tamanho. Esc fecha. O botão + recebe anexos; a voz, quando configurada, continua gerando um rascunho revisável.
+O Assistant Core 0.7.1 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior para redimensionar ou expanda a janela. Alt + setas funciona nos controles de movimento e tamanho. Esc fecha. O botão + recebe anexos; a voz, quando configurada, continua gerando um rascunho revisável.
 
 Mensagens aparecem ao enviar e a resposta é acompanhada progressivamente. É possível digitar a próxima mensagem enquanto a atual chega. Reabrir apenas retoma o acompanhamento; não repete a inferência. Interromper resposta impede próximos passos, preservando as propostas existentes. Gravações continuam exigindo aprovação da versão exata da proposta. Se houver reinício durante uma resposta, ela é marcada como interrompida, sem repetição automática.
 
