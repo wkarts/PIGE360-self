@@ -125,5 +125,12 @@
     "portals": [
       "manager"
     ]
+  },
+  {
+    "path": "docs/assistant/CONVERSA-CONTEXTO.md",
+    "title": "Conversa progressiva, janela móvel e destino por unidade/ano",
+    "portals": [
+      "all"
+    ]
   }
 ]

@@ -21,10 +21,13 @@ class PortalMailTests(unittest.TestCase):
         prefix = '/api/v1/schools/'+SCHOOL+'/assistant/v2/'
         for teacher in (False, True):
             with self.subTest(teacher=teacher), patch.object(portal, 'TEACHER_ONLY', teacher):
-                for path in ('catalog', 'conversation', 'monitors', 'operations/'+SCHOOL):
+                for path in ('catalog', 'conversation', 'monitors', 'operations/'+SCHOOL, 'turns/'+SCHOOL):
                     self.assertTrue(portal.allowed(prefix+path, 'GET'))
-                for path in ('messages', 'transcriptions', 'operations', 'attachments', 'conversation/delete', 'operations/'+SCHOOL+'/approve'):
+                for path in ('messages', 'turns', 'turns/'+SCHOOL+'/cancel', 'transcriptions', 'operations', 'attachments', 'conversation/delete', 'operations/'+SCHOOL+'/approve'):
                     self.assertTrue(portal.allowed(prefix+path, 'POST'))
+                self.assertTrue(portal.allowed(prefix+'conversation/data-sharing', 'PUT'))
+                self.assertFalse(portal.allowed(prefix+'settings', 'PUT'))
+                self.assertFalse(portal.allowed(prefix+'turns/'+SCHOOL+'/approve', 'POST'))
                 for path in ('shell', 'database', 'users', 'operations/'+SCHOOL+'/execute'):
                     self.assertFalse(portal.allowed(prefix+path, 'POST'))
                 self.assertFalse(portal.allowed(prefix+'catalog', 'DELETE'))

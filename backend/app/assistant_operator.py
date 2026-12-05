@@ -1,6 +1,6 @@
 """Embedded Assistant Core, native PIGE permissions/services and private host state."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import inspect
 import json
 import threading
@@ -24,6 +24,8 @@ from .db import SessionLocal, now
 from .security import current_user, school_scope, scoped, lock_school, request_csrf, require
 from ._assistant_vendor.argws_assistant.contracts import Context, Fault, Manifest, Operation, fingerprint
 from ._assistant_vendor.argws_assistant.engine import Engine
+from ._assistant_vendor.argws_assistant.scope import ScopePolicy
+from ._assistant_vendor.argws_assistant import __version__ as CORE_VERSION
 from ._assistant_vendor.argws_assistant.store import Store
 from ._assistant_vendor.argws_assistant.vault import Vault, local_cipher
 
@@ -69,6 +71,12 @@ def bindings():
             fields[field] = {'type': 'string', 'format': 'uuid', 'title': 'Registro nativo'}
             required.append(field)
         inputs = inputs or schema(fields, required)
+        if not roles:
+            inputs['properties']['scope'] = schema({
+                'period': {'type': 'string', 'minLength': 1, 'maxLength': 160,
+                    'description': 'Ano letivo solicitado (nome ou ID), inclusive outro ano; all para todos. Omitir usa a seleção ativa.'},
+                'unit': {'type': 'string', 'minLength': 1, 'maxLength': 160,
+                    'description': 'Unidade solicitada (nome ou ID); all para todas. Omitir usa a seleção ativa.'}})
         if definitions: inputs['$defs'] = definitions
         op = Operation(ident, module, title, title, inputs, {'type': 'object'}, (permission,),
             ('school', 'unit', 'period', 'portal'), risk if write else 'low', effects or ((ident,) if write else ()),
@@ -205,9 +213,25 @@ class Host:
                     require_teacher_routine(db, user, school.id, 'agenda')
                     require(user, 'teacher.classes.read')
                 if arguments:
-                    self._check_business_scope(context, binding, arguments, db, school)
+                    self._check_business_scope(self.destination(context, arguments, db, school), binding, arguments, db, school)
             return live
         except HTTPException as exc: raise Fault('native_authorization', str(exc.detail), exc.status_code) from None
+
+    def destination(self, context, arguments, db, school):
+        """Resolve native labels; Core decides precedence. This never changes ownership."""
+        selected = ScopePolicy(('unit', 'period')).select(context, arguments.get('scope'))
+        values = dict(selected)
+        for field, model in (('unit', m.Unit), ('period', m.AcademicYear)):
+            query = values[field]
+            if query == 'all': continue
+            # Resolve only within the authenticated institution; neither a label nor
+            # an ID may confer access to another school's record.
+            candidates = db.scalars(select(model).where(model.school_id == school.id)).all()
+            matches = [row for row in candidates if query in {row.id, row.name} or query.casefold() == row.name.casefold()]
+            if len(matches) != 1:
+                raise Fault('destination_unavailable', 'Informe o nome completo ou identificador de uma unidade/ano letivo desta instituição.', 422)
+            values[field] = matches[0].id
+        return replace(context, business=dict(context.business) | values)
 
     def _check_business_scope(self, context, binding, arguments, db, school):
         if binding.operation.id in {'family.context', 'teacher.schedule'} and any(context.business[key] != 'all' for key in ('unit', 'period')):
@@ -258,6 +282,7 @@ class Host:
     def _preview(self, context, operation, args, db):
         self.authorize(context, operation, args, db)
         _, user, school = self.identity(db)
+        target = self.destination(context, args, db, school)
         binding = self.runtime.bindings[operation.id]
         before = None
         if binding.record_field:
@@ -275,8 +300,11 @@ class Host:
                 raise Fault('invalid_arguments', 'Revise os campos conforme o cadastro nativo.', 422) from None
         if args.get('source_attachment'):
             self.store.get(context, 'attachment', args['source_attachment'])
-        return {'state': self._snapshot(db, school) if operation.mode == 'write' else fingerprint(context.business),
-            'summary': {'context': context.business, 'before': before, 'after': values, 'effects': operation.effects}}
+        destination = {'school': school.name,
+            'unit': 'Todas as unidades' if target.business['unit'] == 'all' else scoped(db, m.Unit, target.business['unit'], school.id).name,
+            'period': 'Todos os anos letivos' if target.business['period'] == 'all' else scoped(db, m.AcademicYear, target.business['period'], school.id).name}
+        return {'state': self._snapshot(db, school) if operation.mode == 'write' else fingerprint(target.business),
+            'summary': {'destination': destination, 'context': target.business, 'conversation_context': context.business, 'before': before, 'after': values, 'effects': operation.effects}}
 
     def prepare(self, context, operation, arguments):
         try:
@@ -295,7 +323,7 @@ class Host:
 
     def _invoke(self, binding, args, db, user, school, context):
         params = {'db': db, 'user': user, 'school': school, 'request': self.native_request, 'school_id': school.id}
-        params.update({k: v for k, v in args.items() if k != 'source_attachment'})
+        params.update({k: v for k, v in args.items() if k not in {'source_attachment', 'scope'}})
         if binding.model: params['data'] = binding.model.model_validate(args['data'])
         if binding.operation.id == 'teacher.schedule': params['week'] = date.fromisoformat(args['week'])
         if binding.operation.id == 'enrollments.draft': params['activate'] = False
@@ -341,7 +369,8 @@ class Host:
                         raise Fault('source_already_used', 'Este anexo já originou um cadastro. Use a correção nativa.')
                     result = json.loads(self.runtime.cipher.decrypt(source_receipt.result['sealed'].encode()))
                 else:
-                    result = self._invoke(self.runtime.bindings[operation.id], args, db, user, school, context)
+                    target = self.destination(context, args, db, school)
+                    result = self._invoke(self.runtime.bindings[operation.id], args, db, user, school, target)
                 db.add(Receipt(id=execution_id, school_id=school.id, user_id=user.id,
                     session_id=self.native_request.state.auth_session_id, action=operation.id,
                     client_key=client_key if not source_receipt else 'embedded:'+fingerprint(execution_id),
@@ -350,7 +379,7 @@ class Host:
                     status='completed', expires_at=0))
                 audit(db, self.native_request, user, 'assistant.native_executed', school, school.id,
                     {'operation': operation.id, 'execution_id': execution_id, 'scope_hash': context.scope,
-                     'approved_by': context.principal if approval else None, 'core_version': '0.3.0'})
+                     'approved_by': context.principal if approval else None, 'core_version': CORE_VERSION})
                 db.commit()
                 return result
         except HTTPException as exc: raise Fault('native_validation', str(exc.detail), exc.status_code) from None

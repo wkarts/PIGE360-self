@@ -71,13 +71,26 @@ def main():
                     expect(panel.get_by_role('heading', name='Como posso ajudar?', exact=True)).to_be_visible()
                 else:
                     # A second viewport resumes this user's existing conversation.
-                    expect(replies).to_have_count(1)
+                    expect(replies).to_have_count(3)
                 expect(panel.get_by_role('button', name='Enviar', exact=True)).to_be_enabled()
                 previous_replies=replies.count()
                 panel.get_by_label('Mensagem para o assistente').fill('Consultar alunos')
                 panel.get_by_role('button', name='Enviar', exact=True).click()
                 expect(replies).to_have_count(previous_replies+1)
                 expect(replies.last).to_be_visible()
+                for followup in ('Agora consulte o próximo ano letivo.', 'Continue com o ano solicitado.'):
+                    panel.get_by_label('Mensagem para o assistente').fill(followup)
+                    expect(panel.get_by_role('button', name='Enviar', exact=True)).to_be_enabled()
+                    panel.get_by_role('button', name='Enviar', exact=True).click()
+                    previous_replies += 1
+                    expect(replies).to_have_count(previous_replies+1)
+                if width > 600:
+                    window = panel.locator('.argws-operator')
+                    before = window.bounding_box()
+                    panel.get_by_role('button', name='Mover conversa', exact=True).press('Alt+ArrowLeft')
+                    assert window.bounding_box()['x'] < before['x']
+                    panel.get_by_role('button', name='Redimensionar conversa', exact=True).press('Alt+ArrowLeft')
+                    assert window.bounding_box()['width'] < before['width']
                 with page.expect_file_chooser() as chooser:
                     panel.get_by_role('button', name='Anexar arquivos', exact=True).click()
                 with page.expect_response(lambda response: response.url.endswith('/assistant/v2/attachments') and response.request.method=='POST') as upload:
@@ -87,6 +100,7 @@ def main():
                 expect(panel.get_by_role('checkbox', name=name+'-aluno-ficticio.pdf ·', exact=False)).to_be_checked()
                 def is_analysis(response):
                     return response.url.endswith('/assistant/v2/attachments/analyze') and response.request.method == 'POST'
+                page.screenshot(path=str(evidence/(name+'-before-analysis.png')))
                 with page.expect_response(is_analysis) as first_analysis:
                     panel.get_by_role('button', name='Analisar seleção').click()
                 initial = first_analysis.value.json()
@@ -123,7 +137,7 @@ def main():
             app.state.assistant_operator.state = original
         lock = json.loads((ROOT/'backend/app/_assistant_vendor/core.lock.json').read_text())
         (evidence/'result.json').write_text(json.dumps({'desktop': True, 'mobile': True, 'native_ocr': True, 'model_protocol_fixture': True,
-            'conversation_resumed_on_mobile': True, 'records_before_approval': 0, 'manual_without_core': True, 'external_requests': 0,
+            'conversation_resumed_on_mobile': True, 'three_consecutive_messages': True, 'draggable_resizable_conversation': True, 'records_before_approval': 0, 'manual_without_core': True, 'external_requests': 0,
             'core_version': lock['version'], 'core_revision': lock['revision'], 'core_sha256': lock['sha256']}, indent=2)+'\n')
     except Exception as exc:
         (evidence/'failure.json').write_text(json.dumps({'error': str(exc), 'synthetic_only': True}, ensure_ascii=False, indent=2)+'\n')

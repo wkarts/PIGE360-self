@@ -2,7 +2,7 @@
 DOCUMENTS = [{'path': 'README.md',
   'title': 'Visão geral do PIGE360',
   'portals': ['manager'],
-  'version': '290a2954c8175a6b32278e9f05661d1d1b6e1a1edcefe53ee48a3f754035a863',
+  'version': '158c87d1d11af3fc55a955dbc5b115f76937601e9bdaddbec525523ab2bc3e35',
   'text': '<picture>\n'
           '  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/branding/pige360/symbol.png" '
           'width="84" height="84">\n'
@@ -77,7 +77,8 @@ DOCUMENTS = [{'path': 'README.md',
           '- **Secretaria e direção.** Para conferir documentos, emitir relatórios e preparar o próximo ano, consulte '
           'o [manual de operação](docs/MANUAL-SECRETARIA.md) e o [guia de leitura assistida de '
           'documentos](docs/OCR-E-CONSULTAS-CADASTRAIS.md).\n'
-          '- **Atividades Complementares.** A Secretaria organiza oficinas, turmas e ofertas. A família acompanha a '
+          '- **Atividades Complementares.** A Secretaria organiza oficinas, turmas e ofertas. Em **Inscrições '
+          'online**, escolha o processo de matrícula escolar ou a campanha de atividades. A família acompanha a '
           'inscrição e o instrutor registra a chamada no próprio portal. [Guia de '
           'operação](docs/ATIVIDADES-COMPLEMENTARES.md)\n'
           '- **Administração.** Para configurar ferramentas administrativas, identidade institucional e acesso em duas '
@@ -478,7 +479,7 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/ENTREGA.md',
   'title': 'Cobertura comprovada e limitações do adaptador',
   'portals': ['all'],
-  'version': '17b2cbfd97656b1d6e91444feac77c7d723823c0dc4b1b5a834c47b6b38a2bf0',
+  'version': '3728985fd6f8ea60b64af1999a52a5a1d0e46f2ca61b1532062ba02fdf9a9c71',
   'text': '# Assistente integrado — revisão para develop\n'
           '\n'
           'Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz por '
@@ -486,12 +487,14 @@ DOCUMENTS = [{'path': 'README.md',
           'nativa, permissão, risco, consulta/prévia/execução, confirmação, reversão e evidência. Testes de telas '
           'manuais e a existência de APIs não contam como cobertura do agente.\n'
           '\n'
+          'A atualização do chat e dos destinos está descrita em [CONVERSA-CONTEXTO.md](CONVERSA-CONTEXTO.md); a '
+          'matriz de cobertura de operações continua válida.\n'
+          '\n'
           '## Distribuição e identidade\n'
           '\n'
-          'O Core 0.4.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`, commit '
-          '`079a177f7b634e3c8ebd1ac582ace5c193abcc52`, SHA-256 agregado '
-          '`a953137c86a2e9a5414b6097b30448b58c080c9492c4756c4ff5da5a3e932497`. O Escriture distribui os mesmos '
-          'arquivos. Os quatro Composes normais incluem o serviço Core por digest em '
+          'O Core 0.6.1/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a '
+          'revisão exata e a integridade por arquivo. O digest publicado consta em `deploy/assistant-image.lock.json`. '
+          'O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o serviço Core por digest em '
           '`deploy/assistant-image.lock.json`, com rede privada e volumes próprios. O host continua executando os '
           'serviços nativos. Não há clone, porta pública, servidor central nem variável de ambiente adicional da '
           'aplicação. Veja [IA-API.md](IA-API.md).\n'
@@ -501,13 +504,14 @@ DOCUMENTS = [{'path': 'README.md',
           'unidade/ano selecionados. O catálogo não concede permissões. O JWT nativo é cifrado no binding privado da '
           'fila; expiração/revogação impede execução e monitoramento até nova autenticação. A chave da OpenAI fica '
           'cifrada no Core. Originais não são enviados; compartilhar análises/resultados exige política administrativa '
-          'e consentimento por mensagem.\n'
+          'e consentimento revogável por conversa.\n'
           '\n'
           'Gestor, Portal do Professor e Portal da Família carregam o mesmo painel responsivo, com transporte '
           'autenticado de cada superfície. O proxy dos portais admite apenas caminhos/métodos do SDK, mantém CSRF e '
           'encaminha contexto; permissões continuam sendo verificadas no backend. Instalações com a integração v1 '
-          'explicitamente configurada mantêm seu painel legado. O padrão novo é o avatar móvel e o chat por OpenAI, '
-          'com + anexos e voz revisável. A página administrativa do assistente configura a API.\n'
+          'explicitamente configurada mantêm seu painel legado em uma seção de compatibilidade. O padrão novo é o '
+          'avatar móvel e o chat por OpenAI, com + anexos e voz revisável. A página administrativa do assistente '
+          'configura a API.\n'
           '\n'
           '## Cenários e cobertura\n'
           '\n'
@@ -574,31 +578,36 @@ DOCUMENTS = [{'path': 'README.md',
           'nesta #148 e PR coordenada do Escriture. [CI da revisão anterior do Core '
           'aprovado](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46925709377), com regressão de '
           'carregamento do painel. A revisão fixada atual acrescenta a validação de argumentos antes de consultas '
-          'nativas e tem 38 testes locais aprovados. Nenhum merge, deploy, dado real, cobrança, envio externo ou '
-          'transmissão foi autorizado ou executado nesta entrega.\n'
+          'nativas e tem 38 testes locais aprovados. O Core foi promovido para main e sua release publicada com '
+          'autorização. Esta revisão do hospedeiro não realiza deploy, cobrança, envio externo ou transmissão nem usa '
+          'dados reais.\n'
           '\n'
           '## Revisão de conversa por API — 2026-12-02\n'
           '\n'
-          'Core 0.4: 54 testes e smoke HTTP; [CI do commit fixado '
-          'aprovado](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46968773223), incluindo Chromium '
-          'desktop/móvel, Docker e publicação candidata GHCR. Protocolo OpenAI controlado nos testes, sem consumo '
-          'pago. A imagem é candidata de homologação, não release estável.\n'
+          'Core 0.4.0: 71 testes e smoke HTTP; [publicação estável '
+          'aprovada](https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/46994071816), incluindo Chromium '
+          'desktop/móvel, Docker e promoção do mesmo digest para `0.4.0`, `main` e `latest`. O hospedeiro fixa o '
+          'digest da [release 0.4.0](https://github.com/wkarts/ARGWS-Assistant-CORE/releases/tag/0.4.0), não um alias '
+          'móvel. O SDK publicado tem SHA-256 `6ee756680467d7f9299bc5ef0fd3f24d0e05af7582a58e2ce2d12e3e98d96763`, '
+          'conferido com `SHA256SUMS`, e revisão igual à imagem. Protocolo OpenAI controlado nos testes, sem consumo '
+          'pago.\n'
           '\n'
           'O pacote inclui o mesmo SHA/digest nos dois sistemas. `qa_assistant_package.py` valida serviço retirado do '
           'Compose normal, duas instalações, HMAC, indisponibilidade, recarga offline e persistência. O resultado '
           'desse teste no host depende de acesso de leitura ao pacote GHCR e deve ser conferido no CI deste commit. A '
-          'publicação do Core ocorreu; download anônimo retornou 401. Para CI privado, autorize o repositório '
-          'consumidor no pacote ou configure o segredo `CORE_PACKAGES_TOKEN` com leitura. Não coloque esse token no '
-          'produto.\n'
+          'release estável substitui a referência candidata que falhava com `manifest unknown`. Quando o pacote for '
+          'privado, autorize o repositório consumidor no pacote ou configure o segredo `CORE_PACKAGES_TOKEN` com '
+          'leitura. Não coloque esse token no produto.\n'
           '\n'
           'As matrizes nativas continuam parciais. A revisão melhora a conversa e a distribuição; não transforma '
           'módulos faltantes em operações comprovadas. O backup nativo cobre estado do host; os volumes OCI precisam '
-          'de cópia consistente própria, conforme IA-API.md. Não houve merge ou deploy.\n'},
+          'de cópia consistente própria, conforme IA-API.md. O Core foi integrado e publicado; não houve deploy da '
+          'aplicação.\n'},
  {'path': 'docs/assistant/IA-API.md',
   'title': 'Chat, anexos, voz e privacidade do assistente',
   'portals': ['all'],
-  'version': 'a245cb5631bf55dfbd6b65da60aa7b3581318ce4dec75f5a26ff7e4590051284',
-  'text': '# Assistente por API — Core 0.4\n'
+  'version': 'd16cefb500f2ecee83232c5b334432d665c8d58be8b27b99c6c43af2508b5842',
+  'text': '# Assistente por API — Core 0.6.1\n'
           '\n'
           'O avatar móvel permanece disponível na aplicação autenticada. Clique para conversar;\n'
           'arraste para reposicionar; Alt + setas também move e ESC fecha o chat. O botão +\n'
@@ -615,7 +624,7 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           'Mensagens digitadas seguem para a API quando ativada. Anexos originais permanecem\n'
           'na aplicação. Para a IA ler análises/resultados privados, o administrador deve\n'
-          'permitir e o usuário deve marcar o compartilhamento em cada mensagem. Sem isso,\n'
+          'permitir e o usuário deve marcar o compartilhamento revogável nesta conversa. Sem isso,\n'
           'os resultados nativos continuam visíveis localmente nos cartões. A IA propõe;\n'
           'a gravação exige a aprovação da versão exata da prévia no sistema.\n'
           '\n'
@@ -632,8 +641,9 @@ DOCUMENTS = [{'path': 'README.md',
           'O Compose não faz a saúde do sistema manual depender da saúde da IA.\n'
           '\n'
           'Uma versão nova do Core entra por atualização revisada do pacote do hospedeiro,\n'
-          'com novo SHA/digest, sem latest nem download de código a cada início. O uso do\n'
-          'candidato identificado pela PR é homologação; produção deve usar release aprovada.\n'
+          'com novo SHA/digest, sem latest nem download de código a cada início. Esta revisão\n'
+          'fixa a revisão publicada registrada em `deploy/assistant-image.lock.json`,\n'
+          'com a mesma revisão e integridade no SDK e na imagem OCI.\n'
           'Obter imagem privada pode exigir acesso ao pacote GHCR no primeiro pull/build.\n'
           'Nenhuma credencial de publicação acompanha o produto.\n'
           '\n'
@@ -658,7 +668,10 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           'Os testes usam protocolo OpenAI controlado, documentos fictícios e serviços nativos.\n'
           'Não houve chave real, consumo pago, cobrança, comunicação externa ou deploy real.\n'
-          'A qualidade de um modelo real ainda depende de homologação autorizada na instalação.\n'},
+          'A qualidade de um modelo real ainda depende de homologação autorizada na instalação.\n'
+          '\n'
+          'A conversa progressiva, os controles de janela e o destino explícito seguem '
+          '[CONVERSA-CONTEXTO.md](CONVERSA-CONTEXTO.md).\n'},
  {'path': 'docs/GESTAO-ESCOLAR-INTEGRADA.md',
   'title': 'E-mail, administração e rotina escolar',
   'portals': ['manager'],
@@ -1267,7 +1280,7 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/FINANCEIRO-MATERIAIS.md',
   'title': 'Financeiro escolar, materiais e almoxarifado',
   'portals': ['manager'],
-  'version': '98b26359d0706498595216cf34dd59230f25b443dffe5f20c48a8b6482c1a3bb',
+  'version': 'bfc81658894d89ada339d8c8c70fb5d0c92157e14bbbf4d0eb285303c3a0555d',
   'text': '# Financeiro escolar, materiais e almoxarifado\n'
           '\n'
           '## Atualização e conferência inicial\n'
@@ -1382,7 +1395,31 @@ DOCUMENTS = [{'path': 'README.md',
           'baixa da custódia sem reabrir a pendência, **devolução** registra a retirada e **dispensa** reduz o '
           'exigido, sem movimentar produto. Nenhuma dessas ações lança entrada ou saída no estoque próprio. A '
           'destinação coletiva continua sendo uma operação distinta e explícita, com permissão e local de destino. O '
-          'portal familiar mostra o acompanhamento e os comprovantes somente dos alunos vinculados.\n'},
+          'portal familiar mostra o acompanhamento e os comprovantes somente dos alunos vinculados.\n'
+          '\n'
+          '### Consultar as listas e o estoque no Gestor\n'
+          '\n'
+          '- **Produtos e materiais:** a busca por descrição, código ou código de barras consulta o catálogo da '
+          'escola. Use categoria, situação e uso comercial para restringir. **Listas escolares:** a busca inclui o '
+          'nome do público e o período; o seletor “Lista por” distingue turma, série e aluno. Ver itens ou publicar '
+          'parte da própria lista.\n'
+          '- **Recepção por aluno:** pesquise e selecione o aluno. Cada lista tem seu próprio quadro de previsto, '
+          'recebido, dispensado, pendente, em custódia e utilizado, com os comprovantes do item. A busca da lista não '
+          'troca de aluno.\n'
+          '- **Almoxarifados:** consulte locais e saldos físicos, reservados e disponíveis por material, local e lote. '
+          '**Requisições e dispensação:** as solicitações docentes pendentes ficam separadas das requisições já '
+          'reservadas; “Atender requisição” abre o formulário com a reserva identificada, sem aplicar baixa até a '
+          'confirmação do operador.\n'
+          '- **Movimentações e Kardex:** filtre por material, operação, local, lote ou motivo e consulte o comprovante '
+          'na linha. **Inventário:** compare saldo e contagem antes de revisar um ajuste; somente a confirmação '
+          'autorizada altera o estoque.\n'
+          '- **Relatórios:** selecione saldos ou histórico do Kardex. Produto, local e lote restringem ambos; os '
+          'demais filtros restringem o histórico. A exportação usa os filtros efetivamente aplicados. O campo de busca '
+          'livre filtra somente a tabela na tela.\n'
+          '\n'
+          'Evidências de navegação com dados fictícios: [conferência no '
+          'desktop](evidencias/buscas-materiais/supplyDesk-1366.png) e [inventário no '
+          'celular](evidencias/buscas-materiais/stockCount-390.png).\n'},
  {'path': 'docs/OCR-E-CONSULTAS-CADASTRAIS.md',
   'title': 'OCR e preenchimento assistido — aplicação da escola',
   'portals': ['all'],
@@ -2160,11 +2197,40 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/ATIVIDADES-COMPLEMENTARES.md',
   'title': 'Atividades Complementares',
   'portals': ['all'],
-  'version': 'f6d1b655c96bcc5cd5aa1982f2680b8e55d7fb306748b82040092e722a5d79a1',
+  'version': 'a448e0a5e3f298ee92ef7bfcb09e01e45e9070b9368e34b1beeecf42775246e5',
   'text': '# Atividades Complementares\n'
           '\n'
-          'No Gestor, abra **Secretaria → Atividades Complementares**. Uma instalação nova exibe o catálogo vazio. '
-          'Cada cadastro, oferta e publicação depende de uma ação do operador na escola selecionada.\n'
+          'No Gestor, abra **Secretaria → Atividades**:\n'
+          '\n'
+          '- **Cadastros**: Atividades, Turmas, Tipos de atividade, Programas e Espaços compartilhados.\n'
+          '- **Ofertas e campanhas**: Ofertas e combos; Campanhas.\n'
+          '- **Inscrições**: inscrições online e pelo Gestor, conforme a permissão de inscrição ou faturamento.\n'
+          '- **Agenda e presença**: encontros das turmas e acesso às chamadas.\n'
+          '\n'
+          'Os itens abrem guias de trabalho nativas. Dentro de **Cadastros** e **Ofertas e campanhas**, use as abas da '
+          'página para alternar listas. O endereço antigo `#/workshops` continua abrindo Cadastros. Uma instalação '
+          'nova exibe o catálogo vazio. Cada cadastro, oferta e publicação depende de uma ação do operador na escola '
+          'selecionada.\n'
+          '\n'
+          '### Como abrir inscrições online\n'
+          '\n'
+          'Em **Inscrições online**, use **Ver processos de matrícula** para a matrícula escolar do ano letivo. Para '
+          'oficinas ou contraturno, use **Abrir campanhas de atividades**: o Gestor abre a guia **Ofertas e '
+          'campanhas** na seção **Campanhas**, sem copiar nem converter um processo escolar. Quem só tem permissão de '
+          'matrícula continua no fluxo escolar; **Atividades** mantém suas próprias permissões.\n'
+          '\n'
+          'Cadastre as ofertas e a campanha, informe a janela de inscrição e salve. O rascunho não libera link. Use '
+          '**Revisar página** e, se estiver tudo certo e você tiver permissão, **Publicar para inscrição online**. Só '
+          'então use **Abrir link** ou **Baixar QR Code**. Para atender no balcão, use **Atividades → Inscrições → '
+          'Nova inscrição**; não é necessário criar campanha nem publicar um link.\n'
+          '\n'
+          '### Como localizar registros\n'
+          '\n'
+          'A busca aparece no alto da lista mesmo quando ela está vazia. Em **Cadastros**, pesquise nome e detalhes; '
+          'em **Ofertas e campanhas**, também é possível filtrar por formato ou situação. Em **Inscrições**, busque '
+          'aluno, protocolo, oferta, atividade ou turma. Situação e solicitações da família ficam à vista. Em **Mais '
+          'filtros**, combine campanha, oferta, turma e data. Em **Agenda e presença**, selecione o período e pesquise '
+          'por turma, atividade, instrutor ou local.\n'
           '\n'
           '## A tela deve guiar a operação, não expor a estrutura do banco\n'
           '\n'
@@ -2684,4 +2750,57 @@ DOCUMENTS = [{'path': 'README.md',
           'separadas por ` | `. Não executa macros nem reproduz automaticamente marcas\n'
           "d'água, imagens, tabelas com mesclagem ou formatação avançada do Word. Confira\n"
           'e ajuste o texto, associe o papel timbrado separadamente e examine o PDF de\n'
-          'prévia antes de ativar e emitir. O formato final dos emitidos é PDF.\n'}]
+          'prévia antes de ativar e emitir. O formato final dos emitidos é PDF.\n'},
+ {'path': 'docs/assistant/CONVERSA-CONTEXTO.md',
+  'title': 'Conversa progressiva, janela móvel e destino por unidade/ano',
+  'portals': ['all'],
+  'version': '19ee865aaca709d3415370a5fbbe9ee121a106da94635f57a3a1807dc71d1cdb',
+  'text': '# Conversa progressiva e destino das operações\n'
+          '\n'
+          'O Assistant Core 0.6.1 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior '
+          'para redimensionar ou expanda a janela. Alt + setas funciona nos controles de movimento e tamanho. Esc '
+          'fecha. O botão + recebe anexos; a voz, quando configurada, continua gerando um rascunho revisável.\n'
+          '\n'
+          'Mensagens aparecem ao enviar e a resposta é acompanhada progressivamente. É possível digitar a próxima '
+          'mensagem enquanto a atual chega. Reabrir apenas retoma o acompanhamento; não repete a inferência. '
+          'Interromper resposta impede próximos passos, preservando as propostas existentes. Gravações continuam '
+          'exigindo aprovação da versão exata da proposta. Se houver reinício durante uma resposta, ela é marcada como '
+          'interrompida, sem repetição automática.\n'
+          '\n'
+          'No Gestor, o chat recebe os filtros de ano letivo e unidade/turma da tela corrente. Sem recorte, usa Todos. '
+          'Os nomes aparecem no cabeçalho. O pedido pode escolher explicitamente outro ano ou unidade da mesma '
+          'instituição em `scope.period`/`scope.unit`, por nome completo ou ID; `all` libera o respectivo filtro. A '
+          'política de precedência pertence ao Core. O PIGE resolve os cadastros reais e valida acesso, matrículas, '
+          'permissões e versões nos serviços nativos.\n'
+          '\n'
+          'Exemplo: a navegação está em 2026 e o pedido é “consulte os alunos de 2027 da Unidade Centro”. A ferramenta '
+          'recebe esse destino, a prévia o mostra e a consulta usa os filtros nativos de 2027. Isso não move a '
+          'conversa privada nem autoriza outra instituição. Mudar a seleção da tela abre a conversa daquele contexto. '
+          'Links e tarefas do contexto anterior permanecem nele.\n'
+          '\n'
+          'Os portais do Professor e da Família usam o mesmo chat e transporte privado. Suas consultas continuam '
+          'limitadas às atribuições e vínculos nativos. O catálogo atual desses portais não implementa todos os '
+          'recortes acadêmicos; a consulta de contexto familiar e a agenda não permitem ampliar permissões com um '
+          'filtro.\n'
+          '\n'
+          'O compartilhamento de resultados é uma preferência revogável da conversa quando permitido pela '
+          'administração. Originais ficam na aplicação. Mudanças de configuração, consentimento ou permissão são '
+          'revalidadas antes de continuar. Não é treinamento do modelo; os manuais autorizados são empacotados e '
+          'citados por versão.\n'
+          '\n'
+          '## Verificação desta revisão\n'
+          '\n'
+          '- `backend/tests/test_assistant_operator.py`: destino explícito por nome, leitura em outro ano, filtro '
+          'livre, correção nativa aprovada, prévia no destino correto e histórico mantido no contexto original; '
+          'contexto inexistente recusado.\n'
+          '- `tests/ci/test_portal_webmail.py`: rotas exatas de fila/acompanhamento/cancelamento e preferência privada '
+          'nos dois portais; configurações administrativas continuam bloqueadas.\n'
+          '- `scripts/e2e-assistant-embedded.py`: três mensagens consecutivas, retomada no celular, janela '
+          'móvel/redimensionável, upload e OCR nativos, prévia editável e modo manual com Core indisponível.\n'
+          '- Testes do próprio Core: transporte progressivo, reinício sem replay, isolamento e protocolo entre '
+          'processos.\n'
+          '\n'
+          'A inferência nos testes é fixture de protocolo, sem chave real, cobrança ou comunicação externa. Isso '
+          'comprova a integração e a interface, não a qualidade de um modelo real nem cobertura de todas as operações. '
+          'A matriz de lacunas continua válida. A versão e o digest distribuídos estão em '
+          '`deploy/assistant-image.lock.json` e `backend/app/_assistant_vendor/core.lock.json`.\n'}]
