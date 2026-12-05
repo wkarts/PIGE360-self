@@ -34,3 +34,7 @@ A aprovação de merge continua separada da validação e abertura das PRs.
 O CI do núcleo passou com 100 testes Python, navegador desktop/celular e imagem Docker.
 Na aplicação: 291 testes de CI (1 ignorado), 30 testes do adaptador, compilação TypeScript e testes de interface aprovados.
 O teste integrado validou três mensagens consecutivas, anexos e transcrição automática no rascunho em desktop e celular, preservando o texto já digitado.
+
+## Correção da construção da imagem
+
+A partir da revisão de integração `c7f7453b92d74a6ee02f13ed786fbb25929c4205`, o build passa a conferir a versão e a revisão do SDK contra `deploy/assistant-image.lock.json`, além dos hashes de integridade. A exigência fixa da versão 0.6.1 foi removida. Três cenários executam o comando real do Dockerfile: pacote válido, versão divergente e revisão divergente. Os três passaram localmente; a construção OCI é conferida no pipeline de publicação.
