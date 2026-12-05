@@ -411,7 +411,7 @@ services:
       options: {max-size: "10m", max-file: "3"}
 
   assistant-core:
-    image: ghcr.io/wkarts/argws-assistant-core@sha256:08158d8c2b4913b373bc974ed368697a0afc9495be4fddf1635ea8ea213c046a
+    image: ghcr.io/wkarts/argws-assistant-core@sha256:07ec7e1babd9a759e14eaa1c240c1057ec7b15084d7d77387d449c2a29b102bc
     pull_policy: missing
     init: true
     user: 10001:10001

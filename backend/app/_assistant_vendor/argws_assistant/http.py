@@ -90,8 +90,13 @@ def install(app, prefix, resolve_request, store_and_resolver):
     def configure_ai(data: dict, request: Request):
         return administrator(request).configure(data)
 
+    @router.post('/models')
+    def ai_models(data: dict, request: Request):
+        return JSONResponse(administrator(request).models(data), headers={'Cache-Control': 'no-store'})
+
     @router.get('/conversation')
-    def conversation(request: Request):
+    def conversation(request: Request, response: Response):
+        response.headers['Cache-Control'] = 'no-store'
         engine, context = resolve_request(request)
         current = engine.conversation(context)
         consent = current.get('data_sharing', {})
@@ -103,6 +108,7 @@ def install(app, prefix, resolve_request, store_and_resolver):
                        and consent.get('configuration_revision') == config.get('revision'))
         from .turns import Turns
         return {'conversation': current, 'data_sharing_active': sharing, 'messages': engine.list(context, 'message'),
+                'ai': {key: config.get(key) for key in ('revision', 'enabled', 'configured', 'model', 'voice_enabled', 'allow_data')},
                 'turns': Turns(engine).list(context),
                 'operations': engine.list(context, 'operation'), 'attachments': engine.list(context, 'attachment'),
                 'notifications': engine.list(context, 'notification')}
@@ -133,7 +139,8 @@ def install(app, prefix, resolve_request, store_and_resolver):
         return Turns(engine).enqueue(context, data.text, data.attachments, client_key=data.client_key, share_data=data.share_data)
 
     @router.get('/turns/{ident}')
-    async def live_turn(ident: UUID, request: Request, after: int = Query(0, ge=0), wait: float = Query(0, ge=0, le=15)):
+    async def live_turn(ident: UUID, request: Request, response: Response, after: int = Query(0, ge=0), wait: float = Query(0, ge=0, le=15)):
+        response.headers['Cache-Control'] = 'no-store'
         from .turns import Turns, ACTIVE
         engine, context = await run_in_threadpool(resolve_request, request)
         turns = Turns(engine)
@@ -269,21 +276,13 @@ def install(app, prefix, resolve_request, store_and_resolver):
     def asset(asset: str):
         if asset not in {'operator.js', 'operator.css', 'launcher.js', 'settings.js'}:
             raise Fault('asset_missing', 'Recurso não encontrado.', 404)
-        from .gateway import KEY_PATH
-        if KEY_PATH.parent.is_dir():
-            from .gateway_client import Gateway
-            try:
-                store, _ = store_and_resolver()
-                content = Gateway(store).request('/internal/assets/'+asset, binary=True)
-                return Response(content, media_type='text/javascript' if asset.endswith('.js') else 'text/css',
-                                headers={'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff'})
-            except Fault:
-                # Keep the avatar/error UI available when the service is down.
-                # Inference never silently falls back to another provider.
-                pass
+        # UI and host API are one reviewed SDK. A running, older OCI service must
+        # never replace these assets after the host application has been updated.
+        from . import __version__
         return FileResponse(Path(__file__).parent/'assets'/asset,
             media_type='text/javascript' if asset.endswith('.js') else 'text/css',
-            headers={'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff'})
+            headers={'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
+                     'X-Assistant-SDK': __version__})
 
     async def work_commands():
         while True:

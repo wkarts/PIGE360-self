@@ -9,6 +9,7 @@ from uuid import uuid4
 import httpx
 
 from .ai import AI
+from . import __version__
 from .contracts import Fault, canonical
 from .gateway import KEY_PATH, signature
 
@@ -46,7 +47,7 @@ class Gateway:
                                 'provider_response_size', 'invalid_model_call', 'ai_step_limit', 'ai_context_limit',
                                 'revision_conflict', 'configuration_required', 'invalid_configuration', 'invalid_key',
                                 'invalid_model', 'provider_unavailable', 'voice_disabled', 'audio_size', 'invalid_audio',
-                                'invalid_transcript', 'installation_mismatch', 'rate_limit'}
+                                'invalid_transcript', 'invalid_model_catalog', 'installation_mismatch', 'rate_limit'}
                         if (isinstance(problem, dict) and problem.get('code') in safe and
                                 isinstance(problem.get('detail'), str) and len(problem['detail']) <= 500):
                             raise Fault(problem['code'], problem['detail'], response.status_code)
@@ -59,10 +60,17 @@ class Gateway:
         result = self.request('/internal/ai/settings')
         if result.get('protocol') != '1.0':
             raise Fault('core_incompatible', 'Atualize a integração para a versão deste Core.', 503)
+        if result.get('core_version') != __version__:
+            raise Fault('core_incompatible',
+                        'O serviço do agente e a aplicação estão em versões diferentes. '
+                        'Atualize os dois com o pacote da mesma release.', 503)
         return result
 
     def configure(self, data):
         return self.request('/internal/ai/settings', 'PUT', data)
+
+    def models(self, data):
+        return self.request('/internal/ai/models', 'POST', data)
 
     def turn(self, *, on_event=None, **data):
         if on_event is None:

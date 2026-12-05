@@ -1,17 +1,17 @@
-# Assistente por API — Core 0.6.1
+# Assistente por API — Core 0.7.1
 
 O avatar móvel permanece disponível na aplicação autenticada. Clique para conversar;
 arraste para reposicionar; Alt + setas também move e ESC fecha o chat. O botão +
-anexa arquivos diretamente. A transcrição, quando habilitada, exige confirmação de
-envio da gravação e devolve texto editável ao rascunho. Não envia a mensagem sozinho.
+anexa arquivos diretamente. Ao concluir uma gravação, a transcrição habilitada inicia automaticamente
+e devolve texto editável ao rascunho. Não envia a mensagem sozinho.
 
 ## Configuração
 
-Abra Administração → Integrações → Assistente com perfil administrador. Informe a chave OpenAI,
-o identificador do modelo com acesso no projeto e ative a conversa. Configure voz,
+Abra Administração → Integrações → Assistente com perfil administrador. Informe a chave da API,
+consulte a lista de modelos, escolha o modelo do agente e ative a conversa. Configure voz,
 limite de resposta e compartilhamento de dados conforme necessário. Salvar não
 consome API. A chave não retorna ao navegador; o Core a armazena cifrada.
-Somente a OpenAI está implementada. Não é login da assinatura ChatGPT.
+A integração de IA atual usa a credencial da API. Novos provedores dependem de adaptadores instalados no núcleo.
 
 Mensagens digitadas seguem para a API quando ativada. Anexos originais permanecem
 na aplicação. Para a IA ler análises/resultados privados, o administrador deve
@@ -23,8 +23,9 @@ a gravação exige a aprovação da versão exata da prévia no sistema.
 
 O Compose normal já inclui assistant-core, sem porta pública, por digest registrado
 em assistant-image.lock.json. Não instale um servidor central ou clone outro projeto.
-O backend importa o SDK do mesmo Core e acessa o serviço pela rede privada. O host
-continua responsável pela sessão, permissões e execução pelos serviços nativos.
+O backend importa o SDK do mesmo Core e acessa o serviço pela rede privada. A interface é sempre servida pelo SDK empacotado no host; o serviço antigo
+não pode substituir seus arquivos. Versões diferentes do SDK e do serviço são
+informadas pela integração. O host continua responsável pela sessão, permissões e execução pelos serviços nativos.
 
 O Core usa volumes assistant_state e assistant_transport exclusivos do projeto
 Compose; o backend só lê o transporte. Nunca compartilhe esses volumes entre
@@ -41,8 +42,8 @@ Nenhuma credencial de publicação acompanha o produto.
 O instalador usa os quatro adaptadores Compose existentes, que incluem o Core.
 A atualização preserva os volumes do sistema e acrescenta o transporte privado.
 Com as imagens presentes, o Core usa pull_policy missing. A homologação offline
-completa do pacote PIGE360 ainda é pendente. Conversa GPT e voz precisam da API
-online; não é distribuído um modelo GPT offline.
+completa do pacote PIGE360 ainda é pendente. Conversa com IA e voz precisam da API
+online; não é distribuído um modelo de IA offline.
 
 Backup/restauração precisa cobrir banco/arquivos do host e ambos os volumes do Core.
 O backup nativo do host ainda não inclui automaticamente os volumes OCI; faça uma
@@ -57,8 +58,20 @@ não treinamento nem prova de cobertura total. A matriz native-inventory.md mant
 as rotinas ainda sem ferramenta. O catálogo avançado fica em Mais opções, fora
 da conversa principal. O contrato legado v1 permanece compatível.
 
-Os testes usam protocolo OpenAI controlado, documentos fictícios e serviços nativos.
+Os testes usam protocolo da API controlado, documentos fictícios e serviços nativos.
 Não houve chave real, consumo pago, cobrança, comunicação externa ou deploy real.
 A qualidade de um modelo real ainda depende de homologação autorizada na instalação.
 
 A conversa progressiva, os controles de janela e o destino explícito seguem [CONVERSA-CONTEXTO.md](CONVERSA-CONTEXTO.md).
+
+## Seleção do modelo nos parâmetros
+
+Informe a chave da API e use **Atualizar lista de modelos**. Escolha em **Modelo do agente** o identificador que será usado nas conversas e salve. A lista vem da API com os modelos disponíveis para a credencial; é possível buscar pelo nome. Para voz, selecione separadamente o modelo de transcrição. A consulta não salva a chave em edição nem ativa a IA.
+
+O modelo salvo é usado exatamente nas próximas respostas, inclusive após reinício. Uma falha na lista preserva a seleção. Um modelo anteriormente salvo e ausente na consulta permanece identificado; não há troca automática. Escolha um modelo compatível com a finalidade, pois o catálogo também pode incluir modelos de imagem, áudio e outras modalidades. A janela aberta atualiza a indicação do modelo após a alteração.
+
+## Envio e voz
+
+Ao enviar, a mensagem aparece imediatamente e permanece visível durante a atualização do histórico. O chat acompanha a resposta sem precisar fechar a janela. Os anexos mostram progresso e tempo de envio; a confirmação aparece depois da validação.
+
+Clique no microfone para gravar. A tela informa o estado e o tempo decorrido. Ao escolher **Concluir gravação**, o agente transcreve automaticamente e acrescenta o texto ao campo da mensagem, mantendo o rascunho existente. Revise e use **Enviar**. **Descartar** encerra a gravação; durante a transcrição, cancela o acompanhamento e impede que um resultado atrasado seja inserido.

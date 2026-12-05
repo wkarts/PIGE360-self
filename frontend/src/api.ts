@@ -77,14 +77,16 @@ namespace PigeAPI {
     }
     return refreshPromise;
   }
-  export async function request<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
+  export async function request<T>(path: string, options: PigeOperator.TransferOptions = {}, retry = true): Promise<T> {
     if (!navigator.onLine) throw new Error('Sem conexão. Os dados não foram enviados. Reconecte-se antes de salvar.');
     const epoch = scopeEpoch;
     const headers = scopedHeaders(path, options.headers);
     headers.set('X-CSRF-Protection', '1');
     if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
     const signals = options.signal ? [scopeController.signal, options.signal] : [scopeController.signal];
-    const response = await fetch('/api/v1' + path, { ...options, signal: AbortSignal.any(signals), headers, credentials: 'same-origin', cache: 'no-store' });
+    const operator=(window as unknown as {ARGWSOperator?:{transfer:(url:string,options:RequestInit)=>Promise<Response>}}).ARGWSOperator;
+    const send=options.onUploadProgress&&operator?.transfer?operator.transfer:fetch;
+    const response = await send('/api/v1' + path, { ...options, signal: AbortSignal.any(signals), headers, credentials: 'same-origin', cache: 'no-store' });
     checkScope(epoch);
     if (response.status === 401 && retry && token && (!path.startsWith('/auth/')||path.startsWith('/auth/profile'))) {
       try { await refresh(); checkScope(epoch); return await request<T>(path, options, false); }

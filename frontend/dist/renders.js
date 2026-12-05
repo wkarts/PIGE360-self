@@ -6763,9 +6763,12 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                               root: base(),
                               transport: assistantTransport,
                               download: assistantDownload,
-                              period: state.filters.academic_year_id || 'all',
-                              label: "Gestor · instituição ativa"
-                            }, null, 8, ["root", "transport", "download", "period"]))
+                              period: assistantScope().period,
+                              unit: assistantScope().unit,
+                              "period-label": assistantScope().periodLabel,
+                              "unit-label": assistantScope().unitLabel,
+                              label: assistantScope().label
+                            }, null, 8, ["root", "transport", "download", "period", "unit", "period-label", "unit-label", "label"]))
                           : _createCommentVNode("", true),
                       (state.page==='assistant' && pageAllowed('assistant') && assistantStatus.value.configured)
                         ? (_openBlock(), _createElementBlock("details", {
@@ -10500,11 +10503,14 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             root: base(),
             transport: assistantTransport,
             download: assistantDownload,
-            period: state.filters.academic_year_id || 'all',
+            period: assistantScope().period,
+            unit: assistantScope().unit,
+            "period-label": assistantScope().periodLabel,
+            "unit-label": assistantScope().unitLabel,
             close: ()=>{operator.open=false},
             settings: state.user.role==='admin' && can('integrations.manage')?()=>{operator.open=false;navigate('assistant')}:undefined,
-            label: "Gestor · instituição ativa"
-          }, null, 8, ["root", "transport", "download", "period", "close", "settings"]))
+            label: assistantScope().label
+          }, null, 8, ["root", "transport", "download", "period", "unit", "period-label", "unit-label", "close", "settings", "label"]))
         : _createCommentVNode("", true)
     ], 8, ["aria-busy"]))
   }

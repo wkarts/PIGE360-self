@@ -44,7 +44,8 @@ RUN if ! cmp -s requirements.txt /opt/pige360/requirements.txt; then \
     && mkdir -p /data/documents /app/frontend /run/assistant \
     && chown 10001:10001 /run/assistant && chmod 0700 /run/assistant
 COPY --chown=pige360:pige360 backend/ /app/backend/
-RUN python -c "from app._assistant_vendor.argws_assistant.integrity import verify; assert verify()['version'] == '0.6.1'"
+COPY --chown=pige360:pige360 deploy/assistant-image.lock.json /app/backend/assistant-image.lock.json
+RUN python -c "import json; from app._assistant_vendor.argws_assistant.integrity import verify; sdk=verify(); lock=json.load(open('assistant-image.lock.json')); assert (sdk['version'],sdk['revision']) == (lock['sdk'],lock['revision'])"
 COPY --from=frontend --chown=pige360:pige360 /build/frontend/dist/ /app/frontend/dist/
 COPY --chown=pige360:pige360 scripts/start.sh /app/start.sh
 RUN chmod 755 /app/start.sh && chown -R pige360:pige360 /data

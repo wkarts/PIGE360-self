@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 
+import httpx
 from playwright.sync_api import expect, sync_playwright
 from uvicorn import Config, Server
 
@@ -26,6 +27,16 @@ def main():
     clients = fixture.client.__wrapped__()
     next(clients)
     from app.main import app
+    app.state.assistant_operator.state()
+    ai = app.state.assistant_operator.ai
+    def models(request):
+        assert request.method == 'GET' and request.url.path == '/v1/models'
+        return httpx.Response(200, json={'data': [
+            {'id': 'modelo-original-fixture'}, {'id': 'modelo-ficticio-sem-envio'},
+            {'id': 'transcricao-fixture'},
+        ]})
+    ai.transport = httpx.MockTransport(models)
+    ai.configure({'revision': 0, 'api_key': 'test-not-real-key', 'model': 'modelo-original-fixture'})
     server = Server(Config(app, lifespan='off', access_log=False, log_level='warning'))
     thread = threading.Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
     thread.start()
@@ -127,12 +138,14 @@ def main():
 
                 page.evaluate("location.hash='#/assistant'")
                 settings = page.get_by_role('region', name='Configurações da IA')
-                expect(settings.get_by_role('heading', name='Assistente · OpenAI')).to_be_visible()
+                expect(settings.get_by_role('heading', name='Parâmetros do agente')).to_be_visible()
+                expect(settings).not_to_contain_text('OpenAI')
                 expect(settings.get_by_role('button', name='Salvar configurações')).to_be_enabled()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
-                model = settings.get_by_label('Modelo GPT (identificador da API)', exact=True)
+                model = settings.get_by_role('combobox', name='Modelo do agente', exact=True)
+                expect(model.locator('option')).to_have_count(4)
                 original_model = model.input_value()
-                model.fill('modelo-ficticio-sem-envio')
+                model.select_option('modelo-ficticio-sem-envio')
                 settings.get_by_role('button', name='Descartar edição').click()
                 expect(settings.get_by_text('Descartar as alterações não salvas do assistente?')).to_be_visible()
                 settings.get_by_role('button', name='Continuar editando').click()

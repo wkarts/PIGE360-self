@@ -49,14 +49,19 @@ def main():
         import httpx
         app.state.assistant_operator.state()
         ai = app.state.assistant_operator.ai
-        ai.transport = httpx.MockTransport(lambda request: httpx.Response(200, json={
-            'status': 'completed', 'output': [{'type': 'message', 'role': 'assistant', 'content': [
-                {'type': 'output_text', 'text': 'Olá! Esta resposta valida o protocolo de conversa em homologação.'}]}]}))
-        ai.configure({'revision': 0, 'api_key': 'test-not-real-key', 'model': 'gpt-protocol-fixture', 'enabled': True})
+        def protocol(request):
+            if request.url.path == '/v1/audio/transcriptions':
+                return httpx.Response(200, json={'text': 'Transcrição de homologação para revisar.'})
+            if request.url.path == '/v1/models':
+                return httpx.Response(200, json={'data': [{'id': 'gpt-protocol-fixture'}, {'id': 'audio-protocol-fixture'}]})
+            return httpx.Response(200, json={'status': 'completed', 'output': [{'type': 'message', 'role': 'assistant',
+                'content': [{'type': 'output_text', 'text': 'Olá! Esta resposta valida o protocolo de conversa em homologação.'}]}]})
+        ai.transport = httpx.MockTransport(protocol)
+        ai.configure({'revision': 0, 'api_key': 'test-not-real-key', 'model': 'gpt-protocol-fixture', 'enabled': True, 'voice_enabled': True, 'transcription_model': 'audio-protocol-fixture'})
         with sync_playwright() as runtime:
-            browser = runtime.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=['--no-sandbox'])
+            browser = runtime.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
             for name, width in [('desktop', 1440), ('mobile', 390)]:
-                page = browser.new_page(viewport={'width': width, 'height': 900}, locale='pt-BR')
+                page = browser.new_page(viewport={'width': width, 'height': 900}, locale='pt-BR', permissions=['microphone'])
                 errors, external = [], []
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.on('request', lambda request: external.append(request.url) if not request.url.startswith(address) else None)
@@ -91,6 +96,18 @@ def main():
                     assert window.bounding_box()['x'] < before['x']
                     panel.get_by_role('button', name='Redimensionar conversa', exact=True).press('Alt+ArrowLeft')
                     assert window.bounding_box()['width'] < before['width']
+                draft = panel.get_by_label('Mensagem para o assistente')
+                draft.fill('Texto já digitado.')
+                panel.get_by_role('button', name='Gravar mensagem de voz', exact=True).click()
+                expect(panel.get_by_text('Gravando', exact=True)).to_be_visible()
+                page.wait_for_timeout(400)
+                with page.expect_response(lambda response: response.url.endswith('/assistant/v2/transcriptions')) as transcription:
+                    panel.get_by_role('button', name='Concluir gravação', exact=True).click()
+                assert transcription.value.status == 200, transcription.value.text()
+                expect(draft).to_have_value('Texto já digitado.\nTranscrição de homologação para revisar.')
+                expect(panel.get_by_text('Pronto para enviar · revise o texto abaixo', exact=True)).to_be_visible()
+                expect(panel.get_by_role('button', name='Enviar', exact=True)).to_be_enabled()
+                draft.fill('')
                 with page.expect_file_chooser() as chooser:
                     panel.get_by_role('button', name='Anexar arquivos', exact=True).click()
                 with page.expect_response(lambda response: response.url.endswith('/assistant/v2/attachments') and response.request.method=='POST') as upload:

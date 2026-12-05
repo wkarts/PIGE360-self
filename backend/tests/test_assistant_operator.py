@@ -36,7 +36,7 @@ def execute(api, operation, arguments, confirm=True):
 
 def test_chat_document_review_create_correct_and_native_manager(api):
     catalog = call(api, 'GET', '/catalog')
-    assert catalog['core_version'] == '0.6.1'
+    assert catalog['core_version'] == '0.7.1'
     assert catalog['remote_provider_enabled'] is False
     target = BytesIO()
     pdf = canvas.Canvas(target)
@@ -283,10 +283,23 @@ def test_ai_configuration_requires_native_admin_and_never_returns_api_key(api, m
         'model': 'gpt-protocol-fixture', 'enabled': True})
     assert saved.status_code == 200, saved.text
     assert saved.json()['configured'] and 'test-not-real-key' not in saved.text
+    requests = []
+    def models(request):
+        requests.append(request)
+        assert request.method == 'GET' and request.url.path == '/v1/models'
+        return httpx.Response(200, json={'data': [{'id': 'selected-agent-model'}]})
+    ai.transport = httpx.MockTransport(models)
+    models_path = api.base+'/assistant/v2/models'
+    listed = api.client.post(models_path, headers=headers(api), json={'revision': 1})
+    assert listed.status_code == 200, listed.text
+    assert listed.json()['items'] == [{'id': 'selected-agent-model'}]
+    assert listed.headers['cache-control'] == 'no-store' and ai.settings()['revision'] == 1
     teacher = create_user(api.client, api.headers, name='Docente de ensaio', email=uuid4().hex+'@example.com',
         role='teacher', school_id=api.school['id'], person_id=api.post('/persons', {'name': 'Docente de ensaio'})['id'])
     other = API(api.client, login(api.client, teacher['email'], 'Profile-Test-Password-2026!'), api.school)
     assert api.client.get(path, headers=headers(other)).status_code == 403
+    assert api.client.post(models_path, headers=headers(other), json={'revision': 1}).status_code == 403
+    assert len(requests) == 1
     assert api.client.put(path, headers=headers(other), json={'revision': 1, 'enabled': False}).status_code == 403
     assert ai.settings()['enabled']
 
