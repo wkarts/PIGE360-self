@@ -103,7 +103,7 @@ namespace PigeFamily {
   function checkAuth(epoch:number):void{if(epoch!==authEpoch)throw new SessionChanged();}
   function invalidateAuth():void{authEpoch++;refreshing=null;}
   function clearPrivate():void{rail.close();PigeDialogs.cancelPending();generation++;s.tabs=[];savedFeeds.clear();postTrigger=null;clearRecentMaterials();mail.clear();autoPix.clear();cards.clear();clearChargeDocuments();feedGeneration++;clearSchoolwork();s.students=[];s.charges=[];s.financeTotal=0;s.financePage=1;s.financeOverdue=0;s.financeNote='';s.financeError='';s.financeLoaded=false;s.news=[];s.events=[];s.feedItems=[];s.feedTotal=0;s.feedPage=1;s.feedBusy=false;s.selectedPost=null;s.feedError='';s.feedQuery='';s.feedTerm='';s.overviewFeedError='';s.menuOpen=false;}
-  async function raw(path:string,options:RequestInit={}):Promise<Response>{const headers=new Headers(options.headers);headers.set('X-CSRF-Protection','1');if(token)headers.set('Authorization','Bearer '+token);if(s.schoolId)headers.set('X-School-Id',s.schoolId);if(typeof options.body==='string')headers.set('Content-Type','application/json');return fetch('/api/v1'+path,{...options,headers,credentials:'same-origin',cache:'no-store'});}
+  async function raw(path:string,options:PigeOperator.TransferOptions={}):Promise<Response>{const headers=new Headers(options.headers);headers.set('X-CSRF-Protection','1');if(token)headers.set('Authorization','Bearer '+token);if(s.schoolId)headers.set('X-School-Id',s.schoolId);if(typeof options.body==='string')headers.set('Content-Type','application/json');const operator=(window as unknown as {ARGWSOperator?:{transfer:(url:string,options:RequestInit)=>Promise<Response>}}).ARGWSOperator;const send=options.onUploadProgress&&operator?.transfer?operator.transfer:fetch;return send('/api/v1'+path,{...options,headers,credentials:'same-origin',cache:'no-store'});}
   async function renew():Promise<void>{
     const epoch=authEpoch;
     if(!refreshing||refreshing.epoch!==epoch){
@@ -120,7 +120,7 @@ namespace PigeFamily {
     }
     await refreshing.promise;checkAuth(epoch);
   }
-  async function response(path:string,options:RequestInit={}):Promise<Response>{
+  async function response(path:string,options:PigeOperator.TransferOptions={}):Promise<Response>{
     const epoch=authEpoch;let r=await raw(path,options);checkAuth(epoch);
     // Login/logout never renew a prior session. An old request cannot replay in a new one.
     if(r.status===401&&token&&!/^\/auth\/(?:login|logout|refresh)$/.test(path)){await r.arrayBuffer();checkAuth(epoch);await renew();checkAuth(epoch);r=await raw(path,options);checkAuth(epoch);}
@@ -133,7 +133,7 @@ namespace PigeFamily {
     }
     return r;
   }
-  async function request<T>(path:string,options:RequestInit={}):Promise<T>{const epoch=authEpoch;const data=await (await response(path,options)).json();checkAuth(epoch);return data as T;}
+  async function request<T>(path:string,options:PigeOperator.TransferOptions={}):Promise<T>{const epoch=authEpoch;const data=await (await response(path,options)).json();checkAuth(epoch);return data as T;}
   async function run(fn:()=>Promise<void>):Promise<void>{if(s.busy)return;s.busy=true;s.error='';try{await fn();}catch(e){if(!(e instanceof SessionChanged))s.error=e instanceof Error?e.message:'Não foi possível concluir.';}finally{s.busy=false;}}
   async function authenticated(data:Record<string,unknown>):Promise<void>{token=String(data.access_token||'');s.account=data.user as Account;s.password='';s.passwordVisible=false;s.schoolId=s.account.school_ids[0]||'';await load();}
   async function login():Promise<void>{if(s.busy)return;invalidateAuth();clearPrivate();token='';s.account=null;s.schoolId='';await run(async()=>{const result=await request<Record<string,unknown>>('/auth/login',{method:'POST',body:JSON.stringify({email:s.email,password:s.password})});s.password='';s.passwordVisible=false;if(await PigeMFA.accept(result))return;await authenticated(result);});}

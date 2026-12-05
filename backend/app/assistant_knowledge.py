@@ -479,7 +479,7 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/ENTREGA.md',
   'title': 'Cobertura comprovada e limitações do adaptador',
   'portals': ['all'],
-  'version': '3728985fd6f8ea60b64af1999a52a5a1d0e46f2ca61b1532062ba02fdf9a9c71',
+  'version': 'b9e6c2a677b1bf0b7ab57bb889c82212e7c2cb34217f733f9d738cedbc6cdbd2',
   'text': '# Assistente integrado — revisão para develop\n'
           '\n'
           'Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz por '
@@ -492,7 +492,7 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           '## Distribuição e identidade\n'
           '\n'
-          'O Core 0.6.1/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a '
+          'O Core 0.7.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a '
           'revisão exata e a integridade por arquivo. O digest publicado consta em `deploy/assistant-image.lock.json`. '
           'O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o serviço Core por digest em '
           '`deploy/assistant-image.lock.json`, com rede privada e volumes próprios. O host continua executando os '
@@ -502,7 +502,7 @@ DOCUMENTS = [{'path': 'README.md',
           'O estado privado fica no volume nativo ao lado de `documents`, em `assistant/`; cada instalação gera '
           'identidade e chave próprias. O backend deriva usuário, escola e portal da sessão nativa e valida '
           'unidade/ano selecionados. O catálogo não concede permissões. O JWT nativo é cifrado no binding privado da '
-          'fila; expiração/revogação impede execução e monitoramento até nova autenticação. A chave da OpenAI fica '
+          'fila; expiração/revogação impede execução e monitoramento até nova autenticação. A chave da API de IA fica '
           'cifrada no Core. Originais não são enviados; compartilhar análises/resultados exige política administrativa '
           'e consentimento revogável por conversa.\n'
           '\n'
@@ -510,8 +510,8 @@ DOCUMENTS = [{'path': 'README.md',
           'autenticado de cada superfície. O proxy dos portais admite apenas caminhos/métodos do SDK, mantém CSRF e '
           'encaminha contexto; permissões continuam sendo verificadas no backend. Instalações com a integração v1 '
           'explicitamente configurada mantêm seu painel legado em uma seção de compatibilidade. O padrão novo é o '
-          'avatar móvel e o chat por OpenAI, com + anexos e voz revisável. A página administrativa do assistente '
-          'configura a API.\n'
+          'avatar móvel e o chat por IA, com + anexos e voz revisável. A página administrativa do assistente configura '
+          'a API.\n'
           '\n'
           '## Cenários e cobertura\n'
           '\n'
@@ -532,10 +532,10 @@ DOCUMENTS = [{'path': 'README.md',
           'Faltam ferramentas e provas por módulo para contratos/assinatura, pré-matrículas completas, '
           'Diário/notas/presenças/boletins, oficinas, financeiro/ARGWS-CRM-Finance, materiais, protocolos, '
           'comunicação, Educacenso, administração e outras operações listadas. As rotinas manuais permanecem '
-          'disponíveis. O catálogo parcial não é apresentado como cobertura integral. O chat usa OpenAI após '
-          'configuração; sem API habilitada informa a indisponibilidade da conversa. Não há modelo GPT local. A prova '
-          'de OCR usa PDF textual; OCR de imagens/digitalizações continua dependendo do worker/ferramentas nativas e '
-          'exige sua homologação pelo agente.\n'
+          'disponíveis. O catálogo parcial não é apresentado como cobertura integral. O chat usa o serviço de IA após '
+          'configuração; sem API habilitada informa a indisponibilidade da conversa. Não há modelo de IA local. A '
+          'prova de OCR usa PDF textual; OCR de imagens/digitalizações continua dependendo do worker/ferramentas '
+          'nativas e exige sua homologação pelo agente.\n'
           '\n'
           '## Backup e limites operacionais\n'
           '\n'
@@ -589,7 +589,7 @@ DOCUMENTS = [{'path': 'README.md',
           'desktop/móvel, Docker e promoção do mesmo digest para `0.4.0`, `main` e `latest`. O hospedeiro fixa o '
           'digest da [release 0.4.0](https://github.com/wkarts/ARGWS-Assistant-CORE/releases/tag/0.4.0), não um alias '
           'móvel. O SDK publicado tem SHA-256 `6ee756680467d7f9299bc5ef0fd3f24d0e05af7582a58e2ce2d12e3e98d96763`, '
-          'conferido com `SHA256SUMS`, e revisão igual à imagem. Protocolo OpenAI controlado nos testes, sem consumo '
+          'conferido com `SHA256SUMS`, e revisão igual à imagem. Protocolo da API controlado nos testes, sem consumo '
           'pago.\n'
           '\n'
           'O pacote inclui o mesmo SHA/digest nos dois sistemas. `qa_assistant_package.py` valida serviço retirado do '
@@ -606,8 +606,8 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/IA-API.md',
   'title': 'Chat, anexos, voz e privacidade do assistente',
   'portals': ['all'],
-  'version': 'd16cefb500f2ecee83232c5b334432d665c8d58be8b27b99c6c43af2508b5842',
-  'text': '# Assistente por API — Core 0.6.1\n'
+  'version': '42a0c753e9290812f82c26da73596dd89c92799bc4ad043bccd2c4733183ec96',
+  'text': '# Assistente por API — Core 0.7.0\n'
           '\n'
           'O avatar móvel permanece disponível na aplicação autenticada. Clique para conversar;\n'
           'arraste para reposicionar; Alt + setas também move e ESC fecha o chat. O botão +\n'
@@ -616,11 +616,12 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           '## Configuração\n'
           '\n'
-          'Abra Administração → Integrações → Assistente com perfil administrador. Informe a chave OpenAI,\n'
+          'Abra Administração → Integrações → Assistente com perfil administrador. Informe a chave da API,\n'
           'o identificador do modelo com acesso no projeto e ative a conversa. Configure voz,\n'
           'limite de resposta e compartilhamento de dados conforme necessário. Salvar não\n'
           'consome API. A chave não retorna ao navegador; o Core a armazena cifrada.\n'
-          'Somente a OpenAI está implementada. Não é login da assinatura ChatGPT.\n'
+          'A integração de IA atual usa a credencial da API. Novos provedores dependem de adaptadores instalados no '
+          'núcleo.\n'
           '\n'
           'Mensagens digitadas seguem para a API quando ativada. Anexos originais permanecem\n'
           'na aplicação. Para a IA ler análises/resultados privados, o administrador deve\n'
@@ -650,8 +651,8 @@ DOCUMENTS = [{'path': 'README.md',
           'O instalador usa os quatro adaptadores Compose existentes, que incluem o Core.\n'
           'A atualização preserva os volumes do sistema e acrescenta o transporte privado.\n'
           'Com as imagens presentes, o Core usa pull_policy missing. A homologação offline\n'
-          'completa do pacote PIGE360 ainda é pendente. Conversa GPT e voz precisam da API\n'
-          'online; não é distribuído um modelo GPT offline.\n'
+          'completa do pacote PIGE360 ainda é pendente. Conversa com IA e voz precisam da API\n'
+          'online; não é distribuído um modelo de IA offline.\n'
           '\n'
           'Backup/restauração precisa cobrir banco/arquivos do host e ambos os volumes do Core.\n'
           'O backup nativo do host ainda não inclui automaticamente os volumes OCI; faça uma\n'
@@ -666,12 +667,36 @@ DOCUMENTS = [{'path': 'README.md',
           'as rotinas ainda sem ferramenta. O catálogo avançado fica em Mais opções, fora\n'
           'da conversa principal. O contrato legado v1 permanece compatível.\n'
           '\n'
-          'Os testes usam protocolo OpenAI controlado, documentos fictícios e serviços nativos.\n'
+          'Os testes usam protocolo da API controlado, documentos fictícios e serviços nativos.\n'
           'Não houve chave real, consumo pago, cobrança, comunicação externa ou deploy real.\n'
           'A qualidade de um modelo real ainda depende de homologação autorizada na instalação.\n'
           '\n'
           'A conversa progressiva, os controles de janela e o destino explícito seguem '
-          '[CONVERSA-CONTEXTO.md](CONVERSA-CONTEXTO.md).\n'},
+          '[CONVERSA-CONTEXTO.md](CONVERSA-CONTEXTO.md).\n'
+          '\n'
+          '## Seleção do modelo nos parâmetros\n'
+          '\n'
+          'Informe a chave da API e use **Atualizar lista de modelos**. Escolha em **Modelo do agente** o '
+          'identificador que será usado nas conversas e salve. A lista vem da API com os modelos disponíveis para a '
+          'credencial; é possível buscar pelo nome. Para voz, selecione separadamente o modelo de transcrição. A '
+          'consulta não salva a chave em edição nem ativa a IA.\n'
+          '\n'
+          'O modelo salvo é usado exatamente nas próximas respostas, inclusive após reinício. Uma falha na lista '
+          'preserva a seleção. Um modelo anteriormente salvo e ausente na consulta permanece identificado; não há '
+          'troca automática. Escolha um modelo compatível com a finalidade, pois o catálogo também pode incluir '
+          'modelos de imagem, áudio e outras modalidades. A janela aberta atualiza a indicação do modelo após a '
+          'alteração.\n'
+          '\n'
+          '## Envio e voz\n'
+          '\n'
+          'Ao enviar, a mensagem aparece imediatamente e permanece visível durante a atualização do histórico. O chat '
+          'acompanha a resposta sem precisar fechar a janela. Os anexos mostram progresso e tempo de envio; a '
+          'confirmação aparece depois da validação.\n'
+          '\n'
+          'Clique no microfone para gravar. A tela informa o estado e o tempo decorrido. Ao escolher **Concluir '
+          'gravação**, o agente transcreve automaticamente e acrescenta o texto ao campo da mensagem, mantendo o '
+          'rascunho existente. Revise e use **Enviar**. **Descartar** encerra a gravação; durante a transcrição, '
+          'cancela o acompanhamento e impede que um resultado atrasado seja inserido.\n'},
  {'path': 'docs/GESTAO-ESCOLAR-INTEGRADA.md',
   'title': 'E-mail, administração e rotina escolar',
   'portals': ['manager'],
@@ -2754,10 +2779,10 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/CONVERSA-CONTEXTO.md',
   'title': 'Conversa progressiva, janela móvel e destino por unidade/ano',
   'portals': ['all'],
-  'version': '19ee865aaca709d3415370a5fbbe9ee121a106da94635f57a3a1807dc71d1cdb',
+  'version': '88dff8fb32156a19b9a5eb79789de81ed2ce37f40b5dc67a13eb3c6052adf3ef',
   'text': '# Conversa progressiva e destino das operações\n'
           '\n'
-          'O Assistant Core 0.6.1 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior '
+          'O Assistant Core 0.7.0 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior '
           'para redimensionar ou expanda a janela. Alt + setas funciona nos controles de movimento e tamanho. Esc '
           'fecha. O botão + recebe anexos; a voz, quando configurada, continua gerando um rascunho revisável.\n'
           '\n'
