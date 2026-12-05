@@ -36,7 +36,7 @@ def execute(api, operation, arguments, confirm=True):
 
 def test_chat_document_review_create_correct_and_native_manager(api):
     catalog = call(api, 'GET', '/catalog')
-    assert catalog['core_version'] == '0.4.0'
+    assert catalog['core_version'] == '0.6.1'
     assert catalog['remote_provider_enabled'] is False
     target = BytesIO()
     pdf = canvas.Canvas(target)
@@ -289,3 +289,54 @@ def test_ai_configuration_requires_native_admin_and_never_returns_api_key(api, m
     assert api.client.get(path, headers=headers(other)).status_code == 403
     assert api.client.put(path, headers=headers(other), json={'revision': 1, 'enabled': False}).status_code == 403
     assert ai.settings()['enabled']
+
+
+def test_explicit_destination_uses_other_native_year_without_moving_private_context(api):
+    from app.main import app
+    from app._assistant_vendor.argws_assistant.engine import Engine
+    catalog = api.catalogs(capacity=3)
+    second_year = api.post('/academic-years', {'name': '2027', 'starts_on': '2027-01-01', 'ends_on': '2027-12-31'})
+    second_unit = api.post('/units', {'name': 'Unidade Futura'})
+    second_group = api.post('/class-groups', {'name': 'Turma futura', 'unit_id': second_unit['id'],
+        'academic_year_id': second_year['id'], 'grade_id': catalog['grade']['id'], 'shift_id': catalog['shift']['id'], 'capacity': 3})
+    current, future = api.student('Aluno atual'), api.student('Aluno futuro')
+    api.enroll(current, catalog['group'])
+    api.post('/enrollments', {'student_id': future['id'], 'class_group_id': second_group['id'], 'enrolled_on': '2027-02-01'})
+    active = headers(api) | {'X-Assistant-Period': catalog['year']['id'], 'X-Assistant-Unit': catalog['unit']['id']}
+    def prepare(operation, arguments):
+        response = api.client.post(api.base+'/assistant/v2/operations', headers=active,
+            json={'operation': operation, 'arguments': arguments, 'client_key': uuid4().hex})
+        assert response.status_code == 200, response.text
+        return response.json()
+    def finish(row):
+        for _ in range(20):
+            Engine.run_one(*app.state.assistant_operator.worker_state())
+            value = api.client.get(api.base+'/assistant/v2/operations/'+row['id'], headers=active).json()
+            if value['status'] == 'completed': return value
+            time.sleep(.05)
+        raise AssertionError(value)
+    default = finish(prepare('students.list', {}))
+    assert [r['id'] for r in default['result']['items']] == [current['id']]
+    requested = {'period': '2027', 'unit': 'Unidade Futura'}
+    selected = finish(prepare('students.list', {'scope': requested}))
+    assert [r['id'] for r in selected['result']['items']] == [future['id']]
+    free = finish(prepare('students.list', {'scope': {'period': 'all', 'unit': 'all'}}))
+    assert {r['id'] for r in free['result']['items']} == {current['id'], future['id']}
+    row = prepare('students.correct', {'scope': requested, 'student_id': future['id'],
+        'data': {'version': future['version'], 'data': {'previous_school': 'Correção autorizada em outro ano'}}})
+    assert row['preview']['summary']['context']['period'] == second_year['id']
+    assert row['preview']['summary']['conversation_context']['period'] == catalog['year']['id']
+    assert api.get('/students/'+future['id'])['previous_school'] != 'Correção autorizada em outro ano'
+    approved = api.client.post(api.base+'/assistant/v2/operations/'+row['id']+'/approve', headers=active,
+        json={'revision': row['revision'], 'preview_hash': row['preview_hash'], 'confirmed': True, 'reason': 'Conferido o destino futuro'})
+    assert approved.status_code == 200, approved.text
+    finish(row)
+    assert api.get('/students/'+future['id'])['previous_school'] == 'Correção autorizada em outro ano'
+    # Destination does not move the private conversation or grant access by ID.
+    switched = active | {'X-Assistant-Period': second_year['id'], 'X-Assistant-Unit': second_unit['id']}
+    assert api.client.get(api.base+'/assistant/v2/operations/'+row['id'], headers=switched).status_code == 404
+    foreign = api.client.post(api.base+'/assistant/v2/operations', headers=active,
+        json={'operation': 'students.list', 'arguments': {'scope': {'unit': str(uuid4())}}, 'client_key': uuid4().hex})
+    assert foreign.status_code == 422
+    catalog_response = api.client.get(api.base+'/assistant/v2/catalog', headers=active).json()
+    assert catalog_response['context']['period'] == catalog['year']['id']
