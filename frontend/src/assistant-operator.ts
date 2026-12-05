@@ -1,5 +1,6 @@
 namespace PigeOperator {
-  type Transport=(path:string,options?:RequestInit)=>Promise<unknown>;
+  export type TransferOptions=RequestInit&{onUploadProgress?:(value:{loaded:number;total:number|null})=>void};
+  type Transport=(path:string,options?:TransferOptions)=>Promise<unknown>;
   interface Props {root:string;transport:Transport;download:(path:string,name:string,headers?:HeadersInit)=>Promise<void>;period:string;unit:string;periodLabel:string;unitLabel:string;label:string;docked:boolean;configuration:boolean;close?:()=>void;settings?:()=>void}
   interface Panel {destroy():void}
   interface Launcher extends Panel {update(disabled:boolean,expanded:boolean):void}
@@ -19,13 +20,13 @@ namespace PigeOperator {
   function settingsActions(element:HTMLElement):(data:unknown)=>void {
     const form=element.querySelector<HTMLFormElement>('form.argws-settings');
     const save=form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const reset=form?.querySelector<HTMLButtonElement>('button[type="button"]');
+    const reset=form?.querySelector<HTMLButtonElement>('button[data-action="reset"]');
     if(!form||!save||!reset)return()=>{};
-    const inputs=Array.from(form.querySelectorAll<HTMLInputElement>('input[name]'));
+    const inputs=Array.from(form.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input[name],select[name]'));
     let persisted:Record<string,unknown>|undefined;
     const changed=()=>Boolean(persisted&&inputs.some(input=>input.name==='api_key'
       ? input.value.trim()!==''
-      : input.type==='checkbox'
+      : input instanceof HTMLInputElement && input.type==='checkbox'
         ? input.checked!==(persisted?.[input.name]===true)
         : input.value.trim()!==String(persisted?.[input.name]??'')));
     const actions=document.createElement('div');
@@ -58,10 +59,10 @@ namespace PigeOperator {
       async function mount():Promise<void>{const token=++sequence;panel?.destroy();controller.abort();controller=new AbortController();state.error='';const root=props.root,period=props.period,unit=props.unit;try{
         await load();if(token!==sequence)return;const element=document.getElementById(state.target);if(!element)return;
         const headers={'X-Assistant-Period':period,'X-Assistant-Unit':unit};
-        async function request(path:string,options:{method?:string;body?:unknown}):Promise<unknown>{
+        async function request(path:string,options:{method?:string;body?:unknown;signal?:AbortSignal;onUploadProgress?:TransferOptions['onUploadProgress']}):Promise<unknown>{
           if(token!==sequence)throw new DOMException('Contexto alterado','AbortError');
           const body=options.body instanceof FormData?options.body:options.body===undefined?undefined:JSON.stringify(options.body);
-          const result=await props.transport(root+'/assistant/v2'+path,{method:options.method,body,headers,signal:controller.signal});
+          const result=await props.transport(root+'/assistant/v2'+path,{method:options.method,body,headers,signal:options.signal?AbortSignal.any([controller.signal,options.signal]):controller.signal,onUploadProgress:options.onUploadProgress});
           if(token!==sequence)throw new DOMException('Contexto alterado','AbortError');return result;
         }
         const browser=window as unknown as Browser;
@@ -71,7 +72,7 @@ namespace PigeOperator {
             const result=await request('/settings',options);
             sync(result);
             return result;
-          }});
+          },models:(options:{method?:string;body?:unknown})=>request('/models',options)});
           sync=settingsActions(element);
         }
         else panel=browser.ARGWSOperator.mount(element,{
