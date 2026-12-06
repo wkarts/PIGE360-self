@@ -137,7 +137,7 @@ def main():
                 page.screenshot(path=str(out/f'{device}-whatsapp.png'), full_page=True)
 
                 page.evaluate("location.hash='#/assistant'")
-                settings = page.get_by_role('region', name='Configurações da IA')
+                settings = page.get_by_role('region', name='Configurações do assistente', exact=True)
                 expect(settings.get_by_role('heading', name='Parâmetros do agente')).to_be_visible()
                 expect(settings).not_to_contain_text('OpenAI')
                 expect(settings.get_by_role('button', name='Salvar configurações')).to_be_enabled()
