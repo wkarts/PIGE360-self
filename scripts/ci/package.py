@@ -84,7 +84,7 @@ def package(root, output, version, commit, image=''):
             if not re.fullmatch(r'ghcr\.io/wkarts/pige360-self-[a-z-]+@sha256:[0-9a-f]{64}',ref):
                 raise ValueError('Referencia de base invalida no lock: '+key)
         files['deploy/images.lock.json']=lock_path.read_bytes()
-        files['deploy/images.env']=(f'APP_IMAGE={image}\nPOSTGRES_IMAGE={lock["images"]["postgres"]["ref"]}\nAPP_PULL_POLICY=always\n').encode()
+        files['deploy/images.env']=(f'APP_IMAGE={image}\nPOSTGRES_IMAGE={lock["images"]["postgres"]["ref"]}\nASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest\nAPP_PULL_POLICY=always\n').encode()
     manifest={'product':'PIGE360 Self','release_version':version,'repository':'wkarts/PIGE360-self',
               'source_commit':commit,'image':image,'contains_credentials':False,
               'original_template_included':False,'source_version':(root/'VERSION').read_text().strip()}

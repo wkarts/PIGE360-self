@@ -52,6 +52,8 @@ docker compose --env-file .env.develop -f compose.yaml logs --tail=100 app worke
 
 Para produção, troque `.env.develop` por `.env.production`. A imagem de produção usa `ghcr.io/wkarts/pige360-self:latest`; o ambiente de desenvolvimento usa `:develop`.
 
+O agente usa `ASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest` no `.env`, em ambos os canais. O serviço `assistant-core` tem `pull_policy: always`. Uma referência explícita configurada nessa variável é preservada durante atualizações. O atualizador migra o digest literal dos Composes antigos para a expressão de ambiente, mantendo os volumes privados do agente. No Dockge, essa mesma troca pode ser feita diretamente em `image`, antes de atualizar/implantar a stack.
+
 ## Dockge
 
 Crie uma stack apontando para `deploy/dockge/compose.yaml`, copie o modelo de ambiente correspondente para `.env.develop` ou `.env.production`, preencha os segredos e faça o deploy. O diretório da stack deve ser `deploy/dockge` para que os bind mounts relativos apontem para `data-postgres/` e `data-documents/` nesse mesmo diretório.

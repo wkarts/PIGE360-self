@@ -194,6 +194,7 @@ class PackageLockTests(unittest.TestCase):
                 for entry in json.loads((public/'manifest.json').read_text())['certificates']:
                     self.assertEqual((public/entry['file']).read_bytes(), (root/pack.TRUST_DIR/entry['file']).read_bytes())
                 self.assertIn('pige360-self/deploy/images.lock.json',archive.namelist())
+                self.assertIn(b'ASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest\n', archive.read('pige360-self/deploy/images.env'))
                 self.assertNotIn('pige360-self/.env',archive.namelist());self.assertNotIn('pige360-self/font.ttf',archive.namelist())
                 self.assertNotIn('pige360-self/evidence/server.log',archive.namelist())
                 self.assertIn(image,archive.read('pige360-self/deploy/images.env').decode())

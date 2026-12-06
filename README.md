@@ -43,18 +43,24 @@ O motor usa uma interface de adaptação de provedores; somente o adaptador docu
 
 ### Atualização coordenada
 
-A ordem de entrega é **Core primeiro → integração no PIGE360/Escriture → publicação → atualização da instalação**. Atualize os READMEs dos três projetos junto com cada mudança de recurso, configuração ou entrega. O [manifesto](deploy/assistant-image.lock.json) vincula SDK e imagem privada à mesma revisão; o build verifica ambos e a integridade do pacote, sem exigir uma versão antiga fixa.
+A ordem de entrega é **Core primeiro → integração no Escritura/PIGE360 → publicação → atualização da instalação**. Atualize os READMEs dos três projetos junto com cada mudança. O [manifesto](deploy/assistant-image.lock.json) mantém SDK, revisão e digest de referência para a validação e o pacote offline.
 
-Os arquivos visuais são os do SDK incluído na aplicação. Um serviço antigo não substitui essa interface, e a integração informa incompatibilidade entre as versões. A imagem do serviço `assistant-core` é fixada por digest: atualizar apenas o aplicativo ou reiniciar contêineres não altera o digest gravado em um Compose antigo.
+A imagem do agente é configurada no `.env`, como as outras dependências, tanto em desenvolvimento quanto em produção:
 
-Use o Compose da release correspondente, preservando nome do projeto, credenciais, volumes e configurações existentes. No Dockge, aplique a atualização do conjunto; pela CLI, depois de ajustar a referência da imagem do agente:
+```dotenv
+ASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest
+```
+
+O serviço usa `image: ${ASSISTANT_CORE_IMAGE:-ghcr.io/wkarts/argws-assistant-core:latest}` e `pull_policy: always`. Toda release estável do Core publica `latest`; atualizar a stack consulta o registro. Para fixar uma versão ou digest, altere somente essa variável. A interface acompanha o SDK da aplicação e a integração informa incompatibilidade de versões; atualize aplicação e agente em conjunto.
+
+**Stacks antigas:** substitua uma vez o digest literal em `services.assistant-core.image` pela expressão acima, configure `pull_policy: always` e acrescente a variável ao `.env`. Preserve nome do projeto, credenciais e volumes. Depois use Atualizar/Implantar no Dockge ou execute no diretório da stack:
 
 ```sh
 docker compose pull app assistant-core
 docker compose up -d app assistant-core
 ```
 
-Recarregue o navegador e confira `/health/live`, o modelo selecionado, os textos, o envio, os anexos e a transcrição na interface real. Os workflows publicam imagens e pacotes; não fazem deploy automático em VPS. Consulte o [procedimento completo de instalação e atualização](instalacao.md), inclusive para workers e outros serviços da mesma release.
+Recarregue o navegador e confira o modelo, envio, anexos e gravação. Reiniciar um contêiner não baixa uma imagem nova. A publicação no GitHub não atualiza automaticamente a instalação. Consulte o [procedimento completo de atualização](instalacao.md), incluindo os demais serviços da stack.
 
 ## Como a aplicação está organizada
 

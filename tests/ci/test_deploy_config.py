@@ -47,6 +47,7 @@ class DeployConfigTest(unittest.TestCase):
                     path = self.root / env
                     content = path.read_text()
                     self.assertIn(f'COMPOSE_PROJECT_NAME=pige360-self-{adapter}-', content)
+                    self.assertIn('ASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest\n', content)
                     self.assertIn('LEGACY_IMPORT_MAX_MB=128', content)
                     self.assertIn('SIGNATURE_TRUST_ROOTS_DIR=/data/trust-roots', content)
                     self.assertIn('EMBED_ALLOWED_ORIGINS=', content)
@@ -74,6 +75,7 @@ class DeployConfigTest(unittest.TestCase):
                 self.run_script('prepare-upgrade.py', '--env-file', env)
                 content = path.read_text()
                 self.assertIn(f'APP_IMAGE=pige360-self:{(ROOT / "VERSION").read_text().strip()}', content)
+                self.assertIn('ASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest\n', content)
                 self.assertIn('APP_SECRET_KEY=KEEP\n', content)
                 self.assertIn('POSTGRES_PASSWORD=KEEP_DB\n', content)
                 self.assertIn('LEGACY_IMPORT_MAX_MB=128\n', content)
@@ -123,6 +125,7 @@ class DeployConfigTest(unittest.TestCase):
                         'MAIL_AGENT_IMAGE=ghcr.io/wkarts/pige360-self-mail-agent:old\n'
                         'MINIO_IMAGE=quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z\n'
                         'SOGO_IMAGE=registry.example.org/custom-sogo:kept\n'
+                        'ASSISTANT_CORE_IMAGE=registry.example.org/custom-core:approved\n'
                         'POSTGRES_PASSWORD=KEEP\nAPP_SECRET_KEY=KEEP\n'
                         'INTEGRATION_ENCRYPTION_KEY=\n')
         self.run_script('prepare-upgrade.py', '--env-file', 'deploy/docker/.env.develop', '--track-channel')
@@ -132,6 +135,7 @@ class DeployConfigTest(unittest.TestCase):
         self.assertIn('MINIO_IMAGE=ghcr.io/wkarts/pige360-self-minio:RELEASE.2025-10-15T17-29-55Z\n', content)
         self.assertIn('SOGO_CACHE_IMAGE=ghcr.io/wkarts/pige360-self-memcached:1.6-alpine\n', content)
         self.assertIn('SOGO_IMAGE=registry.example.org/custom-sogo:kept\n', content)
+        self.assertIn('ASSISTANT_CORE_IMAGE=registry.example.org/custom-core:approved\n', content)
         self.assertIn('POSTGRES_PASSWORD=KEEP\n', content)
 
     def test_sogo_apache_template_keeps_trusted_proxy_headers(self):
