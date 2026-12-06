@@ -1,12 +1,14 @@
 # Assistente integrado — revisão para develop
 
+A revisão de respostas usa o SDK 0.8.0: resultados formatados localmente, arquivos com download independente e parâmetros restritos ao administrador em Sistema. Os relatórios nativos de alunos (CSV), alunos por turma (PDF) e comprovante de protocolo (PDF) têm ferramentas e testes de geração/download; a matriz registra esses três casos.
+
 Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz por operação](native-inventory.md) e o [JSON verificável](native-inventory.json) relacionam o produto por rota nativa, permissão, risco, consulta/prévia/execução, confirmação, reversão e evidência. Testes de telas manuais e a existência de APIs não contam como cobertura do agente.
 
 A atualização do chat e dos destinos está descrita em [CONVERSA-CONTEXTO.md](CONVERSA-CONTEXTO.md); a matriz de cobertura de operações continua válida.
 
 ## Distribuição e identidade
 
-O Core 0.7.1/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a revisão exata e a integridade por arquivo. O digest publicado consta em `deploy/assistant-image.lock.json`. O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o Core por `ASSISTANT_CORE_IMAGE` no `.env`, com `latest` como padrão, `pull_policy: always`, rede privada e volumes próprios. O manifesto por digest permanece como referência dos testes e da imagem offline. O host continua executando os serviços nativos. Não há clone, porta pública, servidor central nem variável de ambiente adicional da aplicação. Veja [IA-API.md](IA-API.md).
+O Core 0.8.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a revisão exata e a integridade por arquivo. O digest publicado consta em `deploy/assistant-image.lock.json`. O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o Core por `ASSISTANT_CORE_IMAGE` no `.env`, com `latest` como padrão, `pull_policy: always`, rede privada e volumes próprios. O manifesto por digest permanece como referência dos testes e da imagem offline. O host continua executando os serviços nativos. Não há clone, porta pública, servidor central nem variável de ambiente adicional da aplicação. Veja [IA-API.md](IA-API.md).
 
 O estado privado fica no volume nativo ao lado de `documents`, em `assistant/`; cada instalação gera identidade e chave próprias. O backend deriva usuário, escola e portal da sessão nativa e valida unidade/ano selecionados. O catálogo não concede permissões. O JWT nativo é cifrado no binding privado da fila; expiração/revogação impede execução e monitoramento até nova autenticação. A chave da API de IA fica cifrada no Core. Originais não são enviados; compartilhar análises/resultados exige política administrativa e consentimento revogável por conversa.
 

@@ -2,7 +2,7 @@
 DOCUMENTS = [{'path': 'README.md',
   'title': 'Visão geral do PIGE360',
   'portals': ['manager'],
-  'version': '52daa78d2affe213ac09e395cca070910eaff459c7be09507009e30607a0d913',
+  'version': 'e3d2dd139c1b09fdecca7966c3e9a541e64b143489d23d4c98624323e01b266b',
   'text': '<picture>\n'
           '  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/branding/pige360/symbol.png" '
           'width="84" height="84">\n'
@@ -65,11 +65,17 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           '## Agente integrado\n'
           '\n'
-          'Nos parâmetros do assistente, em **Integrações**, o administrador informa a chave da API e seleciona os '
-          'modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca e '
-          'atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não troca '
-          'a seleção silenciosamente.\n'
+          'Em **Administração do sistema → Assistente · IA**, exclusivamente o administrador informa a chave da API e '
+          'seleciona os modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca '
+          'e atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não '
+          'troca a seleção silenciosamente.\n'
           '\n'
+          '- Configuração exclusiva do administrador, na área de Sistema e protegida também na API. O chat não oferece '
+          'parâmetros nem atalho de configuração.\n'
+          '- Respostas voltadas ao resultado, sem citações automáticas de manuais nem objetos JSON. Dados nativos '
+          'aparecem em resumos e tabelas; ausência de registros é explícita.\n'
+          '- Arquivos prontos exibem nome, formato, tamanho e botão de download, inclusive durante o envio de outra '
+          'mensagem. Falha no download permite nova tentativa.\n'
           '- Interface neutra, sem marca do fornecedor, com indicação do modelo usado.\n'
           '- Mensagem visível imediatamente, estados e tempo de envio, resposta acompanhada com o chat aberto.\n'
           '- Anexos com progresso real da transferência, confirmação e erro; originais mantidos na aplicação.\n'
@@ -81,6 +87,11 @@ DOCUMENTS = [{'path': 'README.md',
           'O motor usa uma interface de adaptação de provedores; somente o adaptador documentado está implementado. '
           'Neutralidade visual não garante compatibilidade com qualquer API. [Parâmetros, tempo real, validação e '
           'limites](docs/assistant/PARAMETROS-E-TEMPO-REAL.md).\n'
+          '\n'
+          'O agente pode gerar os arquivos nativos de alunos (CSV), alunos por turma (PDF) e comprovante de protocolo '
+          '(PDF), conforme `reports.read`. O arquivo permanece privado ao usuário e contexto; sua obtenção revalida as '
+          'permissões e os filtros. Pedidos de recortes não suportados são recusados, sem gerar um relatório mais '
+          'amplo silenciosamente.\n'
           '\n'
           '### Atualização coordenada\n'
           '\n'
@@ -530,8 +541,13 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/ENTREGA.md',
   'title': 'Cobertura comprovada e limitações do adaptador',
   'portals': ['all'],
-  'version': 'b277ef1863ebf06266765039d888cb83413df45bbcfff9df605ce45598f2b323',
+  'version': 'e2dd9807cf3509d758fdeb29ad1fe85d56e970845b18b1f6fc956d78b9d30536',
   'text': '# Assistente integrado — revisão para develop\n'
+          '\n'
+          'A revisão de respostas usa o SDK 0.8.0: resultados formatados localmente, arquivos com download '
+          'independente e parâmetros restritos ao administrador em Sistema. Os relatórios nativos de alunos (CSV), '
+          'alunos por turma (PDF) e comprovante de protocolo (PDF) têm ferramentas e testes de geração/download; a '
+          'matriz registra esses três casos.\n'
           '\n'
           'Esta revisão **não é a conclusão integral do escopo acordado**. A [matriz por '
           'operação](native-inventory.md) e o [JSON verificável](native-inventory.json) relacionam o produto por rota '
@@ -543,7 +559,7 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           '## Distribuição e identidade\n'
           '\n'
-          'O Core 0.7.1/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a '
+          'O Core 0.8.0/contrato 2.0 é incluído em `backend/app/_assistant_vendor`; `core.lock.json` registra a '
           'revisão exata e a integridade por arquivo. O digest publicado consta em `deploy/assistant-image.lock.json`. '
           'O Escriture distribui os mesmos arquivos. Os quatro Composes normais incluem o Core por '
           '`ASSISTANT_CORE_IMAGE` no `.env`, com `latest` como padrão, `pull_policy: always`, rede privada e volumes '
@@ -658,8 +674,8 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/IA-API.md',
   'title': 'Chat, anexos, voz e privacidade do assistente',
   'portals': ['all'],
-  'version': 'f0f4674416a0529329d6d22f6b8f55cbbdb666e13c9fa4936112f2d55fbbdf78',
-  'text': '# Assistente por API — Core 0.7.1\n'
+  'version': '6be313dfdc4039348dcb5ca1f7d903a069a2693ee62d09d943117466658bb7ba',
+  'text': '# Assistente por API — Core 0.8.0\n'
           '\n'
           'O avatar móvel permanece disponível na aplicação autenticada. Clique para conversar;\n'
           'arraste para reposicionar; Alt + setas também move e ESC fecha o chat. O botão +\n'
@@ -2839,10 +2855,10 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/CONVERSA-CONTEXTO.md',
   'title': 'Conversa progressiva, janela móvel e destino por unidade/ano',
   'portals': ['all'],
-  'version': 'ba61bb38a2633bc2f734bfb2ff492f7033236f74b1b74d21079aa5632ad4e822',
+  'version': '92acb8ec47e03ffabf4fb8d66605eb08c7d1e98e256407478a9712e28ecc3903',
   'text': '# Conversa progressiva e destino das operações\n'
           '\n'
-          'O Assistant Core 0.7.1 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior '
+          'O Assistant Core 0.8.0 mantém o painel móvel e redimensionável. Arraste o cabeçalho, use o canto inferior '
           'para redimensionar ou expanda a janela. Alt + setas funciona nos controles de movimento e tamanho. Esc '
           'fecha. O botão + recebe anexos; a voz, quando configurada, continua gerando um rascunho revisável.\n'
           '\n'

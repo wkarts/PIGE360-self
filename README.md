@@ -31,8 +31,11 @@ O Educacenso trabalha com arquivos. A exportação oficial depende de leiaute do
 
 ## Agente integrado
 
-Nos parâmetros do assistente, em **Integrações**, o administrador informa a chave da API e seleciona os modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca e atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não troca a seleção silenciosamente.
+Em **Administração do sistema → Assistente · IA**, exclusivamente o administrador informa a chave da API e seleciona os modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca e atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não troca a seleção silenciosamente.
 
+- Configuração exclusiva do administrador, na área de Sistema e protegida também na API. O chat não oferece parâmetros nem atalho de configuração.
+- Respostas voltadas ao resultado, sem citações automáticas de manuais nem objetos JSON. Dados nativos aparecem em resumos e tabelas; ausência de registros é explícita.
+- Arquivos prontos exibem nome, formato, tamanho e botão de download, inclusive durante o envio de outra mensagem. Falha no download permite nova tentativa.
 - Interface neutra, sem marca do fornecedor, com indicação do modelo usado.
 - Mensagem visível imediatamente, estados e tempo de envio, resposta acompanhada com o chat aberto.
 - Anexos com progresso real da transferência, confirmação e erro; originais mantidos na aplicação.
@@ -40,6 +43,8 @@ Nos parâmetros do assistente, em **Integrações**, o administrador informa a c
 - Sessão, instituição, unidade, ano letivo, permissões e confirmações dos serviços nativos são preservados. Compartilhar resultados e análises exige autorização.
 
 O motor usa uma interface de adaptação de provedores; somente o adaptador documentado está implementado. Neutralidade visual não garante compatibilidade com qualquer API. [Parâmetros, tempo real, validação e limites](docs/assistant/PARAMETROS-E-TEMPO-REAL.md).
+
+O agente pode gerar os arquivos nativos de alunos (CSV), alunos por turma (PDF) e comprovante de protocolo (PDF), conforme `reports.read`. O arquivo permanece privado ao usuário e contexto; sua obtenção revalida as permissões e os filtros. Pedidos de recortes não suportados são recusados, sem gerar um relatório mais amplo silenciosamente.
 
 ### Atualização coordenada
 
