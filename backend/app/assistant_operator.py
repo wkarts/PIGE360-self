@@ -8,14 +8,14 @@ from hashlib import sha256
 from datetime import date
 from pathlib import Path
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.params import Param
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import select, update
 
-from . import models as m, schemas as s, people, registry, enrollments, family_portal, teacher_portal
+from . import models as m, schemas as s, people, registry, enrollments, family_portal, teacher_portal, reports
 from .access_security import permissions_for
 from .assistant_core_models import AssistantCoreOperation as Receipt
 from .common import audit, output
@@ -118,6 +118,11 @@ def bindings():
     add('family.context', 'Consultar meus alunos e pendências', family_portal.context, 'profile.self', roles=('student', 'guardian'), module='portal')
     add('teacher.schedule', 'Consultar minha programação', teacher_portal.schedule, 'teacher.classes.read', roles=('teacher',),
         inputs=schema({'week': {'type': 'string', 'format': 'date', 'title': 'Semana'}}, ('week',)), module='portal')
+    add('reports.students.export', 'Gerar relação de alunos em CSV', reports.export_students, 'reports.read', module='relatorios')
+    add('reports.class.export', 'Gerar relação de alunos da turma em PDF', reports.class_pdf, 'reports.read',
+        record=m.ClassGroup, field='class_id', module='relatorios')
+    add('reports.protocol.export', 'Gerar comprovante de protocolo em PDF', reports.protocol_pdf, 'reports.read',
+        record=m.Protocol, field='protocol_id', module='relatorios')
     return result
 
 
@@ -206,13 +211,15 @@ class Host:
                     school_scope(school.id, db, user)
                     for permission in operation.permissions: require(user, permission)
                 if binding.record_field and arguments:
-                    scoped(db, binding.record, arguments[binding.record_field], school.id)
+                    record = scoped(db, binding.record, arguments[binding.record_field], school.id)
+                    if operation.id == 'reports.protocol.export' and record.requester_user_id:
+                        require(user, 'protocols.read')
                 if operation.id == 'teacher.schedule':
                     teacher_portal.teacher_only(user, self.native_request)
                     from .access_security import require_teacher_routine
                     require_teacher_routine(db, user, school.id, 'agenda')
                     require(user, 'teacher.classes.read')
-                if arguments:
+                if arguments is not None:
                     self._check_business_scope(self.destination(context, arguments, db, school), binding, arguments, db, school)
             return live
         except HTTPException as exc: raise Fault('native_authorization', str(exc.detail), exc.status_code) from None
@@ -234,8 +241,8 @@ class Host:
         return replace(context, business=dict(context.business) | values)
 
     def _check_business_scope(self, context, binding, arguments, db, school):
-        if binding.operation.id in {'family.context', 'teacher.schedule'} and any(context.business[key] != 'all' for key in ('unit', 'period')):
-            raise Fault('unsupported_scope', 'Esta consulta do portal abrange os vínculos autorizados da instituição. Selecione Todos para unidade e ano.', 422)
+        if binding.operation.id in {'family.context', 'teacher.schedule', 'reports.students.export', 'reports.protocol.export'} and any(context.business[key] != 'all' for key in ('unit', 'period')):
+            raise Fault('unsupported_scope', 'Esta consulta nativa abrange a instituição. Selecione Todos para unidade e ano; nenhum arquivo parcial foi gerado.', 422)
         values = arguments.get('data', {})
         if binding.edit_model: values = values.get('data', {})
         records = [values]
@@ -321,7 +328,7 @@ class Host:
         self.authorize(context, None)
         with SessionLocal() as db: return self._receipt(db, context, execution_id)
 
-    def _invoke(self, binding, args, db, user, school, context):
+    def _invoke(self, binding, args, db, user, school, context, owner_context):
         params = {'db': db, 'user': user, 'school': school, 'request': self.native_request, 'school_id': school.id}
         params.update({k: v for k, v in args.items() if k not in {'source_attachment', 'scope'}})
         if binding.model: params['data'] = binding.model.model_validate(args['data'])
@@ -337,6 +344,19 @@ class Host:
             elif parameter.default is inspect.Parameter.empty:
                 raise Fault('binding_incompatible', 'Serviço nativo incompatível com este adaptador.', 503)
         value = binding.function(**selected)
+        if isinstance(value, Response):
+            exports = {
+                'reports.students.export': ('csv', 'alunos.csv'),
+                'reports.class.export': ('pdf', 'alunos-da-turma.pdf'),
+                'reports.protocol.export': ('pdf', 'protocolo.pdf'),
+            }
+            if binding.operation.id not in exports or value.status_code != 200 or not value.body:
+                raise Fault('native_export_unavailable', 'O serviço nativo não gerou um arquivo disponível.', 502)
+            kind, name = exports[binding.operation.id]
+            artifact = self.runtime.vault.put(owner_context, value.body, name=name, kind=kind,
+                conversation=Engine(self.store, self).conversation(owner_context)['id'], object_kind='artifact',
+                operation=binding.operation.id, metadata={'title': binding.operation.title, 'arguments': args})
+            return {'artifact': artifact, 'download': PREFIX.replace('{school_id}', school.id)+'/artifacts/'+artifact['id']+'/download'}
         if isinstance(value, list) and binding.record in (m.ClassGroup, m.Unit, m.AcademicYear):
             for scope, field, own_model in (('unit', 'unit_id', m.Unit), ('period', 'academic_year_id', m.AcademicYear)):
                 chosen = context.business[scope]
@@ -370,7 +390,7 @@ class Host:
                     result = json.loads(self.runtime.cipher.decrypt(source_receipt.result['sealed'].encode()))
                 else:
                     target = self.destination(context, args, db, school)
-                    result = self._invoke(self.runtime.bindings[operation.id], args, db, user, school, target)
+                    result = self._invoke(self.runtime.bindings[operation.id], args, db, user, school, target, context)
                 db.add(Receipt(id=execution_id, school_id=school.id, user_id=user.id,
                     session_id=self.native_request.state.auth_session_id, action=operation.id,
                     client_key=client_key if not source_receipt else 'embedded:'+fingerprint(execution_id),
@@ -431,12 +451,7 @@ class Host:
         return {'items': results, 'executed': False, 'drafts': drafts}
 
     def download(self, context, ident, kind):
-        from . import ocr
-        self.authorize(context, None)
-        with SessionLocal() as db:
-            _, user, school = self.identity(db)
-            school_scope(school.id, db, user)
-            ocr.access(user)
+        Engine(self.store, self).get(context, kind, ident)
         return self.runtime.vault.read(context, ident, kind)
 
     def delete_conversation(self, context, ident, revision):

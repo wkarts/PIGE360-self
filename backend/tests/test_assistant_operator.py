@@ -36,7 +36,8 @@ def execute(api, operation, arguments, confirm=True):
 
 def test_chat_document_review_create_correct_and_native_manager(api):
     catalog = call(api, 'GET', '/catalog')
-    assert catalog['core_version'] == '0.7.1'
+    from app._assistant_vendor.argws_assistant import __version__
+    assert catalog['core_version'] == __version__
     assert catalog['remote_provider_enabled'] is False
     target = BytesIO()
     pdf = canvas.Canvas(target)
@@ -353,3 +354,80 @@ def test_explicit_destination_uses_other_native_year_without_moving_private_cont
     assert foreign.status_code == 422
     catalog_response = api.client.get(api.base+'/assistant/v2/catalog', headers=active).json()
     assert catalog_response['context']['period'] == catalog['year']['id']
+
+
+def test_native_report_files_are_downloadable_and_keep_scope_and_permissions(api, monkeypatch):
+    from conftest import API
+    from test_assistant_core import member
+    from test_profiles import create_user, login
+    from app import assistant_operator, models as m
+    from app.db import SessionLocal
+    from fastapi import HTTPException
+
+    catalog = api.catalogs(capacity=3)
+    student = api.student('Aluno Ficticio Relatorio Assistente')
+    api.enroll(student, catalog['group'])
+    protocol = api.post('/protocols', {'kind': 'Declaracao ficticia',
+        'description': 'Pedido sintetico de homologacao', 'student_id': student['id']})
+    cases = [
+        ('reports.students.export', {}, 'alunos.csv', 'text/csv'),
+        ('reports.class.export', {'class_id': catalog['group']['id']}, 'alunos-da-turma.pdf', 'application/pdf'),
+        ('reports.protocol.export', {'protocol_id': protocol['id']}, 'protocolo.pdf', 'application/pdf'),
+    ]
+    artifacts = []
+    for operation, arguments, name, mime in cases:
+        result = execute(api, operation, arguments, confirm=False)
+        artifact = result['artifact']
+        assert artifact['status'] == 'ready' and artifact['name'] == name
+        assert artifact['title'] and artifact['size'] > 0
+        assert artifact['operation'] == operation and artifact['arguments'] == arguments
+        assert result['download'] == api.base+'/assistant/v2/artifacts/'+artifact['id']+'/download'
+        response = api.client.get(result['download'], headers=headers(api))
+        assert response.status_code == 200, response.text
+        assert response.headers['content-type'].startswith(mime)
+        assert response.headers['cache-control'] == 'no-store'
+        assert name in response.headers['content-disposition']
+        if mime == 'application/pdf':
+            assert response.content.startswith(b'%PDF-')
+        else:
+            assert 'Aluno Ficticio Relatorio Assistente' in response.content.decode('utf-8-sig')
+        artifacts.append(result)
+
+    peer = API(api.client, member(api, 'secretary'), api.school)
+    for result in artifacts:
+        assert api.client.get(result['download'], headers=headers(peer)).status_code == 404
+        switched = headers(api) | {'X-Assistant-Period': catalog['year']['id']}
+        assert api.client.get(result['download'], headers=switched).status_code == 404
+
+    scoped_headers = headers(api) | {'X-Assistant-Period': catalog['year']['id']}
+    for operation, arguments in [('reports.students.export', {}), ('reports.protocol.export', {'protocol_id': protocol['id']})]:
+        response = api.client.post(api.base+'/assistant/v2/operations', headers=scoped_headers,
+            json={'operation': operation, 'arguments': arguments, 'client_key': uuid4().hex})
+        assert response.status_code == 422, response.text
+
+    teacher = create_user(api.client, api.headers, name='Docente de relatorios ficticio', email=uuid4().hex+'@example.com',
+        role='teacher', school_id=api.school['id'], person_id=api.post('/persons', {'name': 'Docente ficticio'})['id'])
+    other = API(api.client, login(api.client, teacher['email'], 'Profile-Test-Password-2026!'), api.school)
+    call(other, 'POST', '/operations', {'operation': 'reports.students.export', 'arguments': {},
+        'client_key': uuid4().hex}, expected=403)
+
+    # A linked protocol requires the native extra permission again on every download.
+    with SessionLocal() as db:
+        obj = db.get(m.Protocol, protocol['id'])
+        obj.requester_user_id = teacher['id']
+        db.commit()
+    original_require = assistant_operator.require
+    def require_protocol_permission(user, permission):
+        if permission == 'protocols.read':
+            raise HTTPException(status_code=403, detail='Permissao revogada no teste')
+        return original_require(user, permission)
+    monkeypatch.setattr(assistant_operator, 'require', require_protocol_permission)
+    assert api.client.get(artifacts[2]['download'], headers=headers(api)).status_code == 403
+
+    # File ownership alone cannot retain access after the native report permission is removed.
+    def require_report_permission(user, permission):
+        if permission == 'reports.read':
+            raise HTTPException(status_code=403, detail='Permissao revogada no teste')
+        return original_require(user, permission)
+    monkeypatch.setattr(assistant_operator, 'require', require_report_permission)
+    assert api.client.get(artifacts[0]['download'], headers=headers(api)).status_code in {403, 404}

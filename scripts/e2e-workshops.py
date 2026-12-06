@@ -141,7 +141,9 @@ with sync_playwright() as pw:
     assert site.locator("use").get_attribute("href")=="/ui-icons.svg#website"
     assert news.locator("use").get_attribute("href")=="/ui-icons.svg#bell"
     integrations = pg.locator("#integrations-menu")
-    assert integrations.get_by_role("link",name="Assistant Core",include_hidden=True).locator("use").get_attribute("href")=="/ui-icons.svg#assistant"
+    administration = pg.locator("#administration-menu")
+    assert administration.get_by_role("link",name="Assistente · IA",include_hidden=True).locator("use").get_attribute("href")=="/ui-icons.svg#assistant"
+    expect(integrations.get_by_role("link",name="Assistente · IA",include_hidden=True)).to_have_count(0)
     assert integrations.get_by_role("link",name="Parâmetros de e-mail",include_hidden=True).locator("use").get_attribute("href")=="/ui-icons.svg#email"
     site.click()
     expect(pg).to_have_url(base+"/#/community/site")

@@ -69,6 +69,13 @@ for(const group of ['Financeiro','Publicidade','Documentos','Instituição'])ass
 assert.ok(!Array.from(admin.context.configurationPages).includes('settings'),'Instituição fora de Configurações');
 assert.ok(Array.from(admin.context.documentPages).includes('contracts'),'Modelos e contratos agrupados em Documentos');
 assert.equal(admin.context.pageLabels.webmail,'E-mail');
+assert.equal(admin.context.pageAllowed('assistant'),true);
+assert.ok(Array.from(admin.context.administrationPages).includes('assistant'));
+assert.ok(!Array.from(admin.context.integrationPages).includes('assistant'));
+const administration=nodes(adminTree).find(node=>node.props?.id==='administration-menu');
+const integrations=nodes(adminTree).find(node=>node.props?.id==='integrations-menu');
+assert.ok(hrefs(administration).includes('#/assistant'),'Parâmetros no Sistema');
+assert.ok(!hrefs(integrations).includes('#/assistant'),'Parâmetros fora das Integrações');
 for(const oldLabel of ['Financeiro / ASAAS','Connect API'])assert.ok(!content(adminTree).includes(oldLabel),'Menu antigo ausente: '+oldLabel);
 assert.match(content(adminTree),/Envio de e-mail configurado/);
 assert.deepEqual(nodes(adminTree).filter(node=>node.props?.role==='tab'&&node.props.id?.startsWith('email-tab-')).map(node=>node.props.id),['email-tab-notifications','email-tab-mailboxes','email-tab-webmail']);
@@ -90,6 +97,13 @@ assert.ok(hrefs(secretary.render()).includes('#/connect'));
 assert.ok(!hrefs(secretary.render()).includes('#/integrations'));
 await secretary.context.navigate('connect');assert.equal(secretary.context.state.page,'connect');
 await secretary.context.navigate('integrations');assert.equal(secretary.context.state.page,'connect','Bancária exige sua própria permissão');
+
+const restrictedAssistant=await boot('#/assistant','secretary',['dashboard.read','integrations.manage']);
+assert.equal(restrictedAssistant.context.state.page,'dashboard','Configuração restrita ao administrador');
+assert.equal(restrictedAssistant.context.pageAllowed('assistant'),false);
+assert.ok(!hrefs(restrictedAssistant.render()).includes('#/assistant'));
+await restrictedAssistant.context.navigate('assistant');
+assert.equal(restrictedAssistant.context.state.page,'dashboard');
 
 const withoutAccess=await boot('#/connect','secretary',[]);
 assert.equal(withoutAccess.context.state.page,'help','Sem permissão operacional, exibir orientação');
