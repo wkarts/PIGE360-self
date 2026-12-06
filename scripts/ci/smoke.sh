@@ -24,10 +24,12 @@ if [[ "$MODE" == local ]]; then
 fi
 export POSTGRES_IMAGE="${POSTGRES_IMAGE:-ghcr.io/wkarts/pige360-self-postgres:17-bookworm}"
 python - "$ENVFILE" <<'PYCONF'
-import base64, os, secrets, sys, socket
+import base64, json, os, secrets, sys, socket
+from pathlib import Path
 with socket.socket() as sock:
     sock.bind(('127.0.0.1',0));app_port=sock.getsockname()[1]
-values={'APP_SECRET_KEY':secrets.token_urlsafe(48),'SETUP_TOKEN':secrets.token_urlsafe(32),
+values={'ASSISTANT_CORE_IMAGE':json.loads(Path('deploy/assistant-image.lock.json').read_text())['image'],
+        'APP_SECRET_KEY':secrets.token_urlsafe(48),'SETUP_TOKEN':secrets.token_urlsafe(32),
         'POSTGRES_PASSWORD':secrets.token_urlsafe(36),'STORAGE_SECRET_KEY':secrets.token_urlsafe(36),
         'STORAGE_ACCESS_KEY':'pige360minio','STORAGE_ENDPOINT_URL':'http://minio:9000', 'APP_ENV':'production',
         # Docker allocates the surface ports atomically; probes discover them.

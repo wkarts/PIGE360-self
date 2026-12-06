@@ -31,8 +31,11 @@ O Educacenso trabalha com arquivos. A exportação oficial depende de leiaute do
 
 ## Agente integrado
 
-Nos parâmetros do assistente, em **Integrações**, o administrador informa a chave da API e seleciona os modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca e atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não troca a seleção silenciosamente.
+Em **Administração do sistema → Assistente · IA**, exclusivamente o administrador informa a chave da API e seleciona os modelos de conversa e transcrição em listas consultadas com essa credencial. A lista tem busca e atualização; salvar aplica a escolha. Cada modelo precisa suportar a tarefa escolhida, e o agente não troca a seleção silenciosamente.
 
+- Configuração exclusiva do administrador, na área de Sistema e protegida também na API. O chat não oferece parâmetros nem atalho de configuração.
+- Respostas voltadas ao resultado, sem citações automáticas de manuais nem objetos JSON. Dados nativos aparecem em resumos e tabelas; ausência de registros é explícita.
+- Arquivos prontos exibem nome, formato, tamanho e botão de download, inclusive durante o envio de outra mensagem. Falha no download permite nova tentativa.
 - Interface neutra, sem marca do fornecedor, com indicação do modelo usado.
 - Mensagem visível imediatamente, estados e tempo de envio, resposta acompanhada com o chat aberto.
 - Anexos com progresso real da transferência, confirmação e erro; originais mantidos na aplicação.
@@ -41,20 +44,28 @@ Nos parâmetros do assistente, em **Integrações**, o administrador informa a c
 
 O motor usa uma interface de adaptação de provedores; somente o adaptador documentado está implementado. Neutralidade visual não garante compatibilidade com qualquer API. [Parâmetros, tempo real, validação e limites](docs/assistant/PARAMETROS-E-TEMPO-REAL.md).
 
+O agente pode gerar os arquivos nativos de alunos (CSV), alunos por turma (PDF) e comprovante de protocolo (PDF), conforme `reports.read`. O arquivo permanece privado ao usuário e contexto; sua obtenção revalida as permissões e os filtros. Pedidos de recortes não suportados são recusados, sem gerar um relatório mais amplo silenciosamente.
+
 ### Atualização coordenada
 
-A ordem de entrega é **Core primeiro → integração no PIGE360/Escriture → publicação → atualização da instalação**. Atualize os READMEs dos três projetos junto com cada mudança de recurso, configuração ou entrega. O [manifesto](deploy/assistant-image.lock.json) vincula SDK e imagem privada à mesma revisão; o build verifica ambos e a integridade do pacote, sem exigir uma versão antiga fixa.
+A ordem de entrega é **Core primeiro → integração no Escritura/PIGE360 → publicação → atualização da instalação**. Atualize os READMEs dos três projetos junto com cada mudança. O [manifesto](deploy/assistant-image.lock.json) mantém SDK, revisão e digest de referência para a validação e o pacote offline.
 
-Os arquivos visuais são os do SDK incluído na aplicação. Um serviço antigo não substitui essa interface, e a integração informa incompatibilidade entre as versões. A imagem do serviço `assistant-core` é fixada por digest: atualizar apenas o aplicativo ou reiniciar contêineres não altera o digest gravado em um Compose antigo.
+A imagem do agente é configurada no `.env`, como as outras dependências, tanto em desenvolvimento quanto em produção:
 
-Use o Compose da release correspondente, preservando nome do projeto, credenciais, volumes e configurações existentes. No Dockge, aplique a atualização do conjunto; pela CLI, depois de ajustar a referência da imagem do agente:
+```dotenv
+ASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest
+```
+
+O serviço usa `image: ${ASSISTANT_CORE_IMAGE:-ghcr.io/wkarts/argws-assistant-core:latest}` e `pull_policy: always`. Toda release estável do Core publica `latest`; atualizar a stack consulta o registro. Para fixar uma versão ou digest, altere somente essa variável. A interface acompanha o SDK da aplicação e a integração informa incompatibilidade de versões; atualize aplicação e agente em conjunto.
+
+**Stacks antigas:** substitua uma vez o digest literal em `services.assistant-core.image` pela expressão acima, configure `pull_policy: always` e acrescente a variável ao `.env`. Preserve nome do projeto, credenciais e volumes. Depois use Atualizar/Implantar no Dockge ou execute no diretório da stack:
 
 ```sh
 docker compose pull app assistant-core
 docker compose up -d app assistant-core
 ```
 
-Recarregue o navegador e confira `/health/live`, o modelo selecionado, os textos, o envio, os anexos e a transcrição na interface real. Os workflows publicam imagens e pacotes; não fazem deploy automático em VPS. Consulte o [procedimento completo de instalação e atualização](instalacao.md), inclusive para workers e outros serviços da mesma release.
+Recarregue o navegador e confira o modelo, envio, anexos e gravação. Reiniciar um contêiner não baixa uma imagem nova. A publicação no GitHub não atualiza automaticamente a instalação. Consulte o [procedimento completo de atualização](instalacao.md), incluindo os demais serviços da stack.
 
 ## Como a aplicação está organizada
 

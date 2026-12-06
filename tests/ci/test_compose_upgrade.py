@@ -165,3 +165,26 @@ class AssistantUpgradeTest(unittest.TestCase):
         self.assertIn('default',result['services']['app']['networks'])
         self.assertEqual(result['name'],'school-existing')
         self.assertNotIn('assistant-core',result['services']['app'].get('depends_on',{}))
+
+    def test_old_core_digest_migrates_to_env_without_replacing_private_state(self):
+        expression='${ASSISTANT_CORE_IMAGE:-ghcr.io/wkarts/argws-assistant-core:latest}'
+        self.baseline['services']['assistant-core']={'image':expression,'pull_policy':'always'}
+        self.current['services']['assistant-core']={
+            'image':'ghcr.io/wkarts/argws-assistant-core@sha256:'+'b'*64,
+            'pull_policy':'missing','volumes':[{'type':'volume','source':'existing_state','target':'/state'}]}
+        with patch.object(module.subprocess,'run',side_effect=self.docker):
+            module.refresh_compose(self.root,self.path)
+        core=json.loads(self.target.read_text())['services']['assistant-core']
+        self.assertEqual(core['image'],expression)
+        self.assertEqual(core['pull_policy'],'always')
+        self.assertEqual(core['volumes'],self.current['services']['assistant-core']['volumes'])
+
+    def test_custom_core_image_and_policy_are_preserved(self):
+        self.baseline['services']['assistant-core']={
+            'image':'${ASSISTANT_CORE_IMAGE:-ghcr.io/wkarts/argws-assistant-core:latest}',
+            'pull_policy':'always'}
+        self.current['services']['assistant-core']={'image':'registry.example/custom-core:approved','pull_policy':'never'}
+        with patch.object(module.subprocess,'run',side_effect=self.docker):
+            module.refresh_compose(self.root,self.path)
+        core=json.loads(self.target.read_text())['services']['assistant-core']
+        self.assertEqual(core,self.current['services']['assistant-core'])

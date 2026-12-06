@@ -54,6 +54,8 @@ def refresh_compose(root,env_path,preview=False):
             raise ValueError('O Core deve permanecer sem porta pública. Revise o Compose personalizado.')
         if core.get('image','').startswith('ghcr.io/wkarts/argws-assistant-core@sha256:'):
             core['image']=baseline['services']['assistant-core']['image']
+        if core.get('image')==baseline['services']['assistant-core']['image']:
+            core['pull_policy']=baseline['services']['assistant-core'].get('pull_policy','always')
     summary={'services_added':sorted(set(baseline.get('services',{}))-set(current.get('services',{}))),
         'services_updated':sorted(name for name in current.get('services',{}) if name in baseline.get('services',{}) and baseline['services'][name]!=current['services'][name]),
         'preserved':['nome do projeto','imagens personalizadas','portas','volumes','ambiente existente','serviços personalizados']}

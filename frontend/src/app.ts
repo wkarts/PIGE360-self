@@ -30,7 +30,7 @@ namespace PigeUI {
   const registryPages=['people','students','teachers','employees','guardians','suppliers','providers','customers','partners'];
   const businessTypes:Record<string,{code:string;singular:string;category:string}>={suppliers:{code:'supplier',singular:'fornecedor',category:'Categoria de fornecimento'},providers:{code:'service_provider',singular:'prestador de serviços',category:'Especialidade / serviço'},customers:{code:'customer',singular:'cliente',category:'Categoria do cliente'},partners:{code:'partner',singular:'sócio',category:'Vínculo societário'}};
   const workshopPages = Object.keys(PigeWorkshops.managerViews) as (keyof typeof PigeWorkshops.managerViews)[];
-  const pageLabels: Record<string,string> = {...PigeOperations.pages,assistant:'Assistant Core',...Object.fromEntries(workshopPages.map(page=>[page,page==='workshops'?'Cadastros de atividades':PigeWorkshops.managerViews[page].label])),educacenso:'Educacenso',diagnostics:'Diagnóstico',online:'Inscrições online',banking:'Cobranças',integrations:'Bancária',connect:'WhatsApp',email:'E-mail',webmail:'E-mail',dashboard:'Visão geral',help:'Guia de uso',people:'Cadastro único',students:'Alunos',teachers:'Professores',employees:'Funcionários',guardians:'Pais e responsáveis',suppliers:'Fornecedores',providers:'Prestadores de serviços',customers:'Clientes',partners:'Sócios',academic:'Estrutura acadêmica',diary:'Diário Escolar',enrollments:'Matrículas',documents:'Pendências documentais',contracts:'Modelos e contratos',protocols:'Protocolos',community:'Notícias e eventos','community/site':'Site da escola',certificate:'Certificados A1','pending-signatures':'Assinaturas pendentes','signature-review':'Conferência de assinaturas',reports:'Relatórios',settings:'Instituição',users:'Usuários e acessos',audit:'Auditoria','legacy-import':'Portabilidade de dados'};
+  const pageLabels: Record<string,string> = {...PigeOperations.pages,assistant:'Assistente · IA',...Object.fromEntries(workshopPages.map(page=>[page,page==='workshops'?'Cadastros de atividades':PigeWorkshops.managerViews[page].label])),educacenso:'Educacenso',diagnostics:'Diagnóstico',online:'Inscrições online',banking:'Cobranças',integrations:'Bancária',connect:'WhatsApp',email:'E-mail',webmail:'E-mail',dashboard:'Visão geral',help:'Guia de uso',people:'Cadastro único',students:'Alunos',teachers:'Professores',employees:'Funcionários',guardians:'Pais e responsáveis',suppliers:'Fornecedores',providers:'Prestadores de serviços',customers:'Clientes',partners:'Sócios',academic:'Estrutura acadêmica',diary:'Diário Escolar',enrollments:'Matrículas',documents:'Pendências documentais',contracts:'Modelos e contratos',protocols:'Protocolos',community:'Notícias e eventos','community/site':'Site da escola',certificate:'Certificados A1','pending-signatures':'Assinaturas pendentes','signature-review':'Conferência de assinaturas',reports:'Relatórios',settings:'Instituição',users:'Usuários e acessos',audit:'Auditoria','legacy-import':'Portabilidade de dados'};
   const financeNav = [
     {page:'finOverview',icon:'dashboard'}, {page:'finReceive',icon:'billing'},
     {page:'finInvoices',icon:'documents'}, {page:'finRules',icon:'clock'},
@@ -52,8 +52,8 @@ namespace PigeUI {
     settings: 'school', users: 'access', 'legacy-import': 'portability',
   };
   const tabIcon = (key: string) => tabIconAliases[key] || key;
-  const integrationPages=['connect','email','integrations','educacenso','assistant'];
-  const administrationPages=['diagnostics','audit','legacy-import'];
+  const integrationPages=['connect','email','integrations','educacenso'];
+  const administrationPages=['diagnostics','audit','legacy-import','assistant'];
   const documentPages=['documents','contracts','pending-signatures','signature-review'];
   const configurationPages=['certificate'];
   const supportAreas=[{value:'online_enrollment',label:'Matrícula online'},{value:'student_portal',label:'Portal do aluno'},{value:'teacher_portal',label:'Portal do professor'},{value:'guardian_portal',label:'Portal dos responsáveis'},{value:'news',label:'Notícias e eventos'},{value:'login',label:'Tela de login'},{value:'internal',label:'Aplicação interna'}];
@@ -444,7 +444,7 @@ namespace PigeUI {
     if(page==='email')return Boolean(state.user && (state.user.role==='admin'||state.emailAvailable));
     if(isProfileRole())return page==='dashboard'||page==='help'||page==='community'||(page==='diary'&&can('diary.read'));
     if(page==='community/site')return can('schools.manage');
-    if(page==='assistant')return assistantVisible()||(state.user?.role==='admin'&&can('integrations.manage'));
+    if(page==='assistant')return adminTool('assistant');
     if(administrationPages.includes(page))return adminTool(page);
     if(page==='dashboard')return can('dashboard.read');
     if(page==='diary')return can('diary.read');
@@ -472,6 +472,7 @@ namespace PigeUI {
     const flags=state.user?.admin_tools;
     if(page==='legacy-import')return state.user?.role==='admin'||flags?.portability===true;
     if(state.user?.role!=='admin')return false;
+    if(page==='assistant')return can('integrations.manage');
     return page==='diagnostics' ? flags?.diagnostics!==false : page==='audit'&&flags?.audit!==false;
   }
   function lifecycleResource():string {return state.page==='academic'?state.catalog:['students','teachers','employees'].includes(state.page)?state.page:'persons';}

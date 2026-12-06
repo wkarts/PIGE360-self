@@ -18330,18 +18330,23 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
-      "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
+      "risk": "low",
+      "query": true,
+      "preview": true,
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "not_applicable_read_only",
+      "evidence": [
+        "backend/tests/test_assistant_operator.py"
+      ],
+      "state": "comprovado",
+      "reason": "Geração e download nativos exercitados com dados sintéticos em SQLite, com revalidação de contexto e permissões. PostgreSQL e Docker são conferidos no CI da revisão.",
       "schema_hash": "b4ebde6a83e223da55b7668ea4bec5e4467a6ab2e7411150bdf37d4ad89672e1",
       "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "evidence_sha256": {
+        "backend/tests/test_assistant_operator.py": "772073d41bb408b85548c730824a4a8beeecb4ba196ef7188d980dfa6a056267"
+      },
+      "adapter_operation": "reports.protocol.export"
     },
     {
       "id": "pige.05202c8450b9171b33a7",
@@ -18384,24 +18389,31 @@
       "source": "backend/app/reports.py",
       "line": 307,
       "source_sha256": "47833cce048cf3034c6def29c6615039d78e0b285462b84652410107e1f31681",
-      "permissions": [],
+      "permissions": [
+        "reports.read"
+      ],
       "native_guards": [
         "app.db.get_db",
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
-      "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
+      "risk": "low",
+      "query": true,
+      "preview": true,
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "not_applicable_read_only",
+      "evidence": [
+        "backend/tests/test_assistant_operator.py"
+      ],
+      "state": "comprovado",
+      "reason": "Geração e download nativos exercitados com dados sintéticos em SQLite, com revalidação de contexto e permissões. PostgreSQL e Docker são conferidos no CI da revisão.",
       "schema_hash": "a03b0dbecde3f875996b08d8db42e24fc07ef18d0653f4c99a1317bb5f780a97",
       "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "evidence_sha256": {
+        "backend/tests/test_assistant_operator.py": "772073d41bb408b85548c730824a4a8beeecb4ba196ef7188d980dfa6a056267"
+      },
+      "adapter_operation": "reports.class.export"
     },
     {
       "id": "pige.69ff338442ba71dafb86",
@@ -18485,18 +18497,23 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
-      "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
+      "risk": "low",
+      "query": true,
+      "preview": true,
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "not_applicable_read_only",
+      "evidence": [
+        "backend/tests/test_assistant_operator.py"
+      ],
+      "state": "comprovado",
+      "reason": "Geração e download nativos exercitados com dados sintéticos em SQLite, com revalidação de contexto e permissões. PostgreSQL e Docker são conferidos no CI da revisão.",
       "schema_hash": "f002e788d8a161d42ae9697e0c47011e41cad7e4b4c0cf103fcdc96b1c359b66",
       "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "evidence_sha256": {
+        "backend/tests/test_assistant_operator.py": "772073d41bb408b85548c730824a4a8beeecb4ba196ef7188d980dfa6a056267"
+      },
+      "adapter_operation": "reports.students.export"
     },
     {
       "id": "pige.ffabe48bcc687f0f7428",

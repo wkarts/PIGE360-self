@@ -1,48 +1,41 @@
-# Parâmetros e tempo real do agente
+# Parâmetros e uso do assistente
 
-O pacote adota o SDK 0.7.1 publicado depois do merge da PR #13 do núcleo,
-com imagem fixada por digest. A aplicação usa a mesma revisão no SDK e no serviço de IA.
-A integração mantém as permissões, a sessão e o contexto nativos.
+## Administração
 
-- Lista de modelos consultada com a credencial da instalação, busca e seleção
-  persistente nos parâmetros. Falha na consulta preserva o modelo escolhido.
-- Interface e documentação de uso sem marca de provedor. Adaptador atual separado
-  do motor; não há troca automática de modelo ou de provedor.
-- Mensagem imediata, estados de envio e acompanhamento progressivo com a janela
-  aberta. Uma atualização atrasada não remove a mensagem pendente.
-- Progresso de anexos em bytes/percentual do transporte nativo, tempo de envio,
-  validação e confirmação. Sessão, CSRF e cancelamento por contexto preservados.
-- Gravação com estado e duração; concluir transcreve automaticamente e acrescenta
-  o texto ao rascunho, para revisão e envio. Descarte impede resultado tardio.
+A configuração fica em **Administração do sistema → Assistente · IA**. Somente um usuário com perfil `admin` e permissão nativa `integrations.manage` pode abrir essa área, consultar modelos ou salvar parâmetros. A API valida a autorização em cada chamada, inclusive quando o endereço é acessado diretamente.
 
-## Origem e integridade
+O chat flutuante atende os usuários autorizados nos seus contextos. Ele não oferece atalho para alterar parâmetros. A chave configurada nunca é devolvida pela API nem apresentada ao operador.
 
-- Núcleo: `f8383104d46f2c57c8f2577520dca989184a3dc0`.
-- Imagem: `ghcr.io/wkarts/argws-assistant-core@sha256:07ec7e1babd9a759e14eaa1c240c1057ec7b15084d7d77387d449c2a29b102bc`.
-- Hash agregado do SDK: `4a05c383d63f5e05249fc3e0dbff4ecb2a2b6aa39f2755a8254f505b5e48467b`.
-- CI do núcleo: https://github.com/wkarts/ARGWS-Assistant-CORE/actions/runs/47563124444
+## Modelo e conexão
 
-## Limites das provas
+O administrador seleciona o modelo no catálogo retornado pela conexão configurada. A interface usa nomes neutros para o assistente e mantém o provedor como detalhe da integração. Os parâmetros de execução ficam no sistema; a conversa utiliza a seleção salva pelo administrador.
 
-Os testes locais usam bancos descartáveis, documentos sintéticos e transporte de
-IA controlado. O navegador usa microfone sintético, sem captar voz de pessoas.
-Essas provas não consomem API real nem comprovam uma atualização de produção.
-A aprovação de merge continua separada da validação e abertura das PRs.
+## Respostas e arquivos
 
-## Validação desta alteração
+O assistente prioriza o pedido e a execução das operações nativas disponíveis. A documentação serve para esclarecer regras internamente; referências só entram na resposta quando solicitadas.
 
-O CI do núcleo passou com 100 testes Python, navegador desktop/celular e imagem Docker.
-Na aplicação: 291 testes de CI (1 ignorado), 30 testes do adaptador, compilação TypeScript e testes de interface aprovados.
-O teste integrado validou três mensagens consecutivas, anexos e transcrição automática no rascunho em desktop e celular, preservando o texto já digitado.
+Resultados são apresentados em texto, resumos e tabelas legíveis. A interface não despeja JSON, hashes ou caminhos internos. Operações sem resultados informam a ausência; falhas não são apresentadas como sucesso. Aprovações de alterações mantêm os dados necessários para revisão.
 
-## Correção da construção da imagem
+Os relatórios nativos de alunos em CSV, alunos da turma em PDF e comprovantes de protocolo em PDF geram arquivos privados na conversa. Cada download revalida usuário, escola, contexto, operação e permissões. Relatórios que não suportam unidade ou ano específico recusam esse recorte, em vez de gerar silenciosamente um arquivo mais abrangente.
 
-A partir da revisão de integração `c7f7453b92d74a6ee02f13ed786fbb25929c4205`, o build passa a conferir a versão e a revisão do SDK contra `deploy/assistant-image.lock.json`, além dos hashes de integridade. A exigência fixa da versão 0.6.1 foi removida. Três cenários executam o comando real do Dockerfile: pacote válido, versão divergente e revisão divergente. Os três passaram localmente; a construção OCI é conferida no pipeline de publicação.
+O arquivo pronto pode ser baixado enquanto outra mensagem está em processamento. A ação mostra seu próprio andamento e permite nova tentativa em caso de falha.
 
-## Correção da interface antiga em uma aplicação atualizada
+## Mensagens, anexos e gravação
 
-O SDK 0.7.1 serve JavaScript e CSS do pacote da aplicação, sem buscar arquivos do serviço privado antigo. A configuração confere a versão do serviço com a do SDK. Na atualização, o Compose instalado precisa receber o digest desta release; pull/reinício de uma referência antiga não atualiza o agente. A verificação final exige recarregar a aplicação e conferir os recursos no chat.
+Envio, upload, processamento e resposta exibem seu estado na conversa. O histórico usa os identificadores persistidos para recuperar o estado ao reabrir.
 
-Origem: Core `f8383104d46f2c57c8f2577520dca989184a3dc0`; 124 testes Python e CI de navegador/Docker aprovados. README e manuais incluídos no conhecimento do agente atualizados. As provas automatizadas não significam que a instalação de um cliente já tenha sido atualizada.
+A gravação mostra duração e estado. Ao encerrar, a transcrição é preparada para revisão no campo de mensagem; o usuário pode ajustar o texto antes de enviar. As permissões de anexos e a escolha de compartilhar resultados continuam sendo respeitadas.
 
-Validação local da atualização: 25 testes do adaptador e do contrato da imagem aprovados; 291 testes de CI aprovados (1 ignorado), compilação TypeScript, smokes da interface e validador de publicação aprovados. CI integrado e publicação são conferidos na PR correspondente.
+## Distribuição
+
+O SDK incorporado é o Core **0.8.0**. No Compose online:
+
+```dotenv
+ASSISTANT_CORE_IMAGE=ghcr.io/wkarts/argws-assistant-core:latest
+```
+
+O Compose usa a variável e consulta a imagem ao atualizar. A aplicação e o serviço Core devem ser atualizados juntos para manter a compatibilidade. O pacote offline e os testes usam o digest validado de `deploy/assistant-image.lock.json`. O GitHub publica os artefatos; a aplicação da atualização no servidor é feita pelo administrador.
+
+## Verificação
+
+A PR valida backend, controle de acesso, downloads privados, frontend compilado, navegação administrativa, Chromium e publicação Docker. Os ensaios usam dados sintéticos e não consomem a API paga para avaliar a redação de respostas.
