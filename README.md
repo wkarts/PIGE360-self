@@ -88,3 +88,5 @@ A [última release estável](https://github.com/wkarts/PIGE360-self/releases/lat
 Uma sugestão de aceite é percorrer a escola com três contas fictícias. A secretaria prepara uma turma e efetiva uma matrícula. O professor registra e publica um resultado. O responsável entra no portal e confere se vê o aluno vinculado e o mesmo período publicado. Esse percurso verifica configuração, permissões e publicação antes de convidar as famílias. [Roteiro de treinamento](docs/TREINAMENTO-NAVEGANTES.md)
 
 Para quem desenvolve ou mantém a instalação, os testes da API ficam em [backend/tests](backend/tests), as regressões da interface em [frontend/tests](frontend/tests) e a sequência executada nas PRs em [validação contínua](.github/workflows/ci.yml).
+
+O assistente apresenta consultas em tabelas, oferece o download nos cartões dos relatórios e distingue propostas aguardando aprovação de operações concluídas. O formulário de administração da IA permanece em Sistema. Os resultados respeitam o portal, a escola, a unidade e o período selecionados.

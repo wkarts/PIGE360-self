@@ -2,7 +2,7 @@
 DOCUMENTS = [{'path': 'README.md',
   'title': 'Visão geral do PIGE360',
   'portals': ['manager'],
-  'version': 'e3d2dd139c1b09fdecca7966c3e9a541e64b143489d23d4c98624323e01b266b',
+  'version': '463f349e31e466da6253515c8cbc5f8d5f6df0ea5046a3f0bbc7f2903f2a86e3',
   'text': '<picture>\n'
           '  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/branding/pige360/symbol.png" '
           'width="84" height="84">\n'
@@ -170,7 +170,11 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           'Para quem desenvolve ou mantém a instalação, os testes da API ficam em [backend/tests](backend/tests), as '
           'regressões da interface em [frontend/tests](frontend/tests) e a sequência executada nas PRs em [validação '
-          'contínua](.github/workflows/ci.yml).\n'},
+          'contínua](.github/workflows/ci.yml).\n'
+          '\n'
+          'O assistente apresenta consultas em tabelas, oferece o download nos cartões dos relatórios e distingue '
+          'propostas aguardando aprovação de operações concluídas. O formulário de administração da IA permanece em '
+          'Sistema. Os resultados respeitam o portal, a escola, a unidade e o período selecionados.\n'},
  {'path': 'docs/MANUAL-SECRETARIA.md',
   'title': 'Manual da Secretaria',
   'portals': ['manager'],

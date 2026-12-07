@@ -356,7 +356,8 @@ class Host:
             artifact = self.runtime.vault.put(owner_context, value.body, name=name, kind=kind,
                 conversation=Engine(self.store, self).conversation(owner_context)['id'], object_kind='artifact',
                 operation=binding.operation.id, metadata={'title': binding.operation.title, 'arguments': args})
-            return {'artifact': artifact, 'download': PREFIX.replace('{school_id}', school.id)+'/artifacts/'+artifact['id']+'/download'}
+            return {'message': artifact['name']+' está disponível para baixar.',
+                    'artifact': artifact, 'download': PREFIX.replace('{school_id}', school.id)+'/artifacts/'+artifact['id']+'/download'}
         if isinstance(value, list) and binding.record in (m.ClassGroup, m.Unit, m.AcademicYear):
             for scope, field, own_model in (('unit', 'unit_id', m.Unit), ('period', 'academic_year_id', m.AcademicYear)):
                 chosen = context.business[scope]
@@ -364,6 +365,8 @@ class Host:
                     if binding.record is own_model: value = [row for row in value if row['id'] == chosen]
                     elif binding.record is m.ClassGroup: value = [row for row in value if row[field] == chosen]
         value = jsonable_encoder(value)
+        if isinstance(value, list):
+            return {'count': len(value), 'items': value}
         return value if isinstance(value, dict) else {'items': value}
 
     def execute_atomically(self, context, operation, args, execution_id, preview, approval):

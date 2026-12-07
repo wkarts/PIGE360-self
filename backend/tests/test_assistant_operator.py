@@ -378,6 +378,7 @@ def test_native_report_files_are_downloadable_and_keep_scope_and_permissions(api
     for operation, arguments, name, mime in cases:
         result = execute(api, operation, arguments, confirm=False)
         artifact = result['artifact']
+        assert artifact['name'] in result['message']
         assert artifact['status'] == 'ready' and artifact['name'] == name
         assert artifact['title'] and artifact['size'] > 0
         assert artifact['operation'] == operation and artifact['arguments'] == arguments
