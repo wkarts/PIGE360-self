@@ -200,7 +200,10 @@ try:
         admin.get_by_role('button',name='Vincular nova revisão do contrato',exact=True).click()
         expect(admin.get_by_text('Nova revisão vinculada.',exact=False)).to_be_visible()
         admin.get_by_role('button',name='Preparar contrato',exact=True).click()
-        admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True).click()
+        issue_button=admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True)
+        expect(issue_button).to_be_disabled()
+        admin.get_by_role('checkbox',name='Confirmo a emissão sem valores informados',exact=True).check()
+        issue_button.click()
         expect(admin.get_by_text('Contrato emitido da revisão aprovada.',exact=False)).to_be_visible()
         current=call('GET','/admissions/'+a['id']);issued={'id':current['contract']['issued_document_id']}
         assert issued['id']!=old_id and pc('GET',f"/admissions/{a['id']}/issued/{old_id}")==old_signed
