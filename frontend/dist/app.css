@@ -873,3 +873,5 @@ td .link-button { text-align: left; }
 @media(max-width:600px){.integration-assistant .argws-settings{grid-template-columns:minmax(0,1fr)}}
 
 @media(max-width:600px){.integration-settings .x-charge .x-heading{display:grid;gap:12px}.integration-settings .x-charge .x-heading>.btn{justify-self:start}}
+
+.enrollment-profile-fields{min-width:0;margin:0;padding:18px;border:1px solid var(--border);border-radius:10px}.enrollment-profile-fields legend{padding:0 6px;font-weight:650}.enrollment-profile-fields>.form-grid{margin:16px 0}.enrollment-profile-fields .wide>legend{margin-bottom:10px}.enrollment-profile-fields .checkbox-label{align-items:flex-start;line-height:1.5}.enrollment-profile-fields .checkbox-label input{flex-shrink:0;margin-top:2px}

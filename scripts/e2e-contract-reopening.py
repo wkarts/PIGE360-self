@@ -140,11 +140,132 @@ try:
                 expect(page.get_by_role('heading', name=record['student_data']['name'], exact=True)).to_be_visible()
 
             try:
+                # A ficha completa é preenchida no portal antes da conferência do Gestor.
+                family_context = browser.new_context(viewport={'width': 1440, 'height': 1000}, locale='pt-BR')
+                family = family_context.new_page()
+                family.set_default_timeout(15000)
+                family.on('pageerror', lambda error: errors.append(str(error)))
+                try:
+                    family.goto(URL + '/online.html?campaign=' + campaign['slug'])
+                    family.get_by_label('E-mail', exact=True).fill('responsavel@example.com')
+                    family.get_by_label('Senha', exact=True).fill(PASSWORD)
+                    family.get_by_role('button', name='Entrar no portal', exact=True).click()
+                    family.get_by_role('button', name='Nova pré-matrícula', exact=True).click()
+                    family.get_by_label('Nome completo do aluno *', exact=True).fill('Aluno Ficha Completa')
+                    family.get_by_label('Data de nascimento *', exact=True).fill('2017-03-10')
+                    family.get_by_label('Sexo', exact=False).select_option('male')
+                    family.get_by_label('Cor / raça', exact=False).select_option('not_declared')
+                    family.get_by_label('Nacionalidade', exact=True).fill('Brasileira')
+                    family.get_by_role('button', name='Continuar', exact=True).click()
+                    family.get_by_label('Turma pretendida *', exact=False).select_option(group['id'])
+                    family.get_by_label('Seu vínculo com o aluno *', exact=True).fill('Mãe')
+                    family.get_by_label('Endereço do aluno', exact=True).fill('Rua sintética, 123')
+                    family.get_by_label('Escola de origem (opcional)', exact=True).fill('Escola de origem sintética')
+                    family.locator('summary').filter(has_text='Informações da ficha de matrícula').click()
+                    family.get_by_label('Religião (opcional)', exact=True).fill('Religião declarada')
+                    family.get_by_label('Reside com', exact=False).select_option('other')
+                    family.get_by_label('Outras pessoas com quem reside', exact=True).fill('Avó responsável')
+                    family.get_by_label('Possui plano de saúde?', exact=False).select_option('true')
+                    family.get_by_label('Nome do plano de saúde', exact=True).fill('Plano sintético da família')
+                    family.get_by_label('Hospital de preferência', exact=True).fill('Hospital sintético')
+                    family.get_by_label('Condições médicas especiais', exact=True).fill('Condição informada para conferência.')
+                    family.get_by_label('Uso contínuo de medicamentos?', exact=False).select_option('false')
+                    family.get_by_label('Possui alergias?', exact=False).select_option('true')
+                    family.get_by_label('Alergias medicamentosas ou alimentares', exact=True).fill('Alergia alimentar declarada.')
+                    family.get_by_label('Nome do contato de emergência', exact=True).fill('Contato Sintético')
+                    family.get_by_label('Telefone do contato de emergência', exact=True).fill('75999990001')
+                    disability = family.get_by_label('Aluno com deficiência, TEA ou altas habilidades/superdotação?', exact=False)
+                    disability.select_option('true')
+                    family.get_by_role('checkbox', name='Baixa visão', exact=True).check()
+                    disability.select_option('false')
+                    expect(family.get_by_role('checkbox', name='Baixa visão', exact=True)).to_be_checked()
+                    expect(family.get_by_text('As seleções foram preservadas.', exact=False)).to_be_visible()
+                    disability.select_option('true')
+                    family.get_by_label('Aluno com transtornos que impactam a aprendizagem?', exact=False).select_option('true')
+                    family.get_by_role('checkbox', name='Dislexia', exact=True).check()
+                    family.get_by_label('Necessidades de apoio e adaptações', exact=True).fill('Apoio visual nas atividades.')
+                    family.get_by_label('Autoriza o uso da imagem do aluno?', exact=False).select_option('false')
+                    for width in (1440, 390, 320):
+                        family.set_viewport_size({'width': width, 'height': 1000 if width > 500 else 844})
+                        family.get_by_label('Hospital de preferência', exact=True).scroll_into_view_if_needed()
+                        family.wait_for_function('document.documentElement.scrollWidth <= innerWidth + 1')
+                        family.screenshot(path=str(OUT / f'ficha-online-{width}.png'), full_page=True)
+                    family.get_by_role('button', name='Continuar', exact=True).click()
+                    with family.expect_response(lambda result: result.url.endswith('/portal/admissions') and result.request.method == 'POST') as pending_profile:
+                        family.get_by_role('button', name='Salvar e enviar documentos', exact=True).click()
+                    assert pending_profile.value.status == 201, pending_profile.value.text()
+                    declared = pending_profile.value.json()
+                    stored_profile = declared['student_data']['student_profile']
+                    assert stored_profile['enrollment_details']['image_authorization'] is False
+                    assert stored_profile['enrollment_details']['disabilities'] == ['low_vision']
+                    assert stored_profile['enrollment_details']['learning_disorders'] == ['dyslexia']
+                    family.reload()
+                    family.locator('.x-record').filter(has_text='Aluno Ficha Completa').click()
+                    family.get_by_role('button', name='Editar dados', exact=True).click()
+                    family.get_by_role('button', name='Continuar', exact=True).click()
+                    family.locator('summary').filter(has_text='Informações da ficha de matrícula').click()
+                    expect(family.get_by_label('Hospital de preferência', exact=True)).to_have_value('Hospital sintético')
+                    expect(family.get_by_role('checkbox', name='Baixa visão', exact=True)).to_be_checked()
+                    expect(family.get_by_label('Autoriza o uso da imagem do aluno?', exact=False)).to_have_value('false')
+                    declared = portal('POST', '/admissions/' + declared['id'] + '/submit', {'version': declared['version'],
+                        'accept_terms': True, 'legal_responsibility': True, 'terms_version': '1'})
+                    accepted = api('POST', '/admissions/' + declared['id'] + '/approve', {'version': declared['version'],
+                        'identity_confirmed': True, 'existing_guardian_id': enrollment_before['financial_person_id'],
+                        'reason': 'Ficha declarada e identidade conferidas para teste.'})
+                    student = api('GET', '/students/' + accepted['student_id'])
+                    assert student['person']['race_color'] == 'not_declared'
+                    assert student['enrollment_details']['image_authorization'] is False
+                    assert student['health_plan'] == 'Plano sintético da família'
+                    form_pdf = api('POST', '/students/' + student['id'] + '/issued-documents',
+                        {'kind': 'enrollment_form', 'enrollment_id': accepted['enrollment_id']}, 201)
+                    raw = client.get(base + '/files/' + form_pdf['file_id'] + '/download', headers=headers).content
+                    text = '\n'.join(item.extract_text() for item in PdfReader(io.BytesIO(raw)).pages)
+                    assert all(value in text for value in ('Aluno Ficha Completa', 'Hospital sintético', 'Baixa visão', 'Dislexia', 'Não declarada'))
+                    (OUT / 'ficha-matricula-sintetica.pdf').write_bytes(raw)
+                    checks.append('Ficha completa preenchida e recarregada no portal, escolhas preservadas, imagem Não independente, aprovação e PDF conferidos.')
+                except Exception:
+                    family.screenshot(path=str(OUT / 'failure-portal.png'), full_page=True)
+                    (OUT / 'failure-portal.html').write_text(family.content())
+                    raise
+                finally:
+                    family_context.close()
                 page.goto(URL)
                 page.get_by_label('E-mail', exact=True).fill('reopening@example.com')
                 page.get_by_label('Senha', exact=True).fill(PASSWORD)
                 page.get_by_role('button', name='Entrar na aplicação').click()
                 expect(page.locator('h1')).to_have_text('Visão geral')
+                page.goto(URL + '/#/students')
+                expect(page.locator('h1')).to_have_text('Alunos')
+                student_row = page.get_by_role('row', name='Aluno Ficha Completa', exact=False)
+                student_row.get_by_role('button', name='Editar cadastro', exact=True).click()
+                editor = page.locator('#main-dialog:visible')
+                editor.get_by_role('button', name='Dados específicos', exact=False).click()
+                details = editor.get_by_role('group', name='Informações da ficha de matrícula', exact=True)
+                expect(details.get_by_label('Hospital de preferência', exact=True)).to_have_value('Hospital sintético')
+                details.get_by_label('Hospital de preferência', exact=True).fill('Hospital conferido pelo Gestor')
+                details.get_by_label('Religião', exact=True).fill('Informação corrigida pelo Gestor')
+                details.get_by_label('Autoriza o uso da imagem do aluno?', exact=False).select_option(label='Não informado')
+                details.get_by_label('Aluno com deficiência, transtorno do espectro autista ou altas habilidades / superdotação?', exact=False).select_option(label='Não informado')
+                expect(details.get_by_role('checkbox', name='Baixa visão', exact=True)).to_be_checked()
+                for width in (1440, 390, 320):
+                    screenshot('ficha-gestor', width, details.get_by_label('Hospital de preferência', exact=True))
+                page.set_viewport_size({'width': 1440, 'height': 1000})
+                editor.get_by_role('button', name='Salvar', exact=True).click()
+                expect(editor).to_have_count(0)
+                corrected_student = api('GET', '/students/' + student['id'])
+                assert corrected_student['enrollment_details']['preferred_hospital'] == 'Hospital conferido pelo Gestor'
+                assert corrected_student['enrollment_details']['image_authorization'] is None
+                assert corrected_student['enrollment_details']['has_disability'] is None
+                assert corrected_student['enrollment_details']['disabilities'] == ['low_vision']
+                assert corrected_student['health_plan'] == 'Plano sintético da família'
+                assert len(corrected_student['enrollments']) == 1
+                updated_form = api('POST', '/students/' + student['id'] + '/issued-documents',
+                    {'kind': 'enrollment_form', 'enrollment_id': accepted['enrollment_id']}, 201)
+                updated_pdf = client.get(base + '/files/' + updated_form['file_id'] + '/download', headers=headers).content
+                updated_text = '\n'.join(item.extract_text() for item in PdfReader(io.BytesIO(updated_pdf)).pages)
+                assert 'Hospital conferido pelo Gestor' in updated_text and 'Baixa visão' in updated_text
+                (OUT / 'ficha-matricula-corrigida-gestor.pdf').write_bytes(updated_pdf)
+                checks.append('Gestor editou ficha real, manteve tipos com resposta não informada, persistiu campos e gerou PDF atualizado sem duplicar matrícula.')
                 for index, record in enumerate(closed):
                     open_admission(record)
                     section = page.get_by_role('region', name='Reabertura da inscrição', exact=True)

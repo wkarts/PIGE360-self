@@ -92,3 +92,5 @@ Para quem desenvolve ou mantém a instalação, os testes da API ficam em [backe
 O assistente apresenta consultas em tabelas, oferece o download nos cartões dos relatórios e distingue propostas aguardando aprovação de operações concluídas. O formulário de administração da IA permanece em Sistema. Os resultados respeitam o portal, a escola, a unidade e o período selecionados.
 
 Contratos emitidos e inscrições online encerradas podem ser reabertos para corrigir erros humanos. A interface e o assistente usam as mesmas operações, preservando matrícula, cobranças, documentos e assinaturas anteriores. Consulte [reabertura de contratos](docs/MODELOS-CONTRATUAIS.md#reabertura-para-correção) e [inscrição online](docs/MATRICULA-ONLINE.md).
+
+A [ficha de matrícula completa](docs/FICHA-MATRICULA.md) reúne identificação, família, saúde, autorizações e dados escolares, com coleta no cadastro e na inscrição online, horários por turno, declarações da escola e emissão pelo assistente integrado.

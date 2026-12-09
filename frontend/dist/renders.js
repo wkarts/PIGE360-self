@@ -7171,6 +7171,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   _createElementVNode("div", null, [_createElementVNode("dt", null, "Código INEP"), _createElementVNode("dd", null, _toDisplayString(state.selectedStudent.inep_code || 'Não informado'), 1)]),
                                   _createElementVNode("div", null, [_createElementVNode("dt", null, "Plano de saúde"), _createElementVNode("dd", null, _toDisplayString(state.selectedStudent.health_plan || 'Não informado'), 1)]),
                                   _createElementVNode("div", { class: "wide" }, [_createElementVNode("dt", null, "Informações de saúde"), _createElementVNode("dd", { class: "preserve" }, _toDisplayString([state.selectedStudent.allergies,state.selectedStudent.medications,state.selectedStudent.health_notes,state.selectedStudent.special_needs].filter(Boolean).join(' · ') || 'Não informado'), 1)]),
+                                  _createElementVNode("div", { class: "wide" }, [_createElementVNode("dt", null, "Informações da ficha de matrícula"), _createElementVNode("dd", null, _toDisplayString(enrollmentDetailsSummary(state.selectedStudent.enrollment_details)), 1)]),
                                   _createElementVNode("div", { class: "wide" }, [_createElementVNode("dt", null, "Observações pedagógicas"), _createElementVNode("dd", { class: "preserve" }, _toDisplayString(state.selectedStudent.student_notes || 'Sem observações.'), 1)])
                                 ]), _createElementVNode("div", { class: "panel-footer" }, [(can('documents.write'))
                                   ? (_openBlock(), _createElementBlock("button", {
@@ -8389,9 +8390,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                                     ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createTextVNode(_toDisplayString(date(r.starts_on)) + " a " + _toDisplayString(date(r.ends_on)), 1)], 64))
                                                     : (state.catalog==='grades')
                                                       ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [_createTextVNode(_toDisplayString(r.level), 1)], 64))
-                                                      : (state.catalog==='document-types')
-                                                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [_createTextVNode(_toDisplayString(r.required?'Obrigatório':'Opcional') + " · " + _toDisplayString(r.grade_id?getName('grades',r.grade_id):'Todas as séries'), 1)], 64))
-                                                        : (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [_createTextVNode("Cadastro institucional")], 64))])]),
+                                                      : (state.catalog==='shifts')
+                                                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [_createTextVNode("Entrada: " + _toDisplayString(r.entry_time || 'Não informada') + " · Saída: " + _toDisplayString(r.exit_time || 'Não informada'), 1)], 64))
+                                                        : (state.catalog==='document-types')
+                                                          ? (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [_createTextVNode(_toDisplayString(r.required?'Obrigatório':'Opcional') + " · " + _toDisplayString(r.grade_id?getName('grades',r.grade_id):'Todas as séries'), 1)], 64))
+                                                          : (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [_createTextVNode("Cadastro institucional")], 64))])]),
                                                 _createElementVNode("td", {
                                                   role: "cell",
                                                   headers: "record-7-column-3",
@@ -9787,6 +9790,18 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                           "onUpdate:modelValue": $event => ((dossier.state.draft.email) = $event),
                                           maxlength: "254"
                                         }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, dossier.state.draft.email]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Estado civil"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((dossier.state.draft.marital_status) = $event) }, [
+                                          _createElementVNode("option", { value: "" }, "Não informado"),
+                                          _createElementVNode("option", { value: "single" }, "Solteiro(a)"),
+                                          _createElementVNode("option", { value: "married" }, "Casado(a)"),
+                                          _createElementVNode("option", { value: "divorced" }, "Divorciado(a)"),
+                                          _createElementVNode("option", { value: "widowed" }, "Viúvo(a)"),
+                                          _createElementVNode("option", { value: "not_informed" }, "Não declarado")
+                                        ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, dossier.state.draft.marital_status]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Ocupação"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((dossier.state.draft.occupation) = $event),
+                                          maxlength: "120"
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, dossier.state.draft.occupation]])]),
                                         _createElementVNode("details", { class: "wide" }, [_createElementVNode("summary", null, "Documentos e endereço da pessoa a vincular"), _createElementVNode("div", { class: "form-grid" }, [
                                           _createElementVNode("label", { class: "field" }, [_createTextVNode("RG"), _withDirectives(_createElementVNode("input", {
                                             "onUpdate:modelValue": $event => ((dossier.state.draft.rg) = $event),
@@ -9973,97 +9988,145 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                 type: "checkbox"
                               }, null, 8, ["id", "onUpdate:modelValue"]), [[_vModelCheckbox, state.modal.form[f.key]]]), _createElementVNode("span", null, _toDisplayString(modalFieldLabel(f)), 1)], 8, ["for"]))
-                            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("label", {
-                                class: "field-label",
-                                for: 'modal-field-'+f.key
-                              }, [_createTextVNode(_toDisplayString(modalFieldLabel(f)) + " ", 1), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
-                                ? (_openBlock(), _createElementBlock("b", {
-                                    key: 0,
-                                    class: "required",
-                                    "aria-hidden": "true"
-                                  }, "*"))
-                                : _createCommentVNode("", true), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
-                                ? (_openBlock(), _createElementBlock("span", {
-                                    key: 1,
-                                    class: "sr-only"
-                                  }, " (obrigatório)"))
-                                : _createCommentVNode("", true)], 8, ["for"]), (f.type==='textarea')
-                                ? _withDirectives((_openBlock(), _createElementBlock("textarea", {
-                                    key: 0,
-                                    id: 'modal-field-'+f.key,
-                                    "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
-                                    required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                    maxlength: "4000",
-                                    rows: "3"
-                                  }, null, 8, ["id", "onUpdate:modelValue", "required"])), [[_vModelText, state.modal.form[f.key]]])
-                                : (f.type==='select' || f.type==='multiselect')
-                                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_withDirectives(_createElementVNode("select", {
+                            : (f.type==='enrollment-details')
+                              ? (_openBlock(), _createElementBlock("fieldset", {
+                                  key: 1,
+                                  class: "enrollment-profile-fields",
+                                  "aria-label": modalFieldLabel(f)
+                                }, [
+                                  _createElementVNode("legend", null, _toDisplayString(modalFieldLabel(f)), 1),
+                                  _createElementVNode("p", { class: "small muted" }, "Mantenha “Não informado” quando não houver resposta. Os dados de saúde detalhados ficam nos campos abaixo; contatos de emergência ficam em Contatos e endereço."),
+                                  (enrollmentDetailsError(state.modal.form[f.key]))
+                                    ? (_openBlock(), _createElementBlock("p", {
+                                        key: 0,
+                                        class: "alert warning",
+                                        role: "alert"
+                                      }, _toDisplayString(enrollmentDetailsError(state.modal.form[f.key])), 1))
+                                    : _createCommentVNode("", true),
+                                  _createElementVNode("div", { class: "form-grid" }, [
+                                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Religião"), _withDirectives(_createElementVNode("input", {
+                                      "onUpdate:modelValue": $event => ((state.modal.form[f.key].religion) = $event),
+                                      maxlength: "120"
+                                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.modal.form[f.key].religion]])]),
+                                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Reside com"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].resides_with) = $event) }, [
+                                      _createElementVNode("option", { value: "" }, "Não informado"),
+                                      _createElementVNode("option", { value: "parents" }, "Pais"),
+                                      _createElementVNode("option", { value: "mother" }, "Mãe"),
+                                      _createElementVNode("option", { value: "father" }, "Pai"),
+                                      _createElementVNode("option", { value: "other" }, "Outros")
+                                    ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].resides_with]])]),
+                                    (state.modal.form[f.key].resides_with==='other' || state.modal.form[f.key].resides_with_other)
+                                      ? (_openBlock(), _createElementBlock("label", {
+                                          key: 0,
+                                          class: "field wide"
+                                        }, [_createTextVNode("Outras pessoas com quem reside"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((state.modal.form[f.key].resides_with_other) = $event),
+                                          maxlength: "240"
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.modal.form[f.key].resides_with_other]])]))
+                                      : _createCommentVNode("", true),
+                                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Possui plano de saúde?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_health_plan) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_health_plan]])]),
+                                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Hospital de preferência"), _withDirectives(_createElementVNode("input", {
+                                      "onUpdate:modelValue": $event => ((state.modal.form[f.key].preferred_hospital) = $event),
+                                      maxlength: "180"
+                                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.modal.form[f.key].preferred_hospital]])]),
+                                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Faz uso contínuo de medicamentos?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].continuous_medication) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].continuous_medication]])]),
+                                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Possui alergias medicamentosas ou alimentares?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_allergies) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_allergies]])]),
+                                    _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Aluno com deficiência, transtorno do espectro autista ou altas habilidades / superdotação?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_disability) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_disability]])]),
+                                    (state.modal.form[f.key].has_disability===true || state.modal.form[f.key].disabilities.length)
+                                      ? (_openBlock(), _createElementBlock("fieldset", {
+                                          key: 1,
+                                          class: "wide"
+                                        }, [_createElementVNode("legend", null, "Tipos de deficiência, TEA ou altas habilidades"), _createElementVNode("div", { class: "form-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(disabilityChoices, (option) => {
+                                          return (_openBlock(), _createElementBlock("label", {
+                                            key: option.value,
+                                            class: "checkbox-label"
+                                          }, [_withDirectives(_createElementVNode("input", {
+                                            type: "checkbox",
+                                            "onUpdate:modelValue": $event => ((state.modal.form[f.key].disabilities) = $event),
+                                            value: option.value
+                                          }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, state.modal.form[f.key].disabilities]]), _createElementVNode("span", null, _toDisplayString(option.label), 1)]))
+                                        }), 128))])]))
+                                      : _createCommentVNode("", true),
+                                    _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Possui transtornos que impactam a aprendizagem?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_learning_disorder) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_learning_disorder]])]),
+                                    (state.modal.form[f.key].has_learning_disorder===true || state.modal.form[f.key].learning_disorders.length)
+                                      ? (_openBlock(), _createElementBlock("fieldset", {
+                                          key: 2,
+                                          class: "wide"
+                                        }, [_createElementVNode("legend", null, "Tipos de transtorno da aprendizagem"), _createElementVNode("div", { class: "form-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(learningDisorderChoices, (option) => {
+                                          return (_openBlock(), _createElementBlock("label", {
+                                            key: option.value,
+                                            class: "checkbox-label"
+                                          }, [_withDirectives(_createElementVNode("input", {
+                                            type: "checkbox",
+                                            "onUpdate:modelValue": $event => ((state.modal.form[f.key].learning_disorders) = $event),
+                                            value: option.value
+                                          }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, state.modal.form[f.key].learning_disorders]]), _createElementVNode("span", null, _toDisplayString(option.label), 1)]))
+                                        }), 128))])]))
+                                      : _createCommentVNode("", true),
+                                    _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Autoriza o uso da imagem do aluno?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].image_authorization) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].image_authorization]])])
+                                  ]),
+                                  _createElementVNode("p", { class: "small muted" }, "Cadastre responsáveis e pessoas autorizadas a buscar o aluno em Vínculos, marcando “Autorizado a retirar”.")
+                                ], 8, ["aria-label"]))
+                              : (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [_createElementVNode("label", {
+                                  class: "field-label",
+                                  for: 'modal-field-'+f.key
+                                }, [_createTextVNode(_toDisplayString(modalFieldLabel(f)) + " ", 1), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
+                                  ? (_openBlock(), _createElementBlock("b", {
+                                      key: 0,
+                                      class: "required",
+                                      "aria-hidden": "true"
+                                    }, "*"))
+                                  : _createCommentVNode("", true), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
+                                  ? (_openBlock(), _createElementBlock("span", {
+                                      key: 1,
+                                      class: "sr-only"
+                                    }, " (obrigatório)"))
+                                  : _createCommentVNode("", true)], 8, ["for"]), (f.type==='textarea')
+                                  ? _withDirectives((_openBlock(), _createElementBlock("textarea", {
+                                      key: 0,
                                       id: 'modal-field-'+f.key,
                                       "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                       required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                      multiple: f.type==='multiselect',
-                                      "aria-describedby": f.type==='multiselect'?'modal-hint-'+f.key:undefined
-                                    }, [(f.type!=='multiselect')
-                                      ? (_openBlock(), _createElementBlock("option", {
-                                          key: 0,
-                                          value: ""
-                                        }, "Selecione…"))
-                                      : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(f.options, (o) => {
-                                      return (_openBlock(), _createElementBlock("option", {
-                                        key: o.value,
-                                        value: o.value
-                                      }, _toDisplayString(o.label), 9, ["value"]))
-                                    }), 128))], 8, ["id", "onUpdate:modelValue", "required", "multiple", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), (f.type==='multiselect')
-                                      ? (_openBlock(), _createElementBlock("small", {
-                                          key: 0,
-                                          id: 'modal-hint-'+f.key,
-                                          class: "field-hint"
-                                        }, "Para selecionar mais de uma opção, use Ctrl ou ⌘ no computador.", 8, ["id"]))
-                                      : _createCommentVNode("", true)], 64))
-                                  : (f.type==='student')
-                                    ? (_openBlock(), _createElementBlock("div", {
-                                        key: 2,
-                                        class: "field-lookup",
-                                        "aria-busy": state.studentSearchBusy
-                                      }, [_createElementVNode("input", {
-                                        type: "search",
-                                        value: state.studentSearchQuery,
-                                        placeholder: "Busque por nome ou número",
-                                        "aria-label": "Filtrar alunos",
-                                        "aria-describedby": 'modal-hint-'+f.key,
-                                        autocomplete: "off",
-                                        onInput: $event => {state.modal.form[f.key]='';searchStudents($event.target.value)},
-                                        onKeydown: _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"])
-                                      }, null, 40, ["value", "aria-describedby", "onInput", "onKeydown"]), _withDirectives(_createElementVNode("select", {
+                                      maxlength: "4000",
+                                      rows: "3"
+                                    }, null, 8, ["id", "onUpdate:modelValue", "required"])), [[_vModelText, state.modal.form[f.key]]])
+                                  : (f.type==='select' || f.type==='multiselect')
+                                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_withDirectives(_createElementVNode("select", {
                                         id: 'modal-field-'+f.key,
-                                        "aria-label": modalFieldLabel(f),
                                         "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                         required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                        "aria-describedby": 'modal-hint-'+f.key
-                                      }, [_createElementVNode("option", { value: "" }, "Selecione o aluno…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.studentChoices, (s) => {
+                                        multiple: f.type==='multiselect',
+                                        "aria-describedby": f.type==='multiselect'?'modal-hint-'+f.key:undefined
+                                      }, [(f.type!=='multiselect')
+                                        ? (_openBlock(), _createElementBlock("option", {
+                                            key: 0,
+                                            value: ""
+                                          }, "Selecione…"))
+                                        : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(f.options, (o) => {
                                         return (_openBlock(), _createElementBlock("option", {
-                                          key: s.id,
-                                          value: s.id
-                                        }, _toDisplayString(s.person.name) + " · " + _toDisplayString(s.number), 9, ["value"]))
-                                      }), 128))], 8, ["id", "aria-label", "onUpdate:modelValue", "required", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), _createElementVNode("small", {
-                                        id: 'modal-hint-'+f.key,
-                                        class: "field-hint",
-                                        role: "status",
-                                        "aria-live": "polite"
-                                      }, _toDisplayString(state.studentSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
-                                    : (f.type==='person')
+                                          key: o.value,
+                                          value: o.value
+                                        }, _toDisplayString(o.label), 9, ["value"]))
+                                      }), 128))], 8, ["id", "onUpdate:modelValue", "required", "multiple", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), (f.type==='multiselect')
+                                        ? (_openBlock(), _createElementBlock("small", {
+                                            key: 0,
+                                            id: 'modal-hint-'+f.key,
+                                            class: "field-hint"
+                                          }, "Para selecionar mais de uma opção, use Ctrl ou ⌘ no computador.", 8, ["id"]))
+                                        : _createCommentVNode("", true)], 64))
+                                    : (f.type==='student')
                                       ? (_openBlock(), _createElementBlock("div", {
-                                          key: 3,
+                                          key: 2,
                                           class: "field-lookup",
-                                          "aria-busy": state.personSearchBusy
+                                          "aria-busy": state.studentSearchBusy
                                         }, [_createElementVNode("input", {
                                           type: "search",
-                                          value: state.personSearchQuery,
-                                          placeholder: "Busque por nome ou CPF",
-                                          "aria-label": "Filtrar pessoas",
+                                          value: state.studentSearchQuery,
+                                          placeholder: "Busque por nome ou número",
+                                          "aria-label": "Filtrar alunos",
                                           "aria-describedby": 'modal-hint-'+f.key,
                                           autocomplete: "off",
-                                          onInput: $event => {state.modal.form[f.key]='';searchPersons($event.target.value)},
+                                          onInput: $event => {state.modal.form[f.key]='';searchStudents($event.target.value)},
                                           onKeydown: _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"])
                                         }, null, 40, ["value", "aria-describedby", "onInput", "onKeydown"]), _withDirectives(_createElementVNode("select", {
                                           id: 'modal-field-'+f.key,
@@ -10071,108 +10134,139 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                           "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                           required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
                                           "aria-describedby": 'modal-hint-'+f.key
-                                        }, [_createElementVNode("option", { value: "" }, "Selecione a pessoa…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.personChoices, (p) => {
+                                        }, [_createElementVNode("option", { value: "" }, "Selecione o aluno…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.studentChoices, (s) => {
                                           return (_openBlock(), _createElementBlock("option", {
-                                            key: p.id,
-                                            value: p.id
-                                          }, _toDisplayString(p.name) + " · " + _toDisplayString(cpf(p.cpf)), 9, ["value"]))
+                                            key: s.id,
+                                            value: s.id
+                                          }, _toDisplayString(s.person.name) + " · " + _toDisplayString(s.number), 9, ["value"]))
                                         }), 128))], 8, ["id", "aria-label", "onUpdate:modelValue", "required", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), _createElementVNode("small", {
                                           id: 'modal-hint-'+f.key,
                                           class: "field-hint",
                                           role: "status",
                                           "aria-live": "polite"
-                                        }, _toDisplayString(state.personSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
-                                      : (f.type==='identity-logo' || f.type==='identity-font')
-                                        ? (_openBlock(), _createElementBlock("input", {
-                                            key: 4,
+                                        }, _toDisplayString(state.studentSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
+                                      : (f.type==='person')
+                                        ? (_openBlock(), _createElementBlock("div", {
+                                            key: 3,
+                                            class: "field-lookup",
+                                            "aria-busy": state.personSearchBusy
+                                          }, [_createElementVNode("input", {
+                                            type: "search",
+                                            value: state.personSearchQuery,
+                                            placeholder: "Busque por nome ou CPF",
+                                            "aria-label": "Filtrar pessoas",
+                                            "aria-describedby": 'modal-hint-'+f.key,
+                                            autocomplete: "off",
+                                            onInput: $event => {state.modal.form[f.key]='';searchPersons($event.target.value)},
+                                            onKeydown: _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"])
+                                          }, null, 40, ["value", "aria-describedby", "onInput", "onKeydown"]), _withDirectives(_createElementVNode("select", {
                                             id: 'modal-field-'+f.key,
-                                            type: "file",
-                                            accept: f.type==='identity-font'?'.ttf,.woff2':'.png,.jpg,.jpeg,.webp',
-                                            onChange: $event => (identityFileChange($event,f.key))
-                                          }, null, 40, ["id", "accept", "onChange"]))
-                                        : (f.type==='user-photo')
-                                          ? (_openBlock(), _createElementBlock("div", {
-                                              key: 5,
-                                              class: "capture-file-field"
-                                            }, [_createElementVNode("input", {
+                                            "aria-label": modalFieldLabel(f),
+                                            "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
+                                            required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                            "aria-describedby": 'modal-hint-'+f.key
+                                          }, [_createElementVNode("option", { value: "" }, "Selecione a pessoa…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.personChoices, (p) => {
+                                            return (_openBlock(), _createElementBlock("option", {
+                                              key: p.id,
+                                              value: p.id
+                                            }, _toDisplayString(p.name) + " · " + _toDisplayString(cpf(p.cpf)), 9, ["value"]))
+                                          }), 128))], 8, ["id", "aria-label", "onUpdate:modelValue", "required", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), _createElementVNode("small", {
+                                            id: 'modal-hint-'+f.key,
+                                            class: "field-hint",
+                                            role: "status",
+                                            "aria-live": "polite"
+                                          }, _toDisplayString(state.personSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
+                                        : (f.type==='identity-logo' || f.type==='identity-font')
+                                          ? (_openBlock(), _createElementBlock("input", {
+                                              key: 4,
                                               id: 'modal-field-'+f.key,
                                               type: "file",
-                                              accept: ".png,.jpg,.jpeg,.webp",
-                                              onChange: myPhotoChange
-                                            }, null, 40, ["id", "onChange"]), _createElementVNode("button", {
-                                              type: "button",
-                                              class: "btn btn-secondary",
-                                              onClick: $event => (openCamera('user-photo'))
-                                            }, "Tirar foto", 8, ["onClick"]), (state.captureName)
-                                              ? (_openBlock(), _createElementBlock("small", {
-                                                  key: 0,
-                                                  class: "field-hint"
-                                                }, _toDisplayString(state.captureName), 1))
-                                              : _createCommentVNode("", true)]))
-                                          : (f.type==='photo')
+                                              accept: f.type==='identity-font'?'.ttf,.woff2':'.png,.jpg,.jpeg,.webp',
+                                              onChange: $event => (identityFileChange($event,f.key))
+                                            }, null, 40, ["id", "accept", "onChange"]))
+                                          : (f.type==='user-photo')
                                             ? (_openBlock(), _createElementBlock("div", {
-                                                key: 6,
+                                                key: 5,
                                                 class: "capture-file-field"
-                                              }, [
-                                                _createElementVNode("input", {
-                                                  id: 'modal-field-'+f.key,
-                                                  type: "file",
-                                                  accept: ".png,.jpg,.jpeg",
-                                                  required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                                  onChange: personPhotoChange
-                                                }, null, 40, ["id", "required", "onChange"]),
-                                                _createElementVNode("button", {
-                                                  type: "button",
-                                                  class: "btn btn-secondary",
-                                                  onClick: $event => (openCamera('photo'))
-                                                }, "Tirar foto", 8, ["onClick"]),
-                                                (state.captureName)
-                                                  ? (_openBlock(), _createElementBlock("small", {
-                                                      key: 0,
-                                                      class: "field-hint"
-                                                    }, _toDisplayString(state.captureName), 1))
-                                                  : _createCommentVNode("", true),
-                                                (editorPhoto())
-                                                  ? (_openBlock(), _createElementBlock("img", {
-                                                      key: 1,
-                                                      src: editorPhoto(),
-                                                      alt: "Foto da pessoa",
-                                                      style: {"max-width":"160px","max-height":"180px","object-fit":"contain","border-radius":"12px"}
-                                                    }, null, 8, ["src"]))
-                                                  : _createCommentVNode("", true)
-                                              ]))
-                                            : (f.type==='file')
+                                              }, [_createElementVNode("input", {
+                                                id: 'modal-field-'+f.key,
+                                                type: "file",
+                                                accept: ".png,.jpg,.jpeg,.webp",
+                                                onChange: myPhotoChange
+                                              }, null, 40, ["id", "onChange"]), _createElementVNode("button", {
+                                                type: "button",
+                                                class: "btn btn-secondary",
+                                                onClick: $event => (openCamera('user-photo'))
+                                              }, "Tirar foto", 8, ["onClick"]), (state.captureName)
+                                                ? (_openBlock(), _createElementBlock("small", {
+                                                    key: 0,
+                                                    class: "field-hint"
+                                                  }, _toDisplayString(state.captureName), 1))
+                                                : _createCommentVNode("", true)]))
+                                            : (f.type==='photo')
                                               ? (_openBlock(), _createElementBlock("div", {
-                                                  key: 7,
+                                                  key: 6,
                                                   class: "capture-file-field"
-                                                }, [_createElementVNode("input", {
-                                                  id: 'modal-field-'+f.key,
-                                                  type: "file",
-                                                  accept: ".pdf,.png,.jpg,.jpeg",
-                                                  required: (f.required && !state.captureName) || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                                  onChange: fileChange
-                                                }, null, 40, ["id", "required", "onChange"]), _createElementVNode("button", {
-                                                  type: "button",
-                                                  class: "btn btn-secondary",
-                                                  onClick: $event => (openCamera('file'))
-                                                }, "Fotografar documento", 8, ["onClick"]), (state.captureName)
-                                                  ? (_openBlock(), _createElementBlock("small", {
-                                                      key: 0,
-                                                      class: "field-hint"
-                                                    }, _toDisplayString(state.captureName), 1))
-                                                  : _createCommentVNode("", true)]))
-                                              : _withDirectives((_openBlock(), _createElementBlock("input", {
-                                                  key: 8,
-                                                  id: 'modal-field-'+f.key,
-                                                  "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
-                                                  type: f.type,
-                                                  required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                                  min: f.type==='number'?(f.key==='workload_hours'?0:1):undefined,
-                                                  minlength: f.type==='password' && f.key!=='current_password'?12:undefined,
-                                                  maxlength: f.type==='password'?128:400,
-                                                  inputmode: ['cpf','cep','postal_code'].includes(f.key)?'numeric':f.type==='tel'?'tel':f.type==='email'?'email':undefined,
-                                                  autocomplete: f.type==='password'?(f.key==='current_password'?'current-password':'new-password'):'off'
-                                                }, null, 8, ["id", "onUpdate:modelValue", "type", "required", "min", "minlength", "maxlength", "inputmode", "autocomplete"])), [[_vModelDynamic, state.modal.form[f.key]]])], 64))], 2))
+                                                }, [
+                                                  _createElementVNode("input", {
+                                                    id: 'modal-field-'+f.key,
+                                                    type: "file",
+                                                    accept: ".png,.jpg,.jpeg",
+                                                    required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                                    onChange: personPhotoChange
+                                                  }, null, 40, ["id", "required", "onChange"]),
+                                                  _createElementVNode("button", {
+                                                    type: "button",
+                                                    class: "btn btn-secondary",
+                                                    onClick: $event => (openCamera('photo'))
+                                                  }, "Tirar foto", 8, ["onClick"]),
+                                                  (state.captureName)
+                                                    ? (_openBlock(), _createElementBlock("small", {
+                                                        key: 0,
+                                                        class: "field-hint"
+                                                      }, _toDisplayString(state.captureName), 1))
+                                                    : _createCommentVNode("", true),
+                                                  (editorPhoto())
+                                                    ? (_openBlock(), _createElementBlock("img", {
+                                                        key: 1,
+                                                        src: editorPhoto(),
+                                                        alt: "Foto da pessoa",
+                                                        style: {"max-width":"160px","max-height":"180px","object-fit":"contain","border-radius":"12px"}
+                                                      }, null, 8, ["src"]))
+                                                    : _createCommentVNode("", true)
+                                                ]))
+                                              : (f.type==='file')
+                                                ? (_openBlock(), _createElementBlock("div", {
+                                                    key: 7,
+                                                    class: "capture-file-field"
+                                                  }, [_createElementVNode("input", {
+                                                    id: 'modal-field-'+f.key,
+                                                    type: "file",
+                                                    accept: ".pdf,.png,.jpg,.jpeg",
+                                                    required: (f.required && !state.captureName) || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                                    onChange: fileChange
+                                                  }, null, 40, ["id", "required", "onChange"]), _createElementVNode("button", {
+                                                    type: "button",
+                                                    class: "btn btn-secondary",
+                                                    onClick: $event => (openCamera('file'))
+                                                  }, "Fotografar documento", 8, ["onClick"]), (state.captureName)
+                                                    ? (_openBlock(), _createElementBlock("small", {
+                                                        key: 0,
+                                                        class: "field-hint"
+                                                      }, _toDisplayString(state.captureName), 1))
+                                                    : _createCommentVNode("", true)]))
+                                                : _withDirectives((_openBlock(), _createElementBlock("input", {
+                                                    key: 8,
+                                                    id: 'modal-field-'+f.key,
+                                                    "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
+                                                    type: f.type,
+                                                    required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                                    min: f.type==='number'?(f.key==='workload_hours'?0:1):undefined,
+                                                    minlength: f.type==='password' && f.key!=='current_password'?12:undefined,
+                                                    maxlength: f.type==='password'?128:400,
+                                                    inputmode: ['cpf','cep','postal_code'].includes(f.key)?'numeric':f.type==='tel'?'tel':f.type==='email'?'email':undefined,
+                                                    autocomplete: f.type==='password'?(f.key==='current_password'?'current-password':'new-password'):'off'
+                                                  }, null, 8, ["id", "onUpdate:modelValue", "type", "required", "min", "minlength", "maxlength", "inputmode", "autocomplete"])), [[_vModelDynamic, state.modal.form[f.key]]])], 64))], 2))
                         }), 128))]))
                       }), 256)), (section.fields.some(f=>advancedPersonField(f)))
                         ? (_openBlock(), _createElementBlock("details", {
@@ -10193,97 +10287,145 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                     "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                     type: "checkbox"
                                   }, null, 8, ["id", "onUpdate:modelValue"]), [[_vModelCheckbox, state.modal.form[f.key]]]), _createElementVNode("span", null, _toDisplayString(modalFieldLabel(f)), 1)], 8, ["for"]))
-                                : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("label", {
-                                    class: "field-label",
-                                    for: 'modal-field-'+f.key
-                                  }, [_createTextVNode(_toDisplayString(modalFieldLabel(f)) + " ", 1), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
-                                    ? (_openBlock(), _createElementBlock("b", {
-                                        key: 0,
-                                        class: "required",
-                                        "aria-hidden": "true"
-                                      }, "*"))
-                                    : _createCommentVNode("", true), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
-                                    ? (_openBlock(), _createElementBlock("span", {
-                                        key: 1,
-                                        class: "sr-only"
-                                      }, " (obrigatório)"))
-                                    : _createCommentVNode("", true)], 8, ["for"]), (f.type==='textarea')
-                                    ? _withDirectives((_openBlock(), _createElementBlock("textarea", {
-                                        key: 0,
-                                        id: 'modal-field-'+f.key,
-                                        "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
-                                        required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                        maxlength: "4000",
-                                        rows: "3"
-                                      }, null, 8, ["id", "onUpdate:modelValue", "required"])), [[_vModelText, state.modal.form[f.key]]])
-                                    : (f.type==='select' || f.type==='multiselect')
-                                      ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_withDirectives(_createElementVNode("select", {
+                                : (f.type==='enrollment-details')
+                                  ? (_openBlock(), _createElementBlock("fieldset", {
+                                      key: 1,
+                                      class: "enrollment-profile-fields",
+                                      "aria-label": modalFieldLabel(f)
+                                    }, [
+                                      _createElementVNode("legend", null, _toDisplayString(modalFieldLabel(f)), 1),
+                                      _createElementVNode("p", { class: "small muted" }, "Mantenha “Não informado” quando não houver resposta. Os dados de saúde detalhados ficam nos campos abaixo; contatos de emergência ficam em Contatos e endereço."),
+                                      (enrollmentDetailsError(state.modal.form[f.key]))
+                                        ? (_openBlock(), _createElementBlock("p", {
+                                            key: 0,
+                                            class: "alert warning",
+                                            role: "alert"
+                                          }, _toDisplayString(enrollmentDetailsError(state.modal.form[f.key])), 1))
+                                        : _createCommentVNode("", true),
+                                      _createElementVNode("div", { class: "form-grid" }, [
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Religião"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((state.modal.form[f.key].religion) = $event),
+                                          maxlength: "120"
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.modal.form[f.key].religion]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Reside com"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].resides_with) = $event) }, [
+                                          _createElementVNode("option", { value: "" }, "Não informado"),
+                                          _createElementVNode("option", { value: "parents" }, "Pais"),
+                                          _createElementVNode("option", { value: "mother" }, "Mãe"),
+                                          _createElementVNode("option", { value: "father" }, "Pai"),
+                                          _createElementVNode("option", { value: "other" }, "Outros")
+                                        ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].resides_with]])]),
+                                        (state.modal.form[f.key].resides_with==='other' || state.modal.form[f.key].resides_with_other)
+                                          ? (_openBlock(), _createElementBlock("label", {
+                                              key: 0,
+                                              class: "field wide"
+                                            }, [_createTextVNode("Outras pessoas com quem reside"), _withDirectives(_createElementVNode("input", {
+                                              "onUpdate:modelValue": $event => ((state.modal.form[f.key].resides_with_other) = $event),
+                                              maxlength: "240"
+                                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.modal.form[f.key].resides_with_other]])]))
+                                          : _createCommentVNode("", true),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Possui plano de saúde?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_health_plan) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_health_plan]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Hospital de preferência"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((state.modal.form[f.key].preferred_hospital) = $event),
+                                          maxlength: "180"
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.modal.form[f.key].preferred_hospital]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Faz uso contínuo de medicamentos?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].continuous_medication) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].continuous_medication]])]),
+                                        _createElementVNode("label", { class: "field" }, [_createTextVNode("Possui alergias medicamentosas ou alimentares?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_allergies) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_allergies]])]),
+                                        _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Aluno com deficiência, transtorno do espectro autista ou altas habilidades / superdotação?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_disability) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_disability]])]),
+                                        (state.modal.form[f.key].has_disability===true || state.modal.form[f.key].disabilities.length)
+                                          ? (_openBlock(), _createElementBlock("fieldset", {
+                                              key: 1,
+                                              class: "wide"
+                                            }, [_createElementVNode("legend", null, "Tipos de deficiência, TEA ou altas habilidades"), _createElementVNode("div", { class: "form-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(disabilityChoices, (option) => {
+                                              return (_openBlock(), _createElementBlock("label", {
+                                                key: option.value,
+                                                class: "checkbox-label"
+                                              }, [_withDirectives(_createElementVNode("input", {
+                                                type: "checkbox",
+                                                "onUpdate:modelValue": $event => ((state.modal.form[f.key].disabilities) = $event),
+                                                value: option.value
+                                              }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, state.modal.form[f.key].disabilities]]), _createElementVNode("span", null, _toDisplayString(option.label), 1)]))
+                                            }), 128))])]))
+                                          : _createCommentVNode("", true),
+                                        _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Possui transtornos que impactam a aprendizagem?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].has_learning_disorder) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].has_learning_disorder]])]),
+                                        (state.modal.form[f.key].has_learning_disorder===true || state.modal.form[f.key].learning_disorders.length)
+                                          ? (_openBlock(), _createElementBlock("fieldset", {
+                                              key: 2,
+                                              class: "wide"
+                                            }, [_createElementVNode("legend", null, "Tipos de transtorno da aprendizagem"), _createElementVNode("div", { class: "form-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(learningDisorderChoices, (option) => {
+                                              return (_openBlock(), _createElementBlock("label", {
+                                                key: option.value,
+                                                class: "checkbox-label"
+                                              }, [_withDirectives(_createElementVNode("input", {
+                                                type: "checkbox",
+                                                "onUpdate:modelValue": $event => ((state.modal.form[f.key].learning_disorders) = $event),
+                                                value: option.value
+                                              }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, state.modal.form[f.key].learning_disorders]]), _createElementVNode("span", null, _toDisplayString(option.label), 1)]))
+                                            }), 128))])]))
+                                          : _createCommentVNode("", true),
+                                        _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Autoriza o uso da imagem do aluno?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.modal.form[f.key].image_authorization) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.modal.form[f.key].image_authorization]])])
+                                      ]),
+                                      _createElementVNode("p", { class: "small muted" }, "Cadastre responsáveis e pessoas autorizadas a buscar o aluno em Vínculos, marcando “Autorizado a retirar”.")
+                                    ], 8, ["aria-label"]))
+                                  : (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [_createElementVNode("label", {
+                                      class: "field-label",
+                                      for: 'modal-field-'+f.key
+                                    }, [_createTextVNode(_toDisplayString(modalFieldLabel(f)) + " ", 1), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
+                                      ? (_openBlock(), _createElementBlock("b", {
+                                          key: 0,
+                                          class: "required",
+                                          "aria-hidden": "true"
+                                        }, "*"))
+                                      : _createCommentVNode("", true), (f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')))
+                                      ? (_openBlock(), _createElementBlock("span", {
+                                          key: 1,
+                                          class: "sr-only"
+                                        }, " (obrigatório)"))
+                                      : _createCommentVNode("", true)], 8, ["for"]), (f.type==='textarea')
+                                      ? _withDirectives((_openBlock(), _createElementBlock("textarea", {
+                                          key: 0,
                                           id: 'modal-field-'+f.key,
                                           "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                           required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                          multiple: f.type==='multiselect',
-                                          "aria-describedby": f.type==='multiselect'?'modal-hint-'+f.key:undefined
-                                        }, [(f.type!=='multiselect')
-                                          ? (_openBlock(), _createElementBlock("option", {
-                                              key: 0,
-                                              value: ""
-                                            }, "Selecione…"))
-                                          : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(f.options, (o) => {
-                                          return (_openBlock(), _createElementBlock("option", {
-                                            key: o.value,
-                                            value: o.value
-                                          }, _toDisplayString(o.label), 9, ["value"]))
-                                        }), 128))], 8, ["id", "onUpdate:modelValue", "required", "multiple", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), (f.type==='multiselect')
-                                          ? (_openBlock(), _createElementBlock("small", {
-                                              key: 0,
-                                              id: 'modal-hint-'+f.key,
-                                              class: "field-hint"
-                                            }, "Para selecionar mais de uma opção, use Ctrl ou ⌘ no computador.", 8, ["id"]))
-                                          : _createCommentVNode("", true)], 64))
-                                      : (f.type==='student')
-                                        ? (_openBlock(), _createElementBlock("div", {
-                                            key: 2,
-                                            class: "field-lookup",
-                                            "aria-busy": state.studentSearchBusy
-                                          }, [_createElementVNode("input", {
-                                            type: "search",
-                                            value: state.studentSearchQuery,
-                                            placeholder: "Busque por nome ou número",
-                                            "aria-label": "Filtrar alunos",
-                                            "aria-describedby": 'modal-hint-'+f.key,
-                                            autocomplete: "off",
-                                            onInput: $event => {state.modal.form[f.key]='';searchStudents($event.target.value)},
-                                            onKeydown: _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"])
-                                          }, null, 40, ["value", "aria-describedby", "onInput", "onKeydown"]), _withDirectives(_createElementVNode("select", {
+                                          maxlength: "4000",
+                                          rows: "3"
+                                        }, null, 8, ["id", "onUpdate:modelValue", "required"])), [[_vModelText, state.modal.form[f.key]]])
+                                      : (f.type==='select' || f.type==='multiselect')
+                                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_withDirectives(_createElementVNode("select", {
                                             id: 'modal-field-'+f.key,
-                                            "aria-label": modalFieldLabel(f),
                                             "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                             required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                            "aria-describedby": 'modal-hint-'+f.key
-                                          }, [_createElementVNode("option", { value: "" }, "Selecione o aluno…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.studentChoices, (s) => {
+                                            multiple: f.type==='multiselect',
+                                            "aria-describedby": f.type==='multiselect'?'modal-hint-'+f.key:undefined
+                                          }, [(f.type!=='multiselect')
+                                            ? (_openBlock(), _createElementBlock("option", {
+                                                key: 0,
+                                                value: ""
+                                              }, "Selecione…"))
+                                            : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(f.options, (o) => {
                                             return (_openBlock(), _createElementBlock("option", {
-                                              key: s.id,
-                                              value: s.id
-                                            }, _toDisplayString(s.person.name) + " · " + _toDisplayString(s.number), 9, ["value"]))
-                                          }), 128))], 8, ["id", "aria-label", "onUpdate:modelValue", "required", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), _createElementVNode("small", {
-                                            id: 'modal-hint-'+f.key,
-                                            class: "field-hint",
-                                            role: "status",
-                                            "aria-live": "polite"
-                                          }, _toDisplayString(state.studentSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
-                                        : (f.type==='person')
+                                              key: o.value,
+                                              value: o.value
+                                            }, _toDisplayString(o.label), 9, ["value"]))
+                                          }), 128))], 8, ["id", "onUpdate:modelValue", "required", "multiple", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), (f.type==='multiselect')
+                                            ? (_openBlock(), _createElementBlock("small", {
+                                                key: 0,
+                                                id: 'modal-hint-'+f.key,
+                                                class: "field-hint"
+                                              }, "Para selecionar mais de uma opção, use Ctrl ou ⌘ no computador.", 8, ["id"]))
+                                            : _createCommentVNode("", true)], 64))
+                                        : (f.type==='student')
                                           ? (_openBlock(), _createElementBlock("div", {
-                                              key: 3,
+                                              key: 2,
                                               class: "field-lookup",
-                                              "aria-busy": state.personSearchBusy
+                                              "aria-busy": state.studentSearchBusy
                                             }, [_createElementVNode("input", {
                                               type: "search",
-                                              value: state.personSearchQuery,
-                                              placeholder: "Busque por nome ou CPF",
-                                              "aria-label": "Filtrar pessoas",
+                                              value: state.studentSearchQuery,
+                                              placeholder: "Busque por nome ou número",
+                                              "aria-label": "Filtrar alunos",
                                               "aria-describedby": 'modal-hint-'+f.key,
                                               autocomplete: "off",
-                                              onInput: $event => {state.modal.form[f.key]='';searchPersons($event.target.value)},
+                                              onInput: $event => {state.modal.form[f.key]='';searchStudents($event.target.value)},
                                               onKeydown: _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"])
                                             }, null, 40, ["value", "aria-describedby", "onInput", "onKeydown"]), _withDirectives(_createElementVNode("select", {
                                               id: 'modal-field-'+f.key,
@@ -10291,108 +10433,139 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                               "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
                                               required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
                                               "aria-describedby": 'modal-hint-'+f.key
-                                            }, [_createElementVNode("option", { value: "" }, "Selecione a pessoa…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.personChoices, (p) => {
+                                            }, [_createElementVNode("option", { value: "" }, "Selecione o aluno…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.studentChoices, (s) => {
                                               return (_openBlock(), _createElementBlock("option", {
-                                                key: p.id,
-                                                value: p.id
-                                              }, _toDisplayString(p.name) + " · " + _toDisplayString(cpf(p.cpf)), 9, ["value"]))
+                                                key: s.id,
+                                                value: s.id
+                                              }, _toDisplayString(s.person.name) + " · " + _toDisplayString(s.number), 9, ["value"]))
                                             }), 128))], 8, ["id", "aria-label", "onUpdate:modelValue", "required", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), _createElementVNode("small", {
                                               id: 'modal-hint-'+f.key,
                                               class: "field-hint",
                                               role: "status",
                                               "aria-live": "polite"
-                                            }, _toDisplayString(state.personSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
-                                          : (f.type==='identity-logo' || f.type==='identity-font')
-                                            ? (_openBlock(), _createElementBlock("input", {
-                                                key: 4,
+                                            }, _toDisplayString(state.studentSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
+                                          : (f.type==='person')
+                                            ? (_openBlock(), _createElementBlock("div", {
+                                                key: 3,
+                                                class: "field-lookup",
+                                                "aria-busy": state.personSearchBusy
+                                              }, [_createElementVNode("input", {
+                                                type: "search",
+                                                value: state.personSearchQuery,
+                                                placeholder: "Busque por nome ou CPF",
+                                                "aria-label": "Filtrar pessoas",
+                                                "aria-describedby": 'modal-hint-'+f.key,
+                                                autocomplete: "off",
+                                                onInput: $event => {state.modal.form[f.key]='';searchPersons($event.target.value)},
+                                                onKeydown: _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"])
+                                              }, null, 40, ["value", "aria-describedby", "onInput", "onKeydown"]), _withDirectives(_createElementVNode("select", {
                                                 id: 'modal-field-'+f.key,
-                                                type: "file",
-                                                accept: f.type==='identity-font'?'.ttf,.woff2':'.png,.jpg,.jpeg,.webp',
-                                                onChange: $event => (identityFileChange($event,f.key))
-                                              }, null, 40, ["id", "accept", "onChange"]))
-                                            : (f.type==='user-photo')
-                                              ? (_openBlock(), _createElementBlock("div", {
-                                                  key: 5,
-                                                  class: "capture-file-field"
-                                                }, [_createElementVNode("input", {
+                                                "aria-label": modalFieldLabel(f),
+                                                "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
+                                                required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                                "aria-describedby": 'modal-hint-'+f.key
+                                              }, [_createElementVNode("option", { value: "" }, "Selecione a pessoa…"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.personChoices, (p) => {
+                                                return (_openBlock(), _createElementBlock("option", {
+                                                  key: p.id,
+                                                  value: p.id
+                                                }, _toDisplayString(p.name) + " · " + _toDisplayString(cpf(p.cpf)), 9, ["value"]))
+                                              }), 128))], 8, ["id", "aria-label", "onUpdate:modelValue", "required", "aria-describedby"]), [[_vModelSelect, state.modal.form[f.key]]]), _createElementVNode("small", {
+                                                id: 'modal-hint-'+f.key,
+                                                class: "field-hint",
+                                                role: "status",
+                                                "aria-live": "polite"
+                                              }, _toDisplayString(state.personSearchMessage), 9, ["id"])], 8, ["aria-busy"]))
+                                            : (f.type==='identity-logo' || f.type==='identity-font')
+                                              ? (_openBlock(), _createElementBlock("input", {
+                                                  key: 4,
                                                   id: 'modal-field-'+f.key,
                                                   type: "file",
-                                                  accept: ".png,.jpg,.jpeg,.webp",
-                                                  onChange: myPhotoChange
-                                                }, null, 40, ["id", "onChange"]), _createElementVNode("button", {
-                                                  type: "button",
-                                                  class: "btn btn-secondary",
-                                                  onClick: $event => (openCamera('user-photo'))
-                                                }, "Tirar foto", 8, ["onClick"]), (state.captureName)
-                                                  ? (_openBlock(), _createElementBlock("small", {
-                                                      key: 0,
-                                                      class: "field-hint"
-                                                    }, _toDisplayString(state.captureName), 1))
-                                                  : _createCommentVNode("", true)]))
-                                              : (f.type==='photo')
+                                                  accept: f.type==='identity-font'?'.ttf,.woff2':'.png,.jpg,.jpeg,.webp',
+                                                  onChange: $event => (identityFileChange($event,f.key))
+                                                }, null, 40, ["id", "accept", "onChange"]))
+                                              : (f.type==='user-photo')
                                                 ? (_openBlock(), _createElementBlock("div", {
-                                                    key: 6,
+                                                    key: 5,
                                                     class: "capture-file-field"
-                                                  }, [
-                                                    _createElementVNode("input", {
-                                                      id: 'modal-field-'+f.key,
-                                                      type: "file",
-                                                      accept: ".png,.jpg,.jpeg",
-                                                      required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                                      onChange: personPhotoChange
-                                                    }, null, 40, ["id", "required", "onChange"]),
-                                                    _createElementVNode("button", {
-                                                      type: "button",
-                                                      class: "btn btn-secondary",
-                                                      onClick: $event => (openCamera('photo'))
-                                                    }, "Tirar foto", 8, ["onClick"]),
-                                                    (state.captureName)
-                                                      ? (_openBlock(), _createElementBlock("small", {
-                                                          key: 0,
-                                                          class: "field-hint"
-                                                        }, _toDisplayString(state.captureName), 1))
-                                                      : _createCommentVNode("", true),
-                                                    (editorPhoto())
-                                                      ? (_openBlock(), _createElementBlock("img", {
-                                                          key: 1,
-                                                          src: editorPhoto(),
-                                                          alt: "Foto da pessoa",
-                                                          style: {"max-width":"160px","max-height":"180px","object-fit":"contain","border-radius":"12px"}
-                                                        }, null, 8, ["src"]))
-                                                      : _createCommentVNode("", true)
-                                                  ]))
-                                                : (f.type==='file')
+                                                  }, [_createElementVNode("input", {
+                                                    id: 'modal-field-'+f.key,
+                                                    type: "file",
+                                                    accept: ".png,.jpg,.jpeg,.webp",
+                                                    onChange: myPhotoChange
+                                                  }, null, 40, ["id", "onChange"]), _createElementVNode("button", {
+                                                    type: "button",
+                                                    class: "btn btn-secondary",
+                                                    onClick: $event => (openCamera('user-photo'))
+                                                  }, "Tirar foto", 8, ["onClick"]), (state.captureName)
+                                                    ? (_openBlock(), _createElementBlock("small", {
+                                                        key: 0,
+                                                        class: "field-hint"
+                                                      }, _toDisplayString(state.captureName), 1))
+                                                    : _createCommentVNode("", true)]))
+                                                : (f.type==='photo')
                                                   ? (_openBlock(), _createElementBlock("div", {
-                                                      key: 7,
+                                                      key: 6,
                                                       class: "capture-file-field"
-                                                    }, [_createElementVNode("input", {
-                                                      id: 'modal-field-'+f.key,
-                                                      type: "file",
-                                                      accept: ".pdf,.png,.jpg,.jpeg",
-                                                      required: (f.required && !state.captureName) || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                                      onChange: fileChange
-                                                    }, null, 40, ["id", "required", "onChange"]), _createElementVNode("button", {
-                                                      type: "button",
-                                                      class: "btn btn-secondary",
-                                                      onClick: $event => (openCamera('file'))
-                                                    }, "Fotografar documento", 8, ["onClick"]), (state.captureName)
-                                                      ? (_openBlock(), _createElementBlock("small", {
-                                                          key: 0,
-                                                          class: "field-hint"
-                                                        }, _toDisplayString(state.captureName), 1))
-                                                      : _createCommentVNode("", true)]))
-                                                  : _withDirectives((_openBlock(), _createElementBlock("input", {
-                                                      key: 8,
-                                                      id: 'modal-field-'+f.key,
-                                                      "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
-                                                      type: f.type,
-                                                      required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
-                                                      min: f.type==='number'?(f.key==='workload_hours'?0:1):undefined,
-                                                      minlength: f.type==='password' && f.key!=='current_password'?12:undefined,
-                                                      maxlength: f.type==='password'?128:400,
-                                                      inputmode: ['cpf','cep','postal_code'].includes(f.key)?'numeric':f.type==='tel'?'tel':f.type==='email'?'email':undefined,
-                                                      autocomplete: f.type==='password'?(f.key==='current_password'?'current-password':'new-password'):'off'
-                                                    }, null, 8, ["id", "onUpdate:modelValue", "type", "required", "min", "minlength", "maxlength", "inputmode", "autocomplete"])), [[_vModelDynamic, state.modal.form[f.key]]])], 64))], 2))
+                                                    }, [
+                                                      _createElementVNode("input", {
+                                                        id: 'modal-field-'+f.key,
+                                                        type: "file",
+                                                        accept: ".png,.jpg,.jpeg",
+                                                        required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                                        onChange: personPhotoChange
+                                                      }, null, 40, ["id", "required", "onChange"]),
+                                                      _createElementVNode("button", {
+                                                        type: "button",
+                                                        class: "btn btn-secondary",
+                                                        onClick: $event => (openCamera('photo'))
+                                                      }, "Tirar foto", 8, ["onClick"]),
+                                                      (state.captureName)
+                                                        ? (_openBlock(), _createElementBlock("small", {
+                                                            key: 0,
+                                                            class: "field-hint"
+                                                          }, _toDisplayString(state.captureName), 1))
+                                                        : _createCommentVNode("", true),
+                                                      (editorPhoto())
+                                                        ? (_openBlock(), _createElementBlock("img", {
+                                                            key: 1,
+                                                            src: editorPhoto(),
+                                                            alt: "Foto da pessoa",
+                                                            style: {"max-width":"160px","max-height":"180px","object-fit":"contain","border-radius":"12px"}
+                                                          }, null, 8, ["src"]))
+                                                        : _createCommentVNode("", true)
+                                                    ]))
+                                                  : (f.type==='file')
+                                                    ? (_openBlock(), _createElementBlock("div", {
+                                                        key: 7,
+                                                        class: "capture-file-field"
+                                                      }, [_createElementVNode("input", {
+                                                        id: 'modal-field-'+f.key,
+                                                        type: "file",
+                                                        accept: ".pdf,.png,.jpg,.jpeg",
+                                                        required: (f.required && !state.captureName) || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                                        onChange: fileChange
+                                                      }, null, 40, ["id", "required", "onChange"]), _createElementVNode("button", {
+                                                        type: "button",
+                                                        class: "btn btn-secondary",
+                                                        onClick: $event => (openCamera('file'))
+                                                      }, "Fotografar documento", 8, ["onClick"]), (state.captureName)
+                                                        ? (_openBlock(), _createElementBlock("small", {
+                                                            key: 0,
+                                                            class: "field-hint"
+                                                          }, _toDisplayString(state.captureName), 1))
+                                                        : _createCommentVNode("", true)]))
+                                                    : _withDirectives((_openBlock(), _createElementBlock("input", {
+                                                        key: 8,
+                                                        id: 'modal-field-'+f.key,
+                                                        "onUpdate:modelValue": $event => ((state.modal.form[f.key]) = $event),
+                                                        type: f.type,
+                                                        required: f.required || (f.key==='birth_date' && selectedPersonTypes().includes('student')),
+                                                        min: f.type==='number'?(f.key==='workload_hours'?0:1):undefined,
+                                                        minlength: f.type==='password' && f.key!=='current_password'?12:undefined,
+                                                        maxlength: f.type==='password'?128:400,
+                                                        inputmode: ['cpf','cep','postal_code'].includes(f.key)?'numeric':f.type==='tel'?'tel':f.type==='email'?'email':undefined,
+                                                        autocomplete: f.type==='password'?(f.key==='current_password'?'current-password':'new-password'):'off'
+                                                      }, null, 8, ["id", "onUpdate:modelValue", "type", "required", "min", "minlength", "maxlength", "inputmode", "autocomplete"])), [[_vModelDynamic, state.modal.form[f.key]]])], 64))], 2))
                             }), 128))]))
                           }), 256))]))
                         : _createCommentVNode("", true)], 8, ["disabled"])], 8, ["data-form-section"])), [[_vShow, visibleSection(section.id)]])
@@ -11072,7 +11245,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         "onUpdate:modelValue": $event => ((state.account.whatsapp_opt_in) = $event)
                       }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.account.whatsapp_opt_in]]), _createTextVNode("Autorizo avisos deste processo por WhatsApp.")]),
                       _createElementVNode("p", null, "Alterar o telefone exige nova verificação. O cadastro oficial da escola só pode ser alterado pela Secretaria."),
-                      _createElementVNode("details", null, [_createElementVNode("summary", null, "Identificação e endereço detalhado do responsável"), _createElementVNode("div", { class: "x-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(detailFields, ([key,caption]) => {
+                      _createElementVNode("details", null, [_createElementVNode("summary", null, "Identificação e endereço detalhado do responsável"), _createElementVNode("div", { class: "x-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(guardianDetailFields, ([key,caption]) => {
                         return (_openBlock(), _createElementBlock("label", { key: key }, [_createTextVNode(_toDisplayString(caption), 1), _withDirectives(_createElementVNode("input", {
                           "onUpdate:modelValue": $event => ((state.account[key]) = $event),
                           type: key==='birth_date'?'date':'text'
@@ -11353,40 +11526,70 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         tabindex: "-1"
                       }, _toDisplayString(formSteps[state.step]), 1),
                       (state.step===0)
-                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", { class: "muted" }, "Preencha conforme o documento do aluno. Nome e nascimento são obrigatórios. Para anexar seus arquivos manualmente, preencha os dados e selecione Salvar e enviar documentos na revisão."), _createElementVNode("details", { open: Boolean(state.assistSource) }, [_createElementVNode("summary", null, "Preencher com ajuda de um documento (opcional)"), (_openBlock(), _createBlock(_component_assist_panel, {
-                            key: state.assistSource,
-                            target: state.form.student,
-                            fields: personAssistFields,
-                            request: assistRequest,
-                            root: "/portal",
-                            label: 'aluno · '+(state.form.student.name||'novo cadastro'),
-                            source: state.assistSource
-                          }, null, 8, ["target", "fields", "request", "label", "source"]))], 8, ["open"]), _createElementVNode("div", { class: "x-grid" }, [
-                            _createElementVNode("label", null, [_createTextVNode("Nome completo do aluno *"), _withDirectives(_createElementVNode("input", {
-                              "onUpdate:modelValue": $event => ((state.form.student.name) = $event),
-                              required: "",
-                              minlength: "2",
-                              maxlength: "180",
-                              autocomplete: "off"
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.name]])]),
-                            _createElementVNode("label", null, [_createTextVNode("Data de nascimento *"), _withDirectives(_createElementVNode("input", {
-                              type: "date",
-                              "onUpdate:modelValue": $event => ((state.form.student.birth_date) = $event),
-                              max: today(),
-                              required: ""
-                            }, null, 8, ["onUpdate:modelValue", "max"]), [[_vModelText, state.form.student.birth_date]])]),
-                            _createElementVNode("label", null, [_createTextVNode("Nome social (opcional)"), _withDirectives(_createElementVNode("input", {
-                              "onUpdate:modelValue": $event => ((state.form.student.social_name) = $event),
-                              maxlength: "180"
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.social_name]])]),
-                            _createElementVNode("label", null, [_createTextVNode("CPF do aluno (opcional)"), _withDirectives(_createElementVNode("input", {
-                              "onUpdate:modelValue": $event => ((state.form.student.cpf) = $event),
-                              onBlur: $event => (state.form.student.cpf=formatCPF(state.form.student.cpf)),
-                              inputmode: "numeric",
-                              maxlength: "14",
-                              placeholder: "000.000.000-00"
-                            }, null, 40, ["onUpdate:modelValue", "onBlur"]), [[_vModelText, state.form.student.cpf]])])
-                          ])], 64))
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                            _createElementVNode("p", { class: "muted" }, "Preencha conforme o documento do aluno. Nome e nascimento são obrigatórios. Para anexar seus arquivos manualmente, preencha os dados e selecione Salvar e enviar documentos na revisão."),
+                            _createElementVNode("details", { open: Boolean(state.assistSource) }, [_createElementVNode("summary", null, "Preencher com ajuda de um documento (opcional)"), (_openBlock(), _createBlock(_component_assist_panel, {
+                              key: state.assistSource,
+                              target: state.form.student,
+                              fields: personAssistFields,
+                              request: assistRequest,
+                              root: "/portal",
+                              label: 'aluno · '+(state.form.student.name||'novo cadastro'),
+                              source: state.assistSource
+                            }, null, 8, ["target", "fields", "request", "label", "source"]))], 8, ["open"]),
+                            _createElementVNode("div", { class: "x-grid" }, [
+                              _createElementVNode("label", null, [_createTextVNode("Nome completo do aluno *"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student.name) = $event),
+                                required: "",
+                                minlength: "2",
+                                maxlength: "180",
+                                autocomplete: "off"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.name]])]),
+                              _createElementVNode("label", null, [_createTextVNode("Data de nascimento *"), _withDirectives(_createElementVNode("input", {
+                                type: "date",
+                                "onUpdate:modelValue": $event => ((state.form.student.birth_date) = $event),
+                                max: today(),
+                                required: ""
+                              }, null, 8, ["onUpdate:modelValue", "max"]), [[_vModelText, state.form.student.birth_date]])]),
+                              _createElementVNode("label", null, [_createTextVNode("Nome social (opcional)"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student.social_name) = $event),
+                                maxlength: "180"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.social_name]])]),
+                              _createElementVNode("label", null, [_createTextVNode("CPF do aluno (opcional)"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student.cpf) = $event),
+                                onBlur: $event => (state.form.student.cpf=formatCPF(state.form.student.cpf)),
+                                inputmode: "numeric",
+                                maxlength: "14",
+                                placeholder: "000.000.000-00"
+                              }, null, 40, ["onUpdate:modelValue", "onBlur"]), [[_vModelText, state.form.student.cpf]])])
+                            ]),
+                            _createElementVNode("div", { class: "x-grid" }, [
+                              _createElementVNode("label", null, [_createTextVNode("Sexo"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student.sex) = $event) }, [
+                                _createElementVNode("option", { value: "" }, "Não informado"),
+                                _createElementVNode("option", { value: "female" }, "Feminino"),
+                                _createElementVNode("option", { value: "male" }, "Masculino"),
+                                _createElementVNode("option", { value: "intersex" }, "Intersexo")
+                              ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student.sex]])]),
+                              _createElementVNode("label", null, [_createTextVNode("Cor / raça"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student.race_color) = $event) }, [
+                                _createElementVNode("option", { value: "" }, "Selecione, se desejar informar"),
+                                _createElementVNode("option", { value: "branca" }, "Branca"),
+                                _createElementVNode("option", { value: "preta" }, "Preta"),
+                                _createElementVNode("option", { value: "parda" }, "Parda"),
+                                _createElementVNode("option", { value: "amarela" }, "Amarela"),
+                                _createElementVNode("option", { value: "indigena" }, "Indígena"),
+                                _createElementVNode("option", { value: "not_declared" }, "Não declarada")
+                              ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student.race_color]])]),
+                              _createElementVNode("label", null, [_createTextVNode("Nacionalidade"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student.nationality) = $event),
+                                maxlength: "80"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.nationality]])]),
+                              _createElementVNode("label", null, [_createTextVNode("Contato do aluno"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student.phone) = $event),
+                                type: "tel",
+                                maxlength: "32"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.phone]])])
+                            ])
+                          ], 64))
                         : _createCommentVNode("", true),
                       (state.step===1)
                         ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
@@ -11427,12 +11630,140 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   onClick: useGuardianAddress
                                 }, "Usar o endereço do responsável", 8, ["onClick"]))
                               : _createCommentVNode("", true),
-                            _createElementVNode("details", null, [_createElementVNode("summary", null, "Dados complementares e endereço detalhado"), _createElementVNode("div", { class: "x-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(detailFields.filter(([k])=>k!=='birth_date'), ([key,caption]) => {
+                            _createElementVNode("details", null, [_createElementVNode("summary", null, "Dados complementares e endereço detalhado"), _createElementVNode("div", { class: "x-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(studentDetailFields, ([key,caption]) => {
                               return (_openBlock(), _createElementBlock("label", { key: key }, [_createTextVNode(_toDisplayString(caption), 1), _withDirectives(_createElementVNode("input", {
                                 "onUpdate:modelValue": $event => ((state.form.student[key]) = $event),
                                 maxlength: key==='state'?2:undefined
                               }, null, 8, ["onUpdate:modelValue", "maxlength"]), [[_vModelText, state.form.student[key]]])]))
                             }), 128))])]),
+                            _createElementVNode("details", null, [_createElementVNode("summary", null, "Informações da ficha de matrícula"), _createElementVNode("div", { class: "x-form spaced" }, [
+                              _createElementVNode("p", { class: "muted" }, "Informe somente o que se aplica ao aluno. Respostas em branco permanecem como não informadas para a conferência da escola."),
+                              _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Religião (opcional)"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.religion) = $event),
+                                maxlength: "120"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.enrollment_details.religion]])]), _createElementVNode("label", null, [_createTextVNode("Reside com"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.resides_with) = $event) }, [_createElementVNode("option", { value: "" }, "Não informado"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(residenceLabels, (caption, key) => {
+                                return (_openBlock(), _createElementBlock("option", {
+                                  key: key,
+                                  value: key
+                                }, _toDisplayString(caption), 9, ["value"]))
+                              }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student_profile.enrollment_details.resides_with]])]), (state.form.student_profile.enrollment_details.resides_with==='other'||state.form.student_profile.enrollment_details.resides_with_other)
+                                ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Outras pessoas com quem reside"), _withDirectives(_createElementVNode("input", {
+                                    "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.resides_with_other) = $event),
+                                    maxlength: "240"
+                                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.enrollment_details.resides_with_other]])]))
+                                : _createCommentVNode("", true)]),
+                              _createElementVNode("h4", null, "Saúde e emergências"),
+                              _createElementVNode("div", { class: "x-grid" }, [
+                                _createElementVNode("label", null, [_createTextVNode("Possui plano de saúde?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.has_health_plan) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student_profile.enrollment_details.has_health_plan]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Nome do plano de saúde"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((state.form.student_profile.health_plan) = $event),
+                                  maxlength: "120"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.health_plan]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Hospital de preferência"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.preferred_hospital) = $event),
+                                  maxlength: "180"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.enrollment_details.preferred_hospital]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Cartão SUS"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((state.form.student_profile.sus_card) = $event),
+                                  maxlength: "32"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.sus_card]])])
+                              ]),
+                              _createElementVNode("label", null, [_createTextVNode("Condições médicas especiais"), _withDirectives(_createElementVNode("textarea", {
+                                "onUpdate:modelValue": $event => ((state.form.student_profile.health_notes) = $event),
+                                maxlength: "4000",
+                                rows: "2"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.health_notes]])]),
+                              _createElementVNode("div", { class: "x-grid" }, [
+                                _createElementVNode("label", null, [_createTextVNode("Uso contínuo de medicamentos?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.continuous_medication) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student_profile.enrollment_details.continuous_medication]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Medicamentos e orientações informadas"), _withDirectives(_createElementVNode("textarea", {
+                                  "onUpdate:modelValue": $event => ((state.form.student_profile.medications) = $event),
+                                  maxlength: "4000",
+                                  rows: "2"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.medications]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Possui alergias?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.has_allergies) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student_profile.enrollment_details.has_allergies]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Alergias medicamentosas ou alimentares"), _withDirectives(_createElementVNode("textarea", {
+                                  "onUpdate:modelValue": $event => ((state.form.student_profile.allergies) = $event),
+                                  maxlength: "4000",
+                                  rows: "2"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.allergies]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Nome do contato de emergência"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((state.form.student.emergency_contact_name) = $event),
+                                  maxlength: "180"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.emergency_contact_name]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Telefone do contato de emergência"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((state.form.student.emergency_contact_phone) = $event),
+                                  type: "tel",
+                                  maxlength: "32"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student.emergency_contact_phone]])])
+                              ]),
+                              _createElementVNode("h4", null, "Necessidades educacionais e apoio"),
+                              _createElementVNode("label", null, [_createTextVNode("Aluno com deficiência, TEA ou altas habilidades/superdotação?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.has_disability) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student_profile.enrollment_details.has_disability]])]),
+                              (state.form.student_profile.enrollment_details.has_disability===true||state.form.student_profile.enrollment_details.disabilities.length)
+                                ? (_openBlock(), _createElementBlock("fieldset", { key: 0 }, [_createElementVNode("legend", null, "Tipos de deficiência, TEA ou altas habilidades"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(disabilities, (caption, key) => {
+                                    return (_openBlock(), _createElementBlock("label", {
+                                      key: key,
+                                      class: "x-check"
+                                    }, [_withDirectives(_createElementVNode("input", {
+                                      type: "checkbox",
+                                      "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.disabilities) = $event),
+                                      value: key
+                                    }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, state.form.student_profile.enrollment_details.disabilities]]), _createTextVNode(_toDisplayString(caption), 1)]))
+                                  }), 128)), (state.form.student_profile.enrollment_details.has_disability===false&&state.form.student_profile.enrollment_details.disabilities.length)
+                                    ? (_openBlock(), _createElementBlock("p", {
+                                        key: 0,
+                                        class: "alert warning"
+                                      }, "As seleções foram preservadas. Desmarque os tipos ou altere a resposta Não antes de salvar."))
+                                    : _createCommentVNode("", true)]))
+                                : _createCommentVNode("", true),
+                              _createElementVNode("label", null, [_createTextVNode("Aluno com transtornos que impactam a aprendizagem?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.has_learning_disorder) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student_profile.enrollment_details.has_learning_disorder]])]),
+                              (state.form.student_profile.enrollment_details.has_learning_disorder===true||state.form.student_profile.enrollment_details.learning_disorders.length)
+                                ? (_openBlock(), _createElementBlock("fieldset", { key: 1 }, [_createElementVNode("legend", null, "Transtornos de aprendizagem informados"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(learningDisorders, (caption, key) => {
+                                    return (_openBlock(), _createElementBlock("label", {
+                                      key: key,
+                                      class: "x-check"
+                                    }, [_withDirectives(_createElementVNode("input", {
+                                      type: "checkbox",
+                                      "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.learning_disorders) = $event),
+                                      value: key
+                                    }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, state.form.student_profile.enrollment_details.learning_disorders]]), _createTextVNode(_toDisplayString(caption), 1)]))
+                                  }), 128)), (state.form.student_profile.enrollment_details.has_learning_disorder===false&&state.form.student_profile.enrollment_details.learning_disorders.length)
+                                    ? (_openBlock(), _createElementBlock("p", {
+                                        key: 0,
+                                        class: "alert warning"
+                                      }, "As seleções foram preservadas. Desmarque os tipos ou altere a resposta Não antes de salvar."))
+                                    : _createCommentVNode("", true)]))
+                                : _createCommentVNode("", true),
+                              _createElementVNode("label", null, [_createTextVNode("Necessidades de apoio e adaptações"), _withDirectives(_createElementVNode("textarea", {
+                                "onUpdate:modelValue": $event => ((state.form.student_profile.special_needs) = $event),
+                                maxlength: "4000",
+                                rows: "2"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.special_needs]])]),
+                              _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("NIS"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student_profile.nis) = $event),
+                                maxlength: "32"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.nis]])]), _createElementVNode("label", null, [_createTextVNode("Transporte autorizado informado"), _withDirectives(_createElementVNode("input", {
+                                "onUpdate:modelValue": $event => ((state.form.student_profile.authorized_transport) = $event),
+                                maxlength: "120"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.authorized_transport]])])]),
+                              _createElementVNode("label", null, [_createTextVNode("Observações da ficha do aluno"), _withDirectives(_createElementVNode("textarea", {
+                                "onUpdate:modelValue": $event => ((state.form.student_profile.student_notes) = $event),
+                                maxlength: "4000",
+                                rows: "2"
+                              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.form.student_profile.student_notes]])]),
+                              _createElementVNode("label", null, [_createTextVNode("Autoriza o uso da imagem do aluno?"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.form.student_profile.enrollment_details.image_authorization) = $event) }, [_createElementVNode("option", { value: null }, "Não informado", 8, ["value"]), _createElementVNode("option", { value: true }, "Sim", 8, ["value"]), _createElementVNode("option", { value: false }, "Não", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.form.student_profile.enrollment_details.image_authorization]])]),
+                              _createElementVNode("p", { class: "small muted" }, "Registre sua decisão após conferir as orientações da instituição sobre o uso de imagem. Esta resposta é independente dos avisos por WhatsApp e do aceite de privacidade."),
+                              _createElementVNode("p", { class: "small muted" }, "A escola confere os dados declarados antes de incorporá-los ao cadastro. Para incluir outras pessoas autorizadas a buscar o aluno, solicite à Secretaria a conferência e o vínculo de cada pessoa.")
+                            ])]),
+                            _createElementVNode("details", null, [
+                              _createElementVNode("summary", null, "Dados do responsável que envia esta inscrição"),
+                              _createElementVNode("p", null, _toDisplayString(state.account.name) + " · " + _toDisplayString(state.account.email), 1),
+                              _createElementVNode("p", null, "Complete estado civil e ocupação em Minha conta. Os dados do responsável serão registrados no envio para análise."),
+                              _createElementVNode("button", {
+                                type: "button",
+                                class: "btn btn-secondary",
+                                onClick: $event => {selectSection('account');state.profileOpen=true}
+                              }, "Conferir meus dados", 8, ["onClick"])
+                            ]),
                             _createElementVNode("label", null, [_createTextVNode("Observações para a Secretaria (opcional)"), _withDirectives(_createElementVNode("textarea", {
                               "onUpdate:modelValue": $event => ((state.form.notes) = $event),
                               maxlength: "3000",
@@ -11442,22 +11773,29 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           ], 64))
                         : _createCommentVNode("", true),
                       (state.step===2)
-                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [_createElementVNode("p", null, "Confira os dados antes de continuar para os documentos."), _createElementVNode("dl", { class: "portal-review" }, [
-                            _createElementVNode("div", null, [_createElementVNode("dt", null, "Aluno"), _createElementVNode("dd", null, _toDisplayString(state.form.student.name), 1)]),
-                            _createElementVNode("div", null, [_createElementVNode("dt", null, "Nascimento"), _createElementVNode("dd", null, _toDisplayString(date(state.form.student.birth_date)), 1)]),
-                            (state.form.student.cpf)
-                              ? (_openBlock(), _createElementBlock("div", { key: 0 }, [_createElementVNode("dt", null, "CPF do aluno"), _createElementVNode("dd", null, _toDisplayString(formatCPF(state.form.student.cpf)), 1)]))
-                              : _createCommentVNode("", true),
-                            _createElementVNode("div", null, [_createElementVNode("dt", null, "Turma pretendida"), _createElementVNode("dd", null, _toDisplayString(selectedGroup()?.grade) + " · " + _toDisplayString(selectedGroup()?.name) + " · " + _toDisplayString(selectedGroup()?.shift), 1)]),
-                            _createElementVNode("div", null, [_createElementVNode("dt", null, "Responsável"), _createElementVNode("dd", null, _toDisplayString(state.account.name) + " · " + _toDisplayString(state.form.relationship), 1)]),
-                            _createElementVNode("div", null, [_createElementVNode("dt", null, "Contato"), _createElementVNode("dd", null, [_createTextVNode(_toDisplayString(state.account.email), 1), (state.account.phone)
-                              ? (_openBlock(), _createElementBlock("span", { key: 0 }, " · " + _toDisplayString(formatPhone(state.account.phone)), 1))
-                              : _createCommentVNode("", true)])]),
-                            _createElementVNode("div", null, [_createElementVNode("dt", null, "Endereço do aluno"), _createElementVNode("dd", null, _toDisplayString(state.form.student.address||'Não informado'), 1)]),
-                            (state.form.notes)
-                              ? (_openBlock(), _createElementBlock("div", { key: 1 }, [_createElementVNode("dt", null, "Observações"), _createElementVNode("dd", { class: "preserve-lines" }, _toDisplayString(state.form.notes), 1)]))
-                              : _createCommentVNode("", true)
-                          ]), _createElementVNode("p", { class: "portal-hint" }, "Os dados serão salvos para você enviar os documentos. A pré-matrícula só será enviada para análise após sua confirmação na próxima tela.")], 64))
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
+                            _createElementVNode("p", null, "Confira os dados antes de continuar para os documentos."),
+                            _createElementVNode("dl", { class: "portal-review" }, [
+                              _createElementVNode("div", null, [_createElementVNode("dt", null, "Aluno"), _createElementVNode("dd", null, _toDisplayString(state.form.student.name), 1)]),
+                              _createElementVNode("div", null, [_createElementVNode("dt", null, "Nascimento"), _createElementVNode("dd", null, _toDisplayString(date(state.form.student.birth_date)), 1)]),
+                              (state.form.student.cpf)
+                                ? (_openBlock(), _createElementBlock("div", { key: 0 }, [_createElementVNode("dt", null, "CPF do aluno"), _createElementVNode("dd", null, _toDisplayString(formatCPF(state.form.student.cpf)), 1)]))
+                                : _createCommentVNode("", true),
+                              _createElementVNode("div", null, [_createElementVNode("dt", null, "Turma pretendida"), _createElementVNode("dd", null, _toDisplayString(selectedGroup()?.grade) + " · " + _toDisplayString(selectedGroup()?.name) + " · " + _toDisplayString(selectedGroup()?.shift), 1)]),
+                              _createElementVNode("div", null, [_createElementVNode("dt", null, "Responsável"), _createElementVNode("dd", null, _toDisplayString(state.account.name) + " · " + _toDisplayString(state.form.relationship), 1)]),
+                              _createElementVNode("div", null, [_createElementVNode("dt", null, "Contato"), _createElementVNode("dd", null, [_createTextVNode(_toDisplayString(state.account.email), 1), (state.account.phone)
+                                ? (_openBlock(), _createElementBlock("span", { key: 0 }, " · " + _toDisplayString(formatPhone(state.account.phone)), 1))
+                                : _createCommentVNode("", true)])]),
+                              _createElementVNode("div", null, [_createElementVNode("dt", null, "Endereço do aluno"), _createElementVNode("dd", null, _toDisplayString(state.form.student.address||'Não informado'), 1)]),
+                              (state.form.notes)
+                                ? (_openBlock(), _createElementBlock("div", { key: 1 }, [_createElementVNode("dt", null, "Observações"), _createElementVNode("dd", { class: "preserve-lines" }, _toDisplayString(state.form.notes), 1)]))
+                                : _createCommentVNode("", true)
+                            ]),
+                            _createElementVNode("details", null, [_createElementVNode("summary", null, "Conferir ficha de matrícula"), _createElementVNode("dl", { class: "portal-review" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(profileRows(state.form.student_profile), ([caption,value]) => {
+                              return (_openBlock(), _createElementBlock("div", { key: caption }, [_createElementVNode("dt", null, _toDisplayString(caption), 1), _createElementVNode("dd", { class: "preserve-lines" }, _toDisplayString(value), 1)]))
+                            }), 128))])]),
+                            _createElementVNode("p", { class: "portal-hint" }, "Os dados serão salvos para você enviar os documentos. A pré-matrícula só será enviada para análise após sua confirmação na próxima tela.")
+                          ], 64))
                         : _createCommentVNode("", true),
                       _createElementVNode("div", { class: "portal-form-actions" }, [(state.step>0)
                         ? (_openBlock(), _createElementBlock("button", {
@@ -11703,6 +12041,14 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                     ]))
                                   : _createCommentVNode("", true)], 64))]))
                         : _createCommentVNode("", true),
+                      (state.selected.student_data.student_profile)
+                        ? (_openBlock(), _createElementBlock("section", {
+                            key: 2,
+                            class: "panel x-card"
+                          }, [_createElementVNode("details", null, [_createElementVNode("summary", null, "Ficha de matrícula informada"), _createElementVNode("dl", { class: "portal-review" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(profileRows(state.selected.student_data.student_profile), ([caption,value]) => {
+                            return (_openBlock(), _createElementBlock("div", { key: caption }, [_createElementVNode("dt", null, _toDisplayString(caption), 1), _createElementVNode("dd", { class: "preserve-lines" }, _toDisplayString(value), 1)]))
+                          }), 128))])])]))
+                        : _createCommentVNode("", true),
                       _createElementVNode("section", { class: "panel x-card" }, [
                         _createElementVNode("h2", null, "Documentos do aluno"),
                         (state.selected.document_types.length)
@@ -11761,7 +12107,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                       ]),
                       (editable())
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 2,
+                            key: 3,
                             class: "panel x-card portal-submit"
                           }, [
                             _createElementVNode("h2", null, "Pronto para enviar?"),
@@ -11810,7 +12156,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.feeError || (state.fee?.enabled && !state.fee?.charge))
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 3,
+                            key: 4,
                             class: "panel x-card"
                           }, [_createElementVNode("h2", null, "Taxa de inscrição"), (state.feeError)
                             ? (_openBlock(), _createElementBlock("p", {
@@ -11836,7 +12182,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.charges.length)
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 4,
+                            key: 5,
                             class: "panel x-card"
                           }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("h2", null, "Cobranças vinculadas"), _createElementVNode("button", {
                             type: "button",
@@ -14922,9 +15268,22 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             ? (_openBlock(), _createElementBlock("p", { key: 1 }, [_createTextVNode("Matrícula vinculada: "), _createElementVNode("strong", null, _toDisplayString(s.selected.enrollment.number), 1), _createTextVNode(" · " + _toDisplayString(label(s.selected.enrollment.status)) + ". Disponível também no menu Matrículas.", 1)]))
                             : _createCommentVNode("", true)
                         ]),
-                        (canReopenAdmission())
+                        (s.admissionStage==='registry'&&s.selected.student_data.student_profile)
                           ? (_openBlock(), _createElementBlock("section", {
                               key: 0,
+                              class: "panel x-card"
+                            }, [_createElementVNode("details", null, [
+                              _createElementVNode("summary", null, "Ficha de matrícula declarada pela família"),
+                              _createElementVNode("p", { class: "small muted" }, "Dados registrados nesta inscrição. Ao selecionar um aluno existente, confira eventuais diferenças no cadastro completo; a aprovação preserva as informações já cadastradas."),
+                              _createElementVNode("dl", { class: "portal-review" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(profileRows(s.selected.student_data.student_profile), ([caption,value]) => {
+                                return (_openBlock(), _createElementBlock("div", { key: caption }, [_createElementVNode("dt", null, _toDisplayString(caption), 1), _createElementVNode("dd", { class: "preserve-lines" }, _toDisplayString(value), 1)]))
+                              }), 128))]),
+                              _createElementVNode("p", null, "Contato de emergência: " + _toDisplayString(s.selected.student_data.emergency_contact_name||'Não informado') + " · " + _toDisplayString(s.selected.student_data.emergency_contact_phone||'Não informado'), 1)
+                            ])]))
+                          : _createCommentVNode("", true),
+                        (canReopenAdmission())
+                          ? (_openBlock(), _createElementBlock("section", {
+                              key: 1,
                               class: "panel x-card",
                               "aria-label": "Reabertura da inscrição"
                             }, [_createElementVNode("details", null, [_createElementVNode("summary", null, "Reabrir inscrição para corrigir um erro"), _createElementVNode("form", {
@@ -14944,7 +15303,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           : _createCommentVNode("", true),
                         (s.selected.contract_correction_open)
                           ? (_openBlock(), _createElementBlock("p", {
-                              key: 1,
+                              key: 2,
                               class: "alert info",
                               role: "status"
                             }, "Inscrição reaberta para correção. A matrícula e o histórico permanecem preservados. Conclua a correção após conferir os dados e o contrato."))
@@ -14963,7 +15322,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         }), 128))]),
                         (s.finalReadiness)
                           ? (_openBlock(), _createElementBlock("aside", {
-                              key: 2,
+                              key: 3,
                               class: "admission-next panel"
                             }, [
                               _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("strong", null, _toDisplayString(s.selected.status==='enrolled'?'Inscrição efetivada':s.finalReadiness.ready?(s.selected.contract_correction_open?'Pronta para concluir a correção':'Pronta para efetivação'):(s.selected.contract_correction_open?'Pendências da correção':'Pendências da matrícula')), 1), _createElementVNode("button", {
@@ -14998,7 +15357,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           : _createCommentVNode("", true),
                         (s.selected.contract?.required||canChangeContract())
                           ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                              key: 3,
+                              key: 4,
                               class: "panel x-card admission-contract"
                             }, [
                               _createElementVNode("h2", null, "Contrato desta matrícula"),
@@ -15287,7 +15646,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           : _createCommentVNode("", true),
                         (!s.selected.contract_correction_open && s.selected.reservation && s.selected.reservation.status!=='none')
                           ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                              key: 4,
+                              key: 5,
                               class: "panel x-card"
                             }, [
                               _createElementVNode("h2", null, "Reserva de vaga"),
@@ -21405,7 +21764,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
   }
 },reports:function render(_ctx, _cache) {
   with (_ctx) {
-    const { createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, vModelSelect: _vModelSelect, withDirectives: _withDirectives, toDisplayString: _toDisplayString, renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, vModelCheckbox: _vModelCheckbox, createCommentVNode: _createCommentVNode, vModelText: _vModelText, withModifiers: _withModifiers, normalizeClass: _normalizeClass } = _Vue
+    const { createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, vModelSelect: _vModelSelect, withDirectives: _withDirectives, toDisplayString: _toDisplayString, renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, vModelCheckbox: _vModelCheckbox, vModelText: _vModelText, createCommentVNode: _createCommentVNode, withModifiers: _withModifiers, normalizeClass: _normalizeClass } = _Vue
 
     return (_openBlock(), _createElementBlock("div", { class: "reports-workspace" }, [(permissions.canConfigure || permissions.canIssue)
       ? (_openBlock(), _createElementBlock("details", {
@@ -21449,6 +21808,12 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   value: key
                 }, null, 8, ["onUpdate:modelValue", "value"]), [[_vModelCheckbox, kit.prefs.watermark_documents]]), _createTextVNode(" " + _toDisplayString(label), 1)]))
               }), 128))]),
+              _createElementVNode("label", null, [_createTextVNode("Declarações da ficha de matrícula"), _withDirectives(_createElementVNode("textarea", {
+                "onUpdate:modelValue": $event => ((kit.prefs.enrollment_declarations) = $event),
+                maxlength: "12000",
+                rows: "8",
+                "aria-describedby": "enrollment-declarations-hint"
+              }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, kit.prefs.enrollment_declarations]]), _createElementVNode("small", { id: "enrollment-declarations-hint" }, "Texto da escola impresso apenas na ficha de matrícula, junto à assinatura do responsável. Até 12.000 caracteres.")]),
               _createElementVNode("button", {
                 class: "btn btn-primary",
                 onClick: savePreferences

@@ -173,6 +173,8 @@ class Grade(Record, Scoped, Base):
 class Shift(Record, Scoped, Base):
     __tablename__ = 'shifts'
     name: Mapped[str] = mapped_column(String(80))
+    entry_time: Mapped[str] = mapped_column(String(5), default='', server_default='')
+    exit_time: Mapped[str] = mapped_column(String(5), default='', server_default='')
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     __table_args__ = (UniqueConstraint('school_id', 'name'),)
 
@@ -321,6 +323,7 @@ class Student(Record, Scoped, Base):
     special_needs: Mapped[str] = mapped_column(Text, default='')
     authorized_transport: Mapped[str] = mapped_column(String(120), default='')
     student_notes: Mapped[str] = mapped_column(Text, default='')
+    enrollment_details: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
     status: Mapped[str] = mapped_column(String(20), default='active')
     __table_args__ = (UniqueConstraint('school_id', 'number'),)
 

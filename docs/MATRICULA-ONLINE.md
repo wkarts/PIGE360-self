@@ -26,6 +26,14 @@ Os anexos aceitam PDF, PNG e JPEG validados, com limites de tamanho e quantidade
 
 Para enviar a pré-matrícula, o responsável aceita a versão atual dos termos e declara sua responsabilidade pelo aluno. A declaração é uma informação fornecida pelo responsável, **não uma prova automatizada de representação legal**. O recibo comprova envio, não matrícula efetiva.
 
+## Dados da ficha de matrícula no portal
+
+O cadastro online inclui sexo, cor/raça, nacionalidade, documentos, filiação, endereço e contato de emergência. Em **Informações da ficha de matrícula**, a família pode informar religião, com quem o aluno reside, plano de saúde, hospital de preferência, condições médicas, medicamentos, alergias, necessidades de apoio, deficiência/TEA/altas habilidades e transtornos que impactam a aprendizagem. Estado civil e ocupação do responsável ficam em **Minha conta** e são registrados no envio da inscrição.
+
+As respostas **Sim**, **Não** e **Não informado** são distintas. A autorização de uso da imagem começa sem resposta; não é inferida do WhatsApp ou do aceite de privacidade. Trocar uma resposta não apaga automaticamente os tipos já selecionados: o formulário preserva as seleções para conferência e orienta resolver respostas contraditórias antes de salvar.
+
+A declaração complementar fica no snapshot da inscrição. Ao aprovar um aluno novo, a Secretaria incorpora os dados ao cadastro nativo, usado pela ficha de matrícula em PDF. Ao conciliar com um aluno existente, seus dados oficiais permanecem preservados; a ficha declarada continua disponível na inscrição para comparar e corrigir conscientemente o cadastro. As pessoas autorizadas a buscar o aluno são conferidas e vinculadas pela Secretaria no cadastro de responsáveis.
+
 ## Trabalho da Secretaria
 
 A fila permite localizar pelo aluno/número e situação. A equipe pode iniciar análise, solicitar correções, colocar em lista de espera, indeferir ou registrar desistência com justificativa. Há conversas visíveis à família e notas internas que não aparecem no portal. A comunicação externa via Connect exige telefone confirmado e autorização de avisos.

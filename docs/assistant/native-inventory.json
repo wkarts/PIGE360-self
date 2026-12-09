@@ -4972,7 +4972,7 @@
       ],
       "state": "comprovado",
       "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
-      "schema_hash": "84c19d11ac25c7a06bccc1bfd4de4d5289d5db7f622097face05866f55eaa1ad",
+      "schema_hash": "35597616490eb44badac42f60241a7b1fb03f72bdf3f0772379d4afdd65329ee",
       "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
       "evidence_sha256": {
         "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
@@ -9374,27 +9374,36 @@
       "handler": "issue",
       "source": "backend/app/documents.py",
       "line": 222,
-      "source_sha256": "21dcb53e7d06e62589e3994eceffa5dc8f5ee5b33b36b6aa33d601ed3c32702f",
+      "source_sha256": "f5fbb395e9412b63fd361ea76b3691f94914bf2467adb1a32e6d1fce5b936a2b",
       "permissions": [
-        "documents.write"
+        "students.read",
+        "documents.write",
+        "documents.read"
       ],
       "native_guards": [
         "app.db.get_db",
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
+      "risk": "medium",
       "query": false,
-      "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "4486c40ecc2e5d68b55645af6fe738dcb01c469b1e676ec08105690c4cd95b6b",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "preview": true,
+      "execution": true,
+      "confirmation": "explicit",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_enrollment_form.py"
+      ],
+      "state": "parcial",
+      "reason": "Emissão de enrollment_form comprovada com prévia, aprovação, recibo sem duplicidade, escopo e PDF privado íntegro. Os demais tipos desta rota não têm ferramenta equivalente. Evidência local em SQLite; sem provedor pago ou implantação.",
+      "schema_hash": "acc60d5c385b89b5e881bc29f9468c4d73ebd8567fd4e3a7439c6576537864ce",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_operation": "reports.enrollment-form.issue",
+      "adapter_input_schema_hash": "61b345b8712726d404752eac7f5c864a9739ca63ca9302c48768912312c5b739"
     },
     {
       "id": "pige.e5667c55557fb9aa68e8",
@@ -14668,16 +14677,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "students.create",
-      "schema_hash": "3704819534f6838916192ca40d121ab0c9bb5287bc7f63e4ca8e0edff68898dd",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "d703f12f720bf76a2afd855b366c99ba15cea3cf3462bc59ba2b7ac65e92090f",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "ee6914f75e5c6b8db0bf5dbe6949810778672d960503676a7c6cf61520dc2fb1"
     },
     {
       "id": "pige.92b74c1413757e60b37a",
@@ -14687,7 +14700,7 @@
       "path": "/api/v1/schools/{school_id}/students/{student_id}",
       "handler": "student",
       "source": "backend/app/people.py",
-      "line": 489,
+      "line": 492,
       "source_sha256": "7572f8e48b55e365dd33f7bffc86fb8b922edec738fe8de40c110a46f3a6740d",
       "permissions": [
         "students.read"
@@ -14699,21 +14712,25 @@
       ],
       "risk": "low",
       "query": true,
-      "preview": true,
+      "preview": false,
       "execution": true,
       "confirmation": "none",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "students.detail",
-      "schema_hash": "47065da71bebcf9227082e86ce97ed102ebdf74535869ecaa912f6dccbccc3bf",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "efac045f8d01d43c2cb0813345a96b825c405f69ef76a913af86a7ac7aa27088",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "4de68af5d6b01800e9e22f44cf602fbdef8c928f4bc88dcdd70d618afc37d5f5"
     },
     {
       "id": "pige.2c9e77a4043b3d969fcb",
@@ -14724,7 +14741,7 @@
       "handler": "update_student",
       "source": "backend/app/people.py",
       "line": 472,
-      "source_sha256": "bb4112f8b719e422cd9dae6eabf0f1e4bfb1ab6a1f5af4cfc637132633301af8",
+      "source_sha256": "4c6fadc4452bb0b5d8fb2be03adae679698ac7a68581c4c21af6291ce8420904",
       "permissions": [
         "people.write"
       ],
@@ -14740,16 +14757,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "students.correct",
-      "schema_hash": "4e402de74e10571736ccff2a39029856810cd6ec9e1be9896f6878805b61db01",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "09559bfbecaf9d363fb092de0e66d5518776d8ef9697f39d11879ef565b42d7f",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "465aaa7b91d2754a0881d861e3821809bc1717bb68e58339fb35b0eb0c4191fb"
     },
     {
       "id": "pige.de8f186c03f56de9ed6c",
@@ -17718,7 +17739,7 @@
       "handler": "register_catalog.<locals>.listing",
       "source": "backend/app/registry.py",
       "line": 130,
-      "source_sha256": "1509c8acd13b85cfa0374706776df81d3446b3504974618a6b8cc37dfa3a0acf",
+      "source_sha256": "93abcacdf08015fefb2e1a6c7b0586923738c178b086ecf5b7bf107ffb02a6b4",
       "permissions": [
         "academic.read"
       ],
@@ -17729,21 +17750,25 @@
       ],
       "risk": "low",
       "query": true,
-      "preview": true,
+      "preview": false,
       "execution": true,
       "confirmation": "none",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "shifts.list",
-      "schema_hash": "a191d71123c20eeb87e97b6812a96a130df538c1eb256f8ff7e39790d262765b",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "55eea87c667d1ba315691f778a856c075ce537c8fa7172fde63b001ba200a607",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "47dde99a9a99da0fd5b51290591625cd98674bd110ab44b4e9fb322c5ee03ea5"
     },
     {
       "id": "pige.677646a5b0cf0e88e8fc",
@@ -17754,7 +17779,7 @@
       "handler": "register_catalog.<locals>.create",
       "source": "backend/app/registry.py",
       "line": 134,
-      "source_sha256": "b0b9e2b671ac983965b9bd324e8830b157e6e80ac205b8d8481da2e5983bfef2",
+      "source_sha256": "4509046c897bf2550ad12a718caf36dbbdb89e3d481ec5376cbeabaaf0e1bde3",
       "permissions": [
         "academic.write"
       ],
@@ -17770,16 +17795,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "shifts.create",
-      "schema_hash": "11969f9056f22ba9cf9d572cad06a095e138ceff313c12c2f0e076c740d720db",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "c79f9f1a577068001b59c3c52c915f58d23f0944472f3d456730d7ed28814289",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "d23d95f09bd5b7569ea0ee18917ad4b30b663d4c187215f83a1da9cde955d865"
     },
     {
       "id": "pige.321f1b858658779c2b8e",
@@ -17790,7 +17819,7 @@
       "handler": "register_catalog.<locals>.update",
       "source": "backend/app/registry.py",
       "line": 141,
-      "source_sha256": "1df3860f41a4afd5e834c6c20291f80f54422488b28ec5ab93dcf19c7f65fe56",
+      "source_sha256": "b1d10ecf95051cab901d03774d1f36bbde406610c6f3a79fec21554b1bb71f8b",
       "permissions": [
         "academic.write"
       ],
@@ -17806,16 +17835,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "shifts.correct",
-      "schema_hash": "01826f10b224d3708e9455e971eaf9e2864704efde54a978533d1015fafb46fc",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "3d6eac030b23e0979786096653d7539ba42cc1eca366428d9f603f11398a5f62",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "a30e156d7c197ec70b1b6ad9490dc1cb7ee830c183b64a2455cbb905e4e02f65"
     },
     {
       "id": "pige.99ae29c4845ee94aed01",

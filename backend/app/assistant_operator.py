@@ -7,16 +7,17 @@ import threading
 from hashlib import sha256
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
 from fastapi import HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.params import Param
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select, update
 
 from . import models as m, schemas as s, people, registry, enrollments, family_portal, teacher_portal, reports
-from . import admissions, online_schemas, contract_templates, contract_reopening
+from . import admissions, online_schemas, contract_templates, contract_reopening, documents
 from .access_security import permissions_for
 from .assistant_core_models import AssistantCoreOperation as Receipt
 from .common import audit, output
@@ -36,6 +37,11 @@ EMPTY = {'type': 'object', 'properties': {}, 'additionalProperties': False}
 
 def schema(properties, required=()):
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
+
+
+class EnrollmentFormInput(s.IssueInput):
+    kind: Literal['enrollment_form'] = 'enrollment_form'
+    enrollment_id: str = Field(min_length=1, max_length=36)
 
 
 @dataclass(frozen=True)
@@ -168,6 +174,10 @@ def bindings():
         record=m.ClassGroup, field='class_id', module='relatorios')
     add('reports.protocol.export', 'Gerar comprovante de protocolo em PDF', reports.protocol_pdf, 'reports.read',
         record=m.Protocol, field='protocol_id', module='relatorios')
+    add('reports.enrollment-form.issue', 'Emitir ficha completa de matrícula em PDF', documents.issue,
+        ('students.read', 'documents.write', 'documents.read'), model=EnrollmentFormInput,
+        record=m.Student, field='student_id', record_version=False, risk='medium', module='relatorios',
+        effects=('issue_native_enrollment_form', 'store_private_downloadable_pdf'))
     return result
 
 
@@ -259,6 +269,10 @@ class Host:
                     record = scoped(db, binding.record, arguments[binding.record_field], school.id)
                     if operation.id == 'reports.protocol.export' and record.requester_user_id:
                         require(user, 'protocols.read')
+                    if operation.id == 'reports.enrollment-form.issue':
+                        enrollment = scoped(db, m.Enrollment, arguments['data']['enrollment_id'], school.id)
+                        if enrollment.student_id != record.id:
+                            raise Fault('invalid_arguments', 'A matrícula pertence a outro aluno.', 422)
                     admission = None
                     if operation.id in {'admissions.reopen', 'admissions.contract.reopen'}:
                         admission = record
@@ -338,7 +352,7 @@ class Host:
             return True
         except Fault: return False
 
-    def _snapshot(self, db, school, operation=None):
+    def _snapshot(self, db, school, operation=None, user=None):
         # Conservative guard: any change to these native dependencies invalidates a
         # pending school operation. Native optimistic versions still apply on write.
         snapshot = [school.id, school.version]
@@ -348,6 +362,19 @@ class Host:
             from .contract_signatures import IssuedDocumentSignature, SchoolSigningCertificate
             models += (m.Admission, m.AdmissionCampaign, m.DocumentTemplate, m.DocumentTemplateRevision,
                        m.ContractPreparationDraft, m.IssuedDocument, IssuedDocumentSignature, SchoolSigningCertificate)
+        if operation and operation.id == 'reports.enrollment-form.issue':
+            from .institution import identity_data, InstitutionAsset
+            from .student_reports import today as report_today
+            models += (m.GuardianLink, m.StudentDocument, m.FileRecord)
+            identity = identity_data(db)
+            company = db.get(m.Company, school.company_id)
+            snapshot.append(['enrollment_form', report_today().isoformat(), school.report_preferences,
+                sha256(school.report_logo or b'').hexdigest(), identity,
+                [company.id, company.version, str(company.updated_at)] if company else None,
+                [user.id, user.version, user.name] if user else None])
+            for field in ('logo_asset_id', 'font_asset_id'):
+                asset = db.get(InstitutionAsset, identity[field]) if identity[field] else None
+                snapshot.append([field, asset.id, sha256(asset.content).hexdigest()] if asset else [field, None])
         for model in models:
             rows = db.execute(select(model.id, model.version, model.updated_at).where(model.school_id == school.id).order_by(model.id)).all()
             if len(rows) > 100_000: raise Fault('preview_limit', 'Selecione um recorte menor no módulo nativo.', 413)
@@ -368,6 +395,14 @@ class Host:
             try:
                 values = binding.model.model_validate(args['data']).model_dump(mode='json')
                 if binding.edit_model:
+                    if operation.id == 'students.correct':
+                        incoming = values['data']
+                        saved_details = before.get('enrollment_details') or {}
+                        values['data'] = {'enrollment_details': saved_details, **incoming}
+                        if isinstance(incoming.get('enrollment_details'), dict):
+                            values['data']['enrollment_details'] = {**saved_details, **incoming['enrollment_details']}
+                    elif operation.id == 'shifts.correct':
+                        values['data'] = {'entry_time': before['entry_time'], 'exit_time': before['exit_time'], **values['data']}
                     values['data'] = binding.edit_model.model_validate(values['data']).model_dump(mode='json')
                 if before and binding.record_version and 'version' in binding.model.model_fields and values.get('version') != before['version']:
                     raise Fault('native_conflict', 'O cadastro foi alterado. Confira sua versão.')
@@ -378,8 +413,18 @@ class Host:
         destination = {'school': school.name,
             'unit': 'Todas as unidades' if target.business['unit'] == 'all' else scoped(db, m.Unit, target.business['unit'], school.id).name,
             'period': 'Todos os anos letivos' if target.business['period'] == 'all' else scoped(db, m.AcademicYear, target.business['period'], school.id).name}
-        return {'state': self._snapshot(db, school, operation) if operation.mode == 'write' else fingerprint(target.business),
-            'summary': {'destination': destination, 'context': target.business, 'conversation_context': context.business, 'before': before, 'after': values, 'effects': operation.effects}}
+        report = None
+        if operation.id == 'reports.enrollment-form.issue':
+            from .student_reports import compose_student_document
+            person = scoped(db, m.Person, record.person_id, school.id)
+            # Compose the exact native content for review without storing a file or
+            # issuing a document. The approved execution still uses documents.issue.
+            _, report = compose_student_document(db, school, record, person, values['enrollment_id'],
+                'enrollment_form', user.name, documents.PDF_TITLES['enrollment_form'], values['orientation'])
+        return {'state': self._snapshot(db, school, operation, user) if operation.mode == 'write' else fingerprint(target.business),
+            'summary': {'destination': destination, 'context': target.business, 'conversation_context': context.business,
+                'before': before, 'after': values, 'effects': operation.effects,
+                **({'report': report} if report is not None else {})}}
 
     def prepare(self, context, operation, arguments):
         try:
@@ -412,11 +457,16 @@ class Host:
             elif parameter.default is inspect.Parameter.empty:
                 raise Fault('binding_incompatible', 'Serviço nativo incompatível com este adaptador.', 503)
         value = binding.function(**selected)
+        issued_document = None
+        if binding.operation.id == 'reports.enrollment-form.issue':
+            issued_document = {key: value[key] for key in ('id', 'student_id', 'enrollment_id', 'file_id', 'kind')}
+            value = documents.download(value['file_id'], db, user, school, self.native_request)
         if isinstance(value, Response):
             exports = {
                 'reports.students.export': ('csv', 'alunos.csv'),
                 'reports.class.export': ('pdf', 'alunos-da-turma.pdf'),
                 'reports.protocol.export': ('pdf', 'protocolo.pdf'),
+                'reports.enrollment-form.issue': ('pdf', 'ficha-de-matricula.pdf'),
             }
             if binding.operation.id not in exports or value.status_code != 200 or not value.body:
                 raise Fault('native_export_unavailable', 'O serviço nativo não gerou um arquivo disponível.', 502)
@@ -425,7 +475,8 @@ class Host:
                 conversation=Engine(self.store, self).conversation(owner_context)['id'], object_kind='artifact',
                 operation=binding.operation.id, metadata={'title': binding.operation.title, 'arguments': args})
             return {'message': artifact['name']+' está disponível para baixar.',
-                    'artifact': artifact, 'download': PREFIX.replace('{school_id}', school.id)+'/artifacts/'+artifact['id']+'/download'}
+                    'artifact': artifact, 'download': PREFIX.replace('{school_id}', school.id)+'/artifacts/'+artifact['id']+'/download',
+                    **({'document': issued_document} if issued_document else {})}
         if isinstance(value, list) and binding.record in (m.ClassGroup, m.Unit, m.AcademicYear):
             for scope, field, own_model in (('unit', 'unit_id', m.Unit), ('period', 'academic_year_id', m.AcademicYear)):
                 chosen = context.business[scope]

@@ -81,13 +81,23 @@ def existing_installation(tmp_path, monkeypatch):
             actor = add(m.User, name='Operador sintético', role='admin',
                         email='migration@example.test', password_hash='inativo')
             person = add(m.Person, school_id=school, name='Aluno sintético')
-            student = add(m.Student, school_id=school, person_id=person, number='ALU-2026-001')
+            # A instalação anterior não conhece os complementos da ficha adicionados em 0081.
+            metadata = MetaData()
+            def legacy(table_name, **values):
+                table = Table(table_name, metadata, autoload_with=db.connection(), extend_existing=True)
+                ident = uid()
+                db.execute(table.insert().values(id=ident, school_id=school,
+                    created_at=now(), updated_at=now(), version=4, **values))
+                return ident
+            student = legacy('students', person_id=person, number='ALU-2026-001',
+                previous_school='', nis='', sus_card='', inep_code='', health_plan='', allergies='',
+                medications='', health_notes='', special_needs='', authorized_transport='', student_notes='', status='active')
             year = add(m.AcademicYear, school_id=school, name='2026',
                        starts_on=date(2026, 1, 1), ends_on=date(2026, 12, 31))
             group = add(m.ClassGroup, school_id=school, name='Turma anterior', academic_year_id=year,
                         unit_id=add(m.Unit, school_id=school, name='Unidade'),
                         grade_id=add(m.Grade, school_id=school, name='Série'),
-                        shift_id=add(m.Shift, school_id=school, name='Turno'))
+                        shift_id=legacy('shifts', name='Turno', active=True))
             enrollment = add(m.Enrollment, school_id=school, student_id=student, academic_year_id=year,
                              class_group_id=group, number='MAT-2026-001',
                              enrolled_on=date(2026, 1, 10), status='active')
@@ -107,15 +117,7 @@ def existing_installation(tmp_path, monkeypatch):
                             sha256=sha256(raw).hexdigest(), created_by=actor)
                         for path, raw in files.items()]
 
-            # Refletir estas três tabelas evita usar as colunas que só existem em 0080.
-            metadata = MetaData()
-            def legacy(name, **values):
-                table = Table(name, metadata, autoload_with=db.connection())
-                ident = uid()
-                db.execute(table.insert().values(id=ident, school_id=school,
-                    created_at=now(), updated_at=now(), version=4, **values))
-                return ident
-
+            # Refletir também estas tabelas evita usar as colunas que só existem em 0080.
             admission = legacy('admissions', campaign_id=campaign, account_id=account,
                 number='INS-2026-001', client_key='admission-before-upgrade', class_group_id=group,
                 student_data={'name': 'Aluno sintético'}, guardian_snapshot={}, relationship='Responsável legal',

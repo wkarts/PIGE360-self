@@ -307,6 +307,7 @@ def approve(id:str,data:s.Approval,db:DB,user:Actor,school:Scope,request:Request
     from .people import ensure_person_type
     ensure_person_type(db, guardian, 'guardian')
     child=dict(obj.student_data);previous_school=child.pop('previous_school','')
+    student_profile=s.StudentProfile.model_validate(child.pop('student_profile',None) or {})
     validated=schemas.PersonInput.model_validate(child)
     if data.existing_student_id:
         student=scoped(db,m.Student,data.existing_student_id,school.id)
@@ -320,7 +321,8 @@ def approve(id:str,data:s.Approval,db:DB,user:Actor,school:Scope,request:Request
         person_values=validated.model_dump(exclude={'person_types'})
         person_values['is_guardian']=False
         person=m.Person(school_id=school.id,**person_values);db.add(person);db.flush()
-        student=m.Student(school_id=school.id,person_id=person.id,number=number(db,school.id,'student','ALU-'),previous_school=previous_school)
+        student=m.Student(school_id=school.id,person_id=person.id,number=number(db,school.id,'student','ALU-'),previous_school=previous_school,
+            **student_profile.model_dump(mode='json'))
         db.add(student);db.flush()
     ensure_person_type(db, person, 'student')
     if guardian.id==student.person_id:fail(422,'Responsável e aluno devem ser pessoas distintas neste fluxo.')
@@ -377,7 +379,9 @@ def approve(id:str,data:s.Approval,db:DB,user:Actor,school:Scope,request:Request
     # Vincula apenas cobranças deste processo, nunca as de outros alunos da família.
     for charge in db.scalars(select(m.BankCharge).where(m.BankCharge.admission_id==obj.id,m.BankCharge.school_id==school.id)):charge.enrollment_id=enrollment.id
     add_message(db,obj,'Inscrição aprovada. A Secretaria está concluindo a matrícula.','approved',user=user)
-    audit(db,request,user,'admission.approved',obj,school.id,{'reason':data.reason,'identity_confirmed':True,'student_id':student.id,'guardian_id':guardian.id,'financial_person_id':payer_id,'enrollment_id':enrollment.id})
+    if data.existing_student_id and obj.student_data.get('student_profile'):
+        add_message(db,obj,'Os dados complementares declarados nesta inscrição foram preservados para conferência. O cadastro existente do aluno não foi sobrescrito. Confira eventuais diferenças na ficha do aluno.', 'profile_review', user=user, internal=True)
+    audit(db,request,user,'admission.approved',obj,school.id,{'reason':data.reason,'identity_confirmed':True,'student_profile_imported':not bool(data.existing_student_id),'student_id':student.id,'guardian_id':guardian.id,'financial_person_id':payer_id,'enrollment_id':enrollment.id})
     admission_notification(db,obj,f'Inscrição {obj.number} aprovada. A matrícula está em preparação.','approved')
     db.flush();return admission_output(db,obj,False)
 

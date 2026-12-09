@@ -1,3 +1,4 @@
+from .enrollment_details import EnrollmentDetails
 from uuid import UUID
 import re
 from datetime import date
@@ -138,6 +139,7 @@ class PersonInput(Input):
         return value
 
 class StudentData(Input):
+    enrollment_details: EnrollmentDetails = Field(default_factory=EnrollmentDetails)
     previous_school: str = Field(default='', max_length=180)
     nis: str = Field(default='', max_length=32)
     sus_card: str = Field(default='', max_length=32)
@@ -152,6 +154,7 @@ class StudentData(Input):
 
 
 class StudentInput(Input):
+    enrollment_details: EnrollmentDetails = Field(default_factory=EnrollmentDetails)
     person: PersonInput | None = None
     person_id: str | None = None
     previous_school: str = Field(default='', max_length=180)
@@ -268,6 +271,8 @@ class GradeInput(Input):
 
 class ShiftInput(Input):
     name: str = Field(min_length=2, max_length=80)
+    entry_time: str = Field(default='', pattern=r'^(?:[01]\d|2[0-3]):[0-5]\d$|^$')
+    exit_time: str = Field(default='', pattern=r'^(?:[01]\d|2[0-3]):[0-5]\d$|^$')
     active: bool = True
 
 class ClassInput(Input):
