@@ -9,6 +9,12 @@ from .security import Actor, DB, Scope, check_version, lock_school, require
 router = APIRouter(prefix='/api/v1/schools/{school_id}', tags=['Parâmetros de relatórios'])
 
 Orientation = Literal['portrait', 'landscape']
+DEFAULT_ENROLLMENT_DECLARATIONS = (
+    'Declaro que conferi os dados desta ficha e que as informações fornecidas são verdadeiras. '
+    'Comprometo-me a comunicar à instituição as alterações necessárias.\n\n'
+    'Estou ciente de que esta ficha registra as informações para matrícula. '
+    'Sua emissão não substitui o contrato nem altera a situação acadêmica apresentada no documento.'
+)
 
 
 class Preferences(Input):
@@ -18,6 +24,7 @@ class Preferences(Input):
     student: Orientation = 'portrait'
     employee: Orientation = 'portrait'
     teacher: Orientation = 'portrait'
+    enrollment_declarations: str = Field(default=DEFAULT_ENROLLMENT_DECLARATIONS, max_length=12000)
     watermark_documents: list[Literal['bulletins', 'records', 'diary', 'management']] = Field(default_factory=list, max_length=4)
 
 
@@ -48,6 +55,8 @@ def update_preferences(data: UpdatePreferences, request: Request, db: DB, user: 
     updated = data.model_dump(exclude={'version'})
     if 'watermark_documents' not in data.model_fields_set:
         updated['watermark_documents'] = before['watermark_documents']
+    if 'enrollment_declarations' not in data.model_fields_set:
+        updated['enrollment_declarations'] = before['enrollment_declarations']
     school.report_preferences = updated
     school.version += 1
     audit(db, request, user, 'school.report_preferences.updated', school, school.id,

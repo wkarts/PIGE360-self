@@ -768,8 +768,8 @@
       "path": "/api/v1/schools/{school_id}/admissions",
       "handler": "list_admissions",
       "source": "backend/app/admissions.py",
-      "line": 142,
-      "source_sha256": "47e771a39a9d989a00de7566d4b3ba2ccdb6be73498897f284f997f4ff537792",
+      "line": 156,
+      "source_sha256": "8b8478ffc95241283ce85892e99fdb989ea7228bad6a76c40c1a8ef082562606",
       "permissions": [
         "admissions.read"
       ],
@@ -778,18 +778,24 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
+      "risk": "low",
+      "query": true,
       "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "e371878697f9cf5617555f4e8ba80fe6f5ec3491eeb2678af42664d758430aa3",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "schema_hash": "9520f438baacadd804bf735fc3851963445f8c5646950e43031ca3eeb7dd8813",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      },
+      "adapter_operation": "admissions.list",
+      "schema_hash_source": "native_openapi_operation"
     },
     {
       "id": "pige.f60a7229a20b2d962d77",
@@ -830,7 +836,7 @@
       "path": "/api/v1/schools/{school_id}/admissions/{id}",
       "handler": "detail",
       "source": "backend/app/admissions.py",
-      "line": 154,
+      "line": 172,
       "source_sha256": "85d3ac84129b2575b135b26d89871ddc71991d50dd46ec1940eed21d9aafdfe5",
       "permissions": [
         "admissions.read"
@@ -840,18 +846,24 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
+      "risk": "low",
+      "query": true,
       "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "b965b8e03ad4485ff9f30bdea7c6437f3ab55873d44b3319ae58ae633e250a11",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "schema_hash": "0c40a451fdf7914d7706047d8d0a4b9a792be21c178e9e5256d15a7a0517886f",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      },
+      "adapter_operation": "admissions.detail",
+      "schema_hash_source": "native_openapi_operation"
     },
     {
       "id": "pige.9cf2f845346e4e6a975a",
@@ -4746,7 +4758,7 @@
       "path": "/api/v1/schools/{school_id}/document-templates",
       "handler": "list_templates",
       "source": "backend/app/contract_templates.py",
-      "line": 552,
+      "line": 553,
       "source_sha256": "3c257c269ea86d4c6b7d1b31068c0d0fdc8496545577a6d7c8496e83abad54df",
       "permissions": [
         "documents.read"
@@ -4756,18 +4768,24 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
+      "risk": "low",
+      "query": true,
       "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "d9f4a7a92e7dcf48650419d9bd239ab1bbab12e266cb421f433d5b4f029d742e",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "schema_hash": "03c90b75f00e685b6dfc9ba5c1fb7c5516d4efe543a7bcc471147449ecb85e52",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      },
+      "adapter_operation": "contracts.templates.list",
+      "schema_hash_source": "native_openapi_operation"
     },
     {
       "id": "pige.19d3eb9815188789e90c",
@@ -4932,9 +4950,10 @@
       "path": "/api/v1/schools/{school_id}/document-templates/{template_id}/issue",
       "handler": "issue_template",
       "source": "backend/app/contract_templates.py",
-      "line": 699,
-      "source_sha256": "11eaf537111d829e791c234d36b2d5857f91483de4ee2872c26c3ebff4932b92",
+      "line": 714,
+      "source_sha256": "e9df694a766c2bbcf13c1e82d336930e05a41f218ed8be5a6400a0a0c85b3651",
       "permissions": [
+        "documents.read",
         "documents.generate"
       ],
       "native_guards": [
@@ -4942,18 +4961,24 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
+      "risk": "high",
       "query": false,
-      "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "cbc86604846139a5c60b0ccd4883b12ee8fdbf9c48d012f3ce9d203630e25aad",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "preview": true,
+      "execution": true,
+      "confirmation": "explicit",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "schema_hash": "35597616490eb44badac42f60241a7b1fb03f72bdf3f0772379d4afdd65329ee",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      },
+      "adapter_operation": "contracts.issue",
+      "schema_hash_source": "native_openapi_operation"
     },
     {
       "id": "pige.365fc14ff206b0dfb5a3",
@@ -5025,8 +5050,8 @@
       "path": "/api/v1/schools/{school_id}/document-templates/{template_id}/preparation",
       "handler": "get_preparation",
       "source": "backend/app/contract_templates.py",
-      "line": 898,
-      "source_sha256": "2b4c9c968abb613456606295185a07064bfad11596c309769883abe06a3b020f",
+      "line": 928,
+      "source_sha256": "c2b47ff85869bd83e5d65891766ba7e60db65ab5c1456d720b0e30a61c0359f5",
       "permissions": [
         "documents.read"
       ],
@@ -5035,18 +5060,24 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
+      "risk": "low",
+      "query": true,
       "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "d68ad75be573d965a4deffd0a5a7c5506a53ce4616caeaa0bcf751f68e2e37fc",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "schema_hash": "475fda49c522d8c2c50f22651c35225415bd347c04669b1b04c9d710abe0e1d1",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      },
+      "adapter_operation": "contracts.preparation.detail",
+      "schema_hash_source": "native_openapi_operation"
     },
     {
       "id": "pige.ba093d75a06307d5cefe",
@@ -5056,9 +5087,10 @@
       "path": "/api/v1/schools/{school_id}/document-templates/{template_id}/preparation",
       "handler": "save_preparation",
       "source": "backend/app/contract_templates.py",
-      "line": 910,
-      "source_sha256": "074fa8108e50f05002837349d4ead67be45eb2dd2cbcafb85ee40075227fac4b",
+      "line": 941,
+      "source_sha256": "ab6699be47391c2693157858ad644a3a984f0c19e7933cd1a139ec6c40b613da",
       "permissions": [
+        "documents.read",
         "documents.generate"
       ],
       "native_guards": [
@@ -5066,18 +5098,24 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
+      "risk": "medium",
       "query": false,
-      "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "c8cba5c3a58d6858dd709decbb595a5772762cd84a8b479fb4c07c04dca175ac",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "preview": true,
+      "execution": true,
+      "confirmation": "explicit",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "schema_hash": "78665f27fc2953cea030d7149764176a90f6b2228f5720c1e8f311866e473bbd",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      },
+      "adapter_operation": "contracts.preparation.save",
+      "schema_hash_source": "native_openapi_operation"
     },
     {
       "id": "pige.35c583820d413dc43ae7",
@@ -5087,8 +5125,8 @@
       "path": "/api/v1/schools/{school_id}/document-templates/{template_id}/preview",
       "handler": "preview_template",
       "source": "backend/app/contract_templates.py",
-      "line": 672,
-      "source_sha256": "aad932bc530dfbed50f712d4bfde8298273b54395387ab18873d8e1bdf35d83f",
+      "line": 685,
+      "source_sha256": "3054f642157de839d1d5ee9fc8a480d2ed19b8dff3c9e050d6dde2393a56c7b8",
       "permissions": [
         "documents.read"
       ],
@@ -5097,18 +5135,24 @@
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
-      "query": false,
+      "risk": "low",
+      "query": true,
       "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "2c4967bf1c8f6e31b19e5d7b021e6d49f1788f81901068801f35d2172cfcd7da",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "schema_hash": "2b4dc986c863c8174bd3813a68f4ff15d12a48ecd6b97b1f23d5020be2635729",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      },
+      "adapter_operation": "contracts.preview",
+      "schema_hash_source": "native_openapi_operation"
     },
     {
       "id": "pige.e87e5df88b3945a3c81e",
@@ -9330,27 +9374,36 @@
       "handler": "issue",
       "source": "backend/app/documents.py",
       "line": 222,
-      "source_sha256": "21dcb53e7d06e62589e3994eceffa5dc8f5ee5b33b36b6aa33d601ed3c32702f",
+      "source_sha256": "f5fbb395e9412b63fd361ea76b3691f94914bf2467adb1a32e6d1fce5b936a2b",
       "permissions": [
-        "documents.write"
+        "students.read",
+        "documents.write",
+        "documents.read"
       ],
       "native_guards": [
         "app.db.get_db",
         "app.security.current_user",
         "app.security.school_scope"
       ],
-      "risk": "unreviewed",
+      "risk": "medium",
       "query": false,
-      "preview": false,
-      "execution": false,
-      "confirmation": "unreviewed",
-      "reversal": "unreviewed",
-      "evidence": [],
-      "state": "faltante",
-      "reason": "Rota nativa inventariada; existência da API e testes manuais não comprovam integração pelo agente.",
-      "schema_hash": "4486c40ecc2e5d68b55645af6fe738dcb01c469b1e676ec08105690c4cd95b6b",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
-      "evidence_sha256": {}
+      "preview": true,
+      "execution": true,
+      "confirmation": "explicit",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_enrollment_form.py"
+      ],
+      "state": "parcial",
+      "reason": "Emissão de enrollment_form comprovada com prévia, aprovação, recibo sem duplicidade, escopo e PDF privado íntegro. Os demais tipos desta rota não têm ferramenta equivalente. Evidência local em SQLite; sem provedor pago ou implantação.",
+      "schema_hash": "acc60d5c385b89b5e881bc29f9468c4d73ebd8567fd4e3a7439c6576537864ce",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_operation": "reports.enrollment-form.issue",
+      "adapter_input_schema_hash": "61b345b8712726d404752eac7f5c864a9739ca63ca9302c48768912312c5b739"
     },
     {
       "id": "pige.e5667c55557fb9aa68e8",
@@ -14624,16 +14677,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "students.create",
-      "schema_hash": "3704819534f6838916192ca40d121ab0c9bb5287bc7f63e4ca8e0edff68898dd",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "d703f12f720bf76a2afd855b366c99ba15cea3cf3462bc59ba2b7ac65e92090f",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "ee6914f75e5c6b8db0bf5dbe6949810778672d960503676a7c6cf61520dc2fb1"
     },
     {
       "id": "pige.92b74c1413757e60b37a",
@@ -14643,7 +14700,7 @@
       "path": "/api/v1/schools/{school_id}/students/{student_id}",
       "handler": "student",
       "source": "backend/app/people.py",
-      "line": 489,
+      "line": 492,
       "source_sha256": "7572f8e48b55e365dd33f7bffc86fb8b922edec738fe8de40c110a46f3a6740d",
       "permissions": [
         "students.read"
@@ -14655,21 +14712,25 @@
       ],
       "risk": "low",
       "query": true,
-      "preview": true,
+      "preview": false,
       "execution": true,
       "confirmation": "none",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "students.detail",
-      "schema_hash": "47065da71bebcf9227082e86ce97ed102ebdf74535869ecaa912f6dccbccc3bf",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "efac045f8d01d43c2cb0813345a96b825c405f69ef76a913af86a7ac7aa27088",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "4de68af5d6b01800e9e22f44cf602fbdef8c928f4bc88dcdd70d618afc37d5f5"
     },
     {
       "id": "pige.2c9e77a4043b3d969fcb",
@@ -14680,7 +14741,7 @@
       "handler": "update_student",
       "source": "backend/app/people.py",
       "line": 472,
-      "source_sha256": "bb4112f8b719e422cd9dae6eabf0f1e4bfb1ab6a1f5af4cfc637132633301af8",
+      "source_sha256": "4c6fadc4452bb0b5d8fb2be03adae679698ac7a68581c4c21af6291ce8420904",
       "permissions": [
         "people.write"
       ],
@@ -14696,16 +14757,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "students.correct",
-      "schema_hash": "4e402de74e10571736ccff2a39029856810cd6ec9e1be9896f6878805b61db01",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "09559bfbecaf9d363fb092de0e66d5518776d8ef9697f39d11879ef565b42d7f",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "465aaa7b91d2754a0881d861e3821809bc1717bb68e58339fb35b0eb0c4191fb"
     },
     {
       "id": "pige.de8f186c03f56de9ed6c",
@@ -17674,7 +17739,7 @@
       "handler": "register_catalog.<locals>.listing",
       "source": "backend/app/registry.py",
       "line": 130,
-      "source_sha256": "1509c8acd13b85cfa0374706776df81d3446b3504974618a6b8cc37dfa3a0acf",
+      "source_sha256": "93abcacdf08015fefb2e1a6c7b0586923738c178b086ecf5b7bf107ffb02a6b4",
       "permissions": [
         "academic.read"
       ],
@@ -17685,21 +17750,25 @@
       ],
       "risk": "low",
       "query": true,
-      "preview": true,
+      "preview": false,
       "execution": true,
       "confirmation": "none",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "shifts.list",
-      "schema_hash": "a191d71123c20eeb87e97b6812a96a130df538c1eb256f8ff7e39790d262765b",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "55eea87c667d1ba315691f778a856c075ce537c8fa7172fde63b001ba200a607",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "47dde99a9a99da0fd5b51290591625cd98674bd110ab44b4e9fb322c5ee03ea5"
     },
     {
       "id": "pige.677646a5b0cf0e88e8fc",
@@ -17710,7 +17779,7 @@
       "handler": "register_catalog.<locals>.create",
       "source": "backend/app/registry.py",
       "line": 134,
-      "source_sha256": "b0b9e2b671ac983965b9bd324e8830b157e6e80ac205b8d8481da2e5983bfef2",
+      "source_sha256": "4509046c897bf2550ad12a718caf36dbbdb89e3d481ec5376cbeabaaf0e1bde3",
       "permissions": [
         "academic.write"
       ],
@@ -17726,16 +17795,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "shifts.create",
-      "schema_hash": "11969f9056f22ba9cf9d572cad06a095e138ceff313c12c2f0e076c740d720db",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "c79f9f1a577068001b59c3c52c915f58d23f0944472f3d456730d7ed28814289",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "d23d95f09bd5b7569ea0ee18917ad4b30b663d4c187215f83a1da9cde955d865"
     },
     {
       "id": "pige.321f1b858658779c2b8e",
@@ -17746,7 +17819,7 @@
       "handler": "register_catalog.<locals>.update",
       "source": "backend/app/registry.py",
       "line": 141,
-      "source_sha256": "1df3860f41a4afd5e834c6c20291f80f54422488b28ec5ab93dcf19c7f65fe56",
+      "source_sha256": "b1d10ecf95051cab901d03774d1f36bbde406610c6f3a79fec21554b1bb71f8b",
       "permissions": [
         "academic.write"
       ],
@@ -17762,16 +17835,20 @@
       "confirmation": "explicit",
       "reversal": "native_versioned_correction",
       "evidence": [
-        "backend/tests/test_assistant_operator.py"
+        "backend/tests/test_assistant_operator.py",
+        "backend/tests/test_assistant_enrollment_form.py"
       ],
       "state": "comprovado",
-      "reason": "Serviço nativo exercitado pelo SDK com dados fictícios em SQLite e PostgreSQL; não comprova todos os perfis de instalação, atualização ou recuperação.",
+      "reason": "Recorte exercitado pelo adaptador nativo com dados fictícios em SQLite, incluindo complementos da ficha e preservação de campos omitidos. Não comprova provedor de IA ou implantação.",
       "adapter_operation": "shifts.correct",
-      "schema_hash": "01826f10b224d3708e9455e971eaf9e2864704efde54a978533d1015fafb46fc",
-      "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
+      "schema_hash": "3d6eac030b23e0979786096653d7539ba42cc1eca366428d9f603f11398a5f62",
+      "baseline_revision": "7efac88401a88cf479e9bc1b804b6535d5ee1f97",
       "evidence_sha256": {
-        "backend/tests/test_assistant_operator.py": "05bff092289d4c4373849c2debd39be896b2dc61a4a747f1593ce422399601f8"
-      }
+        "backend/tests/test_assistant_operator.py": "ef836b577456b0db9e24552a5e737469a81c276be50184ef55cd0a871e3a08d3",
+        "backend/tests/test_assistant_enrollment_form.py": "d9eb97a63727f2ca5a2756f65507b27caf16a0d7aad082a6ce1ab398eeab8fe3"
+      },
+      "schema_hash_source": "native_openapi_operation",
+      "adapter_input_schema_hash": "a30e156d7c197ec70b1b6ad9490dc1cb7ee830c183b64a2455cbb905e4e02f65"
     },
     {
       "id": "pige.99ae29c4845ee94aed01",
@@ -22155,6 +22232,159 @@
       "schema_hash": "98cf580db3478021a41aaf13b9ed48f5bb962c87a876ba3998b6eadb6fab4628",
       "baseline_revision": "f6467ac439cd7ab146c880baa996193f31f998b5",
       "evidence_sha256": {}
+    },
+    {
+      "id": "pige.64c3e8dd3d5a9843b521",
+      "application": "pige",
+      "module": "admissions",
+      "method": "POST",
+      "path": "/api/v1/schools/{school_id}/admissions/{id}/reopen",
+      "handler": "reopen_admission",
+      "source": "backend/app/admissions.py",
+      "line": 190,
+      "source_sha256": "aa1c1f3a008d3071f189ea1d44589e2cfbb3a2882cc164329feb8a8ba669ef96",
+      "permissions": [
+        "admissions.read",
+        "admissions.write"
+      ],
+      "native_guards": [
+        "app.db.get_db",
+        "app.security.current_user",
+        "app.security.school_scope"
+      ],
+      "risk": "high",
+      "query": false,
+      "preview": true,
+      "execution": true,
+      "confirmation": "explicit",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "adapter_operation": "admissions.reopen",
+      "schema_hash": "601d472ecbadc1c99f5ae590a9179e1b38290f537bd522b3ad96fd73abdcad2d",
+      "schema_hash_source": "native_openapi_operation",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      }
+    },
+    {
+      "id": "pige.f6e4acd602832f2d0026",
+      "application": "pige",
+      "module": "admissions",
+      "method": "POST",
+      "path": "/api/v1/schools/{school_id}/admissions/{id}/contract-reopen",
+      "handler": "reopen_admission_contract",
+      "source": "backend/app/admissions.py",
+      "line": 226,
+      "source_sha256": "b35038773ace5bb03204e232e686b7273c25b4825f67cbe92400d9d7f9b26505",
+      "permissions": [
+        "admissions.read",
+        "admissions.write",
+        "documents.read",
+        "documents.generate"
+      ],
+      "native_guards": [
+        "app.db.get_db",
+        "app.security.current_user",
+        "app.security.school_scope"
+      ],
+      "risk": "high",
+      "query": false,
+      "preview": true,
+      "execution": true,
+      "confirmation": "explicit",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "adapter_operation": "admissions.contract.reopen",
+      "schema_hash": "ea44f5619e71bec69c674395a17a71db77170ce658ceebdbbb93a9e7c1c1d49d",
+      "schema_hash_source": "native_openapi_operation",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      }
+    },
+    {
+      "id": "pige.b0411ab125a991e7bb43",
+      "application": "pige",
+      "module": "contract_reopening",
+      "method": "GET",
+      "path": "/api/v1/schools/{school_id}/enrollments/{enrollment_id}/contracts",
+      "handler": "enrollment_contracts",
+      "source": "backend/app/contract_reopening.py",
+      "line": 36,
+      "source_sha256": "54226c69a7152aa589aa512f5b972bff7ccfbb44439b927334452c2889e33a83",
+      "permissions": [
+        "documents.read"
+      ],
+      "native_guards": [
+        "app.db.get_db",
+        "app.security.current_user",
+        "app.security.school_scope"
+      ],
+      "risk": "low",
+      "query": true,
+      "preview": false,
+      "execution": true,
+      "confirmation": "none",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "adapter_operation": "contracts.list",
+      "schema_hash": "52d3d44f1dc0cf96e4a02d93de32b4ec76e203c6d9132e22d165b980423e6515",
+      "schema_hash_source": "native_openapi_operation",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      }
+    },
+    {
+      "id": "pige.214e133b10ab6b4fb159",
+      "application": "pige",
+      "module": "contract_reopening",
+      "method": "POST",
+      "path": "/api/v1/schools/{school_id}/issued-documents/{document_id}/reopen",
+      "handler": "reopen_contract",
+      "source": "backend/app/contract_reopening.py",
+      "line": 82,
+      "source_sha256": "b16787f342c6fc1097953a3bb5a8589290b64be6f2bdac5b0c6b7d0b70bd3417",
+      "permissions": [
+        "documents.read",
+        "documents.generate"
+      ],
+      "native_guards": [
+        "app.db.get_db",
+        "app.security.current_user",
+        "app.security.school_scope"
+      ],
+      "risk": "high",
+      "query": false,
+      "preview": true,
+      "execution": true,
+      "confirmation": "explicit",
+      "reversal": "native_versioned_correction",
+      "evidence": [
+        "backend/tests/test_assistant_reopening.py"
+      ],
+      "state": "comprovado",
+      "reason": "Serviço nativo exercitado pelo adaptador integrado com dados fictícios em SQLite; escopo e efeitos cobertos em test_assistant_reopening.py. Não comprova provedor de IA, assinatura real ou implantação.",
+      "adapter_operation": "contracts.reopen",
+      "schema_hash": "b1a6a6575fc1f1f0ded91b6061a09ffdb5aebb14a7a86d272d1e081fa5dc3532",
+      "schema_hash_source": "native_openapi_operation",
+      "baseline_revision": "bbc7bde3ef929ae07f948c7bb60d2d058d2951fc",
+      "evidence_sha256": {
+        "backend/tests/test_assistant_reopening.py": "74777f0a1e8db158b4e5c54294b53cb7bbe66570e8be1967fd6ab8162708614a"
+      }
     }
   ]
 }

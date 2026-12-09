@@ -15,7 +15,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from . import models as m
 from .config import settings
-from .contract_signatures import (_read_verified, _signer_cpf, latest_signed_file,
+from .contract_signatures import (_read_verified, _signer_cpf, latest_signed_file, ensure_current_contract,
                                   submit_external_signature)
 from .db import Base, Record, now
 from .govbr_login import GovBRLoginClient, GovBRLoginConfig
@@ -75,6 +75,7 @@ def signature_context(db, account, admission_id, issued_id):
         m.IssuedDocument.template_version == str(admission.contract_template_version)))
     if not record or (record.snapshot or {}).get('template_revision_sha256') != admission.contract_template_revision_sha256:
         fail(404, 'Contrato da revisão aprovada não encontrado.')
+    ensure_current_contract(db, record)
     if record.signature_status not in {'company_signed', 'rejected'}:
         fail(409, 'O contrato não está disponível para uma nova assinatura.')
     enrollment = db.get(m.Enrollment, admission.enrollment_id)

@@ -1,6 +1,7 @@
 """Validação local das três interfaces com dados descartáveis em banco SQLite."""
 
 import argparse
+from contextlib import contextmanager
 import socket
 import sys, os, threading, time
 from pathlib import Path
@@ -26,11 +27,32 @@ from app.main import app
 import uvicorn
 from playwright.sync_api import sync_playwright, expect
 
-gen = t.client.__wrapped__()
-client = next(gen)
-admin = t.admin.__wrapped__(client)
-school = client.get("/api/v1/schools", headers=admin).json()[0]
-api = t.API(client, admin, school)
+@contextmanager
+def serving_app():
+    gen = t.client.__wrapped__()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    try:
+        client = next(gen)
+        admin = t.admin.__wrapped__(client)
+        school = client.get("/api/v1/schools", headers=admin).json()[0]
+        thread.start()
+        deadline = time.monotonic() + 30
+        while not server.started:
+            if not thread.is_alive() or time.monotonic() >= deadline:
+                raise RuntimeError("O servidor de homologação não iniciou.")
+            time.sleep(0.05)
+        yield t.API(client, admin, school)
+    finally:
+        server.should_exit = True
+        if thread.ident is not None:
+            thread.join(5)
+        # A fixture mantém o portal AnyIO do TestClient aberto até fechar o generator.
+        # Fechá-lo também em falhas permite ao processo encerrar com a assertion original.
+        gen.close()
+        sock.close()
+
+
 def seed_after_first_type(typ):
     music = group(api, "Música de teste", typ["id"])
     off = offer(
@@ -50,12 +72,7 @@ def seed_after_first_type(typ):
         )
     return off, camp
 
-server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
-thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
-thread.start()
-while not server.started:
-    time.sleep(0.05)
-with sync_playwright() as pw:
+with serving_app() as api, sync_playwright() as pw:
 
     def browser():
         return pw.chromium.launch(
@@ -112,9 +129,13 @@ with sync_playwright() as pw:
 
     assert pg.locator("#workshops-menu a").all_text_contents()==["Cadastros","Ofertas e campanhas","Inscrições","Agenda e presença"]
     first = sections.get_by_role("tab",name="Atividades",exact=True)
+    second = sections.get_by_role("tab",name="Turmas",exact=True)
+    expect(first).to_be_enabled()
+    expect(second).to_be_enabled()
     first.focus()
+    expect(first).to_be_focused()
     pg.keyboard.press("ArrowRight")
-    expect(sections.get_by_role("tab",name="Turmas",exact=True)).to_be_focused()
+    expect(second).to_be_focused()
     pg.keyboard.press("Enter")
     expect(pg.get_by_role("tabpanel",name="Turmas")).to_be_visible()
     first.click()
@@ -417,6 +438,3 @@ with sync_playwright() as pw:
     )
     for b in (prof, fam, mgr):
         b.close()
-server.should_exit = True
-thread.join(5)
-gen.close()

@@ -1509,6 +1509,28 @@ var PigeSupport;
 })(PigeSupport || (PigeSupport = {}));
 var PigeOnline;
 (function (PigeOnline) {
+    PigeOnline.disabilities = { blindness: 'Cegueira', deafness: 'Surdez', deafblindness: 'Surdocegueira', intellectual_disability: 'Deficiência intelectual', low_vision: 'Baixa visão', hearing_impairment: 'Deficiência auditiva', physical_disability: 'Deficiência física', multiple_disabilities: 'Deficiência múltipla', autism: 'Transtorno do espectro autista', giftedness: 'Altas habilidades ou superdotação' };
+    PigeOnline.learningDisorders = { dyscalculia: 'Discalculia ou outro transtorno da matemática e raciocínio lógico', dysgraphia: 'Disgrafia', dysorthographia: 'Disortografia ou outro transtorno da escrita e ortografia', speech_disorder: 'Dislalia ou outro transtorno da linguagem e comunicação', dyslexia: 'Dislexia', adhd: 'Transtorno do Déficit de Atenção com Hiperatividade (TDAH)', auditory_processing_disorder: 'Transtorno do Processamento Auditivo Central (TPAC)' };
+    PigeOnline.residenceLabels = { parents: 'Pais', mother: 'Mãe', father: 'Pai', other: 'Outros' };
+    function studentProfile(saved) {
+        const details = { religion: '', resides_with: '', resides_with_other: '', has_health_plan: null, preferred_hospital: '', continuous_medication: null, has_allergies: null, has_disability: null, disabilities: [], has_learning_disorder: null, learning_disorders: [], image_authorization: null, ...saved?.enrollment_details };
+        return { nis: '', sus_card: '', health_plan: '', allergies: '', medications: '', health_notes: '', special_needs: '', authorized_transport: '', student_notes: '', ...saved, enrollment_details: { ...details, disabilities: [...details.disabilities], learning_disorders: [...details.learning_disorders] } };
+    }
+    PigeOnline.studentProfile = studentProfile;
+    PigeOnline.answer = (value) => value === true ? 'Sim' : value === false ? 'Não' : 'Não informado';
+    function profileRows(saved) {
+        if (!saved)
+            return [];
+        const profile = studentProfile(saved), details = profile.enrollment_details;
+        return [['Religião', details.religion], ['Reside com', PigeOnline.residenceLabels[details.resides_with] || ''], ['Outras pessoas com quem reside', details.resides_with_other],
+            ['Possui plano de saúde', PigeOnline.answer(details.has_health_plan)], ['Plano de saúde', profile.health_plan], ['Hospital de preferência', details.preferred_hospital],
+            ['Condições médicas especiais', profile.health_notes], ['Uso contínuo de medicamentos', PigeOnline.answer(details.continuous_medication)], ['Medicamentos', profile.medications],
+            ['Possui alergias', PigeOnline.answer(details.has_allergies)], ['Alergias', profile.allergies], ['Deficiência, TEA ou altas habilidades', PigeOnline.answer(details.has_disability)],
+            ['Tipos informados', details.disabilities.map(key => PigeOnline.disabilities[key] || key).join('; ')], ['Transtornos que impactam a aprendizagem', PigeOnline.answer(details.has_learning_disorder)],
+            ['Transtornos informados', details.learning_disorders.map(key => PigeOnline.learningDisorders[key] || key).join('; ')], ['Necessidades de apoio', profile.special_needs],
+            ['Autorização de uso da imagem', PigeOnline.answer(details.image_authorization)], ['NIS', profile.nis], ['Cartão SUS', profile.sus_card], ['Transporte autorizado', profile.authorized_transport], ['Observações do aluno', profile.student_notes]].filter((row) => Boolean(row[1]));
+    }
+    PigeOnline.profileRows = profileRows;
     PigeOnline.statuses = { held: 'Vaga reservada · aguardando pagamento', paid: 'Vaga reservada · pagamento recebido', expired: 'Reserva vencida', review: 'Reserva em análise', consumed: 'Reserva convertida em matrícula', released: 'Vaga liberada', draft: 'Rascunho', submitted: 'Enviada', under_review: 'Em análise', changes_requested: 'Correção solicitada', waitlisted: 'Lista de espera', approved: 'Aprovada / em preparação', enrolled: 'Inscrição efetivada', rejected: 'Indeferida', withdrawn: 'Desistência', queued: 'Na fila', pending: 'Aguardando', processing: 'Processando', completed: 'Concluído', confirmed: 'Confirmado / aguardando recebimento', received: 'Recebido', received_external: 'Baixa externa (não bancária)', overdue: 'Vencido', cancelled: 'Cancelado', refunded: 'Estornado', refund_requested: 'Estorno em análise', partially_refunded: 'Estorno parcial', disputed: 'Em disputa', awaiting_review: 'Conferência necessária', failed: 'Falhou', uncertain: 'Resultado incerto', retry: 'Nova tentativa programada', validated: 'Validado', sent: 'Enviada ao provedor', delivered: 'Entregue', read: 'Lida', active: 'Ativa' };
     function label(value) { return PigeOnline.statuses[value] || value; }
     PigeOnline.label = label;
@@ -2058,7 +2080,7 @@ var PigeExpansion;
     const emptyCampaign = () => ({ fee_enabled: false, fee_amount: '', fee_billing_type: 'PIX', fee_connection_id: '', fee_due_days: 3, academic_year_id: '', id: '', version: 1, slug: '', title: '', instructions: defaultGuardianInstructions, privacy_notice: defaultPrivacyNotice, terms_version: '1', class_group_ids: [], opens_on: new Date().toISOString().slice(0, 10), closes_on: '', active: false, show_student_portal_button: true, require_verified_contact: true, require_documents: false, require_payment_before_enrollment: false, payment_reservation_hours: null, contract_template_id: '' });
     const connectConfig = () => ({ base_url: '', instance: '', send_text_path: '', connection_state_path: '', api_key_header: 'apikey', auth_scheme: '', number_field: 'number', text_field: 'text', message_id_path: 'key.id', contract_confirmed: false });
     PigeExpansion.component = { get components() { return { 'asaas-panel': PigeAsaas.component, 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'page', 'permissions', 'role'], emits: ['view-student', 'workshop-campaigns'], render: PigeRenders.expansion, setup(props, context) {
-            const s = Vue.reactive({ bankTab: props.permissions.includes('banking.read') ? 'charges' : props.permissions.includes('asaas.reports.read') ? 'reports' : 'monitor', identificationFooter: false, bridgeConfig: { enabled: false, base_url: '', issuer_id: '', account_id: '', environment: 'sandbox' }, bridgeSecret: '', bridgeMessage: '', bridgeCharge: '', bridgeClient: '', bridgeInvoice: '', bridgePayer: '', bridgeBilling: 'PIX', bridgeProvider: 'asaas', bridgeBB: { payer_address: '', payer_district: '', payer_zip: '', payer_city: '', payer_state: '', species: '', acceptance: '' }, bridgeRecovery: {}, bridgeExternal: [], bridgeRequests: [], readiness: null, busy: false, error: '', notice: '', q: '', status: '', page: 1, total: 0, tab: 'queue', rows: [], selected: null, campaigns: [], campaignForm: emptyCampaign(), feeAccounts: [], feeAccountsError: false, editingCampaign: false, groups: [], campaignYears: [], campaignUnits: [], admissionStage: 'documents', contractDraftKey: '', contractDraftVersion: 0, contractDraftDirty: false, finalReadiness: null, contractTargetId: '', contractChangeReason: '', contractTemplates: [], contractFields: [], contractPreview: null, contractValues: {}, contractPreviewStale: false, counts: {}, reason: '', action: 'review', identity: false, existingStudent: '', existingGuardian: '', financialPerson: '', eligiblePayers: [], matchQ: '', studentMatchQ: '', guardianMatchQ: '', matchWarnings: [], matchNotice: '', matchError: '', matchTruncated: false, reviewPreset: '', studentMatches: [], guardianMatches: [], message: '', internal: false, charges: [], bankSummary: [], bankDueFrom: '', bankDueTo: '', bankingStatus: null, webhookEmail: '', showBankOperations: false, selectedCharge: null, bankEvents: [], receiptForm: { amount: '', paid_on: '', payment_method: 'cash', reference: '', client_key: PigeOnline.newId() }, bankReason: '', chargeOpen: false, chargeInitial: '', chargeForm: { admission_id: '', enrollment_id: '', amount: '', due_on: '', description: '', collection_mode: 'manual', billing_type: 'MANUAL', client_key: PigeOnline.newId(), installment_count: 1, use_recurring_card: false, required_for_enrollment: false }, enrollmentQ: '', enrollmentMatches: [], connections: [], jobs: [], jobTotal: 0, jobPage: 1, jobStatus: '', provider: 'asaas', connectionForm: { version: undefined, enabled: false, environment: 'sandbox', api_key: '', webhook_token: '', config: connectConfig() }, editingConnection: false, connect: { configured: false, base_url: '', api_key_configured: false, instance_prefix: 'PG360', host_policy: 'base_url', effective_host: '' }, connectInstances: [], connectTab: 'instances', connectInstanceOpen: '', connectRemote: [], connectInventoryLoaded: false, connectAdoptName: '', connectLegacyReview: false, connectLegacyReason: '', connectUnits: [], connectJobs: [], connectJobTotal: 0, connectJobPage: 1, connectJobStatus: '', connectLabel: '', connectPrimary: false, connectCreatePhone: '', connectPhoneDrafts: {}, connectOperation: { instanceId: '', kind: '' }, connectQr: { instanceId: '', base64: '', code: '', pairingCode: '', pending: false, connected: false, kind: '' } });
+            const s = Vue.reactive({ bankTab: props.permissions.includes('banking.read') ? 'charges' : props.permissions.includes('asaas.reports.read') ? 'reports' : 'monitor', identificationFooter: false, bridgeConfig: { enabled: false, base_url: '', issuer_id: '', account_id: '', environment: 'sandbox' }, bridgeSecret: '', bridgeMessage: '', bridgeCharge: '', bridgeClient: '', bridgeInvoice: '', bridgePayer: '', bridgeBilling: 'PIX', bridgeProvider: 'asaas', bridgeBB: { payer_address: '', payer_district: '', payer_zip: '', payer_city: '', payer_state: '', species: '', acceptance: '' }, bridgeRecovery: {}, bridgeExternal: [], bridgeRequests: [], readiness: null, busy: false, error: '', notice: '', q: '', status: '', page: 1, total: 0, tab: 'queue', rows: [], selected: null, campaigns: [], campaignForm: emptyCampaign(), feeAccounts: [], feeAccountsError: false, editingCampaign: false, groups: [], campaignYears: [], campaignUnits: [], admissionStage: 'documents', contractDraftKey: '', contractDraftVersion: 0, contractDraftIssueRevision: 1, contractDraftDirty: false, finalReadiness: null, contractTargetId: '', contractChangeReason: '', admissionReopenReason: '', contractReopenReason: '', contractTemplates: [], contractFields: [], contractPreview: null, contractValues: {}, contractPreviewStale: false, counts: {}, reason: '', action: 'review', identity: false, existingStudent: '', existingGuardian: '', financialPerson: '', eligiblePayers: [], matchQ: '', studentMatchQ: '', guardianMatchQ: '', matchWarnings: [], matchNotice: '', matchError: '', matchTruncated: false, reviewPreset: '', studentMatches: [], guardianMatches: [], message: '', internal: false, charges: [], bankSummary: [], bankDueFrom: '', bankDueTo: '', bankingStatus: null, webhookEmail: '', showBankOperations: false, selectedCharge: null, bankEvents: [], receiptForm: { amount: '', paid_on: '', payment_method: 'cash', reference: '', client_key: PigeOnline.newId() }, bankReason: '', chargeOpen: false, chargeInitial: '', chargeForm: { admission_id: '', enrollment_id: '', amount: '', due_on: '', description: '', collection_mode: 'manual', billing_type: 'MANUAL', client_key: PigeOnline.newId(), installment_count: 1, use_recurring_card: false, required_for_enrollment: false }, enrollmentQ: '', enrollmentMatches: [], connections: [], jobs: [], jobTotal: 0, jobPage: 1, jobStatus: '', provider: 'asaas', connectionForm: { version: undefined, enabled: false, environment: 'sandbox', api_key: '', webhook_token: '', config: connectConfig() }, editingConnection: false, connect: { configured: false, base_url: '', api_key_configured: false, instance_prefix: 'PG360', host_policy: 'base_url', effective_host: '' }, connectInstances: [], connectTab: 'instances', connectInstanceOpen: '', connectRemote: [], connectInventoryLoaded: false, connectAdoptName: '', connectLegacyReview: false, connectLegacyReason: '', connectUnits: [], connectJobs: [], connectJobTotal: 0, connectJobPage: 1, connectJobStatus: '', connectLabel: '', connectPrimary: false, connectCreatePhone: '', connectPhoneDrafts: {}, connectOperation: { instanceId: '', kind: '' }, connectQr: { instanceId: '', base64: '', code: '', pairingCode: '', pending: false, connected: false, kind: '' } });
             let active = true;
             const draftDirty = () => s.contractDraftDirty;
             if (props.page === 'online')
@@ -2091,7 +2113,53 @@ var PigeExpansion;
             }
             function templateName(id) { return s.contractTemplates.find(template => template.id === id)?.name || 'Nenhum contrato obrigatório'; }
             function selectedContractVersion() { return Number(s.selected?.contract_template_version || s.selected?.contract?.template_version || 0); }
-            function canChangeContract() { return ['admin', 'direction'].includes(props.role || '') && can('admissions.write') && can('documents.generate') && can('documents.read') && s.selected?.status === 'approved' && ['draft', 'cancelled'].includes(s.selected.enrollment?.status || ''); }
+            function canChangeContract() { return ['admin', 'direction'].includes(props.role || '') && can('admissions.write') && can('documents.generate') && can('documents.read') && s.selected?.status === 'approved' && (s.selected.contract_correction_open || ['draft', 'cancelled'].includes(s.selected.enrollment?.status || '')); }
+            function canReopenAdmission() {
+                const admission = s.selected;
+                return Boolean(admission && can('admissions.write') && (['rejected', 'withdrawn'].includes(admission.status) ||
+                    (admission.status === 'enrolled' && ['admin', 'direction'].includes(props.role || '') && can('enrollments.write'))));
+            }
+            function canReopenAdmissionContract() {
+                return Boolean(s.selected?.contract.issued_document_id && ['approved', 'enrolled'].includes(s.selected.status) &&
+                    ['admin', 'direction'].includes(props.role || '') && can('admissions.write') && can('documents.generate') && can('documents.read'));
+            }
+            async function reopenAdmission(contract = false) {
+                await run(async () => {
+                    const admission = s.selected;
+                    if (!admission || !(contract ? canReopenAdmissionContract() : canReopenAdmission()))
+                        return;
+                    const reason = (contract ? s.contractReopenReason : s.admissionReopenReason).trim();
+                    if (reason.length < 3 || reason.length > 1000)
+                        throw new Error('Informe o motivo da reabertura entre 3 e 1000 caracteres.');
+                    const message = contract
+                        ? 'O contrato voltará ao preenchimento. A via anterior e suas assinaturas ficarão preservadas no histórico. A via corrigida deverá ser assinada novamente.'
+                        : admission.status === 'enrolled'
+                            ? 'A inscrição voltará à preparação para correção. A matrícula, a vaga e as cobranças existentes serão preservadas.'
+                            : 'A inscrição voltará para correção e reenvio no portal, mantendo os dados e o histórico do atendimento.';
+                    if (!await PigeDialogs.confirm(message, { title: contract ? 'Reabrir contrato?' : 'Reabrir inscrição?', confirmLabel: contract ? 'Reabrir contrato' : 'Reabrir inscrição', cancelLabel: 'Voltar' }))
+                        return;
+                    if (!active || s.selected?.id !== admission.id || s.selected.version !== admission.version)
+                        return;
+                    const updated = await PigeAPI.post(base() + '/admissions/' + admission.id + (contract ? '/contract-reopen' : '/reopen'), { version: admission.version, reason });
+                    if (!active)
+                        return;
+                    if (!await openAdmission(admission.id, updated, true))
+                        return;
+                    s.admissionReopenReason = '';
+                    s.contractReopenReason = '';
+                    s.reason = '';
+                    s.contractPreview = null;
+                    s.contractValues = {};
+                    s.contractDraftKey = '';
+                    s.contractDraftVersion = 0;
+                    s.contractDraftIssueRevision = updated.contract?.issue_revision || 1;
+                    s.contractDraftDirty = false;
+                    s.contractPreviewStale = false;
+                    s.admissionStage = contract ? 'contract' : updated.contract_correction_open ? (updated.contract?.required ? 'contract' : 'registry') : 'documents';
+                    await queue();
+                    s.notice = contract ? 'Contrato reaberto. Prepare o rascunho, corrija os dados e emita a nova via. O histórico anterior foi preservado.' : updated.contract_correction_open ? 'Inscrição reaberta para correção. A matrícula e as cobranças foram preservadas.' : 'Inscrição reaberta. O responsável pode corrigir os dados e reenviar pelo portal.';
+                });
+            }
             function admissionContractTemplates() { const year = s.selected?.contract.academic_year_id; const today = new Date().toISOString().slice(0, 10); return s.contractTemplates.filter(t => isSigningContract(t) && (!t.academic_year_id || t.academic_year_id === year) && (!t.valid_from || t.valid_from <= today) && (!t.valid_until || t.valid_until >= today)); }
             function contractChoiceChanged() { const target = admissionContractTemplates().find(t => t.id === s.contractTargetId); return Boolean(target && (target.id !== s.selected?.contract.template_id || target.version !== selectedContractVersion())); }
             async function reloadContractTemplates() {
@@ -2165,7 +2233,7 @@ var PigeExpansion;
             async function refreshEnrollmentReadiness() { if (!s.selected)
                 return; s.finalReadiness = await PigeAPI.request(base() + '/admissions/' + s.selected.id + '/readiness'); }
             async function reloadContractRegistry() { await run(async () => { const a = s.selected; if (!a?.enrollment_id || !a.contract?.template_id)
-                return; const data = { enrollment_id: a.enrollment_id, template_version: selectedContractVersion() }; const fresh = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', data); s.contractValues = Object.fromEntries(Object.entries(s.contractValues).filter(([key]) => !fresh.field_meta?.[key]?.automatic)); s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', { ...data, values: s.contractValues }); s.contractPreviewStale = false; s.contractDraftDirty = true; s.notice = 'Dados cadastrais atualizados; campos manuais preservados. Salve o rascunho.'; }); }
+                return; const data = { enrollment_id: a.enrollment_id, template_version: selectedContractVersion(), issue_revision: s.contractDraftIssueRevision }; const fresh = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', data); s.contractValues = Object.fromEntries(Object.entries(s.contractValues).filter(([key]) => !fresh.field_meta?.[key]?.automatic)); s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', { ...data, values: s.contractValues }); s.contractPreviewStale = false; s.contractDraftDirty = true; s.notice = 'Dados cadastrais atualizados; campos manuais preservados. Salve o rascunho.'; }); }
             async function closeAdmission() {
                 await run(async () => {
                     if (s.contractDraftDirty && !await PigeDialogs.confirm('Os preenchimentos do contrato ainda não salvos serão descartados ao voltar à fila.', { title: 'Voltar à fila de inscrições?', confirmLabel: 'Descartar e voltar', cancelLabel: 'Continuar editando', destructive: true }))
@@ -2189,17 +2257,17 @@ var PigeExpansion;
                 if (target)
                     target.open = true;
             } }
-            async function loadContractDraft(templateId, version, enrollmentId) { const key = templateId + ':' + version + ':' + enrollmentId; if (s.contractDraftKey === key)
-                return; const draft = await PigeAPI.request(base() + '/document-templates/' + templateId + '/preparation?enrollment_id=' + enrollmentId + '&template_version=' + version); s.contractValues = draft.values || {}; s.contractDraftVersion = draft.version; s.contractDraftKey = key; s.contractDraftDirty = false; }
+            async function loadContractDraft(templateId, version, enrollmentId) { const key = templateId + ':' + version + ':' + enrollmentId + ':' + (s.selected?.contract.issue_revision || 1); if (s.contractDraftKey === key)
+                return; const draft = await PigeAPI.request(base() + '/document-templates/' + templateId + '/preparation?enrollment_id=' + enrollmentId + '&template_version=' + version); s.contractValues = draft.values || {}; s.contractDraftVersion = draft.version; s.contractDraftIssueRevision = draft.issue_revision || 1; s.contractDraftKey = key; s.contractDraftDirty = false; }
             async function saveContractDraft() { await run(async () => { const a = s.selected; if (!a?.enrollment_id || !a.contract?.template_id)
-                return; const result = await PigeAPI.request(base() + '/document-templates/' + a.contract.template_id + '/preparation', { method: 'PUT', body: JSON.stringify({ enrollment_id: a.enrollment_id, template_version: selectedContractVersion(), version: s.contractDraftVersion, values: s.contractValues }) }); s.contractDraftVersion = result.version; s.contractDraftDirty = false; s.notice = 'Rascunho salvo nesta matrícula e revisão. Você pode retomar o preenchimento.'; }); }
+                return; const result = await PigeAPI.request(base() + '/document-templates/' + a.contract.template_id + '/preparation', { method: 'PUT', body: JSON.stringify({ enrollment_id: a.enrollment_id, template_version: selectedContractVersion(), issue_revision: s.contractDraftIssueRevision, version: s.contractDraftVersion, values: s.contractValues }) }); s.contractDraftVersion = result.version; s.contractDraftDirty = false; s.notice = 'Rascunho salvo nesta matrícula e revisão. Você pode retomar o preenchimento.'; }); }
             async function previewFrozenContract() {
                 await run(async () => {
                     const admission = s.selected, templateId = admission?.contract?.template_id || admission?.contract_template_id, version = selectedContractVersion();
                     if (!admission?.enrollment_id || !templateId || !version)
                         throw new Error('Contrato congelado ou matrícula da inscrição não encontrados.');
                     await loadContractDraft(templateId, version, admission.enrollment_id);
-                    s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + templateId + '/preview', { enrollment_id: admission.enrollment_id, template_version: version, values: s.contractValues });
+                    s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + templateId + '/preview', { enrollment_id: admission.enrollment_id, template_version: version, issue_revision: s.contractDraftIssueRevision, values: s.contractValues });
                     s.contractPreviewStale = false;
                 });
             }
@@ -2208,7 +2276,7 @@ var PigeExpansion;
                     const admission = s.selected, templateId = admission?.contract?.template_id || admission?.contract_template_id, version = selectedContractVersion();
                     if (!admission?.enrollment_id || !templateId || !version)
                         throw new Error('Contrato congelado ou matrícula não encontrados.');
-                    await PigeAPI.downloadPost(base() + '/document-templates/' + templateId + '/preview.pdf', { enrollment_id: admission.enrollment_id, template_version: version, values: s.contractValues, identification_footer: s.identificationFooter }, 'previa-contrato-' + admission.number + '.pdf');
+                    await PigeAPI.downloadPost(base() + '/document-templates/' + templateId + '/preview.pdf', { enrollment_id: admission.enrollment_id, template_version: version, issue_revision: s.contractDraftIssueRevision, values: s.contractValues, identification_footer: s.identificationFooter }, 'previa-contrato-' + admission.number + '.pdf');
                 });
             }
             async function issueFrozenContract() {
@@ -2216,7 +2284,7 @@ var PigeExpansion;
                     const admission = s.selected, templateId = admission?.contract?.template_id || admission?.contract_template_id, version = selectedContractVersion();
                     if (!admission?.enrollment_id || !templateId || !version || !s.contractPreview || s.contractPreviewStale || s.contractPreview.missing_fields.length)
                         throw new Error('Revise a prévia e preencha todos os campos antes de emitir.');
-                    await PigeAPI.post(base() + '/document-templates/' + templateId + '/issue', { enrollment_id: admission.enrollment_id, template_version: version, values: s.contractValues, identification_footer: s.identificationFooter });
+                    await PigeAPI.post(base() + '/document-templates/' + templateId + '/issue', { enrollment_id: admission.enrollment_id, template_version: version, issue_revision: s.contractDraftIssueRevision, values: s.contractValues, identification_footer: s.identificationFooter });
                     await openAdmission(admission.id);
                     await queue();
                     s.notice = admission.contract.signing_order === 'applicant_first' ? 'Contrato emitido da revisão aprovada. A família pode baixar, assinar fora da aplicação e devolver o PDF. A instituição assina por último na efetivação.' : 'Contrato emitido e assinado pela escola conforme o fluxo histórico. A família pode baixar essa via para adicionar sua assinatura.';
@@ -2527,7 +2595,7 @@ var PigeExpansion;
                 s.matchError = e instanceof Error ? e.message : String(e);
             } }
             function contractChanged(previous, current) {
-                return previous?.contract?.template_id !== current.contract?.template_id || previous?.contract?.template_version !== current.contract?.template_version;
+                return previous?.contract?.template_id !== current.contract?.template_id || previous?.contract?.template_version !== current.contract?.template_version || previous?.contract?.issue_revision !== current.contract?.issue_revision || previous?.contract_correction_open !== current.contract_correction_open;
             }
             async function openAdmission(id, fetched, revisionConfirmed = false) {
                 if (!active)
@@ -2546,6 +2614,8 @@ var PigeExpansion;
                 if (!active)
                     return false;
                 if (changed) {
+                    s.admissionReopenReason = '';
+                    s.contractReopenReason = '';
                     s.reason = '';
                     s.message = '';
                     s.internal = false;
@@ -2574,6 +2644,7 @@ var PigeExpansion;
                     s.contractPreviewStale = false;
                     s.contractDraftKey = '';
                     s.contractDraftVersion = 0;
+                    s.contractDraftIssueRevision = current.contract?.issue_revision || 1;
                     s.contractDraftDirty = false;
                     s.admissionStage = current.status === 'approved' ? (current.contract?.required ? 'contract' : 'finalize') : current.status === 'enrolled' ? 'finalize' : 'documents';
                 }
@@ -2612,7 +2683,7 @@ var PigeExpansion;
                 return; await PigeAPI.post(base() + '/admissions/' + a.id + '/reservation', { version: a.version, reason: s.reason }); await openAdmission(a.id); await queue(); s.notice = 'Reserva revista após conferência de vagas.'; }); }
             async function finalize() { await run(async () => { const a = s.selected; if (!a)
                 return; if (a.contract?.required && a.contract.signature_status !== 'verified')
-                throw new Error('A assinatura do responsável precisa ser conferida pela Direção antes da efetivação.'); await PigeAPI.post(base() + '/admissions/' + a.id + '/finalize', { version: a.version, reason: s.reason }); await openAdmission(a.id); await queue(); s.reason = ''; s.notice = 'Matrícula efetivada. Comprovante disponível no portal do responsável.'; }); }
+                throw new Error('A assinatura do responsável precisa ser conferida pela Direção antes da efetivação.'); await PigeAPI.post(base() + '/admissions/' + a.id + '/finalize', { version: a.version, reason: s.reason }); await openAdmission(a.id); await queue(); s.reason = ''; s.notice = a.contract_correction_open ? 'Correção concluída. O vínculo acadêmico e o comprovante original foram preservados.' : 'Matrícula efetivada. Comprovante disponível no portal do responsável.'; }); }
             async function reviewDoc(item, status) { await run(async () => { const a = s.selected; if (!a)
                 return; await PigeAPI.post(base() + `/admissions/${a.id}/attachments/${item.id}/review`, { version: item.version, status, note: s.reason }); await openAdmission(a.id); }); }
             async function message() { await run(async () => { if (!s.selected)
@@ -2667,7 +2738,7 @@ var PigeExpansion;
             Vue.onMounted(() => { void run(load); });
             Vue.onUnmounted(() => { active = false; if (PigeExpansion.hasUnsavedChanges === draftDirty)
                 PigeExpansion.hasUnsavedChanges = () => false; });
-            return { dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', s, props, closeAdmission, reloadContractRegistry, openStudentRegistry, contractFieldGroups: PigeContractFields.groups, contractFieldMeta, contractGroupKeys, setContractFieldValue, saveContractDraft, showReadinessStage, refreshAdmissionStatus, reviewPresets, useReviewPreset, saveBridge, testBridge, queueBridge, retryBridge, statusBridge, loadBridge, issueExternal, externalCommand, campaignSlug, campaignGroupLabel, campaignGroups, admissionActions, bankCards, bankPeriod, reconcileBank, bankError, bankOperation, activateBankWebhook, identity: PigeInstitution.state, changeCollectionMode, chargeMethod, chargeStatus, receiptMethods, receiptDate, receiveManualCharge, receiptPdf, closeCharge, chargeTotal, can, str, run, load, search, paginate, paginateJobs, newCampaign, editCampaign, saveCampaign, campaignYearId, changeCampaignYear, eligibleContractTemplates, templateName, selectedContractVersion, canChangeContract, admissionContractTemplates, contractChoiceChanged, reloadContractTemplates, applyContractChoice, downloadContractHistory, contractHistoryPolicy, loadContractHistoryPolicy, setContractHistoryPolicy, removeContractHistory, contractStatus, contractPreviewKeys, contractFieldLabel, contractValue, contractAutomatic, setContractValue, previewFrozenContract, previewFrozenPdf, issueFrozenContract, downloadSignedContract, view, action, match, approve, loadEligiblePayers, finalize, reviseContract, renewReservation, reviewDoc, message, whatsapp, download, newCharge, findEnrollments, createCharge, inspectCharge, chargeAction, configure, saveConnection, testConnection, retry, copy, connectionFor, jobs, connectTabs, connectStatus, connectTabKeys, connectLoad, connectJobs, connectInventory, connectAdopt, connectAdoptNamed, connectReleaseLegacy, connectPrefer, connectPreferUnit, connectRestart, connectCreate, connectSync, connectQr, connectPairingCode, connectSavePhone, connectLogout, connectDelete, connectTest, connectRetry, clearConnectQr, label: PigeOnline.label, date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, publicURL: PigeOnline.publicURL, safeLink: PigeOnline.safeLink, origin: location.origin, statuses: PigeOnline.statuses };
+            return { profileRows: PigeOnline.profileRows, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', s, props, canReopenAdmission, canReopenAdmissionContract, reopenAdmission, closeAdmission, reloadContractRegistry, openStudentRegistry, contractFieldGroups: PigeContractFields.groups, contractFieldMeta, contractGroupKeys, setContractFieldValue, saveContractDraft, showReadinessStage, refreshAdmissionStatus, reviewPresets, useReviewPreset, saveBridge, testBridge, queueBridge, retryBridge, statusBridge, loadBridge, issueExternal, externalCommand, campaignSlug, campaignGroupLabel, campaignGroups, admissionActions, bankCards, bankPeriod, reconcileBank, bankError, bankOperation, activateBankWebhook, identity: PigeInstitution.state, changeCollectionMode, chargeMethod, chargeStatus, receiptMethods, receiptDate, receiveManualCharge, receiptPdf, closeCharge, chargeTotal, can, str, run, load, search, paginate, paginateJobs, newCampaign, editCampaign, saveCampaign, campaignYearId, changeCampaignYear, eligibleContractTemplates, templateName, selectedContractVersion, canChangeContract, admissionContractTemplates, contractChoiceChanged, reloadContractTemplates, applyContractChoice, downloadContractHistory, contractHistoryPolicy, loadContractHistoryPolicy, setContractHistoryPolicy, removeContractHistory, contractStatus, contractPreviewKeys, contractFieldLabel, contractValue, contractAutomatic, setContractValue, previewFrozenContract, previewFrozenPdf, issueFrozenContract, downloadSignedContract, view, action, match, approve, loadEligiblePayers, finalize, reviseContract, renewReservation, reviewDoc, message, whatsapp, download, newCharge, findEnrollments, createCharge, inspectCharge, chargeAction, configure, saveConnection, testConnection, retry, copy, connectionFor, jobs, connectTabs, connectStatus, connectTabKeys, connectLoad, connectJobs, connectInventory, connectAdopt, connectAdoptNamed, connectReleaseLegacy, connectPrefer, connectPreferUnit, connectRestart, connectCreate, connectSync, connectQr, connectPairingCode, connectSavePhone, connectLogout, connectDelete, connectTest, connectRetry, clearConnectQr, label: PigeOnline.label, date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, publicURL: PigeOnline.publicURL, safeLink: PigeOnline.safeLink, origin: location.origin, statuses: PigeOnline.statuses };
         } };
 })(PigeExpansion || (PigeExpansion = {}));
 var PigeDialogs;
@@ -3215,14 +3286,53 @@ var PigeMFA;
 })(PigeMFA || (PigeMFA = {}));
 var PigeDossier;
 (function (PigeDossier) {
-    const emptyDraft = () => ({ direction: 'guardian', person_id: '', relationship: 'Responsável', legal: false, financial: false, pickup: false, primary_contact: false, active: true, newMode: false, name: '', cpf: '', birth_date: '', phone: '', email: '', rg: '', rg_issuer: '', birth_certificate: '', mother_name: '', father_name: '', postal_code: '', street: '', address_number: '', address_complement: '', district: '', city: '', state: '', country: '', address: '' });
+    PigeDossier.disabilityChoices = [{ value: 'blindness', label: 'Cegueira' }, { value: 'deafness', label: 'Surdez' }, { value: 'deafblindness', label: 'Surdocegueira' }, { value: 'intellectual_disability', label: 'Deficiência intelectual' }, { value: 'low_vision', label: 'Baixa visão' }, { value: 'hearing_impairment', label: 'Deficiência auditiva' }, { value: 'physical_disability', label: 'Deficiência física' }, { value: 'multiple_disabilities', label: 'Deficiência múltipla' }, { value: 'autism', label: 'Transtorno do espectro autista' }, { value: 'giftedness', label: 'Altas habilidades ou superdotação' }];
+    PigeDossier.learningDisorderChoices = [{ value: 'dyscalculia', label: 'Discalculia ou outro transtorno da matemática e raciocínio lógico' }, { value: 'dysgraphia', label: 'Disgrafia' }, { value: 'dysorthographia', label: 'Disortografia ou outro transtorno da escrita e ortografia' }, { value: 'speech_disorder', label: 'Dislalia ou outro transtorno da linguagem e comunicação' }, { value: 'dyslexia', label: 'Dislexia' }, { value: 'adhd', label: 'Transtorno do Déficit de Atenção com Hiperatividade (TDAH)' }, { value: 'auditory_processing_disorder', label: 'Transtorno do Processamento Auditivo Central (TPAC)' }];
+    function enrollmentDetails(value) {
+        const source = value && typeof value === 'object' && !Array.isArray(value) ? JSON.parse(JSON.stringify(value)) : {};
+        const text = (key) => typeof source[key] === 'string' ? source[key] : '';
+        const answer = (key) => typeof source[key] === 'boolean' ? source[key] : null;
+        const choices = (key) => Array.isArray(source[key]) ? source[key].filter((item) => typeof item === 'string') : [];
+        return { ...source, religion: text('religion'), resides_with: ['parents', 'mother', 'father', 'other'].includes(text('resides_with')) ? text('resides_with') : '', resides_with_other: text('resides_with_other'), has_health_plan: answer('has_health_plan'), preferred_hospital: text('preferred_hospital'), continuous_medication: answer('continuous_medication'), has_allergies: answer('has_allergies'), has_disability: answer('has_disability'), disabilities: choices('disabilities'), has_learning_disorder: answer('has_learning_disorder'), learning_disorders: choices('learning_disorders'), image_authorization: answer('image_authorization') };
+    }
+    PigeDossier.enrollmentDetails = enrollmentDetails;
+    function enrollmentDetailsSummary(value) {
+        const details = enrollmentDetails(value), parts = [];
+        const answer = (value) => value === null ? 'Não informado' : value ? 'Sim' : 'Não';
+        if (details.religion)
+            parts.push('Religião: ' + details.religion);
+        if (details.resides_with)
+            parts.push('Reside com: ' + ({ parents: 'Pais', mother: 'Mãe', father: 'Pai', other: 'Outros' }[details.resides_with]) + (details.resides_with === 'other' && details.resides_with_other ? ' · ' + details.resides_with_other : ''));
+        parts.push('Plano de saúde: ' + answer(details.has_health_plan));
+        if (details.preferred_hospital)
+            parts.push('Hospital: ' + details.preferred_hospital);
+        parts.push('Medicamento contínuo: ' + answer(details.continuous_medication), 'Alergias: ' + answer(details.has_allergies), 'Deficiência, TEA ou altas habilidades: ' + answer(details.has_disability));
+        if (details.disabilities.length)
+            parts.push(details.disabilities.map(key => PigeDossier.disabilityChoices.find(item => item.value === key)?.label || key).join(', '));
+        parts.push('Transtornos da aprendizagem: ' + answer(details.has_learning_disorder));
+        if (details.learning_disorders.length)
+            parts.push(details.learning_disorders.map(key => PigeDossier.learningDisorderChoices.find(item => item.value === key)?.label || key).join(', '));
+        parts.push('Autorização de uso de imagem: ' + answer(details.image_authorization));
+        return parts.join(' · ');
+    }
+    PigeDossier.enrollmentDetailsSummary = enrollmentDetailsSummary;
+    function enrollmentDetailsError(value) {
+        const details = enrollmentDetails(value);
+        if (details.has_disability === false && details.disabilities.length)
+            return 'A resposta sobre deficiência, TEA ou altas habilidades está como Não, mas há tipos selecionados. Desmarque os tipos ou ajuste a resposta.';
+        if (details.has_learning_disorder === false && details.learning_disorders.length)
+            return 'A resposta sobre transtornos da aprendizagem está como Não, mas há tipos selecionados. Desmarque os tipos ou ajuste a resposta.';
+        return '';
+    }
+    PigeDossier.enrollmentDetailsError = enrollmentDetailsError;
+    const emptyDraft = () => ({ direction: 'guardian', person_id: '', relationship: 'Responsável', legal: false, financial: false, pickup: false, primary_contact: false, active: true, newMode: false, name: '', cpf: '', birth_date: '', phone: '', email: '', marital_status: '', occupation: '', rg: '', rg_issuer: '', birth_certificate: '', mother_name: '', father_name: '', postal_code: '', street: '', address_number: '', address_complement: '', district: '', city: '', state: '', country: '', address: '' });
     function create() {
         const state = Vue.reactive({ active: false, loading: false, error: '', personId: '', personVersion: 0, photoFileId: undefined, profiles: {}, rows: [], operations: {}, editor: false, editId: '', query: '', matches: [], searching: false, draft: emptyDraft(), page: 1, total: 0 });
         let root = '', sequence = 0, searchSequence = 0, draftId = 0;
         let pending = Promise.resolve();
         let timer = null;
         const businessProfileKeys = ['contact_name', 'category', 'reference', 'notes'];
-        const profileFields = { student: ['previous_school', 'nis', 'sus_card', 'inep_code', 'health_plan', 'allergies', 'medications', 'health_notes', 'special_needs', 'authorized_transport', 'student_notes'], teacher: ['registration_number', 'professional_registration', 'employment_type', 'employment_status', 'admission_date', 'termination_date', 'inep_code', 'education_institution', 'degree_course', 'specialization', 'teaching_areas', 'workload_hours', 'profile_notes'], employee: ['employee_number', 'employment_type', 'employment_status', 'admission_date', 'termination_date', 'department', 'job_title', 'work_schedule', 'supervisor_name', 'profile_notes'], supplier: businessProfileKeys, service_provider: businessProfileKeys, customer: businessProfileKeys, partner: businessProfileKeys };
+        const profileFields = { student: ['previous_school', 'nis', 'sus_card', 'inep_code', 'health_plan', 'allergies', 'medications', 'health_notes', 'special_needs', 'authorized_transport', 'student_notes', 'enrollment_details'], teacher: ['registration_number', 'professional_registration', 'employment_type', 'employment_status', 'admission_date', 'termination_date', 'inep_code', 'education_institution', 'degree_course', 'specialization', 'teaching_areas', 'workload_hours', 'profile_notes'], employee: ['employee_number', 'employment_type', 'employment_status', 'admission_date', 'termination_date', 'department', 'job_title', 'work_schedule', 'supervisor_name', 'profile_notes'], supplier: businessProfileKeys, service_provider: businessProfileKeys, customer: businessProfileKeys, partner: businessProfileKeys };
         function eligible(kind) { return ['person', 'guardian', 'student', 'student-edit', 'teacher', 'teacher-edit', 'employee', 'employee-edit'].includes(kind); }
         function primaryKind(kind) { return kind.startsWith('student') ? 'student' : kind.startsWith('teacher') ? 'teacher' : kind.startsWith('employee') ? 'employee' : ''; }
         function start(base, kind, form, target) {
@@ -3264,10 +3374,10 @@ var PigeDossier;
                     if (key.includes('__')) {
                         const [profile, field] = key.split('__');
                         if (result.profiles[profile])
-                            form[key] = (result.profiles[profile][field] ?? '');
+                            form[key] = field === 'enrollment_details' ? enrollmentDetails(result.profiles[profile][field]) : (result.profiles[profile][field] ?? '');
                     }
                     else if (primary && profileFields[primary].includes(key) && result.profiles[primary])
-                        form[key] = (result.profiles[primary][key] ?? '');
+                        form[key] = key === 'enrollment_details' ? enrollmentDetails(result.profiles[primary][key]) : (result.profiles[primary][key] ?? '');
                     else if (key in result.person)
                         form[key] = result.person[key];
                 }
@@ -3322,7 +3432,7 @@ var PigeDossier;
             }
             const row = { id, version: old?.version, local: old?.local ?? !old, direction: d.direction, peer: { id: d.person_id, name: d.name }, relationship: d.relationship.trim(), legal: d.legal, financial: d.financial, pickup: d.pickup, primary_contact: d.primary_contact, active: d.active };
             if (d.newMode)
-                row.new_person = { name: d.name.trim(), cpf: d.cpf || null, birth_date: d.birth_date || null, phone: d.phone, email: d.email, rg: d.rg, rg_issuer: d.rg_issuer, birth_certificate: d.birth_certificate, mother_name: d.mother_name, father_name: d.father_name, postal_code: d.postal_code, street: d.street, address_number: d.address_number, address_complement: d.address_complement, district: d.district, city: d.city, state: d.state, country: d.country, address: d.address, entity_kind: 'individual', person_types: d.direction === 'student' ? ['student'] : ['guardian'] };
+                row.new_person = { name: d.name.trim(), cpf: d.cpf || null, birth_date: d.birth_date || null, phone: d.phone, email: d.email, marital_status: d.marital_status, occupation: d.occupation, rg: d.rg, rg_issuer: d.rg_issuer, birth_certificate: d.birth_certificate, mother_name: d.mother_name, father_name: d.father_name, postal_code: d.postal_code, street: d.street, address_number: d.address_number, address_complement: d.address_complement, district: d.district, city: d.city, state: d.state, country: d.country, address: d.address, entity_kind: 'individual', person_types: d.direction === 'student' ? ['student'] : ['guardian'] };
             if (old)
                 state.rows.splice(state.rows.indexOf(old), 1, row);
             else
@@ -3359,9 +3469,15 @@ var PigeDossier;
                 for (const key of keys) {
                     const field = primary === profile ? key : profile + '__' + key;
                     if (field in person) {
-                        const value = person[field];
+                        const value = key === 'enrollment_details' ? enrollmentDetails(person[field]) : person[field];
+                        if (key === 'enrollment_details' && (primary === profile || (Array.isArray(form.person_types) && form.person_types.includes(profile)))) {
+                            const error = enrollmentDetailsError(value);
+                            if (error)
+                                throw new Error(error);
+                        }
                         delete person[field];
-                        if ((value ?? '') !== (state.profiles[profile]?.[key] ?? ''))
+                        const previous = key === 'enrollment_details' ? enrollmentDetails(state.profiles[profile]?.[key]) : state.profiles[profile]?.[key] ?? '';
+                        if (JSON.stringify(value ?? '') !== JSON.stringify(previous))
                             changed = true;
                         data[key] = value;
                     }
@@ -5152,7 +5268,7 @@ var PigeContracts;
                 docxPrepared: false, docxPreviewed: false, importWarnings: [], importFileName: '', letterheadName: '', letterheadUrl: '',
                 enrollmentSearch: '', enrollmentChoices: [], enrollment: null,
                 templateId: '', values: {}, preview: null, identificationFooter: false, previewStale: false,
-                draftVersion: 0, draftDirty: false, previewVisible: false, issued: null
+                draftVersion: 0, issueRevision: 1, templateVersion: 0, correctionMode: false, contractRecords: [], preparations: [], contractsError: '', reopenTarget: null, reopenReason: '', draftDirty: false, previewVisible: false, issued: null
             });
             const identity = PigeInstitution.state;
             let letterheadFile = null;
@@ -5196,8 +5312,10 @@ var PigeContracts;
                     state.templates = templatesResponse(templates);
                     state.years = years;
                     state.fields = fields.fields || [];
-                    if (state.enrollment)
+                    if (state.enrollment) {
                         await loadApplicable();
+                        await loadContracts();
+                    }
                 }
                 catch (error) {
                     state.error = error instanceof Error ? error.message : String(error);
@@ -5216,11 +5334,106 @@ var PigeContracts;
                 if (state.enrollment?.id !== enrollment.id)
                     return;
                 state.applicable = templatesResponse(data);
-                if (!state.applicable.some(template => template.id === state.templateId)) {
+                if (!state.correctionMode && !state.applicable.some(template => template.id === state.templateId)) {
                     state.templateId = '';
                     state.preview = null;
                     state.values = {};
                 }
+            }
+            async function loadContracts() {
+                const enrollment = state.enrollment;
+                if (!enrollment) {
+                    state.contractRecords = [];
+                    state.preparations = [];
+                    return;
+                }
+                state.contractsError = '';
+                try {
+                    const result = await PigeAPI.request(base() + '/enrollments/' + enrollment.id + '/contracts');
+                    if (disposed || state.enrollment?.id !== enrollment.id)
+                        return;
+                    state.contractRecords = result.items || [];
+                    state.preparations = result.preparations || [];
+                }
+                catch (error) {
+                    state.contractsError = error instanceof Error ? error.message : String(error);
+                }
+            }
+            function beginReopenContract(item) {
+                if (state.busy || !item.can_reopen || !can('documents.generate'))
+                    return;
+                state.reopenTarget = item;
+                state.reopenReason = '';
+            }
+            async function prepareCorrection(preparation) {
+                const enrollment = state.enrollment;
+                if (!enrollment)
+                    return;
+                state.tab = 'issue';
+                state.templateId = preparation.template_id;
+                state.templateVersion = preparation.template_version;
+                state.issueRevision = preparation.issue_revision;
+                state.correctionMode = true;
+                state.preview = null;
+                state.issued = null;
+                const draft = await PigeAPI.request(base() + '/document-templates/' + preparation.template_id + '/preparation?' + new URLSearchParams({ enrollment_id: enrollment.id, template_version: String(preparation.template_version) }));
+                if (disposed || state.enrollment?.id !== enrollment.id)
+                    return;
+                state.draftVersion = draft.version;
+                state.issueRevision = draft.issue_revision || preparation.issue_revision;
+                state.values = draft.values || {};
+                state.draftDirty = false;
+                preparedTemplateId = preparation.template_id;
+                state.preview = await PigeAPI.post(base() + '/document-templates/' + preparation.template_id + '/preview', renderContext());
+                state.previewStale = false;
+            }
+            async function leaveCorrection() {
+                if (state.busy || disposed)
+                    return;
+                if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo para escolher outro modelo?'))
+                    return;
+                state.correctionMode = false;
+                state.templateId = '';
+                state.templateVersion = 0;
+                state.issueRevision = 1;
+                state.preview = null;
+                state.values = {};
+                state.draftVersion = 0;
+                state.draftDirty = false;
+                state.issued = null;
+            }
+            async function resumePreparation(preparation) {
+                if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo para retomar este contrato?'))
+                    return;
+                await run(async () => { await prepareCorrection(preparation); state.notice = 'Rascunho reaberto carregado. Corrija os dados, salve e emita a via corrigida.'; });
+            }
+            async function reopenContract() {
+                await run(async () => {
+                    const item = state.reopenTarget, enrollment = state.enrollment, school = props.schoolId, reason = state.reopenReason.trim();
+                    if (!item || !enrollment || !item.can_reopen || !can('documents.generate') || !can('documents.read'))
+                        return;
+                    if (reason.length < 3 || reason.length > 1000)
+                        throw new Error('Informe o motivo da reabertura entre 3 e 1000 caracteres.');
+                    const notice = 'O contrato voltará ao preenchimento. A via anterior e suas assinaturas ficarão no histórico. A via corrigida deverá ser assinada novamente.' + (state.draftDirty ? ' O preenchimento ainda não salvo será substituído pelo rascunho recuperado.' : '');
+                    if (!await PigeDialogs.confirm(notice, { title: 'Reabrir contrato?', confirmLabel: 'Reabrir contrato', cancelLabel: 'Voltar' }))
+                        return;
+                    if (disposed || props.schoolId !== school || state.enrollment?.id !== enrollment.id || state.reopenTarget !== item)
+                        return;
+                    const result = await PigeAPI.post(base() + '/issued-documents/' + item.id + '/reopen', { version: item.version, reason });
+                    state.reopenTarget = null;
+                    state.reopenReason = '';
+                    await loadContracts();
+                    await prepareCorrection({ ...result, template_name: item.template_name, version: 0 });
+                    state.notice = 'Contrato reaberto. Corrija o preenchimento e emita a nova via. O histórico e as assinaturas anteriores foram preservados.';
+                });
+            }
+            const renderContext = () => ({ enrollment_id: state.enrollment.id, template_version: state.templateVersion || state.preview?.template_version, issue_revision: state.issueRevision, values: state.values });
+            const contractStatus = (status) => ({ unsigned: 'Sem assinatura', company_signed: 'Assinado pela escola', pending_validation: 'Assinatura em conferência', verified: 'Assinatura conferida', rejected: 'Devolvido para correção' }[status] || status);
+            async function downloadContract(item) {
+                await run(async () => {
+                    const details = await PigeAPI.request(base() + '/issued-documents/' + item.id + '/signatures');
+                    await PigeAPI.download(base() + '/files/' + details.file_id + '/download', 'contrato-via-' + item.issue_revision + '.pdf');
+                });
             }
             async function beginNew() {
                 if (state.busy || disposed)
@@ -5446,10 +5659,12 @@ var PigeContracts;
                 }
                 await run(async () => { const result = await PigeAPI.request(base() + '/enrollments?page_size=20&q=' + encodeURIComponent(q)); state.enrollmentChoices = result.items; });
             }
-            async function chooseEnrollment(enrollment) { if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
-                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = enrollment; state.enrollmentSearch = ''; state.enrollmentChoices = []; state.values = {}; state.preview = null; state.issued = null; state.templateId = ''; await run(loadApplicable); }
-            async function clearEnrollment() { if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
-                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = null; state.applicable = []; state.templateId = ''; state.preview = null; state.values = {}; state.issued = null; }
+            async function chooseEnrollment(enrollment) { if (state.busy || disposed)
+                return; if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
+                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = enrollment; state.enrollmentSearch = ''; state.enrollmentChoices = []; state.values = {}; state.preview = null; state.issued = null; state.templateId = ''; state.templateVersion = 0; state.issueRevision = 1; state.correctionMode = false; state.reopenTarget = null; state.reopenReason = ''; state.contractRecords = []; state.preparations = []; await run(async () => { await loadApplicable(); await loadContracts(); }); }
+            async function clearEnrollment() { if (state.busy || disposed)
+                return; if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
+                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = null; state.applicable = []; state.templateId = ''; state.preview = null; state.values = {}; state.issued = null; state.templateVersion = 0; state.issueRevision = 1; state.correctionMode = false; state.reopenTarget = null; state.reopenReason = ''; state.contractRecords = []; state.preparations = []; }
             async function selectTemplate(event) {
                 const select = event.target;
                 const next = select.value;
@@ -5461,6 +5676,9 @@ var PigeContracts;
                 if (next && !state.applicable.some(item => item.id === next))
                     return;
                 state.templateId = next;
+                state.templateVersion = state.applicable.find(item => item.id === next)?.version || 0;
+                state.issueRevision = 1;
+                state.correctionMode = false;
                 preparedTemplateId = next;
                 select.value = next;
                 state.preview = null;
@@ -5478,17 +5696,18 @@ var PigeContracts;
             function groupKeys(name, automatic = false) { return previewKeys().filter(key => PigeContractFields.group(key) === name && automaticValue(key) === automatic); }
             function variableOptions(key) { return state.draft.field_options[key] || (state.draft.field_options[key] = { required: false, input_type: PigeContractFields.infer(key) }); }
             async function savePreparation() { if (!state.enrollment || !state.templateId)
-                return; await run(async () => { const result = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation', { method: 'PUT', body: JSON.stringify({ enrollment_id: state.enrollment.id, template_version: state.preview?.template_version, version: state.draftVersion, values: state.values }) }); state.draftVersion = result.version; state.draftDirty = false; state.notice = 'Rascunho salvo nesta matrícula e revisão.'; }); }
+                return; await run(async () => { const result = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation', { method: 'PUT', body: JSON.stringify({ ...renderContext(), version: state.draftVersion }) }); state.draftVersion = result.version; state.draftDirty = false; state.notice = 'Rascunho salvo nesta matrícula e revisão.'; }); }
             async function preview() {
                 if (!state.templateId || !state.enrollment)
                     return;
                 await run(async () => {
                     if (!state.preview) {
-                        const draft = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation?enrollment_id=' + state.enrollment.id);
+                        const draft = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation?' + new URLSearchParams({ enrollment_id: state.enrollment.id, ...(state.templateVersion ? { template_version: String(state.templateVersion) } : {}) }));
                         state.draftVersion = draft.version;
+                        state.issueRevision = draft.issue_revision || 1;
                         state.values = draft.values || {};
                     }
-                    state.preview = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/preview', { enrollment_id: state.enrollment.id, values: state.values });
+                    state.preview = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/preview', renderContext());
                     state.previewStale = false;
                     state.issued = null;
                 });
@@ -5501,16 +5720,17 @@ var PigeContracts;
                         throw new Error('Preencha os campos pendentes e gere uma nova prévia antes de emitir.');
                     }
                     const template = state.applicable.find(item => item.id === state.templateId);
-                    if (!template || !template.active)
+                    if (!state.correctionMode && (!template || !template.active))
                         throw new Error('Selecione um modelo ativo para esta matrícula.');
-                    const result = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/issue', { enrollment_id: state.enrollment.id, values: state.values, identification_footer: state.identificationFooter });
+                    const result = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/issue', { ...renderContext(), identification_footer: state.identificationFooter });
                     state.issued = result;
                     state.notice = 'PDF emitido e preservado na ficha do aluno. Repetir a mesma emissão reutiliza o documento idêntico.';
-                    await downloadIssuedFile(result, (result.template_name || template.name).replace(/[^a-z0-9_-]+/gi, '-') + '.pdf');
+                    await loadContracts();
+                    await downloadIssuedFile(result, (result.template_name || template?.name || 'contrato').replace(/[^a-z0-9_-]+/gi, '-') + '.pdf');
                 });
             }
             async function downloadPdfPreview() { if (!state.templateId || !state.enrollment)
-                return; await run(() => PigeAPI.downloadPost(base() + '/document-templates/' + state.templateId + '/preview.pdf', { enrollment_id: state.enrollment.id, values: state.values, identification_footer: state.identificationFooter }, 'previa-documento.pdf')); }
+                return; await run(() => PigeAPI.downloadPost(base() + '/document-templates/' + state.templateId + '/preview.pdf', { ...renderContext(), identification_footer: state.identificationFooter }, 'previa-documento.pdf')); }
             async function downloadIssuedFile(issued, name) {
                 let fileId = issued.file_id;
                 if (issued.signature_status && issued.signature_status !== 'unsigned') {
@@ -5538,7 +5758,7 @@ var PigeContracts;
                 void activateEnrollment(props.enrollmentId); }); });
             Vue.onUnmounted(() => { disposed = true; PigeContracts.hasUnsavedChanges = () => false; clearLetterhead(); });
             const hasDocumentContext = () => Boolean(props.enrollmentId || props.issuedId || state.enrollment);
-            return { hasDocumentContext, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, insertField, categories, categoryFields, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
+            return { hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, insertField, categories, categoryFields, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
         } };
 })(PigeContracts || (PigeContracts = {}));
 var PigeSigning;
@@ -5775,7 +5995,8 @@ var PigeReports;
                     return;
                 loadingPreferences = true;
                 try {
-                    kit.prefs = await PigeAPI.request(settingsPath());
+                    const prefs = await PigeAPI.request(settingsPath());
+                    kit.prefs = { ...prefs, enrollment_declarations: prefs.enrollment_declarations || '' };
                 }
                 catch (error) {
                     kit.notice = error instanceof Error ? error.message : 'Não foi possível carregar os padrões da escola.';
@@ -8876,7 +9097,7 @@ var PigeOperator;
                     else
                         panel = browser.ARGWSOperator.mount(element, {
                             contextLabel: props.label + ' · ' + (props.periodLabel || (period === 'all' ? 'Todos os anos letivos' : period)) + ' · ' + (props.unitLabel || (unit === 'all' ? 'Todas as unidades' : unit)),
-                            request, docked: props.docked, close: props.close, onSettings: props.settings,
+                            request, docked: props.docked, close: props.close,
                             download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
                                 throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
                         });
@@ -8906,7 +9127,7 @@ var PigeUI;
     const registryPages = ['people', 'students', 'teachers', 'employees', 'guardians', 'suppliers', 'providers', 'customers', 'partners'];
     const businessTypes = { suppliers: { code: 'supplier', singular: 'fornecedor', category: 'Categoria de fornecimento' }, providers: { code: 'service_provider', singular: 'prestador de serviços', category: 'Especialidade / serviço' }, customers: { code: 'customer', singular: 'cliente', category: 'Categoria do cliente' }, partners: { code: 'partner', singular: 'sócio', category: 'Vínculo societário' } };
     const workshopPages = Object.keys(PigeWorkshops.managerViews);
-    const pageLabels = { ...PigeOperations.pages, assistant: 'Assistant Core', ...Object.fromEntries(workshopPages.map(page => [page, page === 'workshops' ? 'Cadastros de atividades' : PigeWorkshops.managerViews[page].label])), educacenso: 'Educacenso', diagnostics: 'Diagnóstico', online: 'Inscrições online', banking: 'Cobranças', integrations: 'Bancária', connect: 'WhatsApp', email: 'E-mail', webmail: 'E-mail', dashboard: 'Visão geral', help: 'Guia de uso', people: 'Cadastro único', students: 'Alunos', teachers: 'Professores', employees: 'Funcionários', guardians: 'Pais e responsáveis', suppliers: 'Fornecedores', providers: 'Prestadores de serviços', customers: 'Clientes', partners: 'Sócios', academic: 'Estrutura acadêmica', diary: 'Diário Escolar', enrollments: 'Matrículas', documents: 'Pendências documentais', contracts: 'Modelos e contratos', protocols: 'Protocolos', community: 'Notícias e eventos', 'community/site': 'Site da escola', certificate: 'Certificados A1', 'pending-signatures': 'Assinaturas pendentes', 'signature-review': 'Conferência de assinaturas', reports: 'Relatórios', settings: 'Instituição', users: 'Usuários e acessos', audit: 'Auditoria', 'legacy-import': 'Portabilidade de dados' };
+    const pageLabels = { ...PigeOperations.pages, assistant: 'Assistente · IA', ...Object.fromEntries(workshopPages.map(page => [page, page === 'workshops' ? 'Cadastros de atividades' : PigeWorkshops.managerViews[page].label])), educacenso: 'Educacenso', diagnostics: 'Diagnóstico', online: 'Inscrições online', banking: 'Cobranças', integrations: 'Bancária', connect: 'WhatsApp', email: 'E-mail', webmail: 'E-mail', dashboard: 'Visão geral', help: 'Guia de uso', people: 'Cadastro único', students: 'Alunos', teachers: 'Professores', employees: 'Funcionários', guardians: 'Pais e responsáveis', suppliers: 'Fornecedores', providers: 'Prestadores de serviços', customers: 'Clientes', partners: 'Sócios', academic: 'Estrutura acadêmica', diary: 'Diário Escolar', enrollments: 'Matrículas', documents: 'Pendências documentais', contracts: 'Modelos e contratos', protocols: 'Protocolos', community: 'Notícias e eventos', 'community/site': 'Site da escola', certificate: 'Certificados A1', 'pending-signatures': 'Assinaturas pendentes', 'signature-review': 'Conferência de assinaturas', reports: 'Relatórios', settings: 'Instituição', users: 'Usuários e acessos', audit: 'Auditoria', 'legacy-import': 'Portabilidade de dados' };
     const financeNav = [
         { page: 'finOverview', icon: 'dashboard' }, { page: 'finReceive', icon: 'billing' },
         { page: 'finInvoices', icon: 'documents' }, { page: 'finRules', icon: 'clock' },
@@ -8928,8 +9149,8 @@ var PigeUI;
         settings: 'school', users: 'access', 'legacy-import': 'portability',
     };
     const tabIcon = (key) => tabIconAliases[key] || key;
-    const integrationPages = ['connect', 'email', 'integrations', 'educacenso', 'assistant'];
-    const administrationPages = ['diagnostics', 'audit', 'legacy-import'];
+    const integrationPages = ['connect', 'email', 'integrations', 'educacenso'];
+    const administrationPages = ['diagnostics', 'audit', 'legacy-import', 'assistant'];
     const documentPages = ['documents', 'contracts', 'pending-signatures', 'signature-review'];
     const configurationPages = ['certificate'];
     const supportAreas = [{ value: 'online_enrollment', label: 'Matrícula online' }, { value: 'student_portal', label: 'Portal do aluno' }, { value: 'teacher_portal', label: 'Portal do professor' }, { value: 'guardian_portal', label: 'Portal dos responsáveis' }, { value: 'news', label: 'Notícias e eventos' }, { value: 'login', label: 'Tela de login' }, { value: 'internal', label: 'Aplicação interna' }];
@@ -9367,7 +9588,7 @@ var PigeUI;
             if (page === 'community/site')
                 return can('schools.manage');
             if (page === 'assistant')
-                return assistantVisible() || (state.user?.role === 'admin' && can('integrations.manage'));
+                return adminTool('assistant');
             if (administrationPages.includes(page))
                 return adminTool(page);
             if (page === 'dashboard')
@@ -9417,6 +9638,8 @@ var PigeUI;
                 return state.user?.role === 'admin' || flags?.portability === true;
             if (state.user?.role !== 'admin')
                 return false;
+            if (page === 'assistant')
+                return can('integrations.manage');
             return page === 'diagnostics' ? flags?.diagnostics !== false : page === 'audit' && flags?.audit !== false;
         }
         function lifecycleResource() { return state.page === 'academic' ? state.catalog : ['students', 'teachers', 'employees'].includes(state.page) ? state.page : 'persons'; }
@@ -9451,7 +9674,7 @@ var PigeUI;
         function getName(list, id) { return text(state.catalogs[list]?.find(x => x.id === id)?.name) || '—'; }
         function options(list) { return (state.catalogs[list] || []).map(x => ({ value: x.id, label: text(x.name) + (list === 'class-groups' ? ' · ' + getName('academic-years', x.academic_year_id) + ' · ' + getName('shifts', x.shift_id) : '') })); }
         function field(key, caption, type = 'text', required = false, opts, wide = false) { return { key, label: caption, type, required, options: opts, wide }; }
-        const studentFieldKeys = ['previous_school', 'nis', 'sus_card', 'inep_code', 'health_plan', 'allergies', 'medications', 'health_notes', 'special_needs', 'authorized_transport', 'student_notes'];
+        const studentFieldKeys = ['enrollment_details', 'previous_school', 'nis', 'sus_card', 'inep_code', 'health_plan', 'allergies', 'medications', 'health_notes', 'special_needs', 'authorized_transport', 'student_notes'];
         const personTypeLabels = {
             student: 'Aluno', teacher: 'Professor', collaborator: 'Colaborador', employee: 'Funcionário',
             parent: 'Pai / mãe', mother: 'Mãe', father: 'Pai', guardian: 'Responsável',
@@ -9482,7 +9705,7 @@ var PigeUI;
                 field('name', 'Nome completo', 'text', true), field('social_name', 'Nome social'), field('cpf', 'CPF'), field('birth_date', 'Data de nascimento', 'date'),
                 field('birth_certificate', 'Certidão / registro de nascimento'), field('birth_city', 'Cidade de nascimento'), field('birth_state', 'UF de nascimento'),
                 field('nationality', 'Nacionalidade'), field('sex', 'Sexo', 'select', false, [{ value: 'female', label: 'Feminino' }, { value: 'male', label: 'Masculino' }, { value: 'intersex', label: 'Intersexo' }, { value: 'not_informed', label: 'Não informado' }]),
-                field('gender', 'Identidade de gênero'), field('race_color', 'Raça / cor', 'select', false, [{ value: 'branca', label: 'Branca' }, { value: 'preta', label: 'Preta' }, { value: 'parda', label: 'Parda' }, { value: 'amarela', label: 'Amarela' }, { value: 'indigena', label: 'Indígena' }, { value: 'not_informed', label: 'Não informado' }]),
+                field('gender', 'Identidade de gênero'), field('race_color', 'Raça / cor', 'select', false, [{ value: 'branca', label: 'Branca' }, { value: 'preta', label: 'Preta' }, { value: 'parda', label: 'Parda' }, { value: 'amarela', label: 'Amarela' }, { value: 'indigena', label: 'Indígena' }, { value: 'not_declared', label: 'Não declarada' }, { value: 'not_informed', label: 'Não informado' }]),
                 field('marital_status', 'Estado civil', 'select', false, [{ value: 'single', label: 'Solteiro(a)' }, { value: 'married', label: 'Casado(a)' }, { value: 'divorced', label: 'Divorciado(a)' }, { value: 'widowed', label: 'Viúvo(a)' }, { value: 'not_informed', label: 'Não informado' }]),
                 field('rg', 'RG / documento de identidade'), field('rg_issuer', 'Órgão expedidor'), field('rg_state', 'UF do RG'), field('rg_issued_on', 'Data de expedição', 'date'),
                 field('mother_name', 'Nome da mãe'), field('father_name', 'Nome do pai'), field('phone', 'Telefone / WhatsApp'), field('phone_secondary', 'Telefone secundário'), field('email', 'E-mail', 'email'),
@@ -9494,6 +9717,7 @@ var PigeUI;
         }
         function studentFields() {
             return [
+                field('enrollment_details', 'Informações da ficha de matrícula', 'enrollment-details', false, undefined, true),
                 field('previous_school', 'Escola anterior'), field('nis', 'NIS / PIS'), field('sus_card', 'Cartão SUS'), field('inep_code', 'Código INEP'),
                 field('health_plan', 'Plano de saúde'), field('allergies', 'Alergias', 'textarea', false, undefined, true), field('medications', 'Medicamentos de uso contínuo', 'textarea', false, undefined, true),
                 field('health_notes', 'Informações de saúde', 'textarea', false, undefined, true), field('special_needs', 'Necessidades específicas', 'textarea', false, undefined, true),
@@ -9591,6 +9815,8 @@ var PigeUI;
                 return [field('name', 'Nome da turma', 'text', true), field('unit_id', 'Unidade', 'select', true, options('units')), field('academic_year_id', 'Ano letivo', 'select', true, options('academic-years')), field('grade_id', 'Série / etapa', 'select', true, options('grades')), field('shift_id', 'Turno', 'select', true, options('shifts')), field('capacity', 'Capacidade', 'number', true), field('active', 'Turma ativa', 'checkbox')];
             if (kind === 'document-types')
                 return [field('name', 'Nome do documento', 'text', true), field('grade_id', 'Aplicável à série (vazio = todas)', 'select', false, options('grades')), field('required', 'Obrigatório para matrícula', 'checkbox'), field('active', 'Ativo', 'checkbox')];
+            if (kind === 'shifts')
+                return [field('name', 'Nome do turno', 'text', true), field('entry_time', 'Entrada das aulas', 'time'), field('exit_time', 'Saída das aulas', 'time'), field('active', 'Ativo', 'checkbox')];
             if (kind === 'grades')
                 return [field('name', 'Nome da série / etapa', 'text', true), field('level', 'Nível de ensino', 'text', true), field('active', 'Ativo', 'checkbox')];
             return [field('name', 'Nome', 'text', true), field('active', 'Ativo', 'checkbox')];
@@ -10446,7 +10672,7 @@ var PigeUI;
                 fields = [field('contact_name', 'Pessoa de contato'), field('category', business?.category || 'Categoria'), field('reference', 'Referência interna'), field('notes', 'Observações deste vínculo')];
             }
             return fields.map(f => {
-                const raw = data[f.key], value = f.key === 'cpf' ? cpf(raw) : f.type === 'date' ? date(raw) : f.options?.find(o => o.value === raw)?.label || text(raw);
+                const raw = data[f.key], value = f.type === 'enrollment-details' ? PigeDossier.enrollmentDetailsSummary(raw) : f.key === 'cpf' ? cpf(raw) : f.type === 'date' ? date(raw) : f.options?.find(o => o.value === raw)?.label || text(raw);
                 return { label: f.label, value: value || 'Não informado' };
             });
         }
@@ -10482,7 +10708,7 @@ var PigeUI;
             resetPeopleSearch();
             const form = {};
             for (const f of fields)
-                form[f.key] = values[f.key] ?? (f.key === 'entity_kind' ? 'individual' : f.type === 'checkbox' ? (f.key === 'active') : f.type === 'number' ? 30 : f.type === 'multiselect' ? [] : '');
+                form[f.key] = f.type === 'enrollment-details' ? PigeDossier.enrollmentDetails(values[f.key]) : values[f.key] ?? (f.key === 'entity_kind' ? 'individual' : f.type === 'checkbox' ? (f.key === 'active') : f.type === 'number' ? 30 : f.type === 'multiselect' ? [] : '');
             state.modal = { kind, title, fields, form, target, action: '', error: '' };
             state.personPhotoRemoved = false;
             state.personPhotoViewer = false;
@@ -10512,7 +10738,7 @@ var PigeUI;
                     for (const item of items) {
                         const key = profile + '__' + item.key;
                         additions.push({ ...item, key, label: personTypeLabel(profile) + ' · ' + item.label });
-                        form[key] = item.key === 'employment_type' ? 'other' : item.key === 'employment_status' ? 'active' : item.type === 'number' ? 0 : '';
+                        form[key] = item.type === 'enrollment-details' ? PigeDossier.enrollmentDetails(null) : item.key === 'employment_type' ? 'other' : item.key === 'employment_status' ? 'active' : item.type === 'number' ? 0 : '';
                     }
                 }
                 state.modal.fields = [...fields, ...additions];
@@ -10554,7 +10780,7 @@ var PigeUI;
             state.modal = blankModal();
         }
         function valuesFrom(row, fields) { const map = {}; for (const f of fields)
-            map[f.key] = row[f.key] ?? (f.type === 'multiselect' ? [] : ''); return map; }
+            map[f.key] = f.type === 'enrollment-details' ? PigeDossier.enrollmentDetails(row[f.key]) : row[f.key] ?? (f.type === 'multiselect' ? [] : ''); return map; }
         function personTypesFrom(row) { const value = row?.person_types; return Array.isArray(value) ? value.map(text) : []; }
         function isBusiness() { return Boolean(businessTypes[state.page]); }
         function isPersonModal() { return ['person', 'guardian', 'student', 'student-edit', 'teacher', 'teacher-edit', 'employee', 'employee-edit', 'business'].includes(state.modal.kind); }
@@ -10616,6 +10842,12 @@ var PigeUI;
         function visibleSection(id) { if (isEnrollmentForm())
             return true; const all = modalSections(); return (all.some(s => s.id === state.modalSection) ? state.modalSection : all[0]?.id) === id; }
         async function validateModal() {
+            const detailsField = state.modal.fields.find(field => field.type === 'enrollment-details' && modalFieldRelevant(field) && PigeDossier.enrollmentDetailsError(state.modal.form[field.key]));
+            if (detailsField) {
+                state.modal.error = PigeDossier.enrollmentDetailsError(state.modal.form[detailsField.key]);
+                state.modalSection = fieldSection(detailsField);
+                return false;
+            }
             const form = document.querySelector('.modal-form');
             if (!form)
                 return true;
@@ -11232,7 +11464,7 @@ var PigeUI;
         function companyFields() { return [field('name', 'Razão social', 'text', true), field('document', 'CPF / CNPJ'), ...companyExtra.map(([key, caption]) => field(key, caption, key === 'email' ? 'email' : 'text'))]; }
         const assistRequest = PigeAPI.request;
         function assistEligible() { return isPersonModal() || ['company', 'company-edit', 'school'].includes(state.modal.kind); }
-        function assistFields() { return state.modal.fields.filter(modalFieldRelevant).map(f => f.key); }
+        function assistFields() { return state.modal.fields.filter(f => f.type !== 'enrollment-details' && modalFieldRelevant(f)).map(f => f.key); }
         function assistCompany() { return ['company', 'company-edit'].includes(state.modal.kind); }
         async function setupLookup(path, options = {}) { return PigeAPI.request(path, { ...options, headers: { 'X-Setup-Token': state.setup.token } }); }
         async function readResponsibleDocument(id) { await safe(async () => { await searchPersons(); openModal('ocr-target', 'Escolher pessoa responsável para a leitura', [field('person_id', 'Pessoa responsável cadastrada', 'person', true)]); state.assistSource = base() + '/files/' + id + '/ocr'; }); }
@@ -11843,7 +12075,7 @@ var PigeUI;
             return { period, unit, periodLabel: period === 'all' ? 'Todos os anos letivos' : getName('academic-years', period),
                 unitLabel: unit === 'all' ? 'Todas as unidades' : getName('units', unit), label: 'Gestor · ' + (school()?.name || 'Instituição ativa') };
         }
-        return { operator, tabIcon, rail, assistantScope, assistantTransport: PigeAPI.request, assistantDownload: PigeAPI.download, assistantStatus, assistantVisible, updateAssistantStatus, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openWorkshopCampaigns, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, submenuIcons, workshopPages, workshopViews: PigeWorkshops.managerViews, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, financeNav, financePages, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, emailTab, emailTabs, currentEmailTab, emailTabKeys, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
+        return { enrollmentDetailsError: PigeDossier.enrollmentDetailsError, enrollmentDetailsSummary: PigeDossier.enrollmentDetailsSummary, disabilityChoices: PigeDossier.disabilityChoices, learningDisorderChoices: PigeDossier.learningDisorderChoices, operator, tabIcon, rail, assistantScope, assistantTransport: PigeAPI.request, assistantDownload: PigeAPI.download, assistantStatus, assistantVisible, updateAssistantStatus, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openWorkshopCampaigns, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, submenuIcons, workshopPages, workshopViews: PigeWorkshops.managerViews, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, financeNav, financePages, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, emailTab, emailTabs, currentEmailTab, emailTabKeys, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
     }
     const components = { 'assistant-operator': PigeOperator.component, 'assistant-core-panel': PigeAssistant.component, 'workshop-panel': PigeWorkshops.component, 'operations-panel': PigeOperations.component, 'educacenso-panel': PigeEducacenso.component, 'contract-value-field': PigeContractFields.component, 'enrollment-workflow': PigeEnrollmentWorkflow.component, 'academic-preparation': PigeAcademicPreparation.component, 'notification-email': PigeNotificationEmail.component, 'camera-capture': PigeCamera.component, 'users-panel': PigeUsers.component, 'institutional-email': PigeEmail.component, 'audit-panel': PigeAudit.component, 'lifecycle-panel': PigeLifecycle.component, 'mailcow-panel': PigeMailcow.component, 'school-community': PigeCommunity.component, 'learning-panel': PigeLearning.component, 'reports-panel': PigeReports.component, 'legacy-import-panel': PigeLegacyImport.component, 'diagnostics-panel': PigeDiagnostics.component, 'expansion-panel': PigeExpansion.component, 'diary-panel': PigeDiary.component, 'contracts-panel': PigeContracts.component, 'signing-panel': PigeSigning.component, 'assist-panel': PigeAssist.component };
     function mountDesk(page, shared, portalTarget) {

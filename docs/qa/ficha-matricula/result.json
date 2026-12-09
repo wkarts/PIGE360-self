@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "checks": [
+    "Seed por HTTP: duas inscrições encerradas e uma aprovada com contrato emitido.",
+    "Ficha completa preenchida e recarregada no portal, escolhas preservadas, imagem Não independente, aprovação e PDF conferidos.",
+    "Gestor editou ficha real, manteve tipos com resposta não informada, persistiu campos e gerou PDF atualizado sem duplicar matrícula.",
+    "Indeferimento e desistência reabertos pela tela; cancelar preserva estado e justificativa.",
+    "Contrato online recuperou preenchimento; edição, rascunho, prévia e segunda via preservaram matrícula.",
+    "Módulo geral reabriu a segunda via e emitiu terceira via com valor corrigido no PDF, sem duplicar matrícula."
+  ],
+  "build": {
+    "product": "PIGE360 Self",
+    "version": "0.12.1",
+    "vue": "3.5.13",
+    "build_id": "a7d38e010d6a963c",
+    "pipeline": "typescript-vue-precompiled",
+    "external_cdn": false
+  },
+  "page_errors": [],
+  "http_failures": []
+}

@@ -2409,7 +2409,7 @@ var PigeOperator;
                     else
                         panel = browser.ARGWSOperator.mount(element, {
                             contextLabel: props.label + ' · ' + (props.periodLabel || (period === 'all' ? 'Todos os anos letivos' : period)) + ' · ' + (props.unitLabel || (unit === 'all' ? 'Todas as unidades' : unit)),
-                            request, docked: props.docked, close: props.close, onSettings: props.settings,
+                            request, docked: props.docked, close: props.close,
                             download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
                                 throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
                         });

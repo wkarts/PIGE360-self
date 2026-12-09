@@ -132,5 +132,12 @@
     "portals": [
       "all"
     ]
+  },
+  {
+    "path": "docs/FICHA-MATRICULA.md",
+    "title": "Ficha de matrícula completa",
+    "portals": [
+      "manager"
+    ]
   }
 ]

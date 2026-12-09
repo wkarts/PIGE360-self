@@ -26,6 +26,14 @@ Os anexos aceitam PDF, PNG e JPEG validados, com limites de tamanho e quantidade
 
 Para enviar a pré-matrícula, o responsável aceita a versão atual dos termos e declara sua responsabilidade pelo aluno. A declaração é uma informação fornecida pelo responsável, **não uma prova automatizada de representação legal**. O recibo comprova envio, não matrícula efetiva.
 
+## Dados da ficha de matrícula no portal
+
+O cadastro online inclui sexo, cor/raça, nacionalidade, documentos, filiação, endereço e contato de emergência. Em **Informações da ficha de matrícula**, a família pode informar religião, com quem o aluno reside, plano de saúde, hospital de preferência, condições médicas, medicamentos, alergias, necessidades de apoio, deficiência/TEA/altas habilidades e transtornos que impactam a aprendizagem. Estado civil e ocupação do responsável ficam em **Minha conta** e são registrados no envio da inscrição.
+
+As respostas **Sim**, **Não** e **Não informado** são distintas. A autorização de uso da imagem começa sem resposta; não é inferida do WhatsApp ou do aceite de privacidade. Trocar uma resposta não apaga automaticamente os tipos já selecionados: o formulário preserva as seleções para conferência e orienta resolver respostas contraditórias antes de salvar.
+
+A declaração complementar fica no snapshot da inscrição. Ao aprovar um aluno novo, a Secretaria incorpora os dados ao cadastro nativo, usado pela ficha de matrícula em PDF. Ao conciliar com um aluno existente, seus dados oficiais permanecem preservados; a ficha declarada continua disponível na inscrição para comparar e corrigir conscientemente o cadastro. As pessoas autorizadas a buscar o aluno são conferidas e vinculadas pela Secretaria no cadastro de responsáveis.
+
 ## Trabalho da Secretaria
 
 A fila permite localizar pelo aluno/número e situação. A equipe pode iniciar análise, solicitar correções, colocar em lista de espera, indeferir ou registrar desistência com justificativa. Há conversas visíveis à família e notas internas que não aparecem no portal. A comunicação externa via Connect exige telefone confirmado e autorização de avisos.
@@ -46,6 +54,16 @@ rascunho → enviada → em análise
 
 A inscrição aprovada não é automaticamente ativada apenas por pagar. A Secretaria conclui a conferência final. A matrícula interna e sua movimentação continuam disponíveis pelas telas já existentes.
 
+## Reabrir para corrigir um erro humano
+
+Na ficha da inscrição, use **Reabrir inscrição para corrigir um erro**, informe a justificativa e confirme. Inscrições indeferidas ou com desistência voltam para **Correção solicitada**, preservando número, dados, anexos e mensagens. O responsável pode corrigir e reenviar pelo portal mesmo após o prazo original do processo publicado.
+
+Uma inscrição efetivada pode ser reaberta pela Direção/Administração com permissão de matrícula. Ela volta para a etapa de conferência e exibe **Concluir correção**. O vínculo acadêmico, sua situação atual, a vaga, cobranças, comprovante e histórico permanecem preservados; concluir a correção não matricula novamente nem reativa uma matrícula suspensa ou concluída.
+
+Para corrigir os dados de uma via emitida, use **Reabrir contrato para corrigir os dados** na inscrição, ou consulte as vias em **Modelos e contratos** e escolha **Reabrir contrato**. A justificativa é obrigatória. O sistema recupera o preenchimento anterior como rascunho; revise os campos, confira a prévia e emita a nova via. A via anterior e suas assinaturas ficam preservadas no histórico. A via corrigida recebe seu próprio número de emissão e precisa das assinaturas correspondentes antes da conclusão. Reabrir somente a inscrição preserva a via vigente já assinada, sem exigir outro certificado A1 quando a assinatura institucional já consta nela.
+
+A assistente integrada também pode localizar inscrições/contratos, preparar a reabertura, salvar correções e emitir uma nova via por meio das mesmas regras e permissões das telas. Alterações exigem a aprovação explícita do operador e ficam registradas na auditoria.
+
 ## Cobrança no contexto da matrícula
 
 O administrador pode gerar cobrança vinculada à inscrição ou à matrícula. Define valor, vencimento, descrição, Pix/boleto e se uma taxa avulsa é obrigatória para efetivar. O sistema exige responsável financeiro identificável e conta ASAAS habilitada; não cria pagamento fictício na ausência de credenciais.
@@ -58,4 +76,4 @@ O portal mostra cobrança e documento financeiro apenas para a conta autorizada 
 
 O portal atual atende inscrições e acompanhamento dos processos criados nesta versão. Não oferece automaticamente todos os prontuários históricos da escola nem portal acadêmico de notas/frequência. A rematrícula interna existente foi mantida; um novo processo público pode ser analisado e associado explicitamente a aluno existente, mas não há disparo massivo automático de rematrícula online para a base antiga.
 
-Pré-matrícula não produz histórico escolar acadêmico oficial, certificado de conclusão, assinatura ICP-Brasil/GOV.BR ou transmissão Educacenso. Esses itens não foram implementados nesta expansão.
+O envio da pré-matrícula não produz automaticamente histórico escolar acadêmico oficial, certificado de conclusão ou transmissão Educacenso. Contratos e assinaturas seguem as etapas de emissão, assinatura e conferência disponíveis no processo.

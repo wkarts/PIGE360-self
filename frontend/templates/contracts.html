@@ -8,6 +8,28 @@
   </div>
   <p v-if="state.loading" class="loading-strip" role="status">Carregando modelos…</p>
 
+  <section v-if="state.enrollment && ['issue','signatures'].includes(state.tab)" class="panel x-card" aria-label="Contratos da matrícula">
+    <div class="x-heading"><div><h3>Contratos desta matrícula</h3><p class="small muted">Reabra o contrato para corrigir um erro de preenchimento. As vias anteriores permanecem no histórico.</p></div><button class="btn btn-secondary small-button" type="button" :disabled="state.busy" @click="loadContracts">Atualizar contratos</button></div>
+    <p v-if="state.contractsError" class="alert error" role="alert">{{state.contractsError}}</p>
+    <p v-else-if="!state.contractRecords.length && !state.preparations.length" class="small muted">Nenhum contrato emitido para esta matrícula.</p>
+    <article v-for="preparation in state.preparations" :key="preparation.template_id+':'+preparation.template_version" class="x-line">
+      <span><strong>{{preparation.template_name}}</strong><small>Correção em preparação · modelo v{{preparation.template_version}} · próxima via {{preparation.issue_revision}}</small></span>
+      <button v-if="can('documents.generate')" class="btn btn-primary" type="button" :disabled="state.busy" @click="resumePreparation(preparation)">Continuar correção</button>
+    </article>
+    <details v-if="state.contractRecords.length" :open="!state.preparations.length"><summary>Vias emitidas · {{state.contractRecords.length}}</summary>
+      <article v-for="item in state.contractRecords" :key="item.id" class="x-line">
+        <span><strong>{{item.template_name}}</strong><small>Modelo v{{item.template_version}} · via {{item.issue_revision}} · {{contractStatus(item.signature_status)}} · {{item.superseded?'Via anterior preservada':'Via atual'}}</small></span>
+        <div class="actions"><button v-if="item.downloadable!==false" class="btn btn-secondary small-button" type="button" :disabled="state.busy" @click="downloadContract(item)">Baixar PDF</button><button v-if="item.can_reopen && can('documents.generate')" class="btn btn-secondary small-button" type="button" :disabled="state.busy" @click="beginReopenContract(item)">Reabrir contrato</button></div>
+      </article>
+    </details>
+    <form v-if="state.reopenTarget" class="x-form spaced" @submit.prevent="reopenContract" aria-label="Reabrir contrato para correção">
+      <h4>Reabrir {{state.reopenTarget.template_name}} · via {{state.reopenTarget.issue_revision}}</h4>
+      <p>O preenchimento será retomado nesta matrícula. A via anterior e suas assinaturas permanecerão preservadas; a via corrigida deverá ser assinada novamente.</p>
+      <label>Motivo da reabertura<textarea v-model="state.reopenReason" minlength="3" maxlength="1000" rows="2" required placeholder="Descreva o erro que precisa corrigir."></textarea></label>
+      <div class="actions"><button class="btn btn-primary" :disabled="state.busy||state.reopenReason.trim().length<3">Reabrir para corrigir</button><button class="btn btn-secondary" type="button" :disabled="state.busy" @click="state.reopenTarget=null;state.reopenReason=''">Voltar</button></div>
+    </form>
+  </section>
+
   <template v-if="state.tab==='templates'">
     <section v-if="!state.editing" class="panel x-card">
       <div class="x-heading"><div><h3>Biblioteca de modelos</h3><p class="muted">Modelos inativos continuam no histórico e deixam de aparecer para novas emissões.</p></div><div class="actions"><button v-if="can('academic.write')" class="btn btn-primary" type="button" @click="beginNew">+ Novo modelo</button><button v-if="can('academic.write')" class="btn btn-secondary" type="button" :disabled="state.busy" @click="useBuiltin">Usar modelo de serviços educacionais</button></div></div>
@@ -84,8 +106,9 @@
       <div v-if="state.enrollmentChoices.length && !state.enrollment" class="contract-results"><button v-for="enrollment in state.enrollmentChoices" :key="enrollment.id" type="button" @click="chooseEnrollment(enrollment)"><strong>{{enrollment.student_name}}</strong><small>{{enrollment.number}} · {{enrollment.year_name}} · {{enrollment.status}}</small></button></div>
     </section>
     <section v-if="state.enrollment" class="panel x-card">
-      <h3>2 · Selecionar modelo válido</h3><label class="field">Modelo<select :value="state.templateId" @change="selectTemplate"><option value="">Selecione um documento</option><option v-for="template in state.applicable" :key="template.id" :value="template.id">{{template.name}} · versão {{template.version}}</option></select></label>
-      <p v-if="!state.applicable.length" class="alert info spaced">Não há modelos ativos válidos para esta matrícula. Cadastre um modelo para o período na aba Modelos.</p>
+      <template v-if="state.correctionMode"><h3>2 · Contrato reaberto</h3><p>Modelo v{{state.templateVersion}} · preparação da via {{state.issueRevision}}. A correção utiliza a revisão vinculada ao contrato.</p><button type="button" class="btn btn-secondary" :disabled="state.busy" @click="leaveCorrection">Escolher outro modelo</button></template>
+      <template v-else><h3>2 · Selecionar modelo válido</h3><label class="field">Modelo<select :value="state.templateId" @change="selectTemplate"><option value="">Selecione um documento</option><option v-for="template in state.applicable" :key="template.id" :value="template.id">{{template.name}} · versão {{template.version}}</option></select></label>
+      <p v-if="!state.applicable.length" class="alert info spaced">Não há modelos ativos válidos para esta matrícula. Cadastre um modelo para o período na aba Modelos.</p></template>
     </section>
     <section v-if="state.enrollment && state.templateId" class="panel x-card">
       <h3>3 · Conferir e preencher</h3><p class="small muted">A prévia aplica os dados da escola, do aluno, da matrícula e dos responsáveis. Informe os campos ainda pendentes, como valores financeiros, data de assinatura e testemunhas. Dados automáticos já cadastrados devem ser corrigidos na ficha de origem.</p>
@@ -98,7 +121,7 @@
         <div class="actions"><button type="button" class="btn btn-secondary" @click="savePreparation" :disabled="state.busy">Salvar rascunho</button><span class="small muted">{{state.draftDirty?'Alterações ainda não salvas':'Rascunho desta matrícula e revisão'}}</span></div>
         <details class="contract-preview-toggle"><summary>Conferir conteúdo do documento</summary><div class="contract-paper panel" aria-label="Prévia do conteúdo preenchido"><div class="contract-paper-head"><img v-if="identity.logo_url" :src="identity.logo_url" :alt="'Logotipo de '+identity.display_name"><div><strong>{{identity.display_name}}</strong><small>Prévia de emissão · versão {{state.preview.template_version}}</small></div></div><div class="contract-paper-content preserve"><p v-if="state.preview.header">{{state.preview.header}}</p><p>{{state.preview.content}}</p><p v-if="state.preview.footer">{{state.preview.footer}}</p></div><div class="contract-paper-foot">{{identity.display_name}}</div></div></details>
         <label><input type="checkbox" v-model="state.identificationFooter">Incluir número do contrato, revisão e página no rodapé</label>
-        <div class="actions"><button type="button" class="btn btn-secondary" :disabled="state.busy || state.previewStale || !!state.preview.missing_fields.length" @click="downloadPdfPreview">Conferir papel timbrado em PDF</button><button v-if="can('documents.generate')" type="button" class="btn btn-primary" :disabled="state.busy || state.previewStale || !!state.preview.missing_fields.length" @click="issue">{{state.busy?'Emitindo…':'Emitir e baixar PDF'}}</button></div>
+        <div class="actions"><button type="button" class="btn btn-secondary" :disabled="state.busy || state.previewStale || !!state.preview.missing_fields.length" @click="downloadPdfPreview">Conferir papel timbrado em PDF</button><button v-if="can('documents.generate')" type="button" class="btn btn-primary" :disabled="state.busy || state.previewStale || !!state.preview.missing_fields.length" @click="issue">{{state.busy?'Emitindo…':state.correctionMode?'Emitir e baixar via corrigida':'Emitir e baixar PDF'}}</button></div>
       </div>
       <div v-if="state.issued" class="alert success"><span>Documento emitido e preservado na ficha do aluno.</span><button class="link-button" type="button" @click="downloadIssued">Baixar novamente</button></div>
     </section>

@@ -418,7 +418,8 @@ def render_table(school_name, title, columns, rows, *, summary=None, period='', 
                 if section.get('fields'):
                     # Caso longo: largura integral, com cabeçalho repetido se
                     # houver continuação; sem encolher ou suprimir campos.
-                    parts.extend([compact_data(section, width, full=True), Spacer(1, 4)])
+                    card = compact_data(section, width, full=True)
+                    parts.extend([KeepTogether([card]) if section.get('keep_together') else card, Spacer(1, 4)])
                 else:
                     heading = section_heading(section['title'])
                     heading.keepWithNext = True

@@ -12,6 +12,7 @@
         <fieldset class="report-watermark-options"><legend>Marca d’água da escola</legend>
           <label v-for="[key,label] in [['bulletins','Boletins'],['records','Fichas'],['diary','Diários'],['management','Relatórios gerenciais']]" :key="key"><input type="checkbox" v-model="kit.prefs.watermark_documents" :value="key"> {{ label }}</label>
         </fieldset>
+        <label>Declarações da ficha de matrícula<textarea v-model="kit.prefs.enrollment_declarations" maxlength="12000" rows="8" aria-describedby="enrollment-declarations-hint"></textarea><small id="enrollment-declarations-hint">Texto da escola impresso apenas na ficha de matrícula, junto à assinatura do responsável. Até 12.000 caracteres.</small></label>
         <button class="btn btn-primary" @click="savePreferences">Salvar padrões da escola</button>
       </div>
       <template v-if="permissions.canIssue"><h3>Emissão por matrícula</h3>

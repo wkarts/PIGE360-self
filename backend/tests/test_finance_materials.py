@@ -459,14 +459,15 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
     from app.config import settings
     from app.operations_models import Command, Barcode, SupplierCode
     from sqlalchemy.orm import Session
-    from sqlalchemy import create_engine, text
+    from sqlalchemy import MetaData, Table, create_engine, text
+    from app.db import now
     from conftest import ROOT
 
     url = "sqlite:///" + str(tmp_path / "upgrade.db")
     monkeypatch.setattr(settings(), "database_url", url)
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["0079_merge_assistant_operations"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["0081_enrollment_form_details"]
     command.upgrade(cfg, "0077_workshops")
     engine = create_engine(url)
     with Session(engine) as db:
@@ -509,6 +510,12 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
             starts_on=date(2026, 1, 1),
             ends_on=date(2026, 12, 31),
         )
+        # O turno legado precede os horários adicionados pela migração 0081.
+        # Refletir a tabela antiga evita inserir campos do modelo atual antes do upgrade.
+        shift = str(uuid4())
+        shifts = Table("shifts", MetaData(), autoload_with=db.connection())
+        db.execute(shifts.insert().values(id=shift, school_id=sid, name="Turno", active=True,
+                                         created_at=now(), updated_at=now(), version=1))
         group = add(
             m.ClassGroup,
             school_id=sid,
@@ -516,7 +523,7 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
             academic_year_id=year,
             grade_id=add(m.Grade, school_id=sid, name="Série"),
             unit_id=add(m.Unit, school_id=sid, name="Unidade"),
-            shift_id=add(m.Shift, school_id=sid, name="Turno"),
+            shift_id=shift,
         )
         diary = add(
             m.SchoolDiary,
@@ -554,6 +561,9 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
             and db.get(m.SchoolDiary, diary).notes == "Conteúdo anterior"
         )
         assert db.get(Catalog, activity).name == "Oficina preexistente"
+        upgraded_shift = db.get(m.Shift, shift)
+        assert upgraded_shift.name == "Turno" and upgraded_shift.active
+        assert upgraded_shift.entry_time == upgraded_shift.exit_time == ""
         assert not db.execute(text("PRAGMA foreign_key_check")).first()
     engine.dispose()
 

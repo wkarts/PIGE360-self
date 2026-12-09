@@ -105,7 +105,7 @@ def test_enrollment_form_allowed_draft_but_not_declaration(api):
     assert save(api.client, api.headers, {'display_name':api.school['name']}, files={'logo':('school.png',image(),'image/png')}).status_code == 200
     cats=api.catalogs();student=api.student(adult=True);e=api.enroll(student,cats['group'])
     issued=api.post('/students/'+student['id']+'/issued-documents',{'kind':'enrollment_form','enrollment_id':e['id']})
-    assert issued['template_version']=='3'
+    assert issued['template_version']=='4'
     response=api.get('/files/'+issued['file_id']+'/download')
     content=pdf_text(response)
     assert 'Ficha de matrícula' in content and 'rascunho' in content
