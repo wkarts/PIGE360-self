@@ -19,6 +19,7 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-manual-billing.py
     python scripts/e2e-finance-materials.py
     python scripts/e2e-enrollment-workspace.py
+    PIGE_EVIDENCE_DIR=ci-evidence/contract-reopening python scripts/e2e-contract-reopening.py
     python scripts/e2e-workshops.py
     python scripts/e2e-fiscal-signing.py
     python scripts/e2e-whitelabel.py

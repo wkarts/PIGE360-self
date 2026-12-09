@@ -2,7 +2,7 @@
 DOCUMENTS = [{'path': 'README.md',
   'title': 'Visão geral do PIGE360',
   'portals': ['manager'],
-  'version': '463f349e31e466da6253515c8cbc5f8d5f6df0ea5046a3f0bbc7f2903f2a86e3',
+  'version': '61b946977e6e936832f6d6be2ecb42094ee074e074aaf1bea4987029a56d6928',
   'text': '<picture>\n'
           '  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/branding/pige360/symbol.png" '
           'width="84" height="84">\n'
@@ -174,7 +174,13 @@ DOCUMENTS = [{'path': 'README.md',
           '\n'
           'O assistente apresenta consultas em tabelas, oferece o download nos cartões dos relatórios e distingue '
           'propostas aguardando aprovação de operações concluídas. O formulário de administração da IA permanece em '
-          'Sistema. Os resultados respeitam o portal, a escola, a unidade e o período selecionados.\n'},
+          'Sistema. Os resultados respeitam o portal, a escola, a unidade e o período selecionados.\n'
+          '\n'
+          'Contratos emitidos e inscrições online encerradas podem ser reabertos para corrigir erros humanos. A '
+          'interface e o assistente usam as mesmas operações, preservando matrícula, cobranças, documentos e '
+          'assinaturas anteriores. Consulte [reabertura de '
+          'contratos](docs/MODELOS-CONTRATUAIS.md#reabertura-para-correção) e [inscrição '
+          'online](docs/MATRICULA-ONLINE.md).\n'},
  {'path': 'docs/MANUAL-SECRETARIA.md',
   'title': 'Manual da Secretaria',
   'portals': ['manager'],
@@ -545,7 +551,7 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/assistant/ENTREGA.md',
   'title': 'Cobertura comprovada e limitações do adaptador',
   'portals': ['all'],
-  'version': 'e2dd9807cf3509d758fdeb29ad1fe85d56e970845b18b1f6fc956d78b9d30536',
+  'version': '032954727c7382e6d4777a2730536f86be6216ffb7396f84f2ffe94c002c54bb',
   'text': '# Assistente integrado — revisão para develop\n'
           '\n'
           'A revisão de respostas usa o SDK 0.8.0: resultados formatados localmente, arquivos com download '
@@ -593,21 +599,60 @@ DOCUMENTS = [{'path': 'README.md',
           'conversa privada do operador. Outro usuário da mesma escola não acessa mensagens, resultados, anexos ou '
           'avisos; perfil financeiro não ganha direito de criar aluno.\n'
           '\n'
-          'As 32 operações tipadas incluem Cadastro Único (pessoa/aluno/professor/colaborador), seis cadastros da '
-          'estrutura acadêmica, matrícula em rascunho/consulta, contexto familiar e agenda docente. Há provas de '
-          'criação/correção, versões concorrentes, permissões, reenvio sem duplicidade e filtros por unidade/ano. A '
-          'ficha individual também confere a matrícula no recorte e limita os vínculos devolvidos; a consulta manual '
-          'sem filtros mantém seu conteúdo completo. Matrícula não efetiva, assina contrato, cobra ou transmite '
-          'implicitamente. Consultas dos portais respeitam os vínculos nativos e abrangem a instituição autorizada; '
-          'recortes adicionais não suportados são recusados.\n'
+          'O catálogo reúne 46 operações tipadas: Cadastro Único (pessoa/aluno/professor/colaborador), seis cadastros '
+          'da estrutura acadêmica, matrícula em rascunho/consulta, contexto familiar, agenda docente, três relatórios '
+          'e o fluxo de reabertura e correção de inscrições e contratos. Há provas de criação/correção, versões '
+          'concorrentes, permissões, reenvio sem duplicidade e filtros por unidade/ano. A ficha individual também '
+          'confere a matrícula no recorte e limita os vínculos devolvidos; a consulta manual sem filtros mantém seu '
+          'conteúdo completo. Matrícula não efetiva, assina contrato, cobra ou transmite implicitamente. Consultas dos '
+          'portais respeitam os vínculos nativos e abrangem a instituição autorizada; recortes adicionais não '
+          'suportados são recusados.\n'
           '\n'
-          'Faltam ferramentas e provas por módulo para contratos/assinatura, pré-matrículas completas, '
-          'Diário/notas/presenças/boletins, oficinas, financeiro/ARGWS-CRM-Finance, materiais, protocolos, '
-          'comunicação, Educacenso, administração e outras operações listadas. As rotinas manuais permanecem '
-          'disponíveis. O catálogo parcial não é apresentado como cobertura integral. O chat usa o serviço de IA após '
-          'configuração; sem API habilitada informa a indisponibilidade da conversa. Não há modelo de IA local. A '
-          'prova de OCR usa PDF textual; OCR de imagens/digitalizações continua dependendo do worker/ferramentas '
-          'nativas e exige sua homologação pelo agente.\n'
+          'Faltam ferramentas e provas por módulo para assinatura/validação de contratos, demais etapas de '
+          'pré-matrículas, Diário/notas/presenças/boletins, oficinas, financeiro/ARGWS-CRM-Finance, materiais, '
+          'protocolos, comunicação, Educacenso, administração e outras operações listadas. O recorte de reabertura e '
+          'correção contratual está descrito abaixo. As rotinas manuais permanecem disponíveis. O catálogo parcial não '
+          'é apresentado como cobertura integral. O chat usa o serviço de IA após configuração; sem API habilitada '
+          'informa a indisponibilidade da conversa. Não há modelo de IA local. A prova de OCR usa PDF textual; OCR de '
+          'imagens/digitalizações continua dependendo do worker/ferramentas nativas e exige sua homologação pelo '
+          'agente.\n'
+          '\n'
+          '## Reabertura de inscrições e contratos\n'
+          '\n'
+          'O assistente integrado localiza inscrições pelo nome do aluno, número ou situação com `admissions.list`, '
+          'consulta seus dados e o contrato vinculado com `admissions.detail` e consulta as vias de uma matrícula com '
+          '`contracts.list`. As consultas respeitam a instituição, unidade e ano letivo da conversa; um destino '
+          'diferente deve ser informado explicitamente no escopo da operação.\n'
+          '\n'
+          'Para uma inscrição recusada ou com desistência, `admissions.reopen` devolve o mesmo registro para correção. '
+          'Para uma inscrição efetivada, o fluxo nativo abre a correção contratual e preserva o vínculo acadêmico. A '
+          'ação não cria outro aluno ou matrícula e não recalcula cobrança. A permissão e as condições da inscrição '
+          'são verificadas novamente antes de executar.\n'
+          '\n'
+          '`admissions.contract.reopen` reabre a via atual a partir da inscrição online. `contracts.reopen` recebe o '
+          'documento emitido e sua versão. Ambas preparam uma nova revisão de emissão da mesma matrícula, mantendo os '
+          'arquivos e as assinaturas anteriores no histórico. A correção do contrato online exige direção ou '
+          'administração, além das permissões de inscrição e documentos. A justificativa informada aparece na '
+          'auditoria nativa.\n'
+          '\n'
+          'O fluxo de correção usa `contracts.preparation.detail` para ler os valores e a versão do rascunho, '
+          '`contracts.preparation.save` para guardar os campos corrigidos, `contracts.preview` para conferir o texto e '
+          'suas pendências e `contracts.issue` para emitir a nova via. `contracts.templates.list` consulta os modelos '
+          'nativos disponíveis. Os valores obrigatórios, campos automáticos, modelo vinculado e regras de assinatura '
+          'seguem os serviços da aplicação. O assistente não modifica o modelo global ao corrigir o preenchimento de '
+          'uma matrícula.\n'
+          '\n'
+          'Cada escrita exige a prévia e a aprovação explícita do operador. Até essa aprovação, a proposta não altera '
+          'a inscrição, o contrato ou o rascunho. Alterações nas inscrições, rascunhos, modelos, documentos ou '
+          'assinaturas depois da prévia invalidam a aprovação anterior; o operador precisa conferir uma nova proposta. '
+          'O recibo privado evita repetir a execução da mesma operação. Consultas e a prévia textual não exigem '
+          'aprovação e não assinam documentos.\n'
+          '\n'
+          '`backend/tests/test_assistant_reopening.py` cobre catálogo/permissões, consulta por unidade/ano, reabertura '
+          'com aprovação, correção dos valores e nova emissão pelos serviços nativos, preservação do arquivo anterior, '
+          'isolamento da matrícula e invalidação da prévia quando inscrição, rascunho ou assinatura muda. A '
+          'homologação do chat com um provedor pago e da assinatura real da nova via continua independente desses '
+          'testes do adaptador.\n'
           '\n'
           '## Backup e limites operacionais\n'
           '\n'
@@ -2518,7 +2563,7 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/MATRICULA-ONLINE.md',
   'title': 'Matrícula online e atendimento da família',
   'portals': ['all'],
-  'version': '7eaa38905778f03dd662100c7c76badbca23288ba10937b5e7bbf8c88fc6f4b5',
+  'version': '73575db193b192fb6cc73620272167758a51de77208fe25e6379264786dae07e',
   'text': '# Matrícula online e atendimento da família\n'
           '\n'
           '## Processo público por escola\n'
@@ -2599,6 +2644,30 @@ DOCUMENTS = [{'path': 'README.md',
           'A inscrição aprovada não é automaticamente ativada apenas por pagar. A Secretaria conclui a conferência '
           'final. A matrícula interna e sua movimentação continuam disponíveis pelas telas já existentes.\n'
           '\n'
+          '## Reabrir para corrigir um erro humano\n'
+          '\n'
+          'Na ficha da inscrição, use **Reabrir inscrição para corrigir um erro**, informe a justificativa e confirme. '
+          'Inscrições indeferidas ou com desistência voltam para **Correção solicitada**, preservando número, dados, '
+          'anexos e mensagens. O responsável pode corrigir e reenviar pelo portal mesmo após o prazo original do '
+          'processo publicado.\n'
+          '\n'
+          'Uma inscrição efetivada pode ser reaberta pela Direção/Administração com permissão de matrícula. Ela volta '
+          'para a etapa de conferência e exibe **Concluir correção**. O vínculo acadêmico, sua situação atual, a vaga, '
+          'cobranças, comprovante e histórico permanecem preservados; concluir a correção não matricula novamente nem '
+          'reativa uma matrícula suspensa ou concluída.\n'
+          '\n'
+          'Para corrigir os dados de uma via emitida, use **Reabrir contrato para corrigir os dados** na inscrição, ou '
+          'consulte as vias em **Modelos e contratos** e escolha **Reabrir contrato**. A justificativa é obrigatória. '
+          'O sistema recupera o preenchimento anterior como rascunho; revise os campos, confira a prévia e emita a '
+          'nova via. A via anterior e suas assinaturas ficam preservadas no histórico. A via corrigida recebe seu '
+          'próprio número de emissão e precisa das assinaturas correspondentes antes da conclusão. Reabrir somente a '
+          'inscrição preserva a via vigente já assinada, sem exigir outro certificado A1 quando a assinatura '
+          'institucional já consta nela.\n'
+          '\n'
+          'A assistente integrada também pode localizar inscrições/contratos, preparar a reabertura, salvar correções '
+          'e emitir uma nova via por meio das mesmas regras e permissões das telas. Alterações exigem a aprovação '
+          'explícita do operador e ficam registradas na auditoria.\n'
+          '\n'
           '## Cobrança no contexto da matrícula\n'
           '\n'
           'O administrador pode gerar cobrança vinculada à inscrição ou à matrícula. Define valor, vencimento, '
@@ -2621,8 +2690,9 @@ DOCUMENTS = [{'path': 'README.md',
           'explicitamente a aluno existente, mas não há disparo massivo automático de rematrícula online para a base '
           'antiga.\n'
           '\n'
-          'Pré-matrícula não produz histórico escolar acadêmico oficial, certificado de conclusão, assinatura '
-          'ICP-Brasil/GOV.BR ou transmissão Educacenso. Esses itens não foram implementados nesta expansão.\n'},
+          'O envio da pré-matrícula não produz automaticamente histórico escolar acadêmico oficial, certificado de '
+          'conclusão ou transmissão Educacenso. Contratos e assinaturas seguem as etapas de emissão, assinatura e '
+          'conferência disponíveis no processo.\n'},
  {'path': 'docs/INTEGRACAO-CRM.md',
   'title': 'Ponte opcional PIGE360 ↔ ARGWS-CRM, contrato v1',
   'portals': ['manager'],
@@ -2790,7 +2860,7 @@ DOCUMENTS = [{'path': 'README.md',
  {'path': 'docs/MODELOS-CONTRATUAIS.md',
   'title': 'Modelos de contratos e documentos por matrícula',
   'portals': ['manager'],
-  'version': 'c56cc55ece19b4280b0faeb5084ca5a79637d83900d5ecfbfb9cbdd201a3365b',
+  'version': 'fe47fb1e1496e4b4efc557e9105bf9018d1c032333107eef9ccb12d12dfa045c',
   'text': '# Modelos de contratos e documentos por matrícula\n'
           '\n'
           'Cada escola administra seus próprios modelos. O sistema não inclui dados de alunos,\n'
@@ -2836,12 +2906,13 @@ DOCUMENTS = [{'path': 'README.md',
           '- Valores automáticos não podem ser trocados por outro valor no pedido de emissão;\n'
           '  é preciso corrigir o cadastro de origem. Campos financeiros, testemunhas e\n'
           '  outros campos definidos no modelo são preenchidos manualmente na prévia.\n'
-          '- Campo vazio deixa o marcador pendente e impede a emissão. Para apenas um\n'
-          '  contratante, use um modelo sem o bloco do segundo contratante.\n'
+          '- Somente os campos marcados como obrigatórios impedem a emissão quando vazios.\n'
+          '  Os opcionais não preenchidos são omitidos, sem imprimir nomes de variáveis nem inventar valores.\n'
           '- A primeira emissão por modelo, versão e matrícula fica preservada. Uma nova\n'
           '  requisição com o mesmo conteúdo retorna o documento existente. Para alterar\n'
-          '  dados depois da emissão, edite o modelo, criando a próxima versão, e emita\n'
-          '  novamente. O PDF anterior e seu snapshot não mudam.\n'
+          '  dados depois da emissão, use **Reabrir contrato**, informe o motivo e corrija\n'
+          '  o preenchimento. A nova via usa a mesma revisão do modelo e o mesmo número CTR;\n'
+          '  o PDF anterior, seu snapshot e suas assinaturas não mudam.\n'
           '- Cada salvamento conserva uma revisão imutável, com hash SHA-256. Uma inscrição\n'
           '  aprovada pode congelar `template_id`, `template_version` e esse hash, e emitir\n'
           '  exatamente aquela revisão mesmo após alterações no editor.\n'
@@ -2855,7 +2926,40 @@ DOCUMENTS = [{'path': 'README.md',
           'separadas por ` | `. Não executa macros nem reproduz automaticamente marcas\n'
           "d'água, imagens, tabelas com mesclagem ou formatação avançada do Word. Confira\n"
           'e ajuste o texto, associe o papel timbrado separadamente e examine o PDF de\n'
-          'prévia antes de ativar e emitir. O formato final dos emitidos é PDF.\n'},
+          'prévia antes de ativar e emitir. O formato final dos emitidos é PDF.\n'
+          '\n'
+          '## Reabertura para correção\n'
+          '\n'
+          'Na preparação do contrato da matrícula, a lista de vias emitidas oferece **Reabrir contrato**. Informe o '
+          'motivo e confirme. O preenchimento reaparece com os valores manuais anteriores; os dados automáticos são '
+          'relidos dos cadastros. Se sair da tela, use **Continuar correção** para retomar o rascunho.\n'
+          '\n'
+          'Na inscrição online, use **Reabrir contrato** na etapa do contrato. Para retomar uma inscrição encerrada, '
+          'use **Reabrir inscrição**. Uma inscrição recusada ou desistida retorna para ajustes no portal; uma '
+          'efetivada retorna para correção na escola. **Concluir correção** preserva a situação acadêmica, cobranças e '
+          'comprovante existentes. A alteração do contrato exige as assinaturas da nova via; a assinatura anterior '
+          'permanece vinculada ao PDF original.\n'
+          '\n'
+          '- `GET /enrollments/{id}/contracts` lista as vias e preparações pendentes.\n'
+          '- `POST /issued-documents/{id}/reopen` recebe `version` e `reason` (3 a 1.000 caracteres).\n'
+          '- `POST /admissions/{id}/reopen` e `POST /admissions/{id}/contract-reopen` recebem a versão da inscrição e '
+          'o motivo.\n'
+          '- Prévia, preparação e emissão usam `issue_revision`. Uma tela desatualizada recebe 409 e deve recarregar a '
+          'preparação vigente.\n'
+          '\n'
+          'A reabertura incrementa a via da matrícula, sem alterar a revisão geral do modelo nem afetar contratos de '
+          'outros alunos. O modelo congelado pode ser corrigido mesmo após seu prazo de vigência. A emissão seguinte '
+          'mantém o CTR e identifica **Via corrigida N**. Comandos repetidos ou versões antigas não criam vias '
+          'duplicadas.\n'
+          '\n'
+          'As permissões existentes de leitura/emissão controlam a operação. No processo online, a reabertura '
+          'contratual exige também permissão de inscrições e Direção/Administração. O assistente integrado consulta '
+          'contratos e inscrições, prepara o preenchimento e propõe reabertura ou emissão para aprovação, executando '
+          'os mesmos serviços com escopo e permissões do usuário. Toda reabertura registra motivo e autor na '
+          'auditoria.\n'
+          '\n'
+          'A migração `0080_contract_reopening` inicia os registros existentes na via 1. O downgrade só é permitido '
+          'antes de usar o recurso, para evitar perda do histórico de correções.\n'},
  {'path': 'docs/assistant/CONVERSA-CONTEXTO.md',
   'title': 'Conversa progressiva, janela móvel e destino por unidade/ano',
   'portals': ['all'],

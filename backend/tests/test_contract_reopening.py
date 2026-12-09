@@ -68,6 +68,10 @@ def test_reopen_keeps_manual_values_reads_corrected_registry_and_does_not_change
     assert correction['issue_revision'] == 2
     assert correction['values']['financeiro.valor_parcela'] == '840,00'
     assert 'aluno.nome' not in correction['values']
+    pending_admission = api.get('/admissions/' + admission['id'])
+    assert pending_admission['status'] == 'approved'
+    assert pending_admission['contract_correction_open'] is False
+    assert pending_admission['enrollment']['status'] == 'draft'
     pending = api.get(listing_path)
     assert pending['items'][0]['superseded'] is True
     assert pending['items'][0]['can_reopen'] is False
