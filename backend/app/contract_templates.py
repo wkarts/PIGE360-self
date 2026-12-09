@@ -72,6 +72,8 @@ FIELDS = [
     ('contratante2.cidade', 'Cidade do contratante II', 'cadastro'),
     ('contratante2.uf', 'UF do contratante II', 'cadastro'),
     ('contratante2.email', 'E-mail do contratante II', 'cadastro'),
+    ('financeiro.valor_matricula', 'Valor da matrícula', 'manual'),
+    ('financeiro.valor_contraturno', 'Valor do contraturno', 'manual'),
     ('financeiro.anuidade', 'Valor da anuidade', 'manual'),
     ('financeiro.parcelas', 'Número de parcelas', 'manual'),
     ('financeiro.valor_parcela', 'Valor da parcela', 'manual'),
@@ -162,6 +164,7 @@ class RenderInput(BaseModel):
     template_version: int | None = Field(default=None, ge=1)
     issue_revision: int | None = Field(default=None, ge=1)
     identification_footer: bool = False
+    confirm_without_values: bool = Field(default=False, strict=True)
     values: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode='after')
@@ -175,6 +178,7 @@ class RenderInput(BaseModel):
 
 class IssueInput(RenderInput):
     enrollment_id: str
+    notify_family: bool = Field(default=False, strict=True)
     idempotency_key: str | None = Field(default=None, min_length=8, max_length=120, pattern=r'^[A-Za-z0-9._:-]+$')
 
 
@@ -327,7 +331,9 @@ def _available_fields(db, school, template):
 
 
 def _render_with_context(db, school, template, enrollment, supplied, actor=None):
-    available = _available_fields(db, school, template)
+    mapped = _available_fields(db, school, template)
+    supplemental_keys = {'financeiro.valor_matricula', 'financeiro.valor_contraturno'} if _is_contract_kind(template.kind) else set()
+    available = mapped | supplemental_keys
     if available & {'aluno.'+key for key in STUDENT_FORM_FIELDS}:
         if actor is None:fail(403,'Acesso à ficha do aluno necessário para preencher estes campos.')
         require(actor,'students.read')
@@ -373,6 +379,8 @@ def _render_with_context(db, school, template, enrollment, supplied, actor=None)
     values={**official, **normalized}
     result=_render(template,values)
     result['variables']={key:str(values.get(key,'') or '').strip() for key in sorted(available)}
+    result['supplemental_financial_values'] = {key:result['variables'][key] for key in sorted(supplemental_keys - mapped)
+                                             if result['variables'][key]}
     result['missing_fields']=[key for key,value in result['variables'].items() if not value and options.get(key, {}).get('required', False)]
     result['omitted_fields']=[key for key,value in result['variables'].items() if not value and key not in result['missing_fields']]
     result['field_meta']={key:{'label':labels.get(key,key), 'input_type':input_type(key,options),
@@ -682,13 +690,53 @@ def preparation_revision(db, school_id, template, enrollment_id, expected=None):
     return revision
 
 
+FINANCIAL_AMOUNTS = ('financeiro.valor_matricula', 'financeiro.anuidade',
+                     'financeiro.valor_parcela', 'financeiro.valor_contraturno')
+
+
+def financial_review(db, school_id, template, enrollment_id, revision, preview):
+    if not enrollment_id or not _is_contract_kind(template.kind):
+        return None
+    previous = db.scalar(select(m.IssuedDocument).where(
+        m.IssuedDocument.school_id == school_id, m.IssuedDocument.enrollment_id == enrollment_id,
+        m.IssuedDocument.template_id == template.id,
+        m.IssuedDocument.template_version == str(template.version),
+        m.IssuedDocument.issue_revision == revision - 1,
+        m.IssuedDocument.superseded_at.is_not(None), m.IssuedDocument.history_removed_at.is_(None),
+    ).order_by(m.IssuedDocument.superseded_at.desc(), m.IssuedDocument.id.desc())) if revision > 1 else None
+    old = (previous.snapshot or {}).get('variables', {}) if previous else {}
+    variables = preview['variables']
+    mapped_amounts = [key for key in FINANCIAL_AMOUNTS if key in variables]
+    labels = {key:label for key,label,_ in FIELDS}
+    return {'without_values': not any(variables.get(key) for key in mapped_amounts),
+            'amount_fields_mapped': bool(mapped_amounts),
+            'rows': [{'key':key, 'label':labels.get(key,key), 'previous':old.get(key,''),
+                      'current':variables.get(key,''), 'mapped':key in variables}
+                     for key in dict.fromkeys(('financeiro.valor_matricula', *variables, *old))
+                     if key.startswith('financeiro.')],
+            'previous_issue_revision':previous.issue_revision if previous else None}
+
+
+def review_issuance(db, school_id, template, enrollment_id, revision, preview, confirmed):
+    review = financial_review(db, school_id, template, enrollment_id, revision, preview)
+    if review and review['without_values'] and not confirmed:
+        fail(422, 'O modelo não recebeu valores financeiros. Confirme a opção Emitir sem valores informados ou volte ao preenchimento.')
+    if review and review['without_values']:
+        preview['financial_disclosure'] = True
+    return review
+
+
 @router.post('/document-templates/{template_id}/preview')
 def preview_template(template_id: str, data: RenderInput, db: DB, user: Actor, school: Scope):
     require(user, 'documents.read')
     obj = _versioned_template(db, scoped(db, m.DocumentTemplate, template_id, school.id), data.template_version)
     enrollment = scoped(db, m.Enrollment, data.enrollment_id, school.id) if data.enrollment_id else None
     revision = preparation_revision(db, school.id, obj, data.enrollment_id, data.issue_revision)
-    return {**_render_with_context(db, school, obj, enrollment, data.values, user), 'issue_revision': revision}
+    preview = _render_with_context(db, school, obj, enrollment, data.values, user)
+    admission = db.scalar(select(m.Admission.id).where(m.Admission.school_id==school.id,
+        m.Admission.enrollment_id==enrollment.id)) if enrollment else None
+    return {**preview, 'issue_revision': revision, 'can_notify_family': bool(admission),
+            'financial_review': financial_review(db,school.id,obj,data.enrollment_id,revision,preview)}
 
 
 @router.post('/document-templates/{template_id}/preview.pdf')
@@ -701,12 +749,17 @@ def preview_pdf(template_id: str, data: RenderInput, db: DB, user: Actor, school
     preview = _render_with_context(db, school, obj, enrollment, data.values, user)
     if preview['missing_fields']:
         fail(422, 'Preencha os campos obrigatórios antes de gerar o PDF: ' + ', '.join(preview['field_meta'][key]['label'] for key in preview['missing_fields']))
+    review = financial_review(db,school.id,obj,data.enrollment_id,issue_revision,preview)
+    if review and review['without_values']:
+        preview['financial_disclosure'] = True
     if obj.letterhead_file_id:
         preview['letterhead_file'] = scoped(db, m.FileRecord, obj.letterhead_file_id, school.id)
     pdf = template_pdf(db, school, obj, preview)
     if _is_contract_kind(obj.kind):
         from .contract_presentation import prepare_contract
-        pdf = prepare_contract(pdf, 'PRÉVIA', obj.version, data.identification_footer, issue_revision=issue_revision)
+        pdf = prepare_contract(pdf, 'PRÉVIA', obj.version, data.identification_footer, issue_revision=issue_revision,
+                               financial_disclosure=bool(preview.get('financial_disclosure')),
+                               supplemental_values=preview['supplemental_financial_values'])
     return Response(pdf, media_type='application/pdf',
                     headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
 
@@ -722,8 +775,12 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
          'revision_sha256': obj.revision_sha256,
          'enrollment': enrollment.id, 'values': data.values,
          **({'issue_revision': issue_revision} if issue_revision > 1 else {}),
+         **({'confirm_without_values': True} if data.confirm_without_values else {}),
          **({'identification_footer': True} if data.identification_footer else {})}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    admission = db.scalar(select(m.Admission).where(m.Admission.enrollment_id==enrollment.id))
+    admission = db.scalar(select(m.Admission).where(m.Admission.school_id==school.id,
+        m.Admission.enrollment_id==enrollment.id))
+    if data.notify_family and (not admission or not _is_contract_kind(obj.kind)):
+        fail(422, 'Não há inscrição vinculada para avisar a família deste documento.')
     ensure_bound_contract(db, school, obj, enrollment)
     applicant_first = bool(admission and admission.contract_signing_order=='applicant_first'
         and admission.contract_template_id==obj.id)
@@ -738,6 +795,7 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
         if not applicant_first and _is_contract_kind(obj.kind) and existing.signature_status == 'unsigned':
             from .contract_signatures import auto_sign_issued_document
             auto_sign_issued_document(db, existing, user.id, request)
+        if data.notify_family: notify_publication(db, request, user, school, existing, admission)
         result = output(existing, ('snapshot',))
         return {**result, 'template_name': existing.snapshot.get('template_name', ''), 'replayed': True}
     issued_for_version = db.scalar(select(m.IssuedDocument).where(
@@ -754,6 +812,7 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
             if not applicant_first and _is_contract_kind(obj.kind) and issued_for_version.signature_status == 'unsigned':
                 from .contract_signatures import auto_sign_issued_document
                 auto_sign_issued_document(db, issued_for_version, user.id, request)
+            if data.notify_family: notify_publication(db, request, user, school, issued_for_version, admission)
             return {**output(issued_for_version, ('snapshot',)),
                     'template_name': issued_for_version.snapshot.get('template_name', ''), 'replayed': True}
         fail(409, 'Esta via já foi emitida com outros dados. Use Reabrir contrato para corrigir o preenchimento.')
@@ -769,6 +828,7 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
     preview = _render_with_context(db, school, obj, enrollment, data.values, user)
     if preview['missing_fields']:
         fail(422, 'Preencha os campos pendentes: ' + ', '.join(preview['missing_fields']))
+    review_issuance(db,school.id,obj,enrollment.id,issue_revision,preview,data.confirm_without_values)
     if obj.letterhead_file_id:
         preview['letterhead_file'] = scoped(db, m.FileRecord, obj.letterhead_file_id, school.id)
     request_hash = hashlib.sha256(json.dumps({'template': obj.id, 'version': obj.version,
@@ -782,9 +842,11 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
         contract_number = (previous.snapshot or {}).get('contract_number') if previous else None
         contract_number = contract_number or number(db, school.id, 'contract', 'CTR')
         pdf = prepare_contract(pdf, contract_number, obj.version, data.identification_footer,
-                               issue_revision=issue_revision)
+                               issue_revision=issue_revision, financial_disclosure=bool(preview.get('financial_disclosure')),
+                               supplemental_values=preview['supplemental_financial_values'])
         presentation = {'contract_number': contract_number, 'institutional_signature_field': SCHOOL_FIELD,
-                        'identification_footer': data.identification_footer}
+                        'identification_footer': data.identification_footer,
+                        'issued_without_financial_values': bool(preview.get('financial_disclosure'))}
     stored = write_file(db, school.id, user.id, f'modelo-{obj.id}-matricula-{enrollment.number}.pdf', 'application/pdf', pdf)
     issued = m.IssuedDocument(school_id=school.id, student_id=enrollment.student_id,
                               enrollment_id=enrollment.id, kind='template', file_id=stored.id,
@@ -812,7 +874,46 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
     audit(db, request, user, 'document_template.issued', issued, school.id,
           {'template_id': obj.id, 'template_version': obj.version, 'issue_revision': issue_revision,
            'replaces_document_id': previous.id if previous else None, 'sha256': stored.sha256})
+    if data.notify_family: notify_publication(db,request,user,school,issued,admission)
     return {**output(issued, ('snapshot',)), 'template_name': obj.name, 'replayed': False}
+
+
+def notify_publication(db, request, user, school, issued, admission):
+    from .admissions import current_contract
+    from .contract_signatures import ensure_current_contract
+    from .integration_core import admission_notification
+    from .portal import add_message
+    require(user, 'admissions.write')
+    if not admission or admission.status not in ('approved','enrolled'):
+        fail(409, 'Não há inscrição apta para receber o aviso.')
+    current = current_contract(db, admission)
+    if (not current or current.id != issued.id or
+            (issued.snapshot or {}).get('template_revision_sha256') != admission.contract_template_revision_sha256):
+        fail(409, 'Apenas o contrato atual da inscrição pode ser divulgado.')
+    ensure_current_contract(db,issued)
+    if admission.contract_signing_order != 'applicant_first' and issued.signature_status == 'unsigned':
+        fail(409, 'A via ainda não está disponível para a família. Confira a assinatura da escola.')
+    if db.scalar(select(m.AuditEvent.id).where(m.AuditEvent.school_id==school.id,
+            m.AuditEvent.entity_id==issued.id, m.AuditEvent.action=='contract.family_notice_requested').limit(1)):
+        return {'noticed': True, 'replayed': True}
+    message = 'Uma nova via do contrato está disponível. Confira o documento e as orientações de assinatura no portal.'
+    add_message(db,admission,message,'contract_published',user=user)
+    admission_notification(db,admission,message,'contract-published-'+issued.id)
+    audit(db,request,user,'contract.family_notice_requested',issued,school.id,
+          {'admission_id':admission.id, 'issue_revision':issued.issue_revision})
+    return {'noticed': True, 'replayed': False}
+
+
+@router.post('/issued-documents/{document_id}/notify-family')
+def notify_issued_contract(document_id: str, db: DB, user: Actor, school: Scope, request: Request):
+    require(user,'documents.generate')
+    lock_school(db,school.id)
+    issued = scoped(db,m.IssuedDocument,document_id,school.id)
+    if not _is_contract_kind((issued.snapshot or {}).get('template_kind','')):
+        fail(409,'Selecione um contrato.')
+    admission = db.scalar(select(m.Admission).where(m.Admission.school_id==school.id,
+        m.Admission.enrollment_id==issued.enrollment_id)) if issued.enrollment_id else None
+    return notify_publication(db,request,user,school,issued,admission)
 
 
 @router.get('/issued-documents/{document_id}/verification')
@@ -944,7 +1045,10 @@ def save_preparation(template_id: str, data: PreparationInput, db: DB, user: Act
     scoped(db, m.Enrollment, data.enrollment_id, school.id)
     template = _versioned_template(db, scoped(db, m.DocumentTemplate, template_id, school.id), data.template_version)
     preparation_revision(db, school.id, template, data.enrollment_id, data.issue_revision)
-    if set(data.values) - _available_fields(db, school, template): fail(422, 'O rascunho contém campos ausentes neste modelo.')
+    allowed = _available_fields(db, school, template)
+    if _is_contract_kind(template.kind):
+        allowed |= {'financeiro.valor_matricula', 'financeiro.valor_contraturno'}
+    if set(data.values) - allowed: fail(422, 'O rascunho contém campos ausentes neste modelo.')
     row = db.scalar(select(m.ContractPreparationDraft).where(m.ContractPreparationDraft.school_id == school.id,
         m.ContractPreparationDraft.enrollment_id == data.enrollment_id, m.ContractPreparationDraft.template_id == template_id,
         m.ContractPreparationDraft.template_version == template.version))

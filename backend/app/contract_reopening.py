@@ -61,6 +61,9 @@ def enrollment_contracts(enrollment_id: str, db: DB, user: Actor, school: Scope)
         preparations.append({'template_id': draft.template_id, 'template_version': draft.template_version,
             'template_name': frozen.name, 'issue_revision': draft.issue_revision,
             'version': draft.version, 'values': draft.values})
+    notified_ids = set(db.scalars(select(m.AuditEvent.entity_id).where(m.AuditEvent.school_id==school.id,
+        m.AuditEvent.action=='contract.family_notice_requested',
+        m.AuditEvent.entity_id.in_([doc.id for doc in documents])))) if documents else set()
     items = []
     for document in documents:
         if not _is_contract(db, document):
@@ -70,6 +73,11 @@ def enrollment_contracts(enrollment_id: str, db: DB, user: Actor, school: Scope)
             and str(row['template_version']) == document.template_version for row in preparations)
         items.append({'id': document.id, 'version': document.version, 'template_id': document.template_id,
             'template_version': document.template_version, 'issue_revision': document.issue_revision,
+            'can_notify_family': bool(admission and 'admissions.write' in permissions and 'documents.generate' in permissions
+                and not access['superseded'] and document.id not in notified_ids
+                and (admission.contract_signing_order=='applicant_first' or document.signature_status!='unsigned')
+                and (admission.contract_template_id, str(admission.contract_template_version)) ==
+                    (document.template_id, document.template_version)),
             'template_name': (document.snapshot or {}).get('template_name', ''),
             'contract_number': (document.snapshot or {}).get('contract_number', ''),
             'signature_status': document.signature_status, 'created_at': document.created_at,
@@ -97,7 +105,7 @@ def reopen_contract(document_id: str, data: ContractReopenInput, db: DB, user: A
         if admission.status not in {'approved', 'enrolled'}:
             fail(409, 'Reabra e confira a inscrição antes de corrigir seu contrato.')
     template = _versioned_template(db, scoped(db, m.DocumentTemplate, document.template_id, school.id), int(document.template_version))
-    available = _available_fields(db, school, template)
+    available = _available_fields(db, school, template) | {'financeiro.valor_matricula', 'financeiro.valor_contraturno'}
     signer_id = (admission.guardian_snapshot or {}).get('signer_person_id') if admission else None
     official = _context(db, school, enrollment, signer_id)
     # Valores manuais são recuperados; campos cadastrais serão lidos novamente na prévia.
@@ -127,7 +135,7 @@ def reopen_contract(document_id: str, data: ContractReopenInput, db: DB, user: A
             admission.contract_correction_open = True
         admission.reviewed_by = user.id; admission.version += 1
         from .portal import add_message
-        add_message(db, admission, 'Contrato reaberto para correção: ' + data.reason, kind='reopened', user=user)
+        add_message(db, admission, 'Contrato reaberto para correção: ' + data.reason, kind='reopened', user=user, internal=True)
         audit(db, request, user, 'admission.contract_reopened', admission, school.id,
             {'reason': data.reason, 'previous_status': before, 'issued_document_id': document.id,
              'issue_revision': revision, 'enrollment_id': enrollment.id})

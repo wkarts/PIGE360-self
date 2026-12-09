@@ -274,7 +274,7 @@ def test_contract_without_online_admission_reopens_and_keeps_original_school_sig
         'name': 'Contrato da matrícula manual', 'kind': 'educational_contract',
         'body': 'Contrato de {{aluno.nome}}.', 'require_signature': True,
     })
-    payload = {'enrollment_id': enrollment['id'], 'template_version': template['version'], 'issue_revision': 1}
+    payload = {'enrollment_id': enrollment['id'], 'template_version': template['version'], 'issue_revision': 1, 'confirm_without_values': True}
     first = api.post('/document-templates/' + template['id'] + '/issue', payload)
     assert first['signature_status'] == 'company_signed'
     signature = api.get('/issued-documents/' + first['id'] + '/signatures')

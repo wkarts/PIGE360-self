@@ -8,7 +8,7 @@ namespace PigeContracts {
   type Preview=PigeContractFields.Preview;
   type ImportResult={name:string;header?:string;body:string;footer?:string;warnings:string[];placeholders:string[]};
   type Enrollment=Row&{student_id:string;student_name:string;number:string;year_name:string;status:string};
-  type IssuedContract=Row&{file_id?:string;template_id:string;template_version:string;issue_revision:number;template_name:string;signature_status:string;superseded:boolean;can_reopen:boolean;correction_pending?:boolean;downloadable?:boolean};
+  type IssuedContract=Row&{file_id?:string;template_id:string;template_version:string;issue_revision:number;template_name:string;signature_status:string;superseded:boolean;can_reopen:boolean;correction_pending?:boolean;downloadable?:boolean;can_notify_family?:boolean};
   type Preparation={template_id:string;template_version:number;issue_revision:number;template_name:string;version:number;values:Record<string,string>};
   type ContractList={items:IssuedContract[];preparations:Preparation[]};
   type Props={schoolId:string;permissions:string[];role:string;enrollmentId?:string;issuedId?:string};
@@ -25,7 +25,7 @@ namespace PigeContracts {
       docxPrepared:false,docxPreviewed:false,importWarnings:[] as string[],importFileName:'',letterheadName:'',letterheadUrl:'',
       enrollmentSearch:'',enrollmentChoices:[] as Enrollment[],enrollment:null as Enrollment|null,
       templateId:'',values:{} as Record<string,string>,preview:null as Preview|null,identificationFooter:false,previewStale:false,
-      draftVersion:0,issueRevision:1,templateVersion:0,correctionMode:false,contractRecords:[] as IssuedContract[],preparations:[] as Preparation[],contractsError:'',reopenTarget:null as IssuedContract|null,reopenReason:'',draftDirty:false,previewVisible:false,issued:null as (Row&{file_id:string;template_name?:string})|null
+      draftVersion:0,issueRevision:1,templateVersion:0,correctionMode:false,contractRecords:[] as IssuedContract[],preparations:[] as Preparation[],contractsError:'',reopenTarget:null as IssuedContract|null,reopenReason:'',draftDirty:false,previewVisible:false,confirmWithoutValues:false,issued:null as (Row&{file_id:string;template_name?:string})|null
     });
     const identity=PigeInstitution.state;
     let letterheadFile:File|null=null;
@@ -83,6 +83,7 @@ namespace PigeContracts {
       if(disposed||state.enrollment?.id!==enrollment.id)return;
       state.draftVersion=draft.version;state.issueRevision=draft.issue_revision||preparation.issue_revision;state.values=draft.values||{};state.draftDirty=false;preparedTemplateId=preparation.template_id;
       state.preview=await PigeAPI.post<Preview>(base()+'/document-templates/'+preparation.template_id+'/preview',renderContext());
+      state.confirmWithoutValues=false;
       state.previewStale=false;
     }
     async function leaveCorrection():Promise<void>{
@@ -237,26 +238,32 @@ namespace PigeContracts {
     function displayValue(key:string):string{return Object.prototype.hasOwnProperty.call(state.values,key)?state.values[key]:str(state.preview?.variables?.[key]);}
     function automaticValue(key:string):boolean{return fieldMeta(key).automatic;}
     function setValue(key:string,event:Event):void{setFieldValue(key,(event.target as HTMLInputElement).value);}
-    function setFieldValue(key:string,value:string):void{state.values[key]=value;state.previewStale=true;state.draftDirty=true;state.issued=null;}
+    function setFieldValue(key:string,value:string):void{state.confirmWithoutValues=false;state.values[key]=value;state.previewStale=true;state.draftDirty=true;state.issued=null;}
     function fieldMeta(key:string):PigeContractFields.Meta{return PigeContractFields.meta(state.preview,key,fieldLabel(key));}
     function groupKeys(name:string,automatic=false):string[]{return previewKeys().filter(key=>PigeContractFields.group(key)===name&&automaticValue(key)===automatic);}
     function variableOptions(key:string):PigeContractFields.Options{return state.draft.field_options[key]||(state.draft.field_options[key]={required:false,input_type:PigeContractFields.infer(key)});}
     async function savePreparation():Promise<void>{if(!state.enrollment||!state.templateId)return;await run(async()=>{const result=await PigeAPI.request<{version:number}>(base()+'/document-templates/'+state.templateId+'/preparation',{method:'PUT',body:JSON.stringify({...renderContext(),version:state.draftVersion})});state.draftVersion=result.version;state.draftDirty=false;state.notice='Rascunho salvo nesta matrícula e revisão.';});}
     async function preview():Promise<void>{if(!state.templateId||!state.enrollment)return;await run(async()=>{
       if(!state.preview){const draft=await PigeAPI.request<{version:number;issue_revision:number;values:Record<string,string>}>(base()+'/document-templates/'+state.templateId+'/preparation?'+new URLSearchParams({enrollment_id:state.enrollment!.id,...(state.templateVersion?{template_version:String(state.templateVersion)}:{})}));state.draftVersion=draft.version;state.issueRevision=draft.issue_revision||1;state.values=draft.values||{};}
+      state.confirmWithoutValues=false;
       state.preview=await PigeAPI.post<Preview>(base()+'/document-templates/'+state.templateId+'/preview',renderContext());
       state.previewStale=false;state.issued=null;
     });}
-    async function issue():Promise<void>{if(!state.templateId||!state.enrollment||!state.preview)return;await run(async()=>{
+    async function issue(notifyFamily=false):Promise<void>{if(!state.templateId||!state.enrollment||!state.preview)return;await run(async()=>{
       if(state.previewStale||state.preview?.missing_fields?.length){throw new Error('Preencha os campos pendentes e gere uma nova prévia antes de emitir.');}
       const template=state.applicable.find(item=>item.id===state.templateId);
       if(!state.correctionMode&&(!template||!template.active))throw new Error('Selecione um modelo ativo para esta matrícula.');
-      const result=await PigeAPI.post<Row&{file_id:string;template_name?:string;signature_status?:string}>(base()+'/document-templates/'+state.templateId+'/issue',{...renderContext(),identification_footer:state.identificationFooter});
-      state.issued=result;state.notice='PDF emitido e preservado na ficha do aluno. Repetir a mesma emissão reutiliza o documento idêntico.';
+      const result=await PigeAPI.post<Row&{file_id:string;template_name?:string;signature_status?:string}>(base()+'/document-templates/'+state.templateId+'/issue',{...renderContext(),identification_footer:state.identificationFooter,confirm_without_values:state.confirmWithoutValues,notify_family:notifyFamily});
+      state.issued=result;state.notice=notifyFamily?'Contrato publicado. O aviso foi registrado para a família.':'PDF emitido e preservado na ficha do aluno, sem aviso à família.';
       await loadContracts();
       await downloadIssuedFile(result,(result.template_name||template?.name||'contrato').replace(/[^a-z0-9_-]+/gi,'-')+'.pdf');
     });}
-    async function downloadPdfPreview():Promise<void>{if(!state.templateId||!state.enrollment)return;await run(()=>PigeAPI.downloadPost(base()+'/document-templates/'+state.templateId+'/preview.pdf',{...renderContext(),identification_footer:state.identificationFooter},'previa-documento.pdf'));}
+    async function downloadPdfPreview():Promise<void>{if(!state.templateId||!state.enrollment)return;await run(()=>PigeAPI.downloadPost(base()+'/document-templates/'+state.templateId+'/preview.pdf',{...renderContext(),identification_footer:state.identificationFooter,confirm_without_values:state.confirmWithoutValues},'previa-documento.pdf'));}
+    async function notifyContract(item:IssuedContract):Promise<void>{await run(async()=>{
+      if(!await confirmChange('Registrar um aviso para a família sobre esta via do contrato?'))return;
+      await PigeAPI.post(base()+'/issued-documents/'+item.id+'/notify-family',{});
+      state.notice='Aviso registrado para a família, sem reemitir o contrato.';await loadContracts();
+    });}
     async function downloadIssuedFile(issued:Row&{file_id:string;signature_status?:string},name:string):Promise<void>{
       let fileId=issued.file_id;
       if(issued.signature_status&&issued.signature_status!=='unsigned'){
@@ -271,6 +278,6 @@ namespace PigeContracts {
     Vue.onMounted(()=>{void load().then(()=>{if(props.enrollmentId)void activateEnrollment(props.enrollmentId);});});
     Vue.onUnmounted(()=>{disposed=true;hasUnsavedChanges=()=>false;clearLetterhead();});
     const hasDocumentContext=()=>Boolean(props.enrollmentId||props.issuedId||state.enrollment);
-    return{hasDocumentContext,leaveCorrection,loadContracts,beginReopenContract,reopenContract,resumePreparation,contractStatus,downloadContract,state,identity,can,str,date,load,fieldKinds:PigeContractFields.kinds,fieldGroups:PigeContractFields.groups,variableOptions,fieldMeta,groupKeys,setFieldValue,savePreparation,beginNew,useBuiltin,beginEdit,cancelEdit,save,importDocx,previewSource,downloadOriginal,mappingChanged,importJson,insertField,categories,categoryFields,yearName,contractKind,syncContractSignature,editorDirty,placeholders,fieldLabel,automaticValue,searchEnrollments,chooseEnrollment,clearEnrollment,selectTemplate,previewKeys,displayValue,setValue,preview,issue,downloadPdfPreview,downloadIssued,letterheadChanged,uploadLetterhead,removeLetterhead};
+    return{hasDocumentContext,leaveCorrection,loadContracts,beginReopenContract,reopenContract,resumePreparation,contractStatus,downloadContract,state,identity,can,str,date,load,fieldKinds:PigeContractFields.kinds,fieldGroups:PigeContractFields.groups,variableOptions,fieldMeta,groupKeys,setFieldValue,savePreparation,beginNew,useBuiltin,beginEdit,cancelEdit,save,importDocx,previewSource,downloadOriginal,mappingChanged,importJson,insertField,categories,categoryFields,yearName,contractKind,syncContractSignature,editorDirty,placeholders,fieldLabel,automaticValue,searchEnrollments,chooseEnrollment,clearEnrollment,selectTemplate,previewKeys,displayValue,setValue,preview,issue,notifyContract,downloadPdfPreview,downloadIssued,letterheadChanged,uploadLetterhead,removeLetterhead};
   }};
 }

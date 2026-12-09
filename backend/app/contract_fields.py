@@ -26,7 +26,7 @@ def input_type(key, options=None):
     if suffix in {'nascimento', 'data'}: return 'date'
     if suffix in {'cpf', 'cep', 'email', 'uf', 'phone', 'telefone'}:
         return {'telefone': 'phone'}.get(suffix, suffix)
-    if key in {'financeiro.anuidade', 'financeiro.valor_parcela'}: return 'money'
+    if key in {'financeiro.anuidade', 'financeiro.valor_parcela', 'financeiro.valor_matricula', 'financeiro.valor_contraturno'}: return 'money'
     if key in {'financeiro.parcelas', 'financeiro.dia_vencimento'}: return 'integer'
     return 'text'
 

@@ -15446,16 +15446,29 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   }, "A revisão foi preservada na aprovação. Alterar o modelo depois não muda este contrato. " + _toDisplayString(s.selected.contract.signing_order==='applicant_first'?'A família baixa o contrato, assina fora da aplicação e devolve o PDF. A instituição assina com A1 por último ao efetivar a matrícula.':'Este contrato preserva o fluxo anterior: escola primeiro, responsável depois.'), 1))
                                 : _createCommentVNode("", true),
                               (s.selected.contract.issued_document_id)
-                                ? (_openBlock(), _createElementBlock("div", { key: 5 }, [_createElementVNode("p", null, [_createTextVNode("Situação: "), _createElementVNode("strong", null, _toDisplayString(contractStatus(s.selected.contract.signature_status)), 1)]), _createElementVNode("button", {
-                                    type: "button",
-                                    class: "btn btn-secondary",
-                                    onClick: downloadSignedContract
-                                  }, "Baixar PDF atual", 8, ["onClick"]), (s.selected.contract.signature_status==='pending_validation')
-                                    ? (_openBlock(), _createElementBlock("p", {
-                                        key: 0,
-                                        class: "small muted"
-                                      }, "A revisão está na fila de Assinaturas e revisão do menu Modelos e contratos."))
-                                    : _createCommentVNode("", true)]))
+                                ? (_openBlock(), _createElementBlock("div", { key: 5 }, [
+                                    _createElementVNode("p", null, [_createTextVNode("Situação: "), _createElementVNode("strong", null, _toDisplayString(contractStatus(s.selected.contract.signature_status)), 1)]),
+                                    _createElementVNode("button", {
+                                      type: "button",
+                                      class: "btn btn-secondary",
+                                      onClick: downloadSignedContract
+                                    }, "Baixar PDF atual", 8, ["onClick"]),
+                                    (can('documents.generate') && can('admissions.write'))
+                                      ? (_openBlock(), _createElementBlock("button", {
+                                          key: 0,
+                                          type: "button",
+                                          class: "btn btn-secondary",
+                                          disabled: s.busy,
+                                          onClick: notifyFrozenContract
+                                        }, "Notificar família", 8, ["disabled", "onClick"]))
+                                      : _createCommentVNode("", true),
+                                    (s.selected.contract.signature_status==='pending_validation')
+                                      ? (_openBlock(), _createElementBlock("p", {
+                                          key: 1,
+                                          class: "small muted"
+                                        }, "A revisão está na fila de Assinaturas e revisão do menu Modelos e contratos."))
+                                      : _createCommentVNode("", true)
+                                  ]))
                                 : _createCommentVNode("", true),
                               (canReopenAdmissionContract())
                                 ? (_openBlock(), _createElementBlock("details", {
@@ -15554,21 +15567,55 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                           : _createCommentVNode("", true), _createElementVNode("p", null, _toDisplayString(s.contractPreview.content), 1), (s.contractPreview.footer)
                                           ? (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(s.contractPreview.footer), 1))
                                           : _createCommentVNode("", true)])])]),
+                                        (s.contractPreview.financial_review)
+                                          ? (_openBlock(), _createElementBlock("section", {
+                                              key: 2,
+                                              "aria-label": "Conferência dos valores"
+                                            }, [_createElementVNode("h4", null, "Conferência dos valores do contrato"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.contractPreview.financial_review.rows, (row) => {
+                                              return (_openBlock(), _createElementBlock("div", {
+                                                key: row.key,
+                                                class: "x-line"
+                                              }, [_createElementVNode("strong", null, _toDisplayString(row.label), 1), (s.contractPreview.financial_review.previous_issue_revision)
+                                                ? (_openBlock(), _createElementBlock("span", { key: 0 }, "Anterior: " + _toDisplayString(row.previous || 'Não informado'), 1))
+                                                : _createCommentVNode("", true), _createElementVNode("span", null, "Atual: " + _toDisplayString(row.current || (row.mapped ? 'Não informado' : 'Não mapeado no modelo')), 1)]))
+                                            }), 128)), (s.contractPreview.financial_review.without_values)
+                                              ? (_openBlock(), _createElementBlock("div", {
+                                                  key: 0,
+                                                  class: "alert warning"
+                                                }, [_createElementVNode("p", null, "Não há valor financeiro preenchido nesta via. Gerar sem valores não indica gratuidade."), _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                                  type: "checkbox",
+                                                  "onUpdate:modelValue": $event => ((s.confirmFrozenWithoutValues) = $event)
+                                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.confirmFrozenWithoutValues]]), _createTextVNode("Confirmo a emissão sem valores informados")])]))
+                                              : _createCommentVNode("", true)]))
+                                          : _createCommentVNode("", true),
                                         _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
                                           type: "checkbox",
                                           "onUpdate:modelValue": $event => ((s.identificationFooter) = $event)
                                         }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.identificationFooter]]), _createTextVNode("Incluir número do contrato, revisão e página no rodapé")]),
-                                        _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                                          type: "button",
-                                          class: "btn btn-secondary",
-                                          disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length,
-                                          onClick: previewFrozenPdf
-                                        }, "Conferir PDF timbrado", 8, ["disabled", "onClick"]), _createElementVNode("button", {
-                                          type: "button",
-                                          class: "btn btn-primary",
-                                          disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length,
-                                          onClick: issueFrozenContract
-                                        }, _toDisplayString(s.selected.contract.correction_pending?'Emitir via corrigida':'Emitir contrato da revisão aprovada'), 9, ["disabled", "onClick"])])
+                                        _createElementVNode("div", { class: "actions" }, [
+                                          _createElementVNode("button", {
+                                            type: "button",
+                                            class: "btn btn-secondary",
+                                            disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length,
+                                            onClick: previewFrozenPdf
+                                          }, "Conferir PDF timbrado", 8, ["disabled", "onClick"]),
+                                          _createElementVNode("button", {
+                                            type: "button",
+                                            class: "btn btn-primary",
+                                            disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length || (s.contractPreview.financial_review?.without_values && !s.confirmFrozenWithoutValues),
+                                            onClick: $event => (issueFrozenContract(false))
+                                          }, _toDisplayString(s.selected.contract.correction_pending?'Emitir via corrigida':'Emitir contrato da revisão aprovada'), 9, ["disabled", "onClick"]),
+                                          (can('admissions.write'))
+                                            ? (_openBlock(), _createElementBlock("button", {
+                                                key: 0,
+                                                type: "button",
+                                                class: "btn btn-secondary",
+                                                disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length || (s.contractPreview.financial_review?.without_values && !s.confirmFrozenWithoutValues),
+                                                onClick: $event => (issueFrozenContract(true))
+                                              }, "Publicar e avisar", 8, ["disabled", "onClick"]))
+                                            : _createCommentVNode("", true),
+                                          _createElementVNode("small", null, "A emissão padrão não envia aviso à família.")
+                                        ])
                                       ]))
                                     : _createCommentVNode("", true)]))
                                 : (!s.selected.contract.issued_document_id)
@@ -20804,6 +20851,14 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         disabled: state.busy,
                         onClick: $event => (beginReopenContract(item))
                       }, "Reabrir contrato", 8, ["disabled", "onClick"]))
+                    : _createCommentVNode("", true), (item.can_notify_family)
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 2,
+                        class: "btn btn-secondary small-button",
+                        type: "button",
+                        disabled: state.busy,
+                        onClick: $event => (notifyContract(item))
+                      }, "Notificar família", 8, ["disabled", "onClick"]))
                     : _createCommentVNode("", true)])]))
                 }), 128))], 8, ["open"]))
               : _createCommentVNode("", true),
@@ -21364,6 +21419,37 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           : _createCommentVNode("", true), _createElementVNode("p", null, _toDisplayString(state.preview.content), 1), (state.preview.footer)
                           ? (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(state.preview.footer), 1))
                           : _createCommentVNode("", true)]), _createElementVNode("div", { class: "contract-paper-foot" }, _toDisplayString(identity.display_name), 1)])]),
+                        (state.preview.financial_review)
+                          ? (_openBlock(), _createElementBlock("section", {
+                              key: 2,
+                              "aria-label": "Conferência dos valores"
+                            }, [
+                              _createElementVNode("h4", null, "Conferência dos valores do contrato"),
+                              (state.preview.financial_review.previous_issue_revision)
+                                ? (_openBlock(), _createElementBlock("div", {
+                                    key: 0,
+                                    class: "small muted"
+                                  }, "Via anterior " + _toDisplayString(state.preview.financial_review.previous_issue_revision) + " e preenchimento atual.", 1))
+                                : _createCommentVNode("", true),
+                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.preview.financial_review.rows, (row) => {
+                                return (_openBlock(), _createElementBlock("div", {
+                                  key: row.key,
+                                  class: "x-line"
+                                }, [_createElementVNode("strong", null, _toDisplayString(row.label), 1), (state.preview.financial_review.previous_issue_revision)
+                                  ? (_openBlock(), _createElementBlock("span", { key: 0 }, "Anterior: " + _toDisplayString(row.previous || 'Não informado'), 1))
+                                  : _createCommentVNode("", true), _createElementVNode("span", null, "Atual: " + _toDisplayString(row.current || (row.mapped ? 'Não informado' : 'Não mapeado no modelo')), 1)]))
+                              }), 128)),
+                              (state.preview.financial_review.without_values)
+                                ? (_openBlock(), _createElementBlock("div", {
+                                    key: 1,
+                                    class: "alert"
+                                  }, [_createElementVNode("p", null, "Não há valor financeiro preenchido nesta via. Gerar sem valores não indica gratuidade."), _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                    type: "checkbox",
+                                    "onUpdate:modelValue": $event => ((state.confirmWithoutValues) = $event)
+                                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.confirmWithoutValues]]), _createTextVNode("Confirmo a emissão sem valores informados")])]))
+                                : _createCommentVNode("", true)
+                            ]))
+                          : _createCommentVNode("", true),
                         _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
                           type: "checkbox",
                           "onUpdate:modelValue": $event => ((state.identificationFooter) = $event)
@@ -21378,9 +21464,17 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                               key: 0,
                               type: "button",
                               class: "btn btn-primary",
-                              disabled: state.busy || state.previewStale || !!state.preview.missing_fields.length,
-                              onClick: issue
-                            }, _toDisplayString(state.busy?'Emitindo…':state.correctionMode?'Emitir e baixar via corrigida':'Emitir e baixar PDF'), 9, ["disabled", "onClick"]))
+                              disabled: state.busy || state.previewStale || !!state.preview.missing_fields.length || (state.preview.financial_review?.without_values && !state.confirmWithoutValues),
+                              onClick: $event => (issue(false))
+                            }, _toDisplayString(state.busy?'Emitindo…':state.preview.financial_review && state.preview.can_notify_family?'Publicar sem avisar':'Emitir e baixar PDF'), 9, ["disabled", "onClick"]))
+                          : _createCommentVNode("", true), (can('documents.generate') && can('admissions.write') && state.preview.financial_review && state.preview.can_notify_family)
+                          ? (_openBlock(), _createElementBlock("button", {
+                              key: 1,
+                              type: "button",
+                              class: "btn btn-secondary",
+                              disabled: state.busy || state.previewStale || !!state.preview.missing_fields.length || (state.preview.financial_review.without_values && !state.confirmWithoutValues),
+                              onClick: $event => (issue(true))
+                            }, "Publicar e avisar", 8, ["disabled", "onClick"]))
                           : _createCommentVNode("", true)])
                       ]))
                     : _createCommentVNode("", true),

@@ -553,12 +553,10 @@ def revise_contract(id:str,data:s.ContractRevisionInput,db:DB,user:Actor,school:
     db.refresh(obj)
     if previous and previous.superseded_at is None:
         previous.superseded_at = now()
-    add_message(db,obj,'O contrato foi corrigido pela escola. Aguarde a nova via e assine novamente o PDF disponibilizado. '+data.reason,
-        'contract_revision',user=user)
+    add_message(db,obj,'Revisão do contrato selecionada pela Secretaria. '+data.reason,
+        'contract_revision',user=user,internal=True)
     audit(db,request,user,'admission.contract_revision_changed',obj,school.id,
         {'before':before,'superseded_document_id':previous.id if previous else None,'after':{'template_id':template.id,'version':revision.version_number,'sha256':revision.sha256},'reason':data.reason})
-    admission_notification(db,obj,'O contrato da sua inscrição foi atualizado. Confira a nova via e as orientações da escola.',
-        'contract-revision-'+str(revision.version_number))
     db.flush();return admission_output(db,obj,False)
 
 class ContractHistoryPolicyInput(BaseModel):

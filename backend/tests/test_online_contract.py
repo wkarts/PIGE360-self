@@ -49,7 +49,7 @@ def test_campaign_contract_revision_and_activation_gate(online, tmp_path, monkey
     # A família recebe o contrato antes de existir A1 institucional configurado.
     issued=api.post('/document-templates/'+template['id']+'/issue',{
         'enrollment_id':a['enrollment_id'],'template_version':a['contract_template_version'],
-        'identification_footer':guardian_trusted})
+        'identification_footer':guardian_trusted,'confirm_without_values':True})
     assert issued['signature_status']=='unsigned'
     queued=api.get('/issued-documents/signatures/unsigned')['items']
     assert next(item for item in queued if item['document_id']==issued['id'])['applicant_first']
@@ -137,7 +137,7 @@ def test_contract_correction_requires_new_revision_and_keeps_signed_history(onli
         'version':campaign['version'],'contract_template_id':template['id']})
     a=approve(o,submit(o,draft(o)))
     issued=api.post('/document-templates/'+template['id']+'/issue',{'enrollment_id':a['enrollment_id'],
-        'template_version':a['contract_template_version']})
+        'template_version':a['contract_template_version'],'confirm_without_values':True})
     cert,pfx=certificate('Responsável sintético','2.16.76.1.3.1','01011990'+CPF)
     roots=tmp_path/'roots';roots.mkdir();(roots/'root.pem').write_bytes(cert.public_bytes(serialization.Encoding.PEM))
     monkeypatch.setattr(settings(),'signature_trust_roots_dir',roots)
@@ -170,7 +170,7 @@ def test_contract_correction_requires_new_revision_and_keeps_signed_history(onli
     pc(o,'POST',f"/admissions/{a['id']}/issued/{issued['id']}/external-signature",
         files={'file':('contrato.pdf',signed,'application/pdf')},status=404)
     next_document=api.post('/document-templates/'+updated['id']+'/issue',{'enrollment_id':a['enrollment_id'],
-        'template_version':updated['version']})
+        'template_version':updated['version'],'confirm_without_values':True})
     assert next_document['id']!=issued['id'] and next_document['signature_status']=='unsigned'
     pc(o,'POST',f"/admissions/{a['id']}/issued/{next_document['id']}/external-signature",
         files={'file':('contrato-antigo.pdf',signed,'application/pdf')},status=422)
@@ -190,7 +190,7 @@ def unsigned_supersession(online):
         'version':campaign['version'],'contract_template_id':template['id']})
     admission=approve(o,submit(o,draft(o)))
     issued=api.post('/document-templates/'+template['id']+'/issue',{'enrollment_id':admission['enrollment_id'],
-        'template_version':template['version']})
+        'template_version':template['version'],'confirm_without_values':True})
     updated=api.patch('/document-templates/'+template['id'],{**attrs,'version':template['version'],
         'body':'Via substituta de {{aluno.nome}}.'})
     payload={'version':admission['version'],'template_id':template['id'],'template_version':updated['version'],
@@ -226,7 +226,7 @@ def test_unsigned_history_direct_routes_policy_owner_and_removal(online):
     api.post('/document-templates/'+template['id']+'/issue',invalid,409)
     api.post('/document-templates/'+template['id']+'/preview.pdf',invalid,409)
     api.post(remove,reason,409)
-    current=api.post('/document-templates/'+template['id']+'/issue',{**invalid,'template_version':payload['template_version']})
+    current=api.post('/document-templates/'+template['id']+'/issue',{**invalid,'template_version':payload['template_version'],'confirm_without_values':True})
     assert pc(o,'GET',f"{aid}/issued/{current['id']}").content.startswith(b'%PDF-')
     mistaken={
         **payload,'version':revised['version'],'template_version':template['version'],

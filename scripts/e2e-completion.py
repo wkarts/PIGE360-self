@@ -79,7 +79,7 @@ try:
         'student':{'name':'Aluno de possibilidades','birth_date':'2017-03-10'}})
     a=pc('POST','/admissions/'+a['id']+'/submit',{'version':a['version'],'accept_terms':True,'legal_responsibility':True,'terms_version':'1'})
     a=call('POST','/admissions/'+a['id']+'/approve',{'version':a['version'],'identity_confirmed':True,'reason':'Conferência sintética de identidade e oferta.'})
-    issued=call('POST','/document-templates/'+template['id']+'/issue',{'enrollment_id':a['enrollment_id'],'template_version':a['contract_template_version']})
+    issued=call('POST','/document-templates/'+template['id']+'/issue',{'enrollment_id':a['enrollment_id'],'template_version':a['contract_template_version'],'confirm_without_values':True})
     original=pc('GET',f"/admissions/{a['id']}/issued/{issued['id']}")
     signed=sign_pdf_pfx(original,parent_pfx,'senha-teste','Responsavel')
     signed_path=TEMP/'contrato-responsavel.pdf';signed_path.write_bytes(signed)
@@ -200,7 +200,10 @@ try:
         admin.get_by_role('button',name='Vincular nova revisão do contrato',exact=True).click()
         expect(admin.get_by_text('Nova revisão vinculada.',exact=False)).to_be_visible()
         admin.get_by_role('button',name='Preparar contrato',exact=True).click()
-        admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True).click()
+        issue_button=admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True)
+        expect(issue_button).to_be_disabled()
+        admin.get_by_role('checkbox',name='Confirmo a emissão sem valores informados',exact=True).check()
+        issue_button.click()
         expect(admin.get_by_text('Contrato emitido da revisão aprovada.',exact=False)).to_be_visible()
         current=call('GET','/admissions/'+a['id']);issued={'id':current['contract']['issued_document_id']}
         assert issued['id']!=old_id and pc('GET',f"/admissions/{a['id']}/issued/{old_id}")==old_signed
