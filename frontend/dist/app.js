@@ -2058,7 +2058,7 @@ var PigeExpansion;
     const emptyCampaign = () => ({ fee_enabled: false, fee_amount: '', fee_billing_type: 'PIX', fee_connection_id: '', fee_due_days: 3, academic_year_id: '', id: '', version: 1, slug: '', title: '', instructions: defaultGuardianInstructions, privacy_notice: defaultPrivacyNotice, terms_version: '1', class_group_ids: [], opens_on: new Date().toISOString().slice(0, 10), closes_on: '', active: false, show_student_portal_button: true, require_verified_contact: true, require_documents: false, require_payment_before_enrollment: false, payment_reservation_hours: null, contract_template_id: '' });
     const connectConfig = () => ({ base_url: '', instance: '', send_text_path: '', connection_state_path: '', api_key_header: 'apikey', auth_scheme: '', number_field: 'number', text_field: 'text', message_id_path: 'key.id', contract_confirmed: false });
     PigeExpansion.component = { get components() { return { 'asaas-panel': PigeAsaas.component, 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'page', 'permissions', 'role'], emits: ['view-student', 'workshop-campaigns'], render: PigeRenders.expansion, setup(props, context) {
-            const s = Vue.reactive({ bankTab: props.permissions.includes('banking.read') ? 'charges' : props.permissions.includes('asaas.reports.read') ? 'reports' : 'monitor', identificationFooter: false, bridgeConfig: { enabled: false, base_url: '', issuer_id: '', account_id: '', environment: 'sandbox' }, bridgeSecret: '', bridgeMessage: '', bridgeCharge: '', bridgeClient: '', bridgeInvoice: '', bridgePayer: '', bridgeBilling: 'PIX', bridgeProvider: 'asaas', bridgeBB: { payer_address: '', payer_district: '', payer_zip: '', payer_city: '', payer_state: '', species: '', acceptance: '' }, bridgeRecovery: {}, bridgeExternal: [], bridgeRequests: [], readiness: null, busy: false, error: '', notice: '', q: '', status: '', page: 1, total: 0, tab: 'queue', rows: [], selected: null, campaigns: [], campaignForm: emptyCampaign(), feeAccounts: [], feeAccountsError: false, editingCampaign: false, groups: [], campaignYears: [], campaignUnits: [], admissionStage: 'documents', contractDraftKey: '', contractDraftVersion: 0, contractDraftDirty: false, finalReadiness: null, contractTargetId: '', contractChangeReason: '', contractTemplates: [], contractFields: [], contractPreview: null, contractValues: {}, contractPreviewStale: false, counts: {}, reason: '', action: 'review', identity: false, existingStudent: '', existingGuardian: '', financialPerson: '', eligiblePayers: [], matchQ: '', studentMatchQ: '', guardianMatchQ: '', matchWarnings: [], matchNotice: '', matchError: '', matchTruncated: false, reviewPreset: '', studentMatches: [], guardianMatches: [], message: '', internal: false, charges: [], bankSummary: [], bankDueFrom: '', bankDueTo: '', bankingStatus: null, webhookEmail: '', showBankOperations: false, selectedCharge: null, bankEvents: [], receiptForm: { amount: '', paid_on: '', payment_method: 'cash', reference: '', client_key: PigeOnline.newId() }, bankReason: '', chargeOpen: false, chargeInitial: '', chargeForm: { admission_id: '', enrollment_id: '', amount: '', due_on: '', description: '', collection_mode: 'manual', billing_type: 'MANUAL', client_key: PigeOnline.newId(), installment_count: 1, use_recurring_card: false, required_for_enrollment: false }, enrollmentQ: '', enrollmentMatches: [], connections: [], jobs: [], jobTotal: 0, jobPage: 1, jobStatus: '', provider: 'asaas', connectionForm: { version: undefined, enabled: false, environment: 'sandbox', api_key: '', webhook_token: '', config: connectConfig() }, editingConnection: false, connect: { configured: false, base_url: '', api_key_configured: false, instance_prefix: 'PG360', host_policy: 'base_url', effective_host: '' }, connectInstances: [], connectTab: 'instances', connectInstanceOpen: '', connectRemote: [], connectInventoryLoaded: false, connectAdoptName: '', connectLegacyReview: false, connectLegacyReason: '', connectUnits: [], connectJobs: [], connectJobTotal: 0, connectJobPage: 1, connectJobStatus: '', connectLabel: '', connectPrimary: false, connectCreatePhone: '', connectPhoneDrafts: {}, connectOperation: { instanceId: '', kind: '' }, connectQr: { instanceId: '', base64: '', code: '', pairingCode: '', pending: false, connected: false, kind: '' } });
+            const s = Vue.reactive({ bankTab: props.permissions.includes('banking.read') ? 'charges' : props.permissions.includes('asaas.reports.read') ? 'reports' : 'monitor', identificationFooter: false, bridgeConfig: { enabled: false, base_url: '', issuer_id: '', account_id: '', environment: 'sandbox' }, bridgeSecret: '', bridgeMessage: '', bridgeCharge: '', bridgeClient: '', bridgeInvoice: '', bridgePayer: '', bridgeBilling: 'PIX', bridgeProvider: 'asaas', bridgeBB: { payer_address: '', payer_district: '', payer_zip: '', payer_city: '', payer_state: '', species: '', acceptance: '' }, bridgeRecovery: {}, bridgeExternal: [], bridgeRequests: [], readiness: null, busy: false, error: '', notice: '', q: '', status: '', page: 1, total: 0, tab: 'queue', rows: [], selected: null, campaigns: [], campaignForm: emptyCampaign(), feeAccounts: [], feeAccountsError: false, editingCampaign: false, groups: [], campaignYears: [], campaignUnits: [], admissionStage: 'documents', contractDraftKey: '', contractDraftVersion: 0, contractDraftIssueRevision: 1, contractDraftDirty: false, finalReadiness: null, contractTargetId: '', contractChangeReason: '', admissionReopenReason: '', contractReopenReason: '', contractTemplates: [], contractFields: [], contractPreview: null, contractValues: {}, contractPreviewStale: false, counts: {}, reason: '', action: 'review', identity: false, existingStudent: '', existingGuardian: '', financialPerson: '', eligiblePayers: [], matchQ: '', studentMatchQ: '', guardianMatchQ: '', matchWarnings: [], matchNotice: '', matchError: '', matchTruncated: false, reviewPreset: '', studentMatches: [], guardianMatches: [], message: '', internal: false, charges: [], bankSummary: [], bankDueFrom: '', bankDueTo: '', bankingStatus: null, webhookEmail: '', showBankOperations: false, selectedCharge: null, bankEvents: [], receiptForm: { amount: '', paid_on: '', payment_method: 'cash', reference: '', client_key: PigeOnline.newId() }, bankReason: '', chargeOpen: false, chargeInitial: '', chargeForm: { admission_id: '', enrollment_id: '', amount: '', due_on: '', description: '', collection_mode: 'manual', billing_type: 'MANUAL', client_key: PigeOnline.newId(), installment_count: 1, use_recurring_card: false, required_for_enrollment: false }, enrollmentQ: '', enrollmentMatches: [], connections: [], jobs: [], jobTotal: 0, jobPage: 1, jobStatus: '', provider: 'asaas', connectionForm: { version: undefined, enabled: false, environment: 'sandbox', api_key: '', webhook_token: '', config: connectConfig() }, editingConnection: false, connect: { configured: false, base_url: '', api_key_configured: false, instance_prefix: 'PG360', host_policy: 'base_url', effective_host: '' }, connectInstances: [], connectTab: 'instances', connectInstanceOpen: '', connectRemote: [], connectInventoryLoaded: false, connectAdoptName: '', connectLegacyReview: false, connectLegacyReason: '', connectUnits: [], connectJobs: [], connectJobTotal: 0, connectJobPage: 1, connectJobStatus: '', connectLabel: '', connectPrimary: false, connectCreatePhone: '', connectPhoneDrafts: {}, connectOperation: { instanceId: '', kind: '' }, connectQr: { instanceId: '', base64: '', code: '', pairingCode: '', pending: false, connected: false, kind: '' } });
             let active = true;
             const draftDirty = () => s.contractDraftDirty;
             if (props.page === 'online')
@@ -2091,7 +2091,53 @@ var PigeExpansion;
             }
             function templateName(id) { return s.contractTemplates.find(template => template.id === id)?.name || 'Nenhum contrato obrigatório'; }
             function selectedContractVersion() { return Number(s.selected?.contract_template_version || s.selected?.contract?.template_version || 0); }
-            function canChangeContract() { return ['admin', 'direction'].includes(props.role || '') && can('admissions.write') && can('documents.generate') && can('documents.read') && s.selected?.status === 'approved' && ['draft', 'cancelled'].includes(s.selected.enrollment?.status || ''); }
+            function canChangeContract() { return ['admin', 'direction'].includes(props.role || '') && can('admissions.write') && can('documents.generate') && can('documents.read') && s.selected?.status === 'approved' && (s.selected.contract_correction_open || ['draft', 'cancelled'].includes(s.selected.enrollment?.status || '')); }
+            function canReopenAdmission() {
+                const admission = s.selected;
+                return Boolean(admission && can('admissions.write') && (['rejected', 'withdrawn'].includes(admission.status) ||
+                    (admission.status === 'enrolled' && ['admin', 'direction'].includes(props.role || '') && can('enrollments.write'))));
+            }
+            function canReopenAdmissionContract() {
+                return Boolean(s.selected?.contract.issued_document_id && ['approved', 'enrolled'].includes(s.selected.status) &&
+                    ['admin', 'direction'].includes(props.role || '') && can('admissions.write') && can('documents.generate') && can('documents.read'));
+            }
+            async function reopenAdmission(contract = false) {
+                await run(async () => {
+                    const admission = s.selected;
+                    if (!admission || !(contract ? canReopenAdmissionContract() : canReopenAdmission()))
+                        return;
+                    const reason = (contract ? s.contractReopenReason : s.admissionReopenReason).trim();
+                    if (reason.length < 3 || reason.length > 1000)
+                        throw new Error('Informe o motivo da reabertura entre 3 e 1000 caracteres.');
+                    const message = contract
+                        ? 'O contrato voltará ao preenchimento. A via anterior e suas assinaturas ficarão preservadas no histórico. A via corrigida deverá ser assinada novamente.'
+                        : admission.status === 'enrolled'
+                            ? 'A inscrição voltará à preparação para correção. A matrícula, a vaga e as cobranças existentes serão preservadas.'
+                            : 'A inscrição voltará para correção e reenvio no portal, mantendo os dados e o histórico do atendimento.';
+                    if (!await PigeDialogs.confirm(message, { title: contract ? 'Reabrir contrato?' : 'Reabrir inscrição?', confirmLabel: contract ? 'Reabrir contrato' : 'Reabrir inscrição', cancelLabel: 'Voltar' }))
+                        return;
+                    if (!active || s.selected?.id !== admission.id || s.selected.version !== admission.version)
+                        return;
+                    const updated = await PigeAPI.post(base() + '/admissions/' + admission.id + (contract ? '/contract-reopen' : '/reopen'), { version: admission.version, reason });
+                    if (!active)
+                        return;
+                    if (!await openAdmission(admission.id, updated, true))
+                        return;
+                    s.admissionReopenReason = '';
+                    s.contractReopenReason = '';
+                    s.reason = '';
+                    s.contractPreview = null;
+                    s.contractValues = {};
+                    s.contractDraftKey = '';
+                    s.contractDraftVersion = 0;
+                    s.contractDraftIssueRevision = updated.contract?.issue_revision || 1;
+                    s.contractDraftDirty = false;
+                    s.contractPreviewStale = false;
+                    s.admissionStage = contract ? 'contract' : updated.contract_correction_open ? (updated.contract?.required ? 'contract' : 'registry') : 'documents';
+                    await queue();
+                    s.notice = contract ? 'Contrato reaberto. Prepare o rascunho, corrija os dados e emita a nova via. O histórico anterior foi preservado.' : updated.contract_correction_open ? 'Inscrição reaberta para correção. A matrícula e as cobranças foram preservadas.' : 'Inscrição reaberta. O responsável pode corrigir os dados e reenviar pelo portal.';
+                });
+            }
             function admissionContractTemplates() { const year = s.selected?.contract.academic_year_id; const today = new Date().toISOString().slice(0, 10); return s.contractTemplates.filter(t => isSigningContract(t) && (!t.academic_year_id || t.academic_year_id === year) && (!t.valid_from || t.valid_from <= today) && (!t.valid_until || t.valid_until >= today)); }
             function contractChoiceChanged() { const target = admissionContractTemplates().find(t => t.id === s.contractTargetId); return Boolean(target && (target.id !== s.selected?.contract.template_id || target.version !== selectedContractVersion())); }
             async function reloadContractTemplates() {
@@ -2165,7 +2211,7 @@ var PigeExpansion;
             async function refreshEnrollmentReadiness() { if (!s.selected)
                 return; s.finalReadiness = await PigeAPI.request(base() + '/admissions/' + s.selected.id + '/readiness'); }
             async function reloadContractRegistry() { await run(async () => { const a = s.selected; if (!a?.enrollment_id || !a.contract?.template_id)
-                return; const data = { enrollment_id: a.enrollment_id, template_version: selectedContractVersion() }; const fresh = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', data); s.contractValues = Object.fromEntries(Object.entries(s.contractValues).filter(([key]) => !fresh.field_meta?.[key]?.automatic)); s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', { ...data, values: s.contractValues }); s.contractPreviewStale = false; s.contractDraftDirty = true; s.notice = 'Dados cadastrais atualizados; campos manuais preservados. Salve o rascunho.'; }); }
+                return; const data = { enrollment_id: a.enrollment_id, template_version: selectedContractVersion(), issue_revision: s.contractDraftIssueRevision }; const fresh = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', data); s.contractValues = Object.fromEntries(Object.entries(s.contractValues).filter(([key]) => !fresh.field_meta?.[key]?.automatic)); s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + a.contract.template_id + '/preview', { ...data, values: s.contractValues }); s.contractPreviewStale = false; s.contractDraftDirty = true; s.notice = 'Dados cadastrais atualizados; campos manuais preservados. Salve o rascunho.'; }); }
             async function closeAdmission() {
                 await run(async () => {
                     if (s.contractDraftDirty && !await PigeDialogs.confirm('Os preenchimentos do contrato ainda não salvos serão descartados ao voltar à fila.', { title: 'Voltar à fila de inscrições?', confirmLabel: 'Descartar e voltar', cancelLabel: 'Continuar editando', destructive: true }))
@@ -2189,17 +2235,17 @@ var PigeExpansion;
                 if (target)
                     target.open = true;
             } }
-            async function loadContractDraft(templateId, version, enrollmentId) { const key = templateId + ':' + version + ':' + enrollmentId; if (s.contractDraftKey === key)
-                return; const draft = await PigeAPI.request(base() + '/document-templates/' + templateId + '/preparation?enrollment_id=' + enrollmentId + '&template_version=' + version); s.contractValues = draft.values || {}; s.contractDraftVersion = draft.version; s.contractDraftKey = key; s.contractDraftDirty = false; }
+            async function loadContractDraft(templateId, version, enrollmentId) { const key = templateId + ':' + version + ':' + enrollmentId + ':' + (s.selected?.contract.issue_revision || 1); if (s.contractDraftKey === key)
+                return; const draft = await PigeAPI.request(base() + '/document-templates/' + templateId + '/preparation?enrollment_id=' + enrollmentId + '&template_version=' + version); s.contractValues = draft.values || {}; s.contractDraftVersion = draft.version; s.contractDraftIssueRevision = draft.issue_revision || 1; s.contractDraftKey = key; s.contractDraftDirty = false; }
             async function saveContractDraft() { await run(async () => { const a = s.selected; if (!a?.enrollment_id || !a.contract?.template_id)
-                return; const result = await PigeAPI.request(base() + '/document-templates/' + a.contract.template_id + '/preparation', { method: 'PUT', body: JSON.stringify({ enrollment_id: a.enrollment_id, template_version: selectedContractVersion(), version: s.contractDraftVersion, values: s.contractValues }) }); s.contractDraftVersion = result.version; s.contractDraftDirty = false; s.notice = 'Rascunho salvo nesta matrícula e revisão. Você pode retomar o preenchimento.'; }); }
+                return; const result = await PigeAPI.request(base() + '/document-templates/' + a.contract.template_id + '/preparation', { method: 'PUT', body: JSON.stringify({ enrollment_id: a.enrollment_id, template_version: selectedContractVersion(), issue_revision: s.contractDraftIssueRevision, version: s.contractDraftVersion, values: s.contractValues }) }); s.contractDraftVersion = result.version; s.contractDraftDirty = false; s.notice = 'Rascunho salvo nesta matrícula e revisão. Você pode retomar o preenchimento.'; }); }
             async function previewFrozenContract() {
                 await run(async () => {
                     const admission = s.selected, templateId = admission?.contract?.template_id || admission?.contract_template_id, version = selectedContractVersion();
                     if (!admission?.enrollment_id || !templateId || !version)
                         throw new Error('Contrato congelado ou matrícula da inscrição não encontrados.');
                     await loadContractDraft(templateId, version, admission.enrollment_id);
-                    s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + templateId + '/preview', { enrollment_id: admission.enrollment_id, template_version: version, values: s.contractValues });
+                    s.contractPreview = await PigeAPI.post(base() + '/document-templates/' + templateId + '/preview', { enrollment_id: admission.enrollment_id, template_version: version, issue_revision: s.contractDraftIssueRevision, values: s.contractValues });
                     s.contractPreviewStale = false;
                 });
             }
@@ -2208,7 +2254,7 @@ var PigeExpansion;
                     const admission = s.selected, templateId = admission?.contract?.template_id || admission?.contract_template_id, version = selectedContractVersion();
                     if (!admission?.enrollment_id || !templateId || !version)
                         throw new Error('Contrato congelado ou matrícula não encontrados.');
-                    await PigeAPI.downloadPost(base() + '/document-templates/' + templateId + '/preview.pdf', { enrollment_id: admission.enrollment_id, template_version: version, values: s.contractValues, identification_footer: s.identificationFooter }, 'previa-contrato-' + admission.number + '.pdf');
+                    await PigeAPI.downloadPost(base() + '/document-templates/' + templateId + '/preview.pdf', { enrollment_id: admission.enrollment_id, template_version: version, issue_revision: s.contractDraftIssueRevision, values: s.contractValues, identification_footer: s.identificationFooter }, 'previa-contrato-' + admission.number + '.pdf');
                 });
             }
             async function issueFrozenContract() {
@@ -2216,7 +2262,7 @@ var PigeExpansion;
                     const admission = s.selected, templateId = admission?.contract?.template_id || admission?.contract_template_id, version = selectedContractVersion();
                     if (!admission?.enrollment_id || !templateId || !version || !s.contractPreview || s.contractPreviewStale || s.contractPreview.missing_fields.length)
                         throw new Error('Revise a prévia e preencha todos os campos antes de emitir.');
-                    await PigeAPI.post(base() + '/document-templates/' + templateId + '/issue', { enrollment_id: admission.enrollment_id, template_version: version, values: s.contractValues, identification_footer: s.identificationFooter });
+                    await PigeAPI.post(base() + '/document-templates/' + templateId + '/issue', { enrollment_id: admission.enrollment_id, template_version: version, issue_revision: s.contractDraftIssueRevision, values: s.contractValues, identification_footer: s.identificationFooter });
                     await openAdmission(admission.id);
                     await queue();
                     s.notice = admission.contract.signing_order === 'applicant_first' ? 'Contrato emitido da revisão aprovada. A família pode baixar, assinar fora da aplicação e devolver o PDF. A instituição assina por último na efetivação.' : 'Contrato emitido e assinado pela escola conforme o fluxo histórico. A família pode baixar essa via para adicionar sua assinatura.';
@@ -2527,7 +2573,7 @@ var PigeExpansion;
                 s.matchError = e instanceof Error ? e.message : String(e);
             } }
             function contractChanged(previous, current) {
-                return previous?.contract?.template_id !== current.contract?.template_id || previous?.contract?.template_version !== current.contract?.template_version;
+                return previous?.contract?.template_id !== current.contract?.template_id || previous?.contract?.template_version !== current.contract?.template_version || previous?.contract?.issue_revision !== current.contract?.issue_revision || previous?.contract_correction_open !== current.contract_correction_open;
             }
             async function openAdmission(id, fetched, revisionConfirmed = false) {
                 if (!active)
@@ -2546,6 +2592,8 @@ var PigeExpansion;
                 if (!active)
                     return false;
                 if (changed) {
+                    s.admissionReopenReason = '';
+                    s.contractReopenReason = '';
                     s.reason = '';
                     s.message = '';
                     s.internal = false;
@@ -2574,6 +2622,7 @@ var PigeExpansion;
                     s.contractPreviewStale = false;
                     s.contractDraftKey = '';
                     s.contractDraftVersion = 0;
+                    s.contractDraftIssueRevision = current.contract?.issue_revision || 1;
                     s.contractDraftDirty = false;
                     s.admissionStage = current.status === 'approved' ? (current.contract?.required ? 'contract' : 'finalize') : current.status === 'enrolled' ? 'finalize' : 'documents';
                 }
@@ -2612,7 +2661,7 @@ var PigeExpansion;
                 return; await PigeAPI.post(base() + '/admissions/' + a.id + '/reservation', { version: a.version, reason: s.reason }); await openAdmission(a.id); await queue(); s.notice = 'Reserva revista após conferência de vagas.'; }); }
             async function finalize() { await run(async () => { const a = s.selected; if (!a)
                 return; if (a.contract?.required && a.contract.signature_status !== 'verified')
-                throw new Error('A assinatura do responsável precisa ser conferida pela Direção antes da efetivação.'); await PigeAPI.post(base() + '/admissions/' + a.id + '/finalize', { version: a.version, reason: s.reason }); await openAdmission(a.id); await queue(); s.reason = ''; s.notice = 'Matrícula efetivada. Comprovante disponível no portal do responsável.'; }); }
+                throw new Error('A assinatura do responsável precisa ser conferida pela Direção antes da efetivação.'); await PigeAPI.post(base() + '/admissions/' + a.id + '/finalize', { version: a.version, reason: s.reason }); await openAdmission(a.id); await queue(); s.reason = ''; s.notice = a.contract_correction_open ? 'Correção concluída. O vínculo acadêmico e o comprovante original foram preservados.' : 'Matrícula efetivada. Comprovante disponível no portal do responsável.'; }); }
             async function reviewDoc(item, status) { await run(async () => { const a = s.selected; if (!a)
                 return; await PigeAPI.post(base() + `/admissions/${a.id}/attachments/${item.id}/review`, { version: item.version, status, note: s.reason }); await openAdmission(a.id); }); }
             async function message() { await run(async () => { if (!s.selected)
@@ -2667,7 +2716,7 @@ var PigeExpansion;
             Vue.onMounted(() => { void run(load); });
             Vue.onUnmounted(() => { active = false; if (PigeExpansion.hasUnsavedChanges === draftDirty)
                 PigeExpansion.hasUnsavedChanges = () => false; });
-            return { dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', s, props, closeAdmission, reloadContractRegistry, openStudentRegistry, contractFieldGroups: PigeContractFields.groups, contractFieldMeta, contractGroupKeys, setContractFieldValue, saveContractDraft, showReadinessStage, refreshAdmissionStatus, reviewPresets, useReviewPreset, saveBridge, testBridge, queueBridge, retryBridge, statusBridge, loadBridge, issueExternal, externalCommand, campaignSlug, campaignGroupLabel, campaignGroups, admissionActions, bankCards, bankPeriod, reconcileBank, bankError, bankOperation, activateBankWebhook, identity: PigeInstitution.state, changeCollectionMode, chargeMethod, chargeStatus, receiptMethods, receiptDate, receiveManualCharge, receiptPdf, closeCharge, chargeTotal, can, str, run, load, search, paginate, paginateJobs, newCampaign, editCampaign, saveCampaign, campaignYearId, changeCampaignYear, eligibleContractTemplates, templateName, selectedContractVersion, canChangeContract, admissionContractTemplates, contractChoiceChanged, reloadContractTemplates, applyContractChoice, downloadContractHistory, contractHistoryPolicy, loadContractHistoryPolicy, setContractHistoryPolicy, removeContractHistory, contractStatus, contractPreviewKeys, contractFieldLabel, contractValue, contractAutomatic, setContractValue, previewFrozenContract, previewFrozenPdf, issueFrozenContract, downloadSignedContract, view, action, match, approve, loadEligiblePayers, finalize, reviseContract, renewReservation, reviewDoc, message, whatsapp, download, newCharge, findEnrollments, createCharge, inspectCharge, chargeAction, configure, saveConnection, testConnection, retry, copy, connectionFor, jobs, connectTabs, connectStatus, connectTabKeys, connectLoad, connectJobs, connectInventory, connectAdopt, connectAdoptNamed, connectReleaseLegacy, connectPrefer, connectPreferUnit, connectRestart, connectCreate, connectSync, connectQr, connectPairingCode, connectSavePhone, connectLogout, connectDelete, connectTest, connectRetry, clearConnectQr, label: PigeOnline.label, date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, publicURL: PigeOnline.publicURL, safeLink: PigeOnline.safeLink, origin: location.origin, statuses: PigeOnline.statuses };
+            return { dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', s, props, canReopenAdmission, canReopenAdmissionContract, reopenAdmission, closeAdmission, reloadContractRegistry, openStudentRegistry, contractFieldGroups: PigeContractFields.groups, contractFieldMeta, contractGroupKeys, setContractFieldValue, saveContractDraft, showReadinessStage, refreshAdmissionStatus, reviewPresets, useReviewPreset, saveBridge, testBridge, queueBridge, retryBridge, statusBridge, loadBridge, issueExternal, externalCommand, campaignSlug, campaignGroupLabel, campaignGroups, admissionActions, bankCards, bankPeriod, reconcileBank, bankError, bankOperation, activateBankWebhook, identity: PigeInstitution.state, changeCollectionMode, chargeMethod, chargeStatus, receiptMethods, receiptDate, receiveManualCharge, receiptPdf, closeCharge, chargeTotal, can, str, run, load, search, paginate, paginateJobs, newCampaign, editCampaign, saveCampaign, campaignYearId, changeCampaignYear, eligibleContractTemplates, templateName, selectedContractVersion, canChangeContract, admissionContractTemplates, contractChoiceChanged, reloadContractTemplates, applyContractChoice, downloadContractHistory, contractHistoryPolicy, loadContractHistoryPolicy, setContractHistoryPolicy, removeContractHistory, contractStatus, contractPreviewKeys, contractFieldLabel, contractValue, contractAutomatic, setContractValue, previewFrozenContract, previewFrozenPdf, issueFrozenContract, downloadSignedContract, view, action, match, approve, loadEligiblePayers, finalize, reviseContract, renewReservation, reviewDoc, message, whatsapp, download, newCharge, findEnrollments, createCharge, inspectCharge, chargeAction, configure, saveConnection, testConnection, retry, copy, connectionFor, jobs, connectTabs, connectStatus, connectTabKeys, connectLoad, connectJobs, connectInventory, connectAdopt, connectAdoptNamed, connectReleaseLegacy, connectPrefer, connectPreferUnit, connectRestart, connectCreate, connectSync, connectQr, connectPairingCode, connectSavePhone, connectLogout, connectDelete, connectTest, connectRetry, clearConnectQr, label: PigeOnline.label, date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, publicURL: PigeOnline.publicURL, safeLink: PigeOnline.safeLink, origin: location.origin, statuses: PigeOnline.statuses };
         } };
 })(PigeExpansion || (PigeExpansion = {}));
 var PigeDialogs;
@@ -5152,7 +5201,7 @@ var PigeContracts;
                 docxPrepared: false, docxPreviewed: false, importWarnings: [], importFileName: '', letterheadName: '', letterheadUrl: '',
                 enrollmentSearch: '', enrollmentChoices: [], enrollment: null,
                 templateId: '', values: {}, preview: null, identificationFooter: false, previewStale: false,
-                draftVersion: 0, draftDirty: false, previewVisible: false, issued: null
+                draftVersion: 0, issueRevision: 1, templateVersion: 0, correctionMode: false, contractRecords: [], preparations: [], contractsError: '', reopenTarget: null, reopenReason: '', draftDirty: false, previewVisible: false, issued: null
             });
             const identity = PigeInstitution.state;
             let letterheadFile = null;
@@ -5196,8 +5245,10 @@ var PigeContracts;
                     state.templates = templatesResponse(templates);
                     state.years = years;
                     state.fields = fields.fields || [];
-                    if (state.enrollment)
+                    if (state.enrollment) {
                         await loadApplicable();
+                        await loadContracts();
+                    }
                 }
                 catch (error) {
                     state.error = error instanceof Error ? error.message : String(error);
@@ -5216,11 +5267,106 @@ var PigeContracts;
                 if (state.enrollment?.id !== enrollment.id)
                     return;
                 state.applicable = templatesResponse(data);
-                if (!state.applicable.some(template => template.id === state.templateId)) {
+                if (!state.correctionMode && !state.applicable.some(template => template.id === state.templateId)) {
                     state.templateId = '';
                     state.preview = null;
                     state.values = {};
                 }
+            }
+            async function loadContracts() {
+                const enrollment = state.enrollment;
+                if (!enrollment) {
+                    state.contractRecords = [];
+                    state.preparations = [];
+                    return;
+                }
+                state.contractsError = '';
+                try {
+                    const result = await PigeAPI.request(base() + '/enrollments/' + enrollment.id + '/contracts');
+                    if (disposed || state.enrollment?.id !== enrollment.id)
+                        return;
+                    state.contractRecords = result.items || [];
+                    state.preparations = result.preparations || [];
+                }
+                catch (error) {
+                    state.contractsError = error instanceof Error ? error.message : String(error);
+                }
+            }
+            function beginReopenContract(item) {
+                if (state.busy || !item.can_reopen || !can('documents.generate'))
+                    return;
+                state.reopenTarget = item;
+                state.reopenReason = '';
+            }
+            async function prepareCorrection(preparation) {
+                const enrollment = state.enrollment;
+                if (!enrollment)
+                    return;
+                state.tab = 'issue';
+                state.templateId = preparation.template_id;
+                state.templateVersion = preparation.template_version;
+                state.issueRevision = preparation.issue_revision;
+                state.correctionMode = true;
+                state.preview = null;
+                state.issued = null;
+                const draft = await PigeAPI.request(base() + '/document-templates/' + preparation.template_id + '/preparation?' + new URLSearchParams({ enrollment_id: enrollment.id, template_version: String(preparation.template_version) }));
+                if (disposed || state.enrollment?.id !== enrollment.id)
+                    return;
+                state.draftVersion = draft.version;
+                state.issueRevision = draft.issue_revision || preparation.issue_revision;
+                state.values = draft.values || {};
+                state.draftDirty = false;
+                preparedTemplateId = preparation.template_id;
+                state.preview = await PigeAPI.post(base() + '/document-templates/' + preparation.template_id + '/preview', renderContext());
+                state.previewStale = false;
+            }
+            async function leaveCorrection() {
+                if (state.busy || disposed)
+                    return;
+                if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo para escolher outro modelo?'))
+                    return;
+                state.correctionMode = false;
+                state.templateId = '';
+                state.templateVersion = 0;
+                state.issueRevision = 1;
+                state.preview = null;
+                state.values = {};
+                state.draftVersion = 0;
+                state.draftDirty = false;
+                state.issued = null;
+            }
+            async function resumePreparation(preparation) {
+                if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo para retomar este contrato?'))
+                    return;
+                await run(async () => { await prepareCorrection(preparation); state.notice = 'Rascunho reaberto carregado. Corrija os dados, salve e emita a via corrigida.'; });
+            }
+            async function reopenContract() {
+                await run(async () => {
+                    const item = state.reopenTarget, enrollment = state.enrollment, school = props.schoolId, reason = state.reopenReason.trim();
+                    if (!item || !enrollment || !item.can_reopen || !can('documents.generate') || !can('documents.read'))
+                        return;
+                    if (reason.length < 3 || reason.length > 1000)
+                        throw new Error('Informe o motivo da reabertura entre 3 e 1000 caracteres.');
+                    const notice = 'O contrato voltará ao preenchimento. A via anterior e suas assinaturas ficarão no histórico. A via corrigida deverá ser assinada novamente.' + (state.draftDirty ? ' O preenchimento ainda não salvo será substituído pelo rascunho recuperado.' : '');
+                    if (!await PigeDialogs.confirm(notice, { title: 'Reabrir contrato?', confirmLabel: 'Reabrir contrato', cancelLabel: 'Voltar' }))
+                        return;
+                    if (disposed || props.schoolId !== school || state.enrollment?.id !== enrollment.id || state.reopenTarget !== item)
+                        return;
+                    const result = await PigeAPI.post(base() + '/issued-documents/' + item.id + '/reopen', { version: item.version, reason });
+                    state.reopenTarget = null;
+                    state.reopenReason = '';
+                    await loadContracts();
+                    await prepareCorrection({ ...result, template_name: item.template_name, version: 0 });
+                    state.notice = 'Contrato reaberto. Corrija o preenchimento e emita a nova via. O histórico e as assinaturas anteriores foram preservados.';
+                });
+            }
+            const renderContext = () => ({ enrollment_id: state.enrollment.id, template_version: state.templateVersion || state.preview?.template_version, issue_revision: state.issueRevision, values: state.values });
+            const contractStatus = (status) => ({ unsigned: 'Sem assinatura', company_signed: 'Assinado pela escola', pending_validation: 'Assinatura em conferência', verified: 'Assinatura conferida', rejected: 'Devolvido para correção' }[status] || status);
+            async function downloadContract(item) {
+                await run(async () => {
+                    const details = await PigeAPI.request(base() + '/issued-documents/' + item.id + '/signatures');
+                    await PigeAPI.download(base() + '/files/' + details.file_id + '/download', 'contrato-via-' + item.issue_revision + '.pdf');
+                });
             }
             async function beginNew() {
                 if (state.busy || disposed)
@@ -5446,10 +5592,12 @@ var PigeContracts;
                 }
                 await run(async () => { const result = await PigeAPI.request(base() + '/enrollments?page_size=20&q=' + encodeURIComponent(q)); state.enrollmentChoices = result.items; });
             }
-            async function chooseEnrollment(enrollment) { if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
-                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = enrollment; state.enrollmentSearch = ''; state.enrollmentChoices = []; state.values = {}; state.preview = null; state.issued = null; state.templateId = ''; await run(loadApplicable); }
-            async function clearEnrollment() { if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
-                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = null; state.applicable = []; state.templateId = ''; state.preview = null; state.values = {}; state.issued = null; }
+            async function chooseEnrollment(enrollment) { if (state.busy || disposed)
+                return; if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
+                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = enrollment; state.enrollmentSearch = ''; state.enrollmentChoices = []; state.values = {}; state.preview = null; state.issued = null; state.templateId = ''; state.templateVersion = 0; state.issueRevision = 1; state.correctionMode = false; state.reopenTarget = null; state.reopenReason = ''; state.contractRecords = []; state.preparations = []; await run(async () => { await loadApplicable(); await loadContracts(); }); }
+            async function clearEnrollment() { if (state.busy || disposed)
+                return; if (state.draftDirty && !await confirmChange('Descartar o preenchimento não salvo desta matrícula?'))
+                return; state.draftDirty = false; state.draftVersion = 0; preparedTemplateId = ''; state.enrollment = null; state.applicable = []; state.templateId = ''; state.preview = null; state.values = {}; state.issued = null; state.templateVersion = 0; state.issueRevision = 1; state.correctionMode = false; state.reopenTarget = null; state.reopenReason = ''; state.contractRecords = []; state.preparations = []; }
             async function selectTemplate(event) {
                 const select = event.target;
                 const next = select.value;
@@ -5461,6 +5609,9 @@ var PigeContracts;
                 if (next && !state.applicable.some(item => item.id === next))
                     return;
                 state.templateId = next;
+                state.templateVersion = state.applicable.find(item => item.id === next)?.version || 0;
+                state.issueRevision = 1;
+                state.correctionMode = false;
                 preparedTemplateId = next;
                 select.value = next;
                 state.preview = null;
@@ -5478,17 +5629,18 @@ var PigeContracts;
             function groupKeys(name, automatic = false) { return previewKeys().filter(key => PigeContractFields.group(key) === name && automaticValue(key) === automatic); }
             function variableOptions(key) { return state.draft.field_options[key] || (state.draft.field_options[key] = { required: false, input_type: PigeContractFields.infer(key) }); }
             async function savePreparation() { if (!state.enrollment || !state.templateId)
-                return; await run(async () => { const result = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation', { method: 'PUT', body: JSON.stringify({ enrollment_id: state.enrollment.id, template_version: state.preview?.template_version, version: state.draftVersion, values: state.values }) }); state.draftVersion = result.version; state.draftDirty = false; state.notice = 'Rascunho salvo nesta matrícula e revisão.'; }); }
+                return; await run(async () => { const result = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation', { method: 'PUT', body: JSON.stringify({ ...renderContext(), version: state.draftVersion }) }); state.draftVersion = result.version; state.draftDirty = false; state.notice = 'Rascunho salvo nesta matrícula e revisão.'; }); }
             async function preview() {
                 if (!state.templateId || !state.enrollment)
                     return;
                 await run(async () => {
                     if (!state.preview) {
-                        const draft = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation?enrollment_id=' + state.enrollment.id);
+                        const draft = await PigeAPI.request(base() + '/document-templates/' + state.templateId + '/preparation?' + new URLSearchParams({ enrollment_id: state.enrollment.id, ...(state.templateVersion ? { template_version: String(state.templateVersion) } : {}) }));
                         state.draftVersion = draft.version;
+                        state.issueRevision = draft.issue_revision || 1;
                         state.values = draft.values || {};
                     }
-                    state.preview = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/preview', { enrollment_id: state.enrollment.id, values: state.values });
+                    state.preview = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/preview', renderContext());
                     state.previewStale = false;
                     state.issued = null;
                 });
@@ -5501,16 +5653,17 @@ var PigeContracts;
                         throw new Error('Preencha os campos pendentes e gere uma nova prévia antes de emitir.');
                     }
                     const template = state.applicable.find(item => item.id === state.templateId);
-                    if (!template || !template.active)
+                    if (!state.correctionMode && (!template || !template.active))
                         throw new Error('Selecione um modelo ativo para esta matrícula.');
-                    const result = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/issue', { enrollment_id: state.enrollment.id, values: state.values, identification_footer: state.identificationFooter });
+                    const result = await PigeAPI.post(base() + '/document-templates/' + state.templateId + '/issue', { ...renderContext(), identification_footer: state.identificationFooter });
                     state.issued = result;
                     state.notice = 'PDF emitido e preservado na ficha do aluno. Repetir a mesma emissão reutiliza o documento idêntico.';
-                    await downloadIssuedFile(result, (result.template_name || template.name).replace(/[^a-z0-9_-]+/gi, '-') + '.pdf');
+                    await loadContracts();
+                    await downloadIssuedFile(result, (result.template_name || template?.name || 'contrato').replace(/[^a-z0-9_-]+/gi, '-') + '.pdf');
                 });
             }
             async function downloadPdfPreview() { if (!state.templateId || !state.enrollment)
-                return; await run(() => PigeAPI.downloadPost(base() + '/document-templates/' + state.templateId + '/preview.pdf', { enrollment_id: state.enrollment.id, values: state.values, identification_footer: state.identificationFooter }, 'previa-documento.pdf')); }
+                return; await run(() => PigeAPI.downloadPost(base() + '/document-templates/' + state.templateId + '/preview.pdf', { ...renderContext(), identification_footer: state.identificationFooter }, 'previa-documento.pdf')); }
             async function downloadIssuedFile(issued, name) {
                 let fileId = issued.file_id;
                 if (issued.signature_status && issued.signature_status !== 'unsigned') {
@@ -5538,7 +5691,7 @@ var PigeContracts;
                 void activateEnrollment(props.enrollmentId); }); });
             Vue.onUnmounted(() => { disposed = true; PigeContracts.hasUnsavedChanges = () => false; clearLetterhead(); });
             const hasDocumentContext = () => Boolean(props.enrollmentId || props.issuedId || state.enrollment);
-            return { hasDocumentContext, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, insertField, categories, categoryFields, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
+            return { hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, insertField, categories, categoryFields, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
         } };
 })(PigeContracts || (PigeContracts = {}));
 var PigeSigning;
@@ -8876,7 +9029,7 @@ var PigeOperator;
                     else
                         panel = browser.ARGWSOperator.mount(element, {
                             contextLabel: props.label + ' · ' + (props.periodLabel || (period === 'all' ? 'Todos os anos letivos' : period)) + ' · ' + (props.unitLabel || (unit === 'all' ? 'Todas as unidades' : unit)),
-                            request, docked: props.docked, close: props.close, onSettings: props.settings,
+                            request, docked: props.docked, close: props.close,
                             download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
                                 throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
                         });
@@ -8906,7 +9059,7 @@ var PigeUI;
     const registryPages = ['people', 'students', 'teachers', 'employees', 'guardians', 'suppliers', 'providers', 'customers', 'partners'];
     const businessTypes = { suppliers: { code: 'supplier', singular: 'fornecedor', category: 'Categoria de fornecimento' }, providers: { code: 'service_provider', singular: 'prestador de serviços', category: 'Especialidade / serviço' }, customers: { code: 'customer', singular: 'cliente', category: 'Categoria do cliente' }, partners: { code: 'partner', singular: 'sócio', category: 'Vínculo societário' } };
     const workshopPages = Object.keys(PigeWorkshops.managerViews);
-    const pageLabels = { ...PigeOperations.pages, assistant: 'Assistant Core', ...Object.fromEntries(workshopPages.map(page => [page, page === 'workshops' ? 'Cadastros de atividades' : PigeWorkshops.managerViews[page].label])), educacenso: 'Educacenso', diagnostics: 'Diagnóstico', online: 'Inscrições online', banking: 'Cobranças', integrations: 'Bancária', connect: 'WhatsApp', email: 'E-mail', webmail: 'E-mail', dashboard: 'Visão geral', help: 'Guia de uso', people: 'Cadastro único', students: 'Alunos', teachers: 'Professores', employees: 'Funcionários', guardians: 'Pais e responsáveis', suppliers: 'Fornecedores', providers: 'Prestadores de serviços', customers: 'Clientes', partners: 'Sócios', academic: 'Estrutura acadêmica', diary: 'Diário Escolar', enrollments: 'Matrículas', documents: 'Pendências documentais', contracts: 'Modelos e contratos', protocols: 'Protocolos', community: 'Notícias e eventos', 'community/site': 'Site da escola', certificate: 'Certificados A1', 'pending-signatures': 'Assinaturas pendentes', 'signature-review': 'Conferência de assinaturas', reports: 'Relatórios', settings: 'Instituição', users: 'Usuários e acessos', audit: 'Auditoria', 'legacy-import': 'Portabilidade de dados' };
+    const pageLabels = { ...PigeOperations.pages, assistant: 'Assistente · IA', ...Object.fromEntries(workshopPages.map(page => [page, page === 'workshops' ? 'Cadastros de atividades' : PigeWorkshops.managerViews[page].label])), educacenso: 'Educacenso', diagnostics: 'Diagnóstico', online: 'Inscrições online', banking: 'Cobranças', integrations: 'Bancária', connect: 'WhatsApp', email: 'E-mail', webmail: 'E-mail', dashboard: 'Visão geral', help: 'Guia de uso', people: 'Cadastro único', students: 'Alunos', teachers: 'Professores', employees: 'Funcionários', guardians: 'Pais e responsáveis', suppliers: 'Fornecedores', providers: 'Prestadores de serviços', customers: 'Clientes', partners: 'Sócios', academic: 'Estrutura acadêmica', diary: 'Diário Escolar', enrollments: 'Matrículas', documents: 'Pendências documentais', contracts: 'Modelos e contratos', protocols: 'Protocolos', community: 'Notícias e eventos', 'community/site': 'Site da escola', certificate: 'Certificados A1', 'pending-signatures': 'Assinaturas pendentes', 'signature-review': 'Conferência de assinaturas', reports: 'Relatórios', settings: 'Instituição', users: 'Usuários e acessos', audit: 'Auditoria', 'legacy-import': 'Portabilidade de dados' };
     const financeNav = [
         { page: 'finOverview', icon: 'dashboard' }, { page: 'finReceive', icon: 'billing' },
         { page: 'finInvoices', icon: 'documents' }, { page: 'finRules', icon: 'clock' },
@@ -8928,8 +9081,8 @@ var PigeUI;
         settings: 'school', users: 'access', 'legacy-import': 'portability',
     };
     const tabIcon = (key) => tabIconAliases[key] || key;
-    const integrationPages = ['connect', 'email', 'integrations', 'educacenso', 'assistant'];
-    const administrationPages = ['diagnostics', 'audit', 'legacy-import'];
+    const integrationPages = ['connect', 'email', 'integrations', 'educacenso'];
+    const administrationPages = ['diagnostics', 'audit', 'legacy-import', 'assistant'];
     const documentPages = ['documents', 'contracts', 'pending-signatures', 'signature-review'];
     const configurationPages = ['certificate'];
     const supportAreas = [{ value: 'online_enrollment', label: 'Matrícula online' }, { value: 'student_portal', label: 'Portal do aluno' }, { value: 'teacher_portal', label: 'Portal do professor' }, { value: 'guardian_portal', label: 'Portal dos responsáveis' }, { value: 'news', label: 'Notícias e eventos' }, { value: 'login', label: 'Tela de login' }, { value: 'internal', label: 'Aplicação interna' }];
@@ -9367,7 +9520,7 @@ var PigeUI;
             if (page === 'community/site')
                 return can('schools.manage');
             if (page === 'assistant')
-                return assistantVisible() || (state.user?.role === 'admin' && can('integrations.manage'));
+                return adminTool('assistant');
             if (administrationPages.includes(page))
                 return adminTool(page);
             if (page === 'dashboard')
@@ -9417,6 +9570,8 @@ var PigeUI;
                 return state.user?.role === 'admin' || flags?.portability === true;
             if (state.user?.role !== 'admin')
                 return false;
+            if (page === 'assistant')
+                return can('integrations.manage');
             return page === 'diagnostics' ? flags?.diagnostics !== false : page === 'audit' && flags?.audit !== false;
         }
         function lifecycleResource() { return state.page === 'academic' ? state.catalog : ['students', 'teachers', 'employees'].includes(state.page) ? state.page : 'persons'; }

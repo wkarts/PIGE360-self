@@ -104,6 +104,7 @@ class Admission(Record, Scoped, Base):
     contract_template_version: Mapped[int | None] = mapped_column(Integer)
     contract_template_revision_sha256: Mapped[str | None] = mapped_column(String(64))
     contract_signing_order: Mapped[str] = mapped_column(String(24), default='school_first', server_default='school_first')
+    contract_correction_open: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     reservation_status: Mapped[str] = mapped_column(String(24), default='none', server_default='none')
     reserved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reservation_paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

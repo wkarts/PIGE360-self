@@ -11,7 +11,7 @@ from reportlab.pdfgen.canvas import Canvas
 SCHOOL_FIELD = 'Assinatura_da_escola'
 
 
-def prepare_contract(pdf: bytes, number: str, revision: int, footer: bool) -> bytes:
+def prepare_contract(pdf: bytes, number: str, revision: int, footer: bool, *, issue_revision: int = 1) -> bytes:
     writer = PdfWriter()
     writer.append(PdfReader(BytesIO(pdf)))
     sheet = BytesIO()
@@ -19,6 +19,8 @@ def prepare_contract(pdf: bytes, number: str, revision: int, footer: bool) -> by
     canvas.setFont('Helvetica-Bold', 14)
     canvas.drawString(48, 770, 'Assinaturas do contrato ' + number)
     canvas.setFont('Helvetica', 11)
+    if issue_revision > 1:
+        canvas.drawString(48, 745, f'Via corrigida {issue_revision} — revisão do modelo {revision}')
     canvas.drawString(48, 710, 'Responsável pela matrícula')
     canvas.drawString(48, 550, 'Escola / mantenedora')
     canvas.save()
@@ -35,8 +37,9 @@ def prepare_contract(pdf: bytes, number: str, revision: int, footer: bool) -> by
             strip = BytesIO()
             canvas = Canvas(strip, pagesize=(width, 22))
             canvas.setFont('Helvetica', 8)
+            issue_label = f' | Via {issue_revision}' if issue_revision > 1 else ''
             canvas.drawCentredString(width / 2, 7,
-                f'Contrato {number} | Revisão {revision} | Página {index} de {total}')
+                f'Contrato {number} | Revisão {revision}{issue_label} | Página {index} de {total}')
             canvas.save()
             page.merge_translated_page(PdfReader(strip).pages[0], left, bottom - 22)
     unsigned = BytesIO()

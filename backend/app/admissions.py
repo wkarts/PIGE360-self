@@ -39,32 +39,46 @@ def enrollment_readiness(id: str, db: DB, user: Actor, school: Scope):
         add('approval', 'Aprovação', False, 'Confira os dados e aprove a inscrição para preparar a matrícula.', 'documents')
         return {'ready': False, 'checks': checks, 'enrolled': False}
     enrollment = scoped(db, m.Enrollment, admission.enrollment_id, school.id)
+    correction = admission.contract_correction_open
     from .admission_reservations import gate
-    for code, label, operation, stage in [('reservation', 'Reserva e vaga', lambda: gate(db, enrollment.id), 'finalize'),
-            ('payment', 'Pagamento exigido', lambda: payment_gate(db, school.id, enrollment.id), 'charges'),
-            ('contract', 'Contrato e assinatura do responsável', lambda: contract_gate(db, school.id, enrollment.id), 'contract')]:
+    operations = [('contract', 'Contrato e assinatura do responsável', lambda: contract_gate(db, school.id, enrollment.id), 'contract')]
+    if not correction:
+        operations[:0] = [('reservation', 'Reserva e vaga', lambda: gate(db, enrollment.id), 'finalize'),
+            ('payment', 'Pagamento exigido', lambda: payment_gate(db, school.id, enrollment.id), 'charges')]
+    for code, label, operation, stage in operations:
         try: operation(); add(code, label, True, 'Conferido', stage)
         except HTTPException as exc: add(code, label, False, str(exc.detail), stage)
-    from .documents import checklist
-    group = scoped(db, m.ClassGroup, enrollment.class_group_id, school.id)
-    pending = [x['name'] for x in checklist(db, school.id, enrollment.student_id, group.grade_id) if x['required'] and not x['complete']]
-    add('documents', 'Documentação', not (pending and school.document_policy == 'block'),
-        'Documentação pendente: ' + ', '.join(pending) if pending else 'Conferida', 'documents')
-    from .registry import occupancy
-    has_capacity = occupancy(db, group.id, enrollment.id) < group.capacity
-    add('capacity', 'Vaga na turma', has_capacity,
-        'Disponibilidade conferida na turma' if has_capacity else 'Turma sem vagas disponíveis.', 'finalize')
+    if not correction:
+        from .documents import checklist
+        group = scoped(db, m.ClassGroup, enrollment.class_group_id, school.id)
+        pending = [x['name'] for x in checklist(db, school.id, enrollment.student_id, group.grade_id) if x['required'] and not x['complete']]
+        add('documents', 'Documentação', not (pending and school.document_policy == 'block'),
+            'Documentação pendente: ' + ', '.join(pending) if pending else 'Conferida', 'documents')
+        from .registry import occupancy
+        has_capacity = occupancy(db, group.id, enrollment.id) < group.capacity
+        add('capacity', 'Vaga na turma', has_capacity,
+            'Disponibilidade conferida na turma' if has_capacity else 'Turma sem vagas disponíveis.', 'finalize')
     if admission.contract_template_id and admission.contract_signing_order == 'applicant_first':
-        from .contract_signatures import _certificate
-        certificate = _certificate(db, school.id)
-        expires = certificate.expires_at.replace(tzinfo=UTC) if certificate and certificate.expires_at.tzinfo is None else certificate.expires_at if certificate else None
-        add('certificate', 'Certificado A1 da escola', bool(expires and expires > datetime.now(UTC)),
-            'Configurado e dentro da validade' if expires and expires > datetime.now(UTC) else 'A Direção deve configurar um certificado A1 válido.', 'finalize')
+        from .contract_signatures import _certificate, _company_revision
+        contract = current_contract(db, admission)
+        institution_signed = bool(contract and _company_revision(db, contract))
+        if not institution_signed:
+            certificate = _certificate(db, school.id)
+            expires = certificate.expires_at.replace(tzinfo=UTC) if certificate and certificate.expires_at.tzinfo is None else certificate.expires_at if certificate else None
+            add('certificate', 'Certificado A1 da escola', bool(expires and expires > datetime.now(UTC)),
+                'Configurado e dentro da validade' if expires and expires > datetime.now(UTC) else 'A Direção deve configurar um certificado A1 válido.', 'finalize')
         from .access_security import permissions_for
         allowed = user.role in {'admin', 'direction'} and 'documents.generate' in permissions_for(user)
+        if correction: allowed = allowed and 'enrollments.write' in permissions_for(user)
         add('authority', 'Conclusão pela Direção/Administração', allowed,
-            'Perfil autorizado' if allowed else 'A assinatura institucional final exige Direção ou Administração com permissão de emissão.', 'finalize')
-    return {'ready': all(item['ready'] for item in checks), 'checks': checks, 'enrolled': False}
+            'Perfil autorizado' if allowed else 'A conclusão exige Direção ou Administração com as permissões de matrícula e emissão.', 'finalize')
+    elif correction:
+        from .access_security import permissions_for
+        allowed = user.role in {'admin', 'direction'} and 'enrollments.write' in permissions_for(user)
+        add('authority', 'Conclusão pela Direção/Administração', allowed,
+            'Perfil autorizado' if allowed else 'A conclusão da correção exige Direção ou Administração com permissão de matrícula.', 'finalize')
+    return {'ready': all(item['ready'] for item in checks), 'checks': checks, 'enrolled': False,
+            'correction_pending': correction, 'enrollment_status': enrollment.status}
 
 @router.get('/admission-fee-accounts')
 def admission_fee_accounts(db: DB, user: Actor, school: Scope):
@@ -140,9 +154,13 @@ def summary(db:DB,user:Actor,school:Scope):
     return {'counts':counts,'total':sum(counts.values()),'awaiting_review':sum(counts.get(x,0) for x in ('submitted','under_review','changes_requested')),'waitlisted':counts.get('waitlisted',0),'enrolled':counts.get('enrolled',0)}
 
 @router.get('/admissions')
-def list_admissions(db:DB,user:Actor,school:Scope,q:str=Query('',max_length=160),status:str='',campaign_id:str='',page:int=Query(1,ge=1),page_size:int=Query(30,ge=1,le=100)):
+def list_admissions(db:DB,user:Actor,school:Scope,q:str=Query('',max_length=160),status:str='',campaign_id:str='',academic_year_id:str='',unit_id:str='',page:int=Query(1,ge=1),page_size:int=Query(30,ge=1,le=100)):
     require(user,'admissions.read')
     stmt=select(m.Admission).where(m.Admission.school_id==school.id)
+    if academic_year_id or unit_id:
+        stmt=stmt.join(m.ClassGroup,m.ClassGroup.id==m.Admission.class_group_id).where(m.ClassGroup.school_id==school.id)
+        if academic_year_id:stmt=stmt.where(m.ClassGroup.academic_year_id==academic_year_id)
+        if unit_id:stmt=stmt.where(m.ClassGroup.unit_id==unit_id)
     if status:
         if status not in STATUS_LABELS:fail(422,'Situação inválida.')
         stmt=stmt.where(m.Admission.status==status)
@@ -168,6 +186,57 @@ def action(id:str,data:s.AdmissionAction,db:DB,user:Actor,school:Scope,request:R
     audit(db,request,user,'admission.'+data.action,obj,school.id,{'before':before,'after':target,'reason':data.reason})
     admission_notification(db,obj,f'Inscrição {obj.number}: {STATUS_LABELS[target]}.',target)
     db.flush();return admission_output(db,obj,False)
+
+@router.post('/admissions/{id}/reopen')
+def reopen_admission(id: str, data: s.FinalizeAdmission, db: DB, user: Actor, school: Scope, request: Request):
+    require(user, 'admissions.write'); lock_school(db, school.id)
+    obj = scoped(db, m.Admission, id, school.id); check_version(obj, data.version)
+    before = obj.status
+    correction = before == 'enrolled'
+    if correction:
+        require(user, 'enrollments.write')
+        if user.role not in {'admin', 'direction'}:
+            fail(403, 'A correção de inscrição efetivada exige Direção ou Administração.')
+        if not obj.enrollment_id:
+            fail(409, 'A inscrição efetivada não possui vínculo acadêmico para correção.')
+        scoped(db, m.Enrollment, obj.enrollment_id, school.id)
+        target = 'approved'
+        text = 'A inscrição foi reaberta para correção pela escola. A matrícula e o histórico acadêmico foram preservados. '
+    elif before in {'rejected', 'withdrawn'}:
+        if obj.enrollment_id or obj.student_id:
+            fail(409, 'Esta inscrição já possui vínculo acadêmico. Confira o cadastro antes de reabrir.')
+        target = 'changes_requested'
+        text = 'A inscrição foi reaberta. Confira os dados no portal e envie novamente para análise. '
+    else:
+        fail(409, 'A inscrição já está aberta. Continue a etapa atual ou use Reabrir contrato para corrigir a via emitida.')
+    changed = db.execute(update(m.Admission).where(m.Admission.id == obj.id,
+        m.Admission.school_id == school.id, m.Admission.version == data.version,
+        m.Admission.status == before).values(status=target, contract_correction_open=correction,
+            reviewed_by=user.id, version=data.version + 1))
+    if changed.rowcount != 1:
+        fail(409, 'O registro foi alterado por outro usuário. Recarregue antes de salvar.')
+    db.refresh(obj)
+    add_message(db, obj, text + data.reason, 'reopened', user=user)
+    audit(db, request, user, 'admission.reopened', obj, school.id,
+        {'before': before, 'after': target, 'reason': data.reason, 'enrollment_id': obj.enrollment_id})
+    admission_notification(db, obj, f'Inscrição {obj.number} reaberta para correção.', 'reopened-' + str(obj.version))
+    db.flush(); return admission_output(db, obj, False)
+
+
+@router.post('/admissions/{id}/contract-reopen')
+def reopen_admission_contract(id: str, data: s.FinalizeAdmission, db: DB, user: Actor, school: Scope, request: Request):
+    require(user, 'admissions.write'); lock_school(db, school.id)
+    obj = scoped(db, m.Admission, id, school.id); check_version(obj, data.version)
+    if obj.status not in {'approved', 'enrolled'} or not obj.enrollment_id or not obj.contract_template_id:
+        fail(409, 'A inscrição não possui contrato aprovado para reabrir.')
+    document = current_contract(db, obj)
+    if not document:
+        fail(409, 'Não há via vigente para reabrir. Continue o preenchimento e a emissão do contrato.')
+    from .contract_reopening import ContractReopenInput, reopen_contract
+    reopen_contract(document.id, ContractReopenInput(version=document.version, reason=data.reason), db, user, school, request)
+    db.refresh(obj)
+    return admission_output(db, obj, False)
+
 
 @router.post('/admissions/{id}/messages',status_code=201)
 def message(id:str,data:s.MessageInput,db:DB,user:Actor,school:Scope,request:Request):
@@ -320,32 +389,48 @@ def finalize(id:str,data:s.FinalizeAdmission,db:DB,user:Actor,school:Scope,reque
     check_version(obj,data.version)
     if obj.status!='approved' or not obj.enrollment_id:fail(409,'Aprove a inscrição antes da efetivação.')
     from .admission_reservations import gate
-    gate(db,obj.enrollment_id)
-    payment_gate(db,school.id,obj.enrollment_id)
+    correction = obj.contract_correction_open
+    if correction and user.role not in {'admin', 'direction'}:
+        fail(403, 'A conclusão da correção exige Direção ou Administração.')
+    if not correction:
+        gate(db,obj.enrollment_id)
+        payment_gate(db,school.id,obj.enrollment_id)
     contract_gate(db,school.id,obj.enrollment_id)
     from .enrollments import apply_movement
     enrollment=scoped(db,m.Enrollment,obj.enrollment_id,school.id)
     from .enrollments import activation_validation
-    if enrollment.status!='active':
+    if not correction and enrollment.status!='active':
         activation_validation(db,school,enrollment,scoped(db,m.ClassGroup,enrollment.class_group_id,school.id),institution_required=False)
     if obj.contract_signing_order=='applicant_first' and obj.contract_template_id:
         require(user,'documents.generate')
         if user.role not in {'admin','direction'}:fail(403,'A conclusão com assinatura A1 exige direção ou administração.')
         from .contract_signatures import auto_sign_issued_document
-        contract=db.scalar(select(m.IssuedDocument).where(m.IssuedDocument.enrollment_id==enrollment.id,
-            m.IssuedDocument.template_id==obj.contract_template_id,
-            m.IssuedDocument.template_version==str(obj.contract_template_version)).order_by(m.IssuedDocument.created_at.desc()).limit(1))
+        contract=current_contract(db,obj)
         auto_sign_issued_document(db,contract,user.id,request)
-    if enrollment.status!='active':
-        apply_movement(enrollment,schemas.MovementInput(version=enrollment.version,action='reactivate' if enrollment.status=='cancelled' else 'activate',reason=data.reason),db,user,school,request)
-    # Comprovante persistido: a família recebe exatamente o documento emitido.
-    from .documents import issue
-    issue(obj.student_id,schemas.IssueInput(kind='enrollment_receipt',enrollment_id=enrollment.id),db,user,school,request)
-    obj.status='enrolled';obj.version+=1;obj.reviewed_by=user.id
-    add_message(db,obj,'Matrícula efetivada. O comprovante está disponível no portal.','enrolled',user=user)
-    audit(db,request,user,'admission.enrolled',obj,school.id,{'reason':data.reason,'enrollment_id':enrollment.id})
-    admission_notification(db,obj,f'Matrícula referente à inscrição {obj.number} efetivada.','enrolled')
+    if not correction:
+        if enrollment.status!='active':
+            apply_movement(enrollment,schemas.MovementInput(version=enrollment.version,action='reactivate' if enrollment.status=='cancelled' else 'activate',reason=data.reason),db,user,school,request)
+        # A correção preserva o comprovante emitido na efetivação original.
+        from .documents import issue
+        issue(obj.student_id,schemas.IssueInput(kind='enrollment_receipt',enrollment_id=enrollment.id),db,user,school,request)
+    obj.status='enrolled';obj.contract_correction_open=False;obj.version+=1;obj.reviewed_by=user.id
+    message = ('Correção concluída. A matrícula e seu histórico foram preservados.' if correction
+               else 'Matrícula efetivada. O comprovante está disponível no portal.')
+    add_message(db,obj,message,'correction_completed' if correction else 'enrolled',user=user)
+    audit(db,request,user,'admission.correction_completed' if correction else 'admission.enrolled',obj,school.id,
+          {'reason':data.reason,'enrollment_id':enrollment.id})
+    admission_notification(db,obj,message,'correction-completed-'+str(obj.version) if correction else 'enrolled')
     db.flush();return admission_output(db,obj,False)
+
+
+def current_contract(db, admission):
+    return db.scalar(select(m.IssuedDocument).where(
+        m.IssuedDocument.school_id == admission.school_id,
+        m.IssuedDocument.enrollment_id == admission.enrollment_id,
+        m.IssuedDocument.template_id == admission.contract_template_id,
+        m.IssuedDocument.template_version == str(admission.contract_template_version),
+        m.IssuedDocument.superseded_at.is_(None), m.IssuedDocument.history_removed_at.is_(None),
+    ).order_by(m.IssuedDocument.created_at.desc(), m.IssuedDocument.id.desc()))
 
 
 def payment_gate(db,school_id,enrollment_id):
@@ -367,12 +452,7 @@ def contract_gate(db, school_id, enrollment_id, institution_required=False):
         m.Admission.school_id==school_id,m.Admission.enrollment_id==enrollment_id))
     if not admission or not admission.contract_template_id:
         return
-    issued=db.scalar(select(m.IssuedDocument).where(
-        m.IssuedDocument.school_id==school_id,
-        m.IssuedDocument.enrollment_id==enrollment_id,
-        m.IssuedDocument.template_id==admission.contract_template_id,
-        m.IssuedDocument.template_version==str(admission.contract_template_version),
-    ).order_by(m.IssuedDocument.created_at.desc(),m.IssuedDocument.id.desc()))
+    issued=current_contract(db,admission)
     if not issued:
         fail(409,'Emita o contrato da revisão vinculada à inscrição antes de efetivar a matrícula.')
     if (issued.snapshot or {}).get('template_revision_sha256') != admission.contract_template_revision_sha256:
@@ -422,9 +502,9 @@ def revise_contract(id:str,data:s.ContractRevisionInput,db:DB,user:Actor,school:
     if user.role not in {'admin','direction'}:fail(403,'A revisão do contrato vinculado exige direção ou administração.')
     lock_school(db,school.id);obj=scoped(db,m.Admission,id,school.id)
     if obj.status!='approved' or not obj.enrollment_id:
-        fail(409,'Revise o contrato antes da efetivação; documentos de matrículas concluídas exigem tratamento próprio.')
+        fail(409,'Reabra a inscrição para corrigir o contrato após a efetivação.')
     enrollment=scoped(db,m.Enrollment,obj.enrollment_id,school.id)
-    if enrollment.status not in ('draft','cancelled'):fail(409,'O vínculo acadêmico já saiu da etapa de preparação.')
+    if not obj.contract_correction_open and enrollment.status not in ('draft','cancelled'):fail(409,'Reabra a inscrição para corrigir o contrato após a efetivação.')
     target_id=data.template_id or obj.contract_template_id
     if not target_id:fail(422,'Selecione o modelo de contrato para esta matrícula.')
     if target_id==obj.contract_template_id and obj.contract_template_version==data.template_version:
@@ -453,7 +533,8 @@ def revise_contract(id:str,data:s.ContractRevisionInput,db:DB,user:Actor,school:
         m.IssuedDocument.school_id == school.id,
         m.IssuedDocument.enrollment_id == enrollment.id,
         m.IssuedDocument.template_id == obj.contract_template_id,
-        m.IssuedDocument.template_version == str(obj.contract_template_version)).limit(1))
+        m.IssuedDocument.template_version == str(obj.contract_template_version),
+        m.IssuedDocument.superseded_at.is_(None), m.IssuedDocument.history_removed_at.is_(None)).limit(1))
     before={'template_id':obj.contract_template_id,'version':obj.contract_template_version,'sha256':obj.contract_template_revision_sha256}
     # CAS complementa o lock da escola e não permite gravar uma revisão baseada
     # em uma versão que outra requisição já substituiu.

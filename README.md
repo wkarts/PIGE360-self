@@ -90,3 +90,5 @@ Uma sugestão de aceite é percorrer a escola com três contas fictícias. A sec
 Para quem desenvolve ou mantém a instalação, os testes da API ficam em [backend/tests](backend/tests), as regressões da interface em [frontend/tests](frontend/tests) e a sequência executada nas PRs em [validação contínua](.github/workflows/ci.yml).
 
 O assistente apresenta consultas em tabelas, oferece o download nos cartões dos relatórios e distingue propostas aguardando aprovação de operações concluídas. O formulário de administração da IA permanece em Sistema. Os resultados respeitam o portal, a escola, a unidade e o período selecionados.
+
+Contratos emitidos e inscrições online encerradas podem ser reabertos para corrigir erros humanos. A interface e o assistente usam as mesmas operações, preservando matrícula, cobranças, documentos e assinaturas anteriores. Consulte [reabertura de contratos](docs/MODELOS-CONTRATUAIS.md#reabertura-para-correção) e [inscrição online](docs/MATRICULA-ONLINE.md).

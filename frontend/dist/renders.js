@@ -5736,23 +5736,9 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       focusable: "false"
                                     }, [_createElementVNode("use", { href: "/ui-icons.svg#email" })])), _createElementVNode("span", { class: "nav-label" }, "Parâmetros de e-mail")], 10, ["aria-current", "onClick"]))
                                   : _createCommentVNode("", true),
-                                (state.user?.role==='admin' && pageAllowed('assistant'))
-                                  ? (_openBlock(), _createElementBlock("a", {
-                                      key: 4,
-                                      href: "#/assistant",
-                                      class: _normalizeClass({active:state.page==='assistant'}),
-                                      "aria-current": state.page==='assistant'?'page':undefined,
-                                      onClick: _withModifiers($event => (navigate('assistant')), ["prevent"]),
-                                      title: "Assistant Core"
-                                    }, [(_openBlock(), _createElementBlock("svg", {
-                                      class: "nav-icon",
-                                      "aria-hidden": "true",
-                                      focusable: "false"
-                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#assistant" })])), _createElementVNode("span", { class: "nav-label" }, "Assistant Core")], 10, ["aria-current", "onClick"]))
-                                  : _createCommentVNode("", true),
                                 (can('integrations.manage'))
                                   ? (_openBlock(), _createElementBlock("a", {
-                                      key: 5,
+                                      key: 4,
                                       href: "#/integrations",
                                       class: _normalizeClass({active:state.page==='integrations'}),
                                       "aria-current": state.page==='integrations'?'page':undefined,
@@ -5884,9 +5870,23 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       class: "sidebar-flyout-title"
                                     }, "Administração do sistema"))
                                   : _createCommentVNode("", true),
-                                (adminTool('diagnostics'))
+                                (adminTool('assistant'))
                                   ? (_openBlock(), _createElementBlock("a", {
                                       key: 1,
+                                      href: "#/assistant",
+                                      class: _normalizeClass({active:state.page==='assistant'}),
+                                      "aria-current": state.page==='assistant'?'page':undefined,
+                                      onClick: _withModifiers($event => (navigate('assistant')), ["prevent"]),
+                                      title: "Assistente · IA"
+                                    }, [(_openBlock(), _createElementBlock("svg", {
+                                      class: "nav-icon",
+                                      "aria-hidden": "true",
+                                      focusable: "false"
+                                    }, [_createElementVNode("use", { href: "/ui-icons.svg#assistant" })])), _createElementVNode("span", { class: "nav-label" }, "Assistente · IA")], 10, ["aria-current", "onClick"]))
+                                  : _createCommentVNode("", true),
+                                (adminTool('diagnostics'))
+                                  ? (_openBlock(), _createElementBlock("a", {
+                                      key: 2,
                                       href: "#/diagnostics",
                                       class: _normalizeClass({active:state.page==='diagnostics'}),
                                       "aria-current": state.page==='diagnostics'?'page':undefined,
@@ -5899,7 +5899,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   : _createCommentVNode("", true),
                                 (adminTool('audit'))
                                   ? (_openBlock(), _createElementBlock("a", {
-                                      key: 2,
+                                      key: 3,
                                       href: "#/audit",
                                       class: _normalizeClass({active:state.page==='audit'}),
                                       "aria-current": state.page==='audit'?'page':undefined,
@@ -5912,7 +5912,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                   : _createCommentVNode("", true),
                                 (adminTool('legacy-import'))
                                   ? (_openBlock(), _createElementBlock("a", {
-                                      key: 3,
+                                      key: 4,
                                       href: "#/legacy-import",
                                       class: _normalizeClass({active:state.page==='legacy-import'}),
                                       "aria-current": state.page==='legacy-import'?'page':undefined,
@@ -5971,9 +5971,9 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                       type: "button",
                       class: "icon-button assistant-launch",
                       disabled: state.busy || state.schoolLoading || state.loading,
-                      onClick: $event => (navigate('assistant')),
-                      "aria-label": "Abrir Assistant Core",
-                      title: "Abrir Assistant Core"
+                      onClick: $event => (operator.open=!operator.open),
+                      "aria-label": "Abrir conversa com o assistente",
+                      title: "Abrir conversa com o assistente"
                     }, [(_openBlock(), _createElementBlock("svg", {
                       class: "ui-icon",
                       viewBox: "0 0 24 24",
@@ -6749,30 +6749,18 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             key: 13,
                             class: "panel x-card integration-settings integration-assistant",
                             "aria-labelledby": "assistant-settings-heading"
-                          }, [_createElementVNode("header", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "Integrações"), _createElementVNode("h2", { id: "assistant-settings-heading" }, "Configurações da IA"), _createElementVNode("p", null, "Defina como o assistente funciona nesta instalação.")])]), (_openBlock(), _createBlock(_component_assistant_operator, {
+                          }, [_createElementVNode("header", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "Sistema"), _createElementVNode("h2", { id: "assistant-settings-heading" }, "Configurações do assistente"), _createElementVNode("p", null, "Defina como o assistente funciona nesta instalação.")])]), (_openBlock(), _createBlock(_component_assistant_operator, {
                             configuration: "",
                             key: state.schoolId,
                             root: base(),
                             transport: assistantTransport,
                             download: assistantDownload,
-                            label: "Configurações da IA"
+                            label: "Configurações do assistente"
                           }, null, 8, ["root", "transport", "download"]))]))
-                        : (state.page==='assistant' && pageAllowed('assistant'))
-                          ? (_openBlock(), _createBlock(_component_assistant_operator, {
-                              key: state.schoolId,
-                              root: base(),
-                              transport: assistantTransport,
-                              download: assistantDownload,
-                              period: assistantScope().period,
-                              unit: assistantScope().unit,
-                              "period-label": assistantScope().periodLabel,
-                              "unit-label": assistantScope().unitLabel,
-                              label: assistantScope().label
-                            }, null, 8, ["root", "transport", "download", "period", "unit", "period-label", "unit-label", "label"]))
-                          : _createCommentVNode("", true),
+                        : _createCommentVNode("", true),
                       (state.page==='assistant' && pageAllowed('assistant') && assistantStatus.value.configured)
                         ? (_openBlock(), _createElementBlock("details", {
-                            key: 15,
+                            key: 14,
                             class: "panel x-card integration-settings"
                           }, [_createElementVNode("summary", null, "Compatibilidade da integração v1"), (_openBlock(), _createBlock(_component_assistant_core_panel, {
                             key: state.schoolId,
@@ -6783,7 +6771,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='dashboard' && !isProfileRole())
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 16,
+                            key: 15,
                             class: "dashboard",
                             "aria-label": "Painel da escola",
                             "aria-busy": state.loading
@@ -6902,7 +6890,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='dashboard' && isProfileRole())
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 17,
+                            key: 16,
                             class: "dashboard"
                           }, [(_openBlock(), _createBlock(_component_school_community, {
                             key: state.schoolId+'-feed',
@@ -7043,7 +7031,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.personRecord)
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 18,
+                            key: 17,
                             class: "student-detail",
                             "aria-label": "Ficha cadastral"
                           }, [_createElementVNode("div", { class: "student-banner" }, [
@@ -7123,7 +7111,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='students' && state.selectedStudent)
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 19,
+                            key: 18,
                             class: "student-detail"
                           }, [
                             _createElementVNode("div", { class: "student-banner" }, [
@@ -7475,7 +7463,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                           ]))
                         : _createCommentVNode("", true),
                       (['people','students','teachers','employees','guardians','suppliers','providers','customers','partners','academic','enrollments','documents','protocols'].includes(state.page) && !state.selectedStudent && !state.personRecord)
-                        ? (_openBlock(), _createElementBlock("section", { key: 20 }, [
+                        ? (_openBlock(), _createElementBlock("section", { key: 19 }, [
                             (state.page==='academic' && can('academic.write'))
                               ? (_openBlock(), _createBlock(_component_academic_preparation, {
                                   key: state.schoolId+':year-preparation',
@@ -8721,7 +8709,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page==='settings')
                         ? (_openBlock(), _createElementBlock("section", {
-                            key: 27,
+                            key: 26,
                             class: "institution-workspace"
                           }, [
                             _createElementVNode("header", { class: "institution-summary" }, [_createElementVNode("div", { class: "institution-mark" }, [(identity.logo_url)
@@ -8913,7 +8901,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (state.page!=='webmail')
                         ? (_openBlock(), _createElementBlock("footer", {
-                            key: 29,
+                            key: 28,
                             class: "content-footer"
                           }, [_createElementVNode("span", null, _toDisplayString(identity.display_name), 1), _createElementVNode("a", {
                             href: '/news?school='+state.schoolId,
@@ -10508,9 +10496,8 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             "period-label": assistantScope().periodLabel,
             "unit-label": assistantScope().unitLabel,
             close: ()=>{operator.open=false},
-            settings: state.user.role==='admin' && can('integrations.manage')?()=>{operator.open=false;navigate('assistant')}:undefined,
             label: assistantScope().label
-          }, null, 8, ["root", "transport", "download", "period", "unit", "period-label", "unit-label", "close", "settings", "label"]))
+          }, null, 8, ["root", "transport", "download", "period", "unit", "period-label", "unit-label", "close", "label"]))
         : _createCommentVNode("", true)
     ], 8, ["aria-busy"]))
   }
@@ -14935,10 +14922,37 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             ? (_openBlock(), _createElementBlock("p", { key: 1 }, [_createTextVNode("Matrícula vinculada: "), _createElementVNode("strong", null, _toDisplayString(s.selected.enrollment.number), 1), _createTextVNode(" · " + _toDisplayString(label(s.selected.enrollment.status)) + ". Disponível também no menu Matrículas.", 1)]))
                             : _createCommentVNode("", true)
                         ]),
+                        (canReopenAdmission())
+                          ? (_openBlock(), _createElementBlock("section", {
+                              key: 0,
+                              class: "panel x-card",
+                              "aria-label": "Reabertura da inscrição"
+                            }, [_createElementVNode("details", null, [_createElementVNode("summary", null, "Reabrir inscrição para corrigir um erro"), _createElementVNode("form", {
+                              class: "x-form spaced",
+                              onSubmit: _withModifiers($event => (reopenAdmission(false)), ["prevent"])
+                            }, [_createElementVNode("p", null, _toDisplayString(s.selected.status==='enrolled'?'Retome a preparação para corrigir esta inscrição. A matrícula, a vaga e as cobranças existentes serão preservadas.':'Retome a mesma inscrição com os dados já preenchidos. O responsável poderá corrigir e reenviar pelo portal.'), 1), _createElementVNode("label", null, [_createTextVNode("Motivo da reabertura"), _withDirectives(_createElementVNode("textarea", {
+                              "onUpdate:modelValue": $event => ((s.admissionReopenReason) = $event),
+                              minlength: "3",
+                              maxlength: "1000",
+                              rows: "2",
+                              required: "",
+                              placeholder: "Ex.: encerrei esta inscrição por engano."
+                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.admissionReopenReason]])]), _createElementVNode("button", {
+                              class: "btn btn-secondary",
+                              disabled: s.busy||s.admissionReopenReason.trim().length<3
+                            }, "Reabrir inscrição", 8, ["disabled"])], 40, ["onSubmit"])])]))
+                          : _createCommentVNode("", true),
+                        (s.selected.contract_correction_open)
+                          ? (_openBlock(), _createElementBlock("p", {
+                              key: 1,
+                              class: "alert info",
+                              role: "status"
+                            }, "Inscrição reaberta para correção. A matrícula e o histórico permanecem preservados. Conclua a correção após conferir os dados e o contrato."))
+                          : _createCommentVNode("", true),
                         _createElementVNode("nav", {
                           class: "admission-stage-nav",
                           "aria-label": "Etapas da matrícula"
-                        }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList([{id:'registry',label:'1 · Cadastro'},{id:'documents',label:'2 · Documentos'},{id:'contract',label:'3 · Contrato'},{id:'finalize',label:'4 · Efetivação'}], (step) => {
+                        }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList([{id:'registry',label:'1 · Cadastro'},{id:'documents',label:'2 · Documentos'},{id:'contract',label:'3 · Contrato'},{id:'finalize',label:s.selected.contract_correction_open?'4 · Concluir correção':'4 · Efetivação'}], (step) => {
                           return (_openBlock(), _createElementBlock("button", {
                             key: step.id,
                             type: "button",
@@ -14949,10 +14963,10 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         }), 128))]),
                         (s.finalReadiness)
                           ? (_openBlock(), _createElementBlock("aside", {
-                              key: 0,
+                              key: 2,
                               class: "admission-next panel"
                             }, [
-                              _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("strong", null, _toDisplayString(s.selected.status==='enrolled'?'Inscrição efetivada':s.finalReadiness.ready?'Pronta para efetivação':'Pendências da matrícula'), 1), _createElementVNode("button", {
+                              _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("strong", null, _toDisplayString(s.selected.status==='enrolled'?'Inscrição efetivada':s.finalReadiness.ready?(s.selected.contract_correction_open?'Pronta para concluir a correção':'Pronta para efetivação'):(s.selected.contract_correction_open?'Pendências da correção':'Pendências da matrícula')), 1), _createElementVNode("button", {
                                 type: "button",
                                 class: "btn btn-secondary small-button",
                                 onClick: refreshAdmissionStatus
@@ -14968,7 +14982,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       onClick: $event => (showReadinessStage(check.stage))
                                     }, _toDisplayString(check.label), 9, ["onClick"]), _createElementVNode("span", null, _toDisplayString(check.owner) + " · " + _toDisplayString(check.message), 1)]))
                                   }), 128))])], 8, ["open"]))
-                                : (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(s.selected.status==='enrolled'?'O comprovante da efetivação está disponível na ficha e no portal.':'Secretaria: registre o parecer e conclua na etapa Efetivação.'), 1)),
+                                : (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(s.selected.status==='enrolled'?'O comprovante da efetivação está disponível na ficha e no portal.':s.selected.contract_correction_open?'Secretaria: registre o parecer e conclua a correção.':'Secretaria: registre o parecer e conclua na etapa Efetivação.'), 1)),
                               (s.selected.status==='enrolled' && s.selected.enrollment)
                                 ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Situação acadêmica atual: " + _toDisplayString(s.selected.enrollment.status_label || label(s.selected.enrollment.status)), 1))
                                 : _createCommentVNode("", true),
@@ -14978,13 +14992,13 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                     type: "button",
                                     class: "btn btn-primary",
                                     onClick: $event => (showReadinessStage('finalize'))
-                                  }, "Continuar para efetivação", 8, ["onClick"]))
+                                  }, _toDisplayString(s.selected.contract_correction_open?'Continuar para concluir a correção':'Continuar para efetivação'), 9, ["onClick"]))
                                 : _createCommentVNode("", true)
                             ]))
                           : _createCommentVNode("", true),
                         (s.selected.contract?.required||canChangeContract())
                           ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                              key: 1,
+                              key: 3,
                               class: "panel x-card admission-contract"
                             }, [
                               _createElementVNode("h2", null, "Contrato desta matrícula"),
@@ -15064,7 +15078,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 ? (_openBlock(), _createElementBlock("p", {
                                     key: 3,
                                     role: "status"
-                                  }, [_createElementVNode("strong", null, "Próxima ação da via vigente"), _createTextVNode(" · " + _toDisplayString(!s.selected.contract.issued_document_id?'Secretaria: emitir a revisão aprovada.':s.selected.contract.signature_status==='verified'?'Escola: efetivar a matrícula e aplicar o A1 institucional.':s.selected.contract.signature_status==='pending_validation'?'Direção: conferir a assinatura do responsável.':'Responsável: baixar a via vigente no portal, assinar o PDF e devolvê-lo.'), 1)]))
+                                  }, [_createElementVNode("strong", null, "Próxima ação da via vigente"), _createTextVNode(" · " + _toDisplayString(!s.selected.contract.issued_document_id?'Secretaria: emitir a revisão aprovada.':s.selected.contract.signature_status==='verified'?(s.selected.contract_correction_open?'Escola: concluir a correção e aplicar o A1 institucional.':'Escola: efetivar a matrícula e aplicar o A1 institucional.'):s.selected.contract.signature_status==='pending_validation'?'Direção: conferir a assinatura do responsável.':'Responsável: baixar a via vigente no portal, assinar o PDF e devolvê-lo.'), 1)]))
                                 : _createCommentVNode("", true),
                               (s.selected.contract.required)
                                 ? (_openBlock(), _createElementBlock("p", {
@@ -15083,36 +15097,74 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                         class: "small muted"
                                       }, "A revisão está na fila de Assinaturas e revisão do menu Modelos e contratos."))
                                     : _createCommentVNode("", true)]))
-                                : (s.selected.status==='approved' && can('documents.generate'))
-                                  ? (_openBlock(), _createElementBlock("div", { key: 6 }, [_createElementVNode("button", {
-                                      type: "button",
-                                      class: "btn btn-secondary",
-                                      onClick: previewFrozenContract,
-                                      disabled: s.busy
-                                    }, _toDisplayString(s.contractPreview?'Atualizar prévia':'Preparar contrato'), 9, ["onClick", "disabled"]), (s.contractPreview)
-                                      ? (_openBlock(), _createElementBlock("div", {
-                                          key: 0,
-                                          class: "x-form spaced"
-                                        }, [
-                                          (s.contractPreview.missing_fields.length)
-                                            ? (_openBlock(), _createElementBlock("p", {
+                                : _createCommentVNode("", true),
+                              (canReopenAdmissionContract())
+                                ? (_openBlock(), _createElementBlock("details", {
+                                    key: 6,
+                                    class: "spaced"
+                                  }, [_createElementVNode("summary", null, "Reabrir contrato para corrigir os dados"), _createElementVNode("form", {
+                                    class: "x-form spaced",
+                                    onSubmit: _withModifiers($event => (reopenAdmission(true)), ["prevent"])
+                                  }, [_createElementVNode("p", null, "Retome o preenchimento deste contrato. A via anterior e suas assinaturas ficarão no histórico; a via corrigida precisará de novas assinaturas."), _createElementVNode("label", null, [_createTextVNode("Motivo da reabertura do contrato"), _withDirectives(_createElementVNode("textarea", {
+                                    "onUpdate:modelValue": $event => ((s.contractReopenReason) = $event),
+                                    minlength: "3",
+                                    maxlength: "1000",
+                                    rows: "2",
+                                    required: "",
+                                    placeholder: "Descreva o erro que precisa corrigir."
+                                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.contractReopenReason]])]), _createElementVNode("button", {
+                                    class: "btn btn-secondary",
+                                    disabled: s.busy||s.contractReopenReason.trim().length<3
+                                  }, "Reabrir contrato", 8, ["disabled"])], 40, ["onSubmit"])]))
+                                : _createCommentVNode("", true),
+                              (s.selected.contract.correction_pending && !s.selected.contract.issued_document_id)
+                                ? (_openBlock(), _createElementBlock("p", {
+                                    key: 7,
+                                    class: "alert info"
+                                  }, "Contrato reaberto. Prepare e salve o preenchimento corrigido para emitir a próxima via."))
+                                : _createCommentVNode("", true),
+                              (!s.selected.contract.issued_document_id && s.selected.status==='approved' && can('documents.generate'))
+                                ? (_openBlock(), _createElementBlock("div", { key: 8 }, [_createElementVNode("button", {
+                                    type: "button",
+                                    class: "btn btn-secondary",
+                                    onClick: previewFrozenContract,
+                                    disabled: s.busy
+                                  }, _toDisplayString(s.contractPreview?'Atualizar prévia':'Preparar contrato'), 9, ["onClick", "disabled"]), (s.contractPreview)
+                                    ? (_openBlock(), _createElementBlock("div", {
+                                        key: 0,
+                                        class: "x-form spaced"
+                                      }, [
+                                        (s.contractPreview.missing_fields.length)
+                                          ? (_openBlock(), _createElementBlock("p", {
+                                              key: 0,
+                                              class: "alert warning"
+                                            }, "Preencha " + _toDisplayString(s.contractPreview.missing_fields.length) + " campo(s) pendente(s) e atualize a prévia.", 1))
+                                          : _createCommentVNode("", true),
+                                        (s.contractPreviewStale)
+                                          ? (_openBlock(), _createElementBlock("p", {
+                                              key: 1,
+                                              class: "alert info"
+                                            }, "Valores alterados. Atualize a prévia antes de emitir."))
+                                          : _createCommentVNode("", true),
+                                        _createElementVNode("p", { class: "small muted" }, "As variáveis opcionais vazias são omitidas do PDF. Somente as marcadas como obrigatórias nos parâmetros do modelo impedem a emissão."),
+                                        _createElementVNode("div", { class: "contract-variable-groups" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractFieldGroups, (group) => {
+                                          return (_openBlock(), _createElementBlock(_Fragment, { key: group }, [(contractGroupKeys(group).length&&(['Contratante II','Testemunhas'].includes(group)&&contractGroupKeys(group).every(key=>!contractFieldMeta(key).required)))
+                                            ? (_openBlock(), _createElementBlock("details", {
                                                 key: 0,
-                                                class: "alert warning"
-                                              }, "Preencha " + _toDisplayString(s.contractPreview.missing_fields.length) + " campo(s) pendente(s) e atualize a prévia.", 1))
-                                            : _createCommentVNode("", true),
-                                          (s.contractPreviewStale)
-                                            ? (_openBlock(), _createElementBlock("p", {
-                                                key: 1,
-                                                class: "alert info"
-                                              }, "Valores alterados. Atualize a prévia antes de emitir."))
-                                            : _createCommentVNode("", true),
-                                          _createElementVNode("p", { class: "small muted" }, "As variáveis opcionais vazias são omitidas do PDF. Somente as marcadas como obrigatórias nos parâmetros do modelo impedem a emissão."),
-                                          _createElementVNode("div", { class: "contract-variable-groups" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractFieldGroups, (group) => {
-                                            return (_openBlock(), _createElementBlock(_Fragment, { key: group }, [(contractGroupKeys(group).length&&(['Contratante II','Testemunhas'].includes(group)&&contractGroupKeys(group).every(key=>!contractFieldMeta(key).required)))
-                                              ? (_openBlock(), _createElementBlock("details", {
-                                                  key: 0,
-                                                  class: "contract-optional-group"
-                                                }, [_createElementVNode("summary", null, _toDisplayString(group) + " · campos opcionais", 1), _createElementVNode("div", { class: "contract-value-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractGroupKeys(group), (key) => {
+                                                class: "contract-optional-group"
+                                              }, [_createElementVNode("summary", null, _toDisplayString(group) + " · campos opcionais", 1), _createElementVNode("div", { class: "contract-value-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractGroupKeys(group), (key) => {
+                                                return (_openBlock(), _createBlock(_component_contract_value_field, {
+                                                  key: key,
+                                                  field: contractFieldMeta(key),
+                                                  value: contractValue(key),
+                                                  onChange: $event => (setContractFieldValue(key,$event))
+                                                }, null, 8, ["field", "value", "onChange"]))
+                                              }), 128))])]))
+                                            : (contractGroupKeys(group).length)
+                                              ? (_openBlock(), _createElementBlock("fieldset", {
+                                                  key: 1,
+                                                  class: "contract-variable-group"
+                                                }, [_createElementVNode("legend", null, _toDisplayString(group), 1), _createElementVNode("div", { class: "contract-value-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractGroupKeys(group), (key) => {
                                                   return (_openBlock(), _createBlock(_component_contract_value_field, {
                                                     key: key,
                                                     field: contractFieldMeta(key),
@@ -15120,67 +15172,55 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                                     onChange: $event => (setContractFieldValue(key,$event))
                                                   }, null, 8, ["field", "value", "onChange"]))
                                                 }), 128))])]))
-                                              : (contractGroupKeys(group).length)
-                                                ? (_openBlock(), _createElementBlock("fieldset", {
-                                                    key: 1,
-                                                    class: "contract-variable-group"
-                                                  }, [_createElementVNode("legend", null, _toDisplayString(group), 1), _createElementVNode("div", { class: "contract-value-grid" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractGroupKeys(group), (key) => {
-                                                    return (_openBlock(), _createBlock(_component_contract_value_field, {
-                                                      key: key,
-                                                      field: contractFieldMeta(key),
-                                                      value: contractValue(key),
-                                                      onChange: $event => (setContractFieldValue(key,$event))
-                                                    }, null, 8, ["field", "value", "onChange"]))
-                                                  }), 128))])]))
-                                                : _createCommentVNode("", true), (contractGroupKeys(group,true).length)
-                                              ? (_openBlock(), _createElementBlock("details", { key: 2 }, [_createElementVNode("summary", null, _toDisplayString(group) + " · dados já preenchidos", 1), _createElementVNode("dl", { class: "contract-registry-summary" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractGroupKeys(group,true), (key) => {
-                                                  return (_openBlock(), _createElementBlock("div", { key: key }, [_createElementVNode("dt", null, _toDisplayString(contractFieldLabel(key)), 1), _createElementVNode("dd", null, [_createTextVNode(_toDisplayString(s.contractPreview.variables[key]) + " ", 1), _createElementVNode("small", null, "· " + _toDisplayString(contractFieldMeta(key).source), 1)])]))
-                                                }), 128))])]))
-                                              : _createCommentVNode("", true)], 64))
-                                          }), 128))]),
-                                          _createElementVNode("div", { class: "admission-contract-actions" }, [_createElementVNode("button", {
-                                            type: "button",
-                                            class: "btn btn-secondary",
-                                            onClick: reloadContractRegistry
-                                          }, "Atualizar dados do cadastro", 8, ["onClick"]), _createElementVNode("button", {
-                                            type: "button",
-                                            class: "btn btn-secondary",
-                                            onClick: saveContractDraft
-                                          }, "Salvar rascunho", 8, ["onClick"]), _createElementVNode("span", { class: "small muted" }, _toDisplayString(s.contractDraftDirty?'Alterações ainda não salvas':'Rascunho desta matrícula e revisão'), 1)]),
-                                          _createElementVNode("details", { class: "contract-preview-toggle" }, [_createElementVNode("summary", null, "Conferir conteúdo do contrato"), _createElementVNode("div", {
-                                            class: "contract-paper panel",
-                                            "aria-label": "Prévia textual da revisão congelada"
-                                          }, [_createElementVNode("div", { class: "contract-paper-head" }, [_createElementVNode("strong", null, _toDisplayString(identity.display_name) + " · versão " + _toDisplayString(s.contractPreview.template_version), 1)]), _createElementVNode("div", { class: "contract-paper-content preserve" }, [(s.contractPreview.header)
-                                            ? (_openBlock(), _createElementBlock("p", { key: 0 }, _toDisplayString(s.contractPreview.header), 1))
-                                            : _createCommentVNode("", true), _createElementVNode("p", null, _toDisplayString(s.contractPreview.content), 1), (s.contractPreview.footer)
-                                            ? (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(s.contractPreview.footer), 1))
-                                            : _createCommentVNode("", true)])])]),
-                                          _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
-                                            type: "checkbox",
-                                            "onUpdate:modelValue": $event => ((s.identificationFooter) = $event)
-                                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.identificationFooter]]), _createTextVNode("Incluir número do contrato, revisão e página no rodapé")]),
-                                          _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                                            type: "button",
-                                            class: "btn btn-secondary",
-                                            disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length,
-                                            onClick: previewFrozenPdf
-                                          }, "Conferir PDF timbrado", 8, ["disabled", "onClick"]), _createElementVNode("button", {
-                                            type: "button",
-                                            class: "btn btn-primary",
-                                            disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length,
-                                            onClick: issueFrozenContract
-                                          }, "Emitir contrato da revisão aprovada", 8, ["disabled", "onClick"])])
-                                        ]))
-                                      : _createCommentVNode("", true)]))
-                                  : (!s.selected.contract.issued_document_id)
-                                    ? (_openBlock(), _createElementBlock("p", {
-                                        key: 7,
-                                        class: "small muted"
-                                      }, "O contrato pode ser emitido após a aprovação e a criação da matrícula em preparação."))
-                                    : _createCommentVNode("", true),
+                                              : _createCommentVNode("", true), (contractGroupKeys(group,true).length)
+                                            ? (_openBlock(), _createElementBlock("details", { key: 2 }, [_createElementVNode("summary", null, _toDisplayString(group) + " · dados já preenchidos", 1), _createElementVNode("dl", { class: "contract-registry-summary" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(contractGroupKeys(group,true), (key) => {
+                                                return (_openBlock(), _createElementBlock("div", { key: key }, [_createElementVNode("dt", null, _toDisplayString(contractFieldLabel(key)), 1), _createElementVNode("dd", null, [_createTextVNode(_toDisplayString(s.contractPreview.variables[key]) + " ", 1), _createElementVNode("small", null, "· " + _toDisplayString(contractFieldMeta(key).source), 1)])]))
+                                              }), 128))])]))
+                                            : _createCommentVNode("", true)], 64))
+                                        }), 128))]),
+                                        _createElementVNode("div", { class: "admission-contract-actions" }, [_createElementVNode("button", {
+                                          type: "button",
+                                          class: "btn btn-secondary",
+                                          onClick: reloadContractRegistry
+                                        }, "Atualizar dados do cadastro", 8, ["onClick"]), _createElementVNode("button", {
+                                          type: "button",
+                                          class: "btn btn-secondary",
+                                          onClick: saveContractDraft
+                                        }, "Salvar rascunho", 8, ["onClick"]), _createElementVNode("span", { class: "small muted" }, _toDisplayString(s.contractDraftDirty?'Alterações ainda não salvas':'Rascunho desta matrícula e revisão'), 1)]),
+                                        _createElementVNode("details", { class: "contract-preview-toggle" }, [_createElementVNode("summary", null, "Conferir conteúdo do contrato"), _createElementVNode("div", {
+                                          class: "contract-paper panel",
+                                          "aria-label": "Prévia textual da revisão congelada"
+                                        }, [_createElementVNode("div", { class: "contract-paper-head" }, [_createElementVNode("strong", null, _toDisplayString(identity.display_name) + " · versão " + _toDisplayString(s.contractPreview.template_version), 1)]), _createElementVNode("div", { class: "contract-paper-content preserve" }, [(s.contractPreview.header)
+                                          ? (_openBlock(), _createElementBlock("p", { key: 0 }, _toDisplayString(s.contractPreview.header), 1))
+                                          : _createCommentVNode("", true), _createElementVNode("p", null, _toDisplayString(s.contractPreview.content), 1), (s.contractPreview.footer)
+                                          ? (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(s.contractPreview.footer), 1))
+                                          : _createCommentVNode("", true)])])]),
+                                        _createElementVNode("label", null, [_withDirectives(_createElementVNode("input", {
+                                          type: "checkbox",
+                                          "onUpdate:modelValue": $event => ((s.identificationFooter) = $event)
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.identificationFooter]]), _createTextVNode("Incluir número do contrato, revisão e página no rodapé")]),
+                                        _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                                          type: "button",
+                                          class: "btn btn-secondary",
+                                          disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length,
+                                          onClick: previewFrozenPdf
+                                        }, "Conferir PDF timbrado", 8, ["disabled", "onClick"]), _createElementVNode("button", {
+                                          type: "button",
+                                          class: "btn btn-primary",
+                                          disabled: s.busy || s.contractPreviewStale || !!s.contractPreview.missing_fields.length,
+                                          onClick: issueFrozenContract
+                                        }, _toDisplayString(s.selected.contract.correction_pending?'Emitir via corrigida':'Emitir contrato da revisão aprovada'), 9, ["disabled", "onClick"])])
+                                      ]))
+                                    : _createCommentVNode("", true)]))
+                                : (!s.selected.contract.issued_document_id)
+                                  ? (_openBlock(), _createElementBlock("p", {
+                                      key: 9,
+                                      class: "small muted"
+                                    }, "O contrato pode ser emitido após a aprovação e a criação da matrícula em preparação."))
+                                  : _createCommentVNode("", true),
                               (s.selected.contract.issued_document_id)
                                 ? (_openBlock(), _createElementBlock("details", {
-                                    key: 8,
+                                    key: 10,
                                     class: "admission-signature-context"
                                   }, [_createElementVNode("summary", null, "Assinatura do responsável e conferência da Direção"), (_openBlock(), _createBlock(_component_signing_panel, {
                                     key: s.selected.id+':'+s.selected.contract.issued_document_id,
@@ -15198,7 +15238,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 : _createCommentVNode("", true),
                               (s.selected.issued_documents.some(d=>d.kind==='template'))
                                 ? (_openBlock(), _createElementBlock("details", {
-                                    key: 9,
+                                    key: 11,
                                     class: "spaced"
                                   }, [
                                     _createElementVNode("summary", null, "Histórico de contratos emitidos"),
@@ -15225,7 +15265,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                       return (_openBlock(), _createElementBlock("div", {
                                         key: d.id,
                                         class: "x-line"
-                                      }, [_createElementVNode("span", null, [_createTextVNode(_toDisplayString(templateName(d.template_id)) + " · revisão v" + _toDisplayString(d.template_version) + " · " + _toDisplayString(contractStatus(d.signature_status)), 1), _createElementVNode("small", null, _toDisplayString(dateTime(d.created_at)) + " · " + _toDisplayString(d.superseded?'Via substituída · histórico':'Via emitida'), 1)]), (d.downloadable!==false)
+                                      }, [_createElementVNode("span", null, [_createTextVNode(_toDisplayString(templateName(d.template_id)) + " · revisão v" + _toDisplayString(d.template_version) + " · via " + _toDisplayString(d.issue_revision||1) + " · " + _toDisplayString(contractStatus(d.signature_status)), 1), _createElementVNode("small", null, _toDisplayString(dateTime(d.created_at)) + " · " + _toDisplayString(d.superseded?'Via substituída · histórico':'Via emitida'), 1)]), (d.downloadable!==false)
                                         ? (_openBlock(), _createElementBlock("button", {
                                             key: 0,
                                             type: "button",
@@ -15245,9 +15285,9 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 : _createCommentVNode("", true)
                             ], 512)), [[_vShow, s.admissionStage==='contract']])
                           : _createCommentVNode("", true),
-                        (s.selected.reservation && s.selected.reservation.status!=='none')
+                        (!s.selected.contract_correction_open && s.selected.reservation && s.selected.reservation.status!=='none')
                           ? _withDirectives((_openBlock(), _createElementBlock("section", {
-                              key: 2,
+                              key: 4,
                               class: "panel x-card"
                             }, [
                               _createElementVNode("h2", null, "Reserva de vaga"),
@@ -15428,7 +15468,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             : _createCommentVNode("", true)
                         ], 512), [[_vShow, s.admissionStage==='documents']]),
                         _withDirectives(_createElementVNode("section", { class: "panel x-card" }, [
-                          _createElementVNode("h2", null, "Efetivação da matrícula"),
+                          _createElementVNode("h2", null, _toDisplayString(s.selected.contract_correction_open?'Conclusão da correção':'Efetivação da matrícula'), 1),
                           (s.selected.status==='enrolled')
                             ? (_openBlock(), _createElementBlock("p", {
                                 key: 0,
@@ -15450,7 +15490,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                               : _createCommentVNode("", true)]))
                           }), 128))]),
                           (s.selected.status==='approved')
-                            ? (_openBlock(), _createElementBlock("label", { key: 2 }, [_createTextVNode("Parecer para a efetivação"), _withDirectives(_createElementVNode("textarea", {
+                            ? (_openBlock(), _createElementBlock("label", { key: 2 }, [_createTextVNode(_toDisplayString(s.selected.contract_correction_open?'Parecer para concluir a correção':'Parecer para a efetivação'), 1), _withDirectives(_createElementVNode("textarea", {
                                 "onUpdate:modelValue": $event => ((s.reason) = $event),
                                 rows: "2",
                                 maxlength: "2000",
@@ -15462,7 +15502,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 key: 3,
                                 class: "link-button",
                                 type: "button",
-                                onClick: $event => (s.reason='Conferi os requisitos da inscrição e autorizo a efetivação na turma selecionada.')
+                                onClick: $event => (s.reason=s.selected.contract_correction_open?'Conferi os dados corrigidos e autorizo concluir a correção desta inscrição.':'Conferi os requisitos da inscrição e autorizo a efetivação na turma selecionada.')
                               }, "Usar parecer de conferência", 8, ["onClick"]))
                             : _createCommentVNode("", true),
                           _createTextVNode(),
@@ -15470,9 +15510,11 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             ? (_openBlock(), _createElementBlock("div", {
                                 key: 4,
                                 class: "x-form"
-                              }, [_createElementVNode("p", null, "Se a emissão do comprovante falhar, atualize as verificações e retome esta mesma inscrição. A efetivação verifica vagas, documentos obrigatórios e pagamentos exigidos. Contratos novos recebem a assinatura A1 institucional nesta etapa. O comprovante será disponibilizado ao responsável."), (s.selected.reservation && ['expired','review','released'].includes(s.selected.reservation.status))
+                              }, [(s.selected.contract_correction_open)
+                                ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Conclua após conferir os dados corrigidos e as assinaturas da via vigente. O vínculo acadêmico, as cobranças e o comprovante original permanecem preservados."))
+                                : (_openBlock(), _createElementBlock("p", { key: 1 }, "Se a emissão do comprovante falhar, atualize as verificações e retome esta mesma inscrição. A efetivação verifica vagas, documentos obrigatórios e pagamentos exigidos. Contratos novos recebem a assinatura A1 institucional nesta etapa. O comprovante será disponibilizado ao responsável.")), (!s.selected.contract_correction_open && s.selected.reservation && ['expired','review','released'].includes(s.selected.reservation.status))
                                 ? (_openBlock(), _createElementBlock("button", {
-                                    key: 0,
+                                    key: 2,
                                     class: "btn btn-secondary",
                                     onClick: renewReservation,
                                     disabled: s.reason.length<3
@@ -15481,7 +15523,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                                 class: "btn btn-primary",
                                 onClick: finalize,
                                 disabled: s.reason.length<3 || !s.finalReadiness?.ready
-                              }, "Efetivar matrícula e emitir comprovante", 8, ["onClick", "disabled"])]))
+                              }, _toDisplayString(s.selected.contract_correction_open?'Concluir correção':'Efetivar matrícula e emitir comprovante'), 9, ["onClick", "disabled"])]))
                             : _createCommentVNode("", true)
                         ], 512), [[_vShow, s.admissionStage==='finalize']]),
                         _createElementVNode("details", {
@@ -20278,7 +20320,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
   }
 },contracts:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox, vShow: _vShow, withModifiers: _withModifiers, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, withModifiers: _withModifiers, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox, vShow: _vShow, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
 
     const _component_contract_value_field = _resolveComponent("contract-value-field")
     const _component_signing_panel = _resolveComponent("signing-panel")
@@ -20341,8 +20383,103 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             role: "status"
           }, "Carregando modelos…"))
         : _createCommentVNode("", true),
+      (state.enrollment && ['issue','signatures'].includes(state.tab))
+        ? (_openBlock(), _createElementBlock("section", {
+            key: 3,
+            class: "panel x-card",
+            "aria-label": "Contratos da matrícula"
+          }, [
+            _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, "Contratos desta matrícula"), _createElementVNode("p", { class: "small muted" }, "Reabra o contrato para corrigir um erro de preenchimento. As vias anteriores permanecem no histórico.")]), _createElementVNode("button", {
+              class: "btn btn-secondary small-button",
+              type: "button",
+              disabled: state.busy,
+              onClick: loadContracts
+            }, "Atualizar contratos", 8, ["disabled", "onClick"])]),
+            (state.contractsError)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 0,
+                  class: "alert error",
+                  role: "alert"
+                }, _toDisplayString(state.contractsError), 1))
+              : (!state.contractRecords.length && !state.preparations.length)
+                ? (_openBlock(), _createElementBlock("p", {
+                    key: 1,
+                    class: "small muted"
+                  }, "Nenhum contrato emitido para esta matrícula."))
+                : _createCommentVNode("", true),
+            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.preparations, (preparation) => {
+              return (_openBlock(), _createElementBlock("article", {
+                key: preparation.template_id+':'+preparation.template_version,
+                class: "x-line"
+              }, [_createElementVNode("span", null, [_createElementVNode("strong", null, _toDisplayString(preparation.template_name), 1), _createElementVNode("small", null, "Correção em preparação · modelo v" + _toDisplayString(preparation.template_version) + " · próxima via " + _toDisplayString(preparation.issue_revision), 1)]), (can('documents.generate'))
+                ? (_openBlock(), _createElementBlock("button", {
+                    key: 0,
+                    class: "btn btn-primary",
+                    type: "button",
+                    disabled: state.busy,
+                    onClick: $event => (resumePreparation(preparation))
+                  }, "Continuar correção", 8, ["disabled", "onClick"]))
+                : _createCommentVNode("", true)]))
+            }), 128)),
+            (state.contractRecords.length)
+              ? (_openBlock(), _createElementBlock("details", {
+                  key: 2,
+                  open: !state.preparations.length
+                }, [_createElementVNode("summary", null, "Vias emitidas · " + _toDisplayString(state.contractRecords.length), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.contractRecords, (item) => {
+                  return (_openBlock(), _createElementBlock("article", {
+                    key: item.id,
+                    class: "x-line"
+                  }, [_createElementVNode("span", null, [_createElementVNode("strong", null, _toDisplayString(item.template_name), 1), _createElementVNode("small", null, "Modelo v" + _toDisplayString(item.template_version) + " · via " + _toDisplayString(item.issue_revision) + " · " + _toDisplayString(contractStatus(item.signature_status)) + " · " + _toDisplayString(item.superseded?'Via anterior preservada':'Via atual'), 1)]), _createElementVNode("div", { class: "actions" }, [(item.downloadable!==false)
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        class: "btn btn-secondary small-button",
+                        type: "button",
+                        disabled: state.busy,
+                        onClick: $event => (downloadContract(item))
+                      }, "Baixar PDF", 8, ["disabled", "onClick"]))
+                    : _createCommentVNode("", true), (item.can_reopen && can('documents.generate'))
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 1,
+                        class: "btn btn-secondary small-button",
+                        type: "button",
+                        disabled: state.busy,
+                        onClick: $event => (beginReopenContract(item))
+                      }, "Reabrir contrato", 8, ["disabled", "onClick"]))
+                    : _createCommentVNode("", true)])]))
+                }), 128))], 8, ["open"]))
+              : _createCommentVNode("", true),
+            (state.reopenTarget)
+              ? (_openBlock(), _createElementBlock("form", {
+                  key: 3,
+                  class: "x-form spaced",
+                  onSubmit: _withModifiers(reopenContract, ["prevent"]),
+                  "aria-label": "Reabrir contrato para correção"
+                }, [
+                  _createElementVNode("h4", null, "Reabrir " + _toDisplayString(state.reopenTarget.template_name) + " · via " + _toDisplayString(state.reopenTarget.issue_revision), 1),
+                  _createElementVNode("p", null, "O preenchimento será retomado nesta matrícula. A via anterior e suas assinaturas permanecerão preservadas; a via corrigida deverá ser assinada novamente."),
+                  _createElementVNode("label", null, [_createTextVNode("Motivo da reabertura"), _withDirectives(_createElementVNode("textarea", {
+                    "onUpdate:modelValue": $event => ((state.reopenReason) = $event),
+                    minlength: "3",
+                    maxlength: "1000",
+                    rows: "2",
+                    required: "",
+                    placeholder: "Descreva o erro que precisa corrigir."
+                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.reopenReason]])]),
+                  _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: state.busy||state.reopenReason.trim().length<3
+                  }, "Reabrir para corrigir", 8, ["disabled"]), _createElementVNode("button", {
+                    class: "btn btn-secondary",
+                    type: "button",
+                    disabled: state.busy,
+                    onClick: $event => {state.reopenTarget=null;state.reopenReason=''}
+                  }, "Voltar", 8, ["disabled", "onClick"])])
+                ], 40, ["onSubmit"]))
+              : _createCommentVNode("", true)
+          ]))
+        : _createCommentVNode("", true),
       (state.tab==='templates')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [(!state.editing)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [(!state.editing)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
                 class: "panel x-card"
@@ -20722,7 +20859,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                   ]))
                 : _createCommentVNode("", true)])], 8, ["disabled"])]))], 64))
         : (state.tab==='issue')
-          ? (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [_createElementVNode("section", { class: "panel x-card" }, [
+          ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [_createElementVNode("section", { class: "panel x-card" }, [
               _createElementVNode("h3", null, "1 · Selecionar matrícula"),
               _createElementVNode("p", { class: "small muted" }, "Pesquise o aluno ou o número da matrícula. A relação de modelos considera o ano letivo e a vigência."),
               (state.enrollment)
@@ -20765,20 +20902,27 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
               ? (_openBlock(), _createElementBlock("section", {
                   key: 0,
                   class: "panel x-card"
-                }, [_createElementVNode("h3", null, "2 · Selecionar modelo válido"), _createElementVNode("label", { class: "field" }, [_createTextVNode("Modelo"), _createElementVNode("select", {
-                  value: state.templateId,
-                  onChange: selectTemplate
-                }, [_createElementVNode("option", { value: "" }, "Selecione um documento"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.applicable, (template) => {
-                  return (_openBlock(), _createElementBlock("option", {
-                    key: template.id,
-                    value: template.id
-                  }, _toDisplayString(template.name) + " · versão " + _toDisplayString(template.version), 9, ["value"]))
-                }), 128))], 40, ["value", "onChange"])]), (!state.applicable.length)
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 0,
-                      class: "alert info spaced"
-                    }, "Não há modelos ativos válidos para esta matrícula. Cadastre um modelo para o período na aba Modelos."))
-                  : _createCommentVNode("", true)]))
+                }, [(state.correctionMode)
+                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("h3", null, "2 · Contrato reaberto"), _createElementVNode("p", null, "Modelo v" + _toDisplayString(state.templateVersion) + " · preparação da via " + _toDisplayString(state.issueRevision) + ". A correção utiliza a revisão vinculada ao contrato.", 1), _createElementVNode("button", {
+                      type: "button",
+                      class: "btn btn-secondary",
+                      disabled: state.busy,
+                      onClick: leaveCorrection
+                    }, "Escolher outro modelo", 8, ["disabled", "onClick"])], 64))
+                  : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("h3", null, "2 · Selecionar modelo válido"), _createElementVNode("label", { class: "field" }, [_createTextVNode("Modelo"), _createElementVNode("select", {
+                      value: state.templateId,
+                      onChange: selectTemplate
+                    }, [_createElementVNode("option", { value: "" }, "Selecione um documento"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.applicable, (template) => {
+                      return (_openBlock(), _createElementBlock("option", {
+                        key: template.id,
+                        value: template.id
+                      }, _toDisplayString(template.name) + " · versão " + _toDisplayString(template.version), 9, ["value"]))
+                    }), 128))], 40, ["value", "onChange"])]), (!state.applicable.length)
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 0,
+                          class: "alert info spaced"
+                        }, "Não há modelos ativos válidos para esta matrícula. Cadastre um modelo para o período na aba Modelos."))
+                      : _createCommentVNode("", true)], 64))]))
               : _createCommentVNode("", true), (state.enrollment && state.templateId)
               ? (_openBlock(), _createElementBlock("section", {
                   key: 1,
@@ -20877,7 +21021,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                               class: "btn btn-primary",
                               disabled: state.busy || state.previewStale || !!state.preview.missing_fields.length,
                               onClick: issue
-                            }, _toDisplayString(state.busy?'Emitindo…':'Emitir e baixar PDF'), 9, ["disabled", "onClick"]))
+                            }, _toDisplayString(state.busy?'Emitindo…':state.correctionMode?'Emitir e baixar via corrigida':'Emitir e baixar PDF'), 9, ["disabled", "onClick"]))
                           : _createCommentVNode("", true)])
                       ]))
                     : _createCommentVNode("", true),

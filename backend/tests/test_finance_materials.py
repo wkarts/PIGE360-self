@@ -466,7 +466,7 @@ def test_upgrade_existing_diary_family_and_finance_starts_empty(tmp_path, monkey
     monkeypatch.setattr(settings(), "database_url", url)
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["0079_merge_assistant_operations"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["0080_contract_reopening"]
     command.upgrade(cfg, "0077_workshops")
     engine = create_engine(url)
     with Session(engine) as db:

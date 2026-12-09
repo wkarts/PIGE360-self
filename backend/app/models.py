@@ -421,6 +421,7 @@ class ContractPreparationDraft(Record, Scoped, Base):
     enrollment_id: Mapped[str] = mapped_column(ForeignKey('enrollments.id'))
     template_id: Mapped[str] = mapped_column(ForeignKey('document_templates.id'))
     template_version: Mapped[int] = mapped_column(Integer)
+    issue_revision: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
     values: Mapped[dict] = mapped_column(JSON, default=dict)
     updated_by: Mapped[str] = mapped_column(ForeignKey('users.id'))
     __table_args__ = (UniqueConstraint('school_id', 'enrollment_id', 'template_id', 'template_version', name='uq_contract_preparation_revision'),)
@@ -443,6 +444,7 @@ class IssuedDocument(Record, Scoped, Base):
     kind: Mapped[str] = mapped_column(String(40))
     file_id: Mapped[str] = mapped_column(ForeignKey('files.id'))
     template_version: Mapped[str] = mapped_column(String(20), default='1')
+    issue_revision: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
     snapshot: Mapped[dict] = mapped_column(JSON)
     created_by: Mapped[str] = mapped_column(ForeignKey('users.id'))
     template_id: Mapped[str | None] = mapped_column(ForeignKey('document_templates.id'), index=True)
@@ -452,7 +454,7 @@ class IssuedDocument(Record, Scoped, Base):
     history_removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         UniqueConstraint('school_id', 'idempotency_key', name='uq_issued_document_idempotency'),
-        UniqueConstraint('school_id', 'enrollment_id', 'template_id', 'template_version', name='uq_issued_document_template_enrollment_version'),
+        UniqueConstraint('school_id', 'enrollment_id', 'template_id', 'template_version', 'issue_revision', name='uq_issued_document_template_enrollment_issue'),
     )
 
 class Protocol(Record, Scoped, Base):

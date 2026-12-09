@@ -46,6 +46,16 @@ rascunho → enviada → em análise
 
 A inscrição aprovada não é automaticamente ativada apenas por pagar. A Secretaria conclui a conferência final. A matrícula interna e sua movimentação continuam disponíveis pelas telas já existentes.
 
+## Reabrir para corrigir um erro humano
+
+Na ficha da inscrição, use **Reabrir inscrição para corrigir um erro**, informe a justificativa e confirme. Inscrições indeferidas ou com desistência voltam para **Correção solicitada**, preservando número, dados, anexos e mensagens. O responsável pode corrigir e reenviar pelo portal mesmo após o prazo original do processo publicado.
+
+Uma inscrição efetivada pode ser reaberta pela Direção/Administração com permissão de matrícula. Ela volta para a etapa de conferência e exibe **Concluir correção**. O vínculo acadêmico, sua situação atual, a vaga, cobranças, comprovante e histórico permanecem preservados; concluir a correção não matricula novamente nem reativa uma matrícula suspensa ou concluída.
+
+Para corrigir os dados de uma via emitida, use **Reabrir contrato para corrigir os dados** na inscrição, ou consulte as vias em **Modelos e contratos** e escolha **Reabrir contrato**. A justificativa é obrigatória. O sistema recupera o preenchimento anterior como rascunho; revise os campos, confira a prévia e emita a nova via. A via anterior e suas assinaturas ficam preservadas no histórico. A via corrigida recebe seu próprio número de emissão e precisa das assinaturas correspondentes antes da conclusão. Reabrir somente a inscrição preserva a via vigente já assinada, sem exigir outro certificado A1 quando a assinatura institucional já consta nela.
+
+A assistente integrada também pode localizar inscrições/contratos, preparar a reabertura, salvar correções e emitir uma nova via por meio das mesmas regras e permissões das telas. Alterações exigem a aprovação explícita do operador e ficam registradas na auditoria.
+
 ## Cobrança no contexto da matrícula
 
 O administrador pode gerar cobrança vinculada à inscrição ou à matrícula. Define valor, vencimento, descrição, Pix/boleto e se uma taxa avulsa é obrigatória para efetivar. O sistema exige responsável financeiro identificável e conta ASAAS habilitada; não cria pagamento fictício na ausência de credenciais.
@@ -58,4 +68,4 @@ O portal mostra cobrança e documento financeiro apenas para a conta autorizada 
 
 O portal atual atende inscrições e acompanhamento dos processos criados nesta versão. Não oferece automaticamente todos os prontuários históricos da escola nem portal acadêmico de notas/frequência. A rematrícula interna existente foi mantida; um novo processo público pode ser analisado e associado explicitamente a aluno existente, mas não há disparo massivo automático de rematrícula online para a base antiga.
 
-Pré-matrícula não produz histórico escolar acadêmico oficial, certificado de conclusão, assinatura ICP-Brasil/GOV.BR ou transmissão Educacenso. Esses itens não foram implementados nesta expansão.
+O envio da pré-matrícula não produz automaticamente histórico escolar acadêmico oficial, certificado de conclusão ou transmissão Educacenso. Contratos e assinaturas seguem as etapas de emissão, assinatura e conferência disponíveis no processo.

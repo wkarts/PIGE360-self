@@ -157,11 +157,19 @@ def admission_output(db,obj,public=True):
     contract=next((item for item in issued if item.superseded_at is None and item.history_removed_at is None and obj.contract_template_id and item.template_id==obj.contract_template_id
                    and item.template_version==str(obj.contract_template_version)
                    and (item.snapshot or {}).get('template_revision_sha256')==obj.contract_template_revision_sha256),None) if obj.enrollment_id else None
+    preparation = db.scalar(select(m.ContractPreparationDraft).where(
+        m.ContractPreparationDraft.school_id == obj.school_id,
+        m.ContractPreparationDraft.enrollment_id == obj.enrollment_id,
+        m.ContractPreparationDraft.template_id == obj.contract_template_id,
+        m.ContractPreparationDraft.template_version == obj.contract_template_version)) if obj.enrollment_id and obj.contract_template_id else None
     from .admission_reservations import state as reservation_state
     data['reservation']={'status':reservation_state(obj),'payment_deadline':obj.reserved_until.isoformat() if obj.reserved_until else None,
         'paid_at':obj.reservation_paid_at.isoformat() if obj.reservation_paid_at else None}
     data['contract']={'academic_year_id':db.get(m.ClassGroup,obj.class_group_id).academic_year_id,'signing_order':obj.contract_signing_order,'required':bool(selected_template),'template_id':selected_template,
                       'template_version':obj.contract_template_version,
+                      'issue_revision':contract.issue_revision if contract else preparation.issue_revision if preparation else 1,
+                      'issued_document_version':contract.version if contract else None,
+                      'correction_pending':bool(obj.contract_correction_open or (preparation and preparation.issue_revision > 1 and not contract)),
                       'issued_document_id':contract.id if contract and (obj.contract_signing_order=='applicant_first' or contract.signature_status in ('company_signed','pending_validation','verified','rejected')) else None,
                       'signature_status':contract.signature_status if contract else 'awaiting_school'}
     if not public and obj.contract_template_id:
