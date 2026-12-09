@@ -40,5 +40,6 @@
   "frontend/templates/reports.html": "6c2437a9f23c8222a843a3bf6a801befe9f06324e6eb14a7250c6f051e6ac20b",
   "frontend/tests/enrollment-profile-flow.mjs": "3577e75ac3d2fd6ef2fa3100c35eb42bed20803c584ca422022672c198b7a0c2",
   "scripts/e2e-contract-reopening.py": "227ae2b9f36c83c53c1065caea358ec6a2c56bf74b631a5cb3f57258e2abc498",
-  "scripts/e2e-portal-polished.py": "d1162643bd3426e2f0e85cb9deea9cc99ec881af4769aacb38e8c3eada44ffdb"
+  "scripts/e2e-portal-polished.py": "d1162643bd3426e2f0e85cb9deea9cc99ec881af4769aacb38e8c3eada44ffdb",
+  "scripts/e2e-workshops.py": "2254d3b3d0367925120e8e37d8966eccb00c304aac6d769850e3074010df1798"
 }
