@@ -476,7 +476,10 @@ def update_student(student_id: str, data: s.Edit, db: DB, user: Actor, school: S
     obj = scoped(db, m.Student, student_id, school.id)
     check_version(obj, data.version)
     require_available(db, obj)
-    values = validate(s.StudentData, data.data).model_dump()
+    payload = {'enrollment_details': obj.enrollment_details or {}, **data.data}
+    if isinstance(data.data.get('enrollment_details'), dict):
+        payload['enrollment_details'] = {**(obj.enrollment_details or {}), **data.data['enrollment_details']}
+    values = validate(s.StudentData, payload).model_dump()
     before = output(obj)
     for key, value in values.items():
         setattr(obj, key, value)

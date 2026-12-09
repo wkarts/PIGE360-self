@@ -4,7 +4,7 @@ namespace PigeReports {
   type Report = {module:string;school_name:string;generated_at:string;status_summary:{label:string;count:number}[];title:string;description:string;date_basis:string;period:{date_from:string;date_to:string;label:string};filters:{label:string;value:string}[];columns:{key:string;label:string;type:string}[];items:Record<string,unknown>[];total:number;page:number;page_size:number;summary:Metric[];monthly:{month:string;label:string;count:number;amount?:string}[];notes:string[]};
   export const component = {props:['schoolId','catalogs','identity','canConfigure','canIssue','canSign'],render:PigeRenders.reports,setup(props:{schoolId:string;canConfigure:boolean;canIssue:boolean;canSign:boolean;catalogs:Record<string,PigeAPI.Row[]>}) {
     const state=Vue.reactive({busy:false,error:'',reportLogo:'',catalog:[] as Catalog[],kind:'enrollments',dateFrom:'',dateTo:'',preset:'last-three',academicYear:'',classGroup:'',unit:'',status:'',q:'',page:1,result:null as Report|null,appliedQuery:''});
-    type Preferences={bulletin:string;color:string;font_family:string;student:string;employee:string;teacher:string;watermark_documents:string[];version:number};
+    type Preferences={enrollment_declarations:string;bulletin:string;color:string;font_family:string;student:string;employee:string;teacher:string;watermark_documents:string[];version:number};
     type Recipient={id:string;name:string;number:string;class_name:string;revision?:number;last_revision?:number;operation?:string;failure?:string;checked?:boolean};
     const kit=Vue.reactive({prefs:null as Preferences|null,year:'',grade:'',group:'',offset:0,more:false,
       recipients:[] as Recipient[],notice:''});
@@ -14,7 +14,7 @@ namespace PigeReports {
     async function openKit(event:Event){
       if(!(event.currentTarget as HTMLDetailsElement).open || !props.canConfigure || kit.prefs || loadingPreferences)return;
       loadingPreferences=true;
-      try{kit.prefs=await PigeAPI.request<Preferences>(settingsPath());}
+      try{const prefs=await PigeAPI.request<Preferences>(settingsPath());kit.prefs={...prefs,enrollment_declarations:prefs.enrollment_declarations||''};}
       catch(error){kit.notice=error instanceof Error?error.message:'Não foi possível carregar os padrões da escola.';}
       finally{loadingPreferences=false;}
     }

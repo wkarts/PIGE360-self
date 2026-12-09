@@ -1,0 +1,10 @@
+{
+  "backend/app/contract_reopening.py": "876338bed657d45a0fa30101f5f2151c5b430fadd9685c0d399d215cd0be6b3c",
+  "backend/app/contract_templates.py": "f6d2cc49445a183eb46c3389be8ab165d6541c392706e73695709b8e891a0620",
+  "backend/app/admissions.py": "03533d4bb37ee5db2611ada8e0e4383a71006a2b7f9fd585d012851ac34d28e0",
+  "backend/app/assistant_operator.py": "00087247f2d58ca68e0eff8c0cf8da040f43f1319509b38f82d02d26f719fba2",
+  "backend/migrations/versions/0080_contract_reopening.py": "e1e882bb1b7f2d4428eefd180a00d067612b8c520b5ac7c0bf522c520465122e",
+  "scripts/e2e-contract-reopening.py": "39ad7dbd95ccffdd8b7d3566f5b03637fb0469d1a73e4cbf973d634301b43ced",
+  "frontend/dist/app.js": "827b2b360fbaea9cd682e660fdcb6bca05e25c596cf91e7f10a4b2b8858b8951",
+  "frontend/dist/renders.js": "7f0c040ffe8400d8b8d94eaee3eb0affbeaebf6e2bdc2cb8018fb920f34f429f"
+}

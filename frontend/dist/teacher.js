@@ -1282,6 +1282,28 @@ var PigeAPI;
 })(PigeAPI || (PigeAPI = {}));
 var PigeOnline;
 (function (PigeOnline) {
+    PigeOnline.disabilities = { blindness: 'Cegueira', deafness: 'Surdez', deafblindness: 'Surdocegueira', intellectual_disability: 'Deficiência intelectual', low_vision: 'Baixa visão', hearing_impairment: 'Deficiência auditiva', physical_disability: 'Deficiência física', multiple_disabilities: 'Deficiência múltipla', autism: 'Transtorno do espectro autista', giftedness: 'Altas habilidades ou superdotação' };
+    PigeOnline.learningDisorders = { dyscalculia: 'Discalculia ou outro transtorno da matemática e raciocínio lógico', dysgraphia: 'Disgrafia', dysorthographia: 'Disortografia ou outro transtorno da escrita e ortografia', speech_disorder: 'Dislalia ou outro transtorno da linguagem e comunicação', dyslexia: 'Dislexia', adhd: 'Transtorno do Déficit de Atenção com Hiperatividade (TDAH)', auditory_processing_disorder: 'Transtorno do Processamento Auditivo Central (TPAC)' };
+    PigeOnline.residenceLabels = { parents: 'Pais', mother: 'Mãe', father: 'Pai', other: 'Outros' };
+    function studentProfile(saved) {
+        const details = { religion: '', resides_with: '', resides_with_other: '', has_health_plan: null, preferred_hospital: '', continuous_medication: null, has_allergies: null, has_disability: null, disabilities: [], has_learning_disorder: null, learning_disorders: [], image_authorization: null, ...saved?.enrollment_details };
+        return { nis: '', sus_card: '', health_plan: '', allergies: '', medications: '', health_notes: '', special_needs: '', authorized_transport: '', student_notes: '', ...saved, enrollment_details: { ...details, disabilities: [...details.disabilities], learning_disorders: [...details.learning_disorders] } };
+    }
+    PigeOnline.studentProfile = studentProfile;
+    PigeOnline.answer = (value) => value === true ? 'Sim' : value === false ? 'Não' : 'Não informado';
+    function profileRows(saved) {
+        if (!saved)
+            return [];
+        const profile = studentProfile(saved), details = profile.enrollment_details;
+        return [['Religião', details.religion], ['Reside com', PigeOnline.residenceLabels[details.resides_with] || ''], ['Outras pessoas com quem reside', details.resides_with_other],
+            ['Possui plano de saúde', PigeOnline.answer(details.has_health_plan)], ['Plano de saúde', profile.health_plan], ['Hospital de preferência', details.preferred_hospital],
+            ['Condições médicas especiais', profile.health_notes], ['Uso contínuo de medicamentos', PigeOnline.answer(details.continuous_medication)], ['Medicamentos', profile.medications],
+            ['Possui alergias', PigeOnline.answer(details.has_allergies)], ['Alergias', profile.allergies], ['Deficiência, TEA ou altas habilidades', PigeOnline.answer(details.has_disability)],
+            ['Tipos informados', details.disabilities.map(key => PigeOnline.disabilities[key] || key).join('; ')], ['Transtornos que impactam a aprendizagem', PigeOnline.answer(details.has_learning_disorder)],
+            ['Transtornos informados', details.learning_disorders.map(key => PigeOnline.learningDisorders[key] || key).join('; ')], ['Necessidades de apoio', profile.special_needs],
+            ['Autorização de uso da imagem', PigeOnline.answer(details.image_authorization)], ['NIS', profile.nis], ['Cartão SUS', profile.sus_card], ['Transporte autorizado', profile.authorized_transport], ['Observações do aluno', profile.student_notes]].filter((row) => Boolean(row[1]));
+    }
+    PigeOnline.profileRows = profileRows;
     PigeOnline.statuses = { held: 'Vaga reservada · aguardando pagamento', paid: 'Vaga reservada · pagamento recebido', expired: 'Reserva vencida', review: 'Reserva em análise', consumed: 'Reserva convertida em matrícula', released: 'Vaga liberada', draft: 'Rascunho', submitted: 'Enviada', under_review: 'Em análise', changes_requested: 'Correção solicitada', waitlisted: 'Lista de espera', approved: 'Aprovada / em preparação', enrolled: 'Inscrição efetivada', rejected: 'Indeferida', withdrawn: 'Desistência', queued: 'Na fila', pending: 'Aguardando', processing: 'Processando', completed: 'Concluído', confirmed: 'Confirmado / aguardando recebimento', received: 'Recebido', received_external: 'Baixa externa (não bancária)', overdue: 'Vencido', cancelled: 'Cancelado', refunded: 'Estornado', refund_requested: 'Estorno em análise', partially_refunded: 'Estorno parcial', disputed: 'Em disputa', awaiting_review: 'Conferência necessária', failed: 'Falhou', uncertain: 'Resultado incerto', retry: 'Nova tentativa programada', validated: 'Validado', sent: 'Enviada ao provedor', delivered: 'Entregue', read: 'Lida', active: 'Ativa' };
     function label(value) { return PigeOnline.statuses[value] || value; }
     PigeOnline.label = label;
@@ -3238,7 +3260,7 @@ var PigeOperator;
                     else
                         panel = browser.ARGWSOperator.mount(element, {
                             contextLabel: props.label + ' · ' + (props.periodLabel || (period === 'all' ? 'Todos os anos letivos' : period)) + ' · ' + (props.unitLabel || (unit === 'all' ? 'Todas as unidades' : unit)),
-                            request, docked: props.docked, close: props.close, onSettings: props.settings,
+                            request, docked: props.docked, close: props.close,
                             download: async (path, name) => { const expected = '/api/v1' + root + '/assistant/v2/artifacts/'; if (token !== sequence || !path.startsWith(expected))
                                 throw Error('Link fora do contexto ativo.'); await props.download(path.slice(7), name, headers); }
                         });

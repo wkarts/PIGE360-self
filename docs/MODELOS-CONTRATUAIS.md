@@ -43,12 +43,13 @@ pode importar um DOCX local, revisar o conteúdo editável e configurar sua vig�
 - Valores automáticos não podem ser trocados por outro valor no pedido de emissão;
   é preciso corrigir o cadastro de origem. Campos financeiros, testemunhas e
   outros campos definidos no modelo são preenchidos manualmente na prévia.
-- Campo vazio deixa o marcador pendente e impede a emissão. Para apenas um
-  contratante, use um modelo sem o bloco do segundo contratante.
+- Somente os campos marcados como obrigatórios impedem a emissão quando vazios.
+  Os opcionais não preenchidos são omitidos, sem imprimir nomes de variáveis nem inventar valores.
 - A primeira emissão por modelo, versão e matrícula fica preservada. Uma nova
   requisição com o mesmo conteúdo retorna o documento existente. Para alterar
-  dados depois da emissão, edite o modelo, criando a próxima versão, e emita
-  novamente. O PDF anterior e seu snapshot não mudam.
+  dados depois da emissão, use **Reabrir contrato**, informe o motivo e corrija
+  o preenchimento. A nova via usa a mesma revisão do modelo e o mesmo número CTR;
+  o PDF anterior, seu snapshot e suas assinaturas não mudam.
 - Cada salvamento conserva uma revisão imutável, com hash SHA-256. Uma inscrição
   aprovada pode congelar `template_id`, `template_version` e esse hash, e emitir
   exatamente aquela revisão mesmo após alterações no editor.
@@ -63,3 +64,20 @@ separadas por ` | `. Não executa macros nem reproduz automaticamente marcas
 d'água, imagens, tabelas com mesclagem ou formatação avançada do Word. Confira
 e ajuste o texto, associe o papel timbrado separadamente e examine o PDF de
 prévia antes de ativar e emitir. O formato final dos emitidos é PDF.
+
+## Reabertura para correção
+
+Na preparação do contrato da matrícula, a lista de vias emitidas oferece **Reabrir contrato**. Informe o motivo e confirme. O preenchimento reaparece com os valores manuais anteriores; os dados automáticos são relidos dos cadastros. Se sair da tela, use **Continuar correção** para retomar o rascunho.
+
+Na inscrição online, use **Reabrir contrato** na etapa do contrato. Para retomar uma inscrição encerrada, use **Reabrir inscrição**. Uma inscrição recusada ou desistida retorna para ajustes no portal; uma efetivada retorna para correção na escola. **Concluir correção** preserva a situação acadêmica, cobranças e comprovante existentes. A alteração do contrato exige as assinaturas da nova via; a assinatura anterior permanece vinculada ao PDF original.
+
+- `GET /enrollments/{id}/contracts` lista as vias e preparações pendentes.
+- `POST /issued-documents/{id}/reopen` recebe `version` e `reason` (3 a 1.000 caracteres).
+- `POST /admissions/{id}/reopen` e `POST /admissions/{id}/contract-reopen` recebem a versão da inscrição e o motivo.
+- Prévia, preparação e emissão usam `issue_revision`. Uma tela desatualizada recebe 409 e deve recarregar a preparação vigente.
+
+A reabertura incrementa a via da matrícula, sem alterar a revisão geral do modelo nem afetar contratos de outros alunos. O modelo congelado pode ser corrigido mesmo após seu prazo de vigência. A emissão seguinte mantém o CTR e identifica **Via corrigida N**. Comandos repetidos ou versões antigas não criam vias duplicadas.
+
+As permissões existentes de leitura/emissão controlam a operação. No processo online, a reabertura contratual exige também permissão de inscrições e Direção/Administração. O assistente integrado consulta contratos e inscrições, prepara o preenchimento e propõe reabertura ou emissão para aprovação, executando os mesmos serviços com escopo e permissões do usuário. Toda reabertura registra motivo e autor na auditoria.
+
+A migração `0080_contract_reopening` inicia os registros existentes na via 1. O downgrade só é permitido antes de usar o recurso, para evitar perda do histórico de correções.

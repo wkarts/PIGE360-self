@@ -13,11 +13,18 @@ namespace PigeAPI {
     photo_file_id?: string | null; role_keys?: string[]; roles?: string[]; access_role_keys?: string[]; person_types?: string[]; person_type_labels?: string[]; student_id?: string | null; active: boolean;
   }
   export interface User { id: string; version: number; name: string; email: string; role: string; role_label?: string; active: boolean; person_id?: string | null; has_photo?:boolean; photo_revision?:string; created_at?:string; permissions: string[]; teacher_routines?:string[]; school_ids: string[]; admin_tools?: {portability:boolean;diagnostics:boolean;audit:boolean;develop_build:boolean} }
-  export type Value = string | number | boolean | null | string[];
+  export interface EnrollmentDetails {
+    religion:string; resides_with:''|'parents'|'mother'|'father'|'other'; resides_with_other:string;
+    has_health_plan:boolean|null; preferred_hospital:string; continuous_medication:boolean|null;
+    has_allergies:boolean|null; has_disability:boolean|null; disabilities:string[];
+    has_learning_disorder:boolean|null; learning_disorders:string[]; image_authorization:boolean|null;
+    [key:string]:unknown;
+  }
+  export type Value = string | number | boolean | null | string[] | EnrollmentDetails;
   export type FormDataMap = Record<string, Value>;
   // Registros de catálogo usam um mapa tipado; dados pessoais têm contrato próprio acima.
   export interface Row { id: string; version: number; [key: string]: unknown }
-  export interface Student extends Row { number: string; person: Person; status: string; previous_school: string; guardians?: Row[]; enrollments?: Row[] }
+  export interface Student extends Row { number: string; person: Person; status: string; previous_school: string; enrollment_details?:EnrollmentDetails; guardians?: Row[]; enrollments?: Row[] }
   export interface TeacherProfile extends Row { person: Person; registration_number: string; professional_registration: string; employment_type: string; employment_status: string; workload_hours: number }
   export interface EmployeeProfile extends Row { person: Person; employee_number: string; employment_type: string; employment_status: string; department: string; job_title: string }
   export interface Page<T> { items: T[]; total: number; page: number; page_size: number }

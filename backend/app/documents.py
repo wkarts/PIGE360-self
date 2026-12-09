@@ -226,6 +226,6 @@ def issue(student_id: str, data: s.IssueInput, db: DB, user: Actor, school: Scop
     from .student_reports import compose_student_document
     content, snapshot = compose_student_document(db, school, student, person, data.enrollment_id, data.kind, user.name, PDF_TITLES[data.kind], data.orientation)
     stored = write_file(db, school.id, user.id, f'{data.kind}-{student.number}.pdf', 'application/pdf', content)
-    obj = m.IssuedDocument(school_id=school.id, student_id=student.id, enrollment_id=data.enrollment_id, kind=data.kind, file_id=stored.id, snapshot=snapshot, created_by=user.id, template_version='3')
+    obj = m.IssuedDocument(school_id=school.id, student_id=student.id, enrollment_id=data.enrollment_id, kind=data.kind, file_id=stored.id, snapshot=snapshot, created_by=user.id, template_version=str(snapshot['template_version']))
     db.add(obj); db.flush(); audit(db, request, user, 'document.issued', obj, school.id, {'sha256': stored.sha256, 'kind': data.kind})
     return {**output(obj, ('snapshot',)), 'file': output(stored, ('storage_key',))}

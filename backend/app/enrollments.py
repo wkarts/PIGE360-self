@@ -139,7 +139,8 @@ def movement(enrollment_id: str, data: s.MovementInput, db: DB, user: Actor, sch
     obj = scoped(db, m.Enrollment, enrollment_id, school.id); check_version(obj, data.version)
     if data.action in ('activate', 'reactivate') and data.action in ALLOWED[obj.status]:
         admission = db.scalar(select(m.Admission).where(m.Admission.enrollment_id == obj.id,
-                              m.Admission.school_id == school.id, m.Admission.status == 'approved'))
+                              m.Admission.school_id == school.id, m.Admission.status == 'approved',
+                              m.Admission.contract_correction_open.is_(False)))
         if admission:
             from .admissions import finalize
             from .online_schemas import FinalizeAdmission

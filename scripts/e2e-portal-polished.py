@@ -213,7 +213,8 @@ try:
         parent.get_by_label('Seu vínculo com o aluno *',exact=True).fill('Mãe')
         parent.get_by_label('Endereço do aluno',exact=True).fill('Endereço fictício')
         parent.get_by_role('button',name='Continuar',exact=True).click()
-        expect(parent.locator('.portal-review')).to_contain_text('Lucas Almeida — Teste')
+        # A ficha complementar possui sua própria revisão dentro de <details>.
+        expect(parent.locator('form.x-form > dl.portal-review')).to_contain_text('Lucas Almeida — Teste')
         parent.screenshot(path=str(OUT/'00-revisao-cadastro.png'),full_page=True)
         parent.get_by_role('button',name='Salvar e enviar documentos',exact=True).click()
         expect(parent.get_by_role('heading',name='Lucas Almeida — Teste')).to_be_visible();record('Autocadastro do aluno e escolha da oferta persistidos')

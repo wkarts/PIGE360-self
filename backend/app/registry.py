@@ -142,7 +142,10 @@ def register_catalog(resource, model, schema):
         require(user, permission); lock_school(db, school.id)
         obj = scoped(db, model, record_id, school.id); check_version(obj, data.version)
         require_available(db, obj)
-        values = validate(schema, data.data).model_dump(); validate_refs(db, model, values, school.id, obj)
+        payload = data.data
+        if model is m.Shift:
+            payload = {'entry_time': obj.entry_time, 'exit_time': obj.exit_time, **payload}
+        values = validate(schema, payload).model_dump(); validate_refs(db, model, values, school.id, obj)
         before = output(obj)
         for key, value in values.items():
             setattr(obj, key, value)
