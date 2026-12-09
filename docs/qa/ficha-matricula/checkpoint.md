@@ -16,6 +16,7 @@ A IA registra `reports.enrollment-form.issue` no adaptador nativo do PIGE360, co
 - Inscrição: quatro novos testes e 55 de regressão aprovados. Alunos existentes não são sobrescritos pela declaração online.
 - IA: 15 testes novos e 12 de regressão aprovados. A virada do dia da Bahia invalida a aprovação anterior e atualiza data/idade na nova prévia.
 - CI local: 293 testes executados com sucesso, um ignorado por ausência do Docker Compose. Validador, typecheck e build aprovados. Build final: `a7d38e010d6a963c`.
+- E2E completo de portal/Secretaria: 61 verificações aprovadas, sem erro JavaScript ou falha HTTP. O seletor do quadro principal de revisão foi ajustado para coexistir com o quadro complementar da ficha.
 - E2E HTTP/Chromium no build final: portal, edição real no Gestor, aprovação e PDF original/corrigido. `Não declarada` preservado do formulário ao PDF. Reaberturas anteriores também aprovadas. Telas1440/390/320 px sem overflow, erros JavaScript ou HTTP500.
 - Exemplos PDF usam somente pessoas e instituições fictícias. Retrato completo: três páginas; paisagem: cinco. Conteúdo extremo testado em seis/onze páginas, sem truncamento.
 
