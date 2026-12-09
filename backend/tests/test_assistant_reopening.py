@@ -40,7 +40,7 @@ def issued_contract(o):
     admission = change(o, admission, template)
     document = api.post('/document-templates/'+template['id']+'/issue', {
         'enrollment_id': admission['enrollment_id'], 'template_version': template['version'],
-        'values': {'financeiro.parcelas': '10'}})
+        'values': {'financeiro.parcelas': '10'}, 'confirm_without_values': True})
     return admission, template, document
 
 
@@ -139,7 +139,7 @@ def test_contract_reopening_preparation_preview_and_new_issue_use_native_service
                'issue_revision': saved['issue_revision'], 'values': saved['values']}
     preview = execute(api, 'contracts.preview', {'template_id': template['id'], 'data': payload}, confirm=False)
     assert preview['variables']['financeiro.parcelas'] == '12' and not preview['missing_fields']
-    emitted = execute(api, 'contracts.issue', {'template_id': template['id'], 'data': payload})
+    emitted = execute(api, 'contracts.issue', {'template_id': template['id'], 'data': {**payload, 'confirm_without_values': True}})
     assert emitted['id'] != document['id'] and emitted['issue_revision'] == 2
     current = api.get('/admissions/'+admission['id'])
     assert current['enrollment_id'] == admission['enrollment_id']

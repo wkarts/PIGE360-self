@@ -336,7 +336,7 @@ try:
                 mutation('/preparation', lambda: page.get_by_role('button', name='Salvar rascunho', exact=True).click())
                 mutation('/preview', lambda: page.get_by_role('button', name='Atualizar prévia', exact=True).click())
                 with page.expect_download() as download:
-                    third = mutation('/issue', lambda: page.get_by_role('button', name='Emitir e baixar via corrigida', exact=True).click(), 201)
+                    third = mutation('/issue', lambda: page.get_by_role('button', name='Publicar sem avisar', exact=True).click(), 201)
                 pdf = Path(download.value.path()).read_bytes()
                 content = '\n'.join(item.extract_text() for item in PdfReader(io.BytesIO(pdf)).pages)
                 assert '175,25' in content and approved['student_data']['name'] in content

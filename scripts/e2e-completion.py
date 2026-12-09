@@ -79,7 +79,7 @@ try:
         'student':{'name':'Aluno de possibilidades','birth_date':'2017-03-10'}})
     a=pc('POST','/admissions/'+a['id']+'/submit',{'version':a['version'],'accept_terms':True,'legal_responsibility':True,'terms_version':'1'})
     a=call('POST','/admissions/'+a['id']+'/approve',{'version':a['version'],'identity_confirmed':True,'reason':'Conferência sintética de identidade e oferta.'})
-    issued=call('POST','/document-templates/'+template['id']+'/issue',{'enrollment_id':a['enrollment_id'],'template_version':a['contract_template_version']})
+    issued=call('POST','/document-templates/'+template['id']+'/issue',{'enrollment_id':a['enrollment_id'],'template_version':a['contract_template_version'],'confirm_without_values':True})
     original=pc('GET',f"/admissions/{a['id']}/issued/{issued['id']}")
     signed=sign_pdf_pfx(original,parent_pfx,'senha-teste','Responsavel')
     signed_path=TEMP/'contrato-responsavel.pdf';signed_path.write_bytes(signed)

@@ -58,7 +58,8 @@ def signing_case(online, tmp_path, monkeypatch):
         files={'file': ('escola.p12', school_pfx)}, data={'password': 'senha-teste'})
     assert response.status_code == 200, response.text
     issued = api.post('/document-templates/' + template['id'] + '/issue', {
-        'enrollment_id': admission['enrollment_id'], 'template_version': admission['contract_template_version']})
+        'enrollment_id': admission['enrollment_id'], 'template_version': admission['contract_template_version'],
+        'confirm_without_values': True})
     return {**o, 'admission': admission, 'issued': issued, 'pfx': guardian_pfx,
             'path': f"/admissions/{admission['id']}/issued/{issued['id']}"}
 

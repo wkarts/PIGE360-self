@@ -11,7 +11,7 @@ from reportlab.pdfgen.canvas import Canvas
 SCHOOL_FIELD = 'Assinatura_da_escola'
 
 
-def prepare_contract(pdf: bytes, number: str, revision: int, footer: bool, *, issue_revision: int = 1) -> bytes:
+def prepare_contract(pdf: bytes, number: str, revision: int, footer: bool, *, issue_revision: int = 1, financial_disclosure: bool = False, supplemental_values: dict[str, str] | None = None) -> bytes:
     writer = PdfWriter()
     writer.append(PdfReader(BytesIO(pdf)))
     sheet = BytesIO()
@@ -21,8 +21,19 @@ def prepare_contract(pdf: bytes, number: str, revision: int, footer: bool, *, is
     canvas.setFont('Helvetica', 11)
     if issue_revision > 1:
         canvas.drawString(48, 745, f'Via corrigida {issue_revision} — revisão do modelo {revision}')
+    if financial_disclosure:
+        canvas.drawString(48, 725, 'Valores financeiros não informados nesta via. Isso não indica gratuidade.')
     canvas.drawString(48, 710, 'Responsável pela matrícula')
     canvas.drawString(48, 550, 'Escola / mantenedora')
+    if supplemental_values:
+        canvas.setFont('Helvetica-Bold', 11)
+        canvas.drawString(48, 421, 'Condições financeiras complementares')
+        canvas.setFont('Helvetica', 11)
+        for y, (key, label) in zip((402, 384), (
+                ('financeiro.valor_matricula', 'Valor da matrícula'),
+                ('financeiro.valor_contraturno', 'Valor do contraturno'))):
+            if value := supplemental_values.get(key):
+                canvas.drawString(48, y, f'{label}: R$ {value.removeprefix("R$ ").strip()}')
     canvas.save()
     writer.add_page(PdfReader(sheet).pages[0])
     if footer:
