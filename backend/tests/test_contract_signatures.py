@@ -88,7 +88,7 @@ def test_a1_automatic_issuance_portal_reimport_and_review(api, tmp_path, monkeyp
         'academic_year_id': year['year']['id'], 'require_signature': True,
     })
     path = f"/document-templates/{template['id']}/issue"
-    assert api.post(path, {'enrollment_id': enrollment['id']}, 409)
+    assert api.post(path, {'enrollment_id': enrollment['id'], 'confirm_without_values': True}, 409)
     bad = api.client.put(api.base + '/signing-certificate/a1', headers=api.headers,
                          files={'file': ('escola.p12', school_pfx)},
                          data={'password': 'senha-incorreta'})
@@ -106,7 +106,7 @@ def test_a1_automatic_issuance_portal_reimport_and_review(api, tmp_path, monkeyp
     with SessionLocal() as db:
         secret = db.query(SchoolSigningCertificate).filter_by(school_id=api.school['id']).one()
         assert 'senha-teste' not in secret.encrypted_credentials
-    issued = api.post(path, {'enrollment_id': enrollment['id'],
+    issued = api.post(path, {'enrollment_id': enrollment['id'], 'confirm_without_values': True,
                              'idempotency_key': 'contrato-assinado-2027'})
     assert issued['signature_status'] == 'company_signed'
     status = api.get(f"/issued-documents/{issued['id']}/signatures")
@@ -158,7 +158,7 @@ def test_a1_automatic_issuance_portal_reimport_and_review(api, tmp_path, monkeyp
         db.rollback()
     second_student = api.student('Outro Aluno do Contrato')
     second_enrollment = api.enroll(second_student, year['group'])
-    second = api.post(path, {'enrollment_id': second_enrollment['id']})
+    second = api.post(path, {'enrollment_id': second_enrollment['id'], 'confirm_without_values': True})
     second_status = api.get(f"/issued-documents/{second['id']}/signatures")
     school_pdf = api.client.get(api.base + f"/files/{second_status['file_id']}/download",
                                 headers=api.headers).content

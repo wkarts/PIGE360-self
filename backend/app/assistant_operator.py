@@ -165,7 +165,8 @@ def bindings():
     add('contracts.issue', 'Emitir nova via do contrato com os preenchimentos conferidos', contract_templates.issue_template,
         ('documents.read', 'documents.generate'), model=contract_templates.IssueInput,
         record=m.DocumentTemplate, field='template_id', record_version=False, risk='high', module='contratos',
-        effects=('issue_contract_document', 'preserve_previous_documents_and_native_signature_rules'))
+        effects=('issue_contract_document', 'preserve_previous_documents_and_native_signature_rules',
+                 'notify_family_only_when_explicitly_requested'))
     add('family.context', 'Consultar meus alunos e pendências', family_portal.context, 'profile.self', roles=('student', 'guardian'), module='portal')
     add('teacher.schedule', 'Consultar minha programação', teacher_portal.schedule, 'teacher.classes.read', roles=('teacher',),
         inputs=schema({'week': {'type': 'string', 'format': 'date', 'title': 'Semana'}}, ('week',)), module='portal')

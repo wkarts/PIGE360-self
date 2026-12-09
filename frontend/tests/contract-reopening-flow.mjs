@@ -152,7 +152,13 @@ async function admissionScenario() {
       return copy(current);
     }
     if(method==='GET'&&url.startsWith(school+'/document-templates/template-1/preparation?'))return copy(initialPreparation);
-    if(method==='POST'&&url===school+'/document-templates/template-1/preview')return preview(payload);
+    if(method==='POST'&&url===school+'/document-templates/template-1/preview')return {...preview(payload),
+      can_notify_family:true,financial_review:{without_values:true,rows:[]}};
+    if(method==='POST'&&url===school+'/document-templates/template-1/issue'){
+      current={...current,contract:{...current.contract,issued_document_id:'document-2',issue_revision:2}};
+      return {id:'document-2'};
+    }
+    if(method==='GET'&&url===school+'/admissions/admission-1')return copy(current);
     throw new Error('Requisição inesperada: '+method+' '+url);
   };
   sandbox.PigeAPI.request=(url,options={})=>send(options.method||'GET',url,options.body?JSON.parse(options.body):undefined);
@@ -209,6 +215,16 @@ async function admissionScenario() {
   assert.equal(rendered.payload.issue_revision,2);
   assert.equal(rendered.payload.template_version,3);
   assert.equal(manager.s.contractValues['financeiro.valor_total'],'1000.00');
+  await manager.issueFrozenContract(false);
+  assert.match(manager.s.error,/Confirme a emissão sem valores/);
+  assert.equal(requests.filter(r=>r.url.endsWith('/issue')).length,0);
+  manager.s.confirmFrozenWithoutValues=true;
+  await manager.issueFrozenContract(false);
+  assert.equal(manager.s.error,'');
+  const issued=requests.findLast(r=>r.url.endsWith('/issue'));
+  assert.equal(issued.payload.confirm_without_values,true);
+  assert.equal(issued.payload.notify_family,false);
+  assert.equal(manager.s.confirmFrozenWithoutValues,false);
 }
 await contractScenario();
 await admissionScenario();

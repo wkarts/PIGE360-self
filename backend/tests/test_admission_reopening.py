@@ -136,7 +136,7 @@ def test_online_contract_reopening_selects_new_issue_and_rejects_old_signature_g
         'version': campaign['version'], 'contract_template_id': template['id']})
     a = approve(o, submit(o, draft(o)))
     issue_path = '/document-templates/' + template['id'] + '/issue'
-    body = {'enrollment_id': a['enrollment_id'], 'template_version': a['contract_template_version']}
+    body = {'enrollment_id': a['enrollment_id'], 'template_version': a['contract_template_version'], 'confirm_without_values': True}
     original = api.post(issue_path, body)
     path = '/admissions/' + a['id']
     opened = api.post(path + '/contract-reopen', {'version': a['version'], 'reason': 'Correção de dados preenchidos equivocadamente.'}, 200)

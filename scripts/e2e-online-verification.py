@@ -45,7 +45,7 @@ try:
   instance=m.ConnectInstance(company_id=school['company_id'],school_id=school['id'],name='shared-existing-hub',source='adopted',status='open',primary=True)
   db.add(instance);db.flush();db.add(m.ConnectSchoolBinding(school_id=school['id'],instance_id=instance.id,updated_at=now()));db.commit()
  with sync_playwright() as pw:
-  browser=pw.chromium.launch(headless=True,args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844})
+  browser=pw.chromium.launch(headless=True,args=['--no-sandbox'],executable_path=os.getenv('CHROMIUM_PATH'));page=browser.new_page(viewport={'width':390,'height':844})
   errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
   page.goto(URL+'/online.html?campaign='+campaign['slug']);page.get_by_label('E-mail',exact=True).fill('responsavel@example.com');page.get_by_label('Senha',exact=True).fill(password);page.get_by_role('button',name='Entrar no portal',exact=True).click()
   expect(page.get_by_role('button',name='Enviar código por WhatsApp',exact=True)).to_be_enabled()
@@ -95,7 +95,10 @@ try:
    expect(admin.get_by_text('Nova revisão vinculada.',exact=False)).to_be_visible()
   def issue_contract():
    admin.get_by_role('button',name='Preparar contrato',exact=True).click()
-   admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True).click()
+   issue_button=admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True)
+   expect(issue_button).to_be_disabled()
+   admin.get_by_role('checkbox',name='Confirmo a emissão sem valores informados',exact=True).check()
+   issue_button.click()
    expect(admin.get_by_text('Contrato emitido da revisão aprovada.',exact=False)).to_be_visible()
   choose_contract(first['id'],'Vincular contrato conferido para esta matrícula sintética.')
   issue_contract()
@@ -183,7 +186,10 @@ try:
    assert admin.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
    admin.screenshot(path=str(OUT/f'contract-workspace-{width}.png'),full_page=True)
    responsive['contract_'+str(width)]=admin.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True).click()
+  issue_button=admin.get_by_role('button',name='Emitir contrato da revisão aprovada',exact=True)
+  expect(issue_button).to_be_enabled()
+  expect(admin.get_by_role('checkbox',name='Confirmo a emissão sem valores informados',exact=True)).to_have_count(0)
+  issue_button.click()
   expect(admin.get_by_text('Contrato emitido da revisão aprovada.',exact=False)).to_be_visible()
   admin.get_by_role('button',name='4 · Efetivação',exact=True).click()
   expect(admin.get_by_role('heading',name='Efetivação da matrícula',exact=True)).to_be_visible()
