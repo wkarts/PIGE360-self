@@ -20726,7 +20726,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
   }
 },contracts:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, withModifiers: _withModifiers, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox, vShow: _vShow, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, normalizeClass: _normalizeClass, vShow: _vShow, withDirectives: _withDirectives, renderList: _renderList, Fragment: _Fragment, vModelText: _vModelText, createTextVNode: _createTextVNode, withModifiers: _withModifiers, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
 
     const _component_contract_value_field = _resolveComponent("contract-value-field")
     const _component_signing_panel = _resolveComponent("signing-panel")
@@ -20737,21 +20737,21 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
       "aria-busy": state.busy,
       "aria-label": "Modelos e documentos escolares"
     }, [
-      (state.error)
+      (state.error && !(state.editing && state.tab==='templates'))
         ? (_openBlock(), _createElementBlock("div", {
             key: 0,
             class: "alert error",
             role: "alert"
           }, _toDisplayString(state.error), 1))
         : _createCommentVNode("", true),
-      (state.notice)
+      (state.notice && !(state.editing && state.tab==='templates'))
         ? (_openBlock(), _createElementBlock("div", {
             key: 1,
             class: "alert success",
             role: "status"
           }, _toDisplayString(state.notice), 1))
         : _createCommentVNode("", true),
-      _createElementVNode("div", { class: "panel x-card contract-intro" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "DOCUMENTOS DA ESCOLA"), _createElementVNode("h2", null, "Modelos e contratos"), _createElementVNode("p", null, "Cadastre contratos, autorizações, declarações e outros documentos. Vincule cada modelo ao ano letivo e à validade, preencha os dados da matrícula e emita o PDF preservado na ficha do aluno.")]), _createElementVNode("button", {
+      _withDirectives(_createElementVNode("div", { class: "panel x-card contract-intro" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, "DOCUMENTOS DA ESCOLA"), _createElementVNode("h2", null, "Modelos e contratos"), _createElementVNode("p", null, "Cadastre contratos, autorizações, declarações e outros documentos. Vincule cada modelo ao ano letivo e à validade, preencha os dados da matrícula e emita o PDF preservado na ficha do aluno.")]), _createElementVNode("button", {
         class: "btn btn-secondary",
         type: "button",
         disabled: state.loading || state.busy,
@@ -20781,7 +20781,7 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
             class: _normalizeClass({active:state.tab==='signatures'}),
             onClick: $event => (state.tab='signatures')
           }, "Documentos da matrícula", 10, ["aria-selected", "onClick"]))
-        : _createCommentVNode("", true)]), _createElementVNode("p", { class: "small muted" }, "A escola pode manter vários modelos e atualizar suas versões. O documento já emitido conserva o conteúdo e a versão utilizados no momento da emissão.")]),
+        : _createCommentVNode("", true)]), _createElementVNode("p", { class: "small muted" }, "A escola pode manter vários modelos e atualizar suas versões. O documento já emitido conserva o conteúdo e a versão utilizados no momento da emissão.")], 512), [[_vShow, !(state.editing && state.tab==='templates')]]),
       (state.loading)
         ? (_openBlock(), _createElementBlock("p", {
             key: 2,
@@ -20950,24 +20950,68 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 key: 1,
                 class: "contract-editor",
                 "aria-label": "Editor do modelo"
-              }, [_createElementVNode("div", { class: "contract-editor-actions" }, [_createElementVNode("h3", null, _toDisplayString(state.selected?'Editar modelo':'Novo modelo'), 1), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                class: "btn btn-secondary",
-                type: "button",
-                disabled: state.busy,
-                onClick: cancelEdit
-              }, "Voltar", 8, ["disabled", "onClick"]), (can('academic.write'))
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 0,
-                    class: "btn btn-primary",
+              }, [_createElementVNode("div", { class: "contract-editor-bar" }, [
+                _createElementVNode("div", { class: "contract-editor-actions" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, _toDisplayString(state.selected?'Editar modelo':'Novo modelo'), 1), (state.selected)
+                  ? (_openBlock(), _createElementBlock("p", {
+                      key: 0,
+                      class: "small muted"
+                    }, _toDisplayString(state.selected.name) + " · versão " + _toDisplayString(state.selected.version), 1))
+                  : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  type: "button",
+                  disabled: state.busy,
+                  onClick: cancelEdit
+                }, "Voltar", 8, ["disabled", "onClick"]), (can('academic.write'))
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      class: "btn btn-primary",
+                      type: "button",
+                      disabled: state.busy,
+                      onClick: save
+                    }, _toDisplayString(state.busy?'Salvando…':'Salvar modelo'), 9, ["disabled", "onClick"]))
+                  : _createCommentVNode("", true)])]),
+                _createElementVNode("div", {
+                  class: "tabs contract-editor-tabs",
+                  role: "tablist",
+                  "aria-label": "Seções do editor do modelo"
+                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(editorPanes, (pane) => {
+                  return (_openBlock(), _createElementBlock("button", {
+                    key: pane.id,
                     type: "button",
-                    disabled: state.busy,
-                    onClick: save
-                  }, _toDisplayString(state.busy?'Salvando…':'Salvar modelo'), 9, ["disabled", "onClick"]))
-                : _createCommentVNode("", true)])]), _createElementVNode("fieldset", {
+                    role: "tab",
+                    id: editorId+'-tab-'+pane.id,
+                    "aria-controls": editorId+'-'+pane.id,
+                    "aria-selected": state.editorPane===pane.id,
+                    tabindex: state.editorPane===pane.id?0:-1,
+                    class: _normalizeClass({active:state.editorPane===pane.id}),
+                    onClick: $event => (state.editorPane=pane.id),
+                    onKeydown: $event => (editorTabKey(pane.id,$event))
+                  }, _toDisplayString(pane.label), 43, ["id", "aria-controls", "aria-selected", "tabindex", "onClick", "onKeydown"]))
+                }), 128))]),
+                (state.error)
+                  ? (_openBlock(), _createElementBlock("div", {
+                      key: 0,
+                      class: "alert error",
+                      role: "alert"
+                    }, _toDisplayString(state.error), 1))
+                  : _createCommentVNode("", true),
+                (state.notice)
+                  ? (_openBlock(), _createElementBlock("div", {
+                      key: 1,
+                      class: "alert success",
+                      role: "status"
+                    }, _toDisplayString(state.notice), 1))
+                  : _createCommentVNode("", true)
+              ]), _createElementVNode("fieldset", {
                 disabled: state.busy || !can('academic.write'),
                 class: "contract-editor-grid"
-              }, [_createElementVNode("div", { class: "contract-edit-column" }, [
-                _createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("h3", null, "Identificação e período"), _createElementVNode("p", { class: "small muted" }, "Um modelo pode atender qualquer período ou apenas o ano letivo selecionado. Datas são opcionais; quando informadas, limitam a emissão."), _createElementVNode("div", { class: "contract-fields" }, [
+              }, [
+                _withDirectives(_createElementVNode("div", {
+                  role: "tabpanel",
+                  id: editorId+'-ident',
+                  "aria-labelledby": editorId+'-tab-ident',
+                  class: "contract-editor-pane"
+                }, [_createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("h3", null, "Identificação e período"), _createElementVNode("p", { class: "small muted" }, "Um modelo pode atender qualquer período ou apenas o ano letivo selecionado. Datas são opcionais; quando informadas, limitam a emissão."), _createElementVNode("div", { class: "contract-fields" }, [
                   _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Nome do modelo"), _withDirectives(_createElementVNode("input", {
                     "onUpdate:modelValue": $event => ((state.draft.name) = $event),
                     maxlength: "160",
@@ -21017,8 +21061,81 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         class: "small muted wide"
                       }, "A emissão exige certificado A1 configurado na escola. A assinatura externa do responsável, quando aplicável, é enviada separadamente e analisada pela Secretaria."))
                     : _createCommentVNode("", true)
-                ])]),
-                _createElementVNode("section", { class: "panel x-card" }, [
+                ])])], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='ident']]),
+                _withDirectives(_createElementVNode("div", {
+                  role: "tabpanel",
+                  id: editorId+'-content',
+                  "aria-labelledby": editorId+'-tab-content',
+                  class: "contract-editor-pane contract-content-pane"
+                }, [_createElementVNode("section", { class: "panel x-card" }, [
+                  _createElementVNode("h3", null, "Texto do documento"),
+                  (state.draft.source_docx_file_id)
+                    ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Resumo somente para consulta. Altere o original ou seu mapeamento para preservar o layout."))
+                    : (_openBlock(), _createElementBlock("p", {
+                        key: 1,
+                        class: "small muted"
+                      }, "Edite cabeçalho, corpo e rodapé livremente. As quebras de linha são mantidas na prévia e no PDF.")),
+                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Cabeçalho (opcional)"), _withDirectives(_createElementVNode("textarea", {
+                    id: "contract-header-editor",
+                    "data-section": "header",
+                    readonly: Boolean(state.draft.source_docx_file_id),
+                    "onUpdate:modelValue": $event => ((state.draft.header) = $event),
+                    onFocus: $event => (state.activeSection='header'),
+                    rows: "3",
+                    maxlength: "500",
+                    placeholder: "Texto adicional acima do corpo"
+                  }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.header]])]),
+                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Cláusulas e conteúdo"), _withDirectives(_createElementVNode("textarea", {
+                    id: "contract-body-editor",
+                    "data-section": "body",
+                    readonly: Boolean(state.draft.source_docx_file_id),
+                    "onUpdate:modelValue": $event => ((state.draft.body) = $event),
+                    onFocus: $event => (state.activeSection='body'),
+                    rows: "12",
+                    maxlength: "100000",
+                    required: "",
+                    placeholder: "Digite as cláusulas e inclua campos como {{aluno.nome}}."
+                  }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.body]])]),
+                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Rodapé (opcional)"), _withDirectives(_createElementVNode("textarea", {
+                    id: "contract-footer-editor",
+                    "data-section": "footer",
+                    readonly: Boolean(state.draft.source_docx_file_id),
+                    "onUpdate:modelValue": $event => ((state.draft.footer) = $event),
+                    onFocus: $event => (state.activeSection='footer'),
+                    rows: "3",
+                    maxlength: "500",
+                    placeholder: "Texto adicional de encerramento"
+                  }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.footer]])])
+                ]), (!state.draft.source_docx_file_id)
+                  ? (_openBlock(), _createElementBlock("section", {
+                      key: 0,
+                      class: "panel x-card"
+                    }, [
+                      _createElementVNode("h3", null, "Campos dinâmicos"),
+                      _createElementVNode("p", { class: "small muted" }, "Clique para inserir o campo no cursor do cabeçalho, conteúdo ou rodapé. Dados cadastrados são preenchidos na prévia; lacunas podem ser informadas manualmente na emissão."),
+                      (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(categories, (group) => {
+                        return _withDirectives((_openBlock(), _createElementBlock("details", {
+                          key: group,
+                          class: "contract-fields-group"
+                        }, [_createElementVNode("summary", null, _toDisplayString(group) + " · " + _toDisplayString(categoryFields(group).length) + " campos", 1), _createElementVNode("div", { class: "contract-field-buttons" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(categoryFields(group), (field) => {
+                          return (_openBlock(), _createElementBlock("button", {
+                            key: field.key,
+                            type: "button",
+                            class: "btn btn-secondary small-button",
+                            title: field.key+' · '+field.source,
+                            onClick: $event => (insertField(field.key,$event))
+                          }, _toDisplayString(field.label), 9, ["title", "onClick"]))
+                        }), 128))])])), [[_vShow, categoryFields(group).length]])
+                      }), 128)),
+                      _createElementVNode("p", { class: "small muted" }, "Campos deste modelo: " + _toDisplayString(placeholders().join(' · ') || 'nenhum. Use chaves duplas para os campos.'), 1)
+                    ]))
+                  : _createCommentVNode("", true)], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='content']]),
+                _withDirectives(_createElementVNode("div", {
+                  role: "tabpanel",
+                  id: editorId+'-source',
+                  "aria-labelledby": editorId+'-tab-source',
+                  class: "contract-editor-pane"
+                }, [_createElementVNode("section", { class: "panel x-card" }, [
                   _createElementVNode("h3", null, "Importar arquivo de referência"),
                   _createElementVNode("p", { class: "small muted" }, "O original fica privado na escola. O modo preservar layout mantém tabelas, imagens, cabeçalhos e formatação do DOCX, substituindo somente os campos aprovados. A conversão para PDF exige conferência de todas as páginas."),
                   _createElementVNode("label", { class: "field" }, [_createTextVNode("Selecionar DOCX de até 8 MB"), _createElementVNode("input", {
@@ -21111,8 +21228,13 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                         return (_openBlock(), _createElementBlock("li", { key: warning }, _toDisplayString(warning), 1))
                       }), 128))])]))
                     : _createCommentVNode("", true)
-                ]),
-                _createElementVNode("section", {
+                ])], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='source']]),
+                _withDirectives(_createElementVNode("div", {
+                  role: "tabpanel",
+                  id: editorId+'-variables',
+                  "aria-labelledby": editorId+'-tab-variables',
+                  class: "contract-editor-pane"
+                }, [_createElementVNode("section", {
                   class: "panel x-card",
                   "aria-label": "Parâmetros das variáveis do contrato"
                 }, [
@@ -21132,8 +21254,13 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                       }, _toDisplayString(kind.label), 9, ["value"]))
                     }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, variableOptions(key).input_type]])])]))
                   }), 128))])
-                ]),
-                (!state.draft.source_docx_file_id)
+                ])], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='variables']]),
+                _withDirectives(_createElementVNode("div", {
+                  role: "tabpanel",
+                  id: editorId+'-appearance',
+                  "aria-labelledby": editorId+'-tab-appearance',
+                  class: "contract-editor-pane contract-appearance-pane"
+                }, [(!state.draft.source_docx_file_id)
                   ? (_openBlock(), _createElementBlock("section", {
                       key: 0,
                       class: "panel x-card"
@@ -21165,113 +21292,61 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                               class: "small muted"
                             }, "Imagem privada vinculada ao modelo v" + _toDisplayString(state.selected.version) + ".", 1))
                           : _createCommentVNode("", true)], 64))]))
-                  : _createCommentVNode("", true),
-                (!state.draft.source_docx_file_id)
+                  : _createCommentVNode("", true), (!state.draft.source_docx_file_id)
                   ? (_openBlock(), _createElementBlock("section", {
                       key: 1,
-                      class: "panel x-card"
+                      class: "contract-paper panel",
+                      "aria-label": "Prévia textual da página"
                     }, [
-                      _createElementVNode("h3", null, "Campos dinâmicos"),
-                      _createElementVNode("p", { class: "small muted" }, "Clique para inserir o campo no cursor do cabeçalho, conteúdo ou rodapé. Dados cadastrados são preenchidos na prévia; lacunas podem ser informadas manualmente na emissão."),
-                      (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(categories, (group) => {
-                        return _withDirectives((_openBlock(), _createElementBlock("details", {
-                          key: group,
-                          class: "contract-fields-group"
-                        }, [_createElementVNode("summary", null, _toDisplayString(group) + " · " + _toDisplayString(categoryFields(group).length) + " campos", 1), _createElementVNode("div", { class: "contract-field-buttons" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(categoryFields(group), (field) => {
-                          return (_openBlock(), _createElementBlock("button", {
-                            key: field.key,
-                            type: "button",
-                            class: "btn btn-secondary small-button",
-                            title: field.key+' · '+field.source,
-                            onClick: $event => (insertField(field.key,$event))
-                          }, _toDisplayString(field.label), 9, ["title", "onClick"]))
-                        }), 128))])])), [[_vShow, categoryFields(group).length]])
-                      }), 128)),
-                      _createElementVNode("p", { class: "small muted" }, "Campos deste modelo: " + _toDisplayString(placeholders().join(' · ') || 'nenhum. Use chaves duplas para os campos.'), 1)
+                      (state.letterheadUrl)
+                        ? (_openBlock(), _createElementBlock("img", {
+                            key: 0,
+                            class: "contract-letterhead",
+                            src: state.letterheadUrl,
+                            alt: "Papel timbrado do modelo"
+                          }, null, 8, ["src"]))
+                        : _createCommentVNode("", true),
+                      (!state.letterheadUrl)
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 1,
+                            class: "contract-paper-head"
+                          }, [(identity.logo_url)
+                            ? (_openBlock(), _createElementBlock("img", {
+                                key: 0,
+                                src: identity.logo_url,
+                                alt: 'Logotipo de '+identity.display_name
+                              }, null, 8, ["src", "alt"]))
+                            : _createCommentVNode("", true), _createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(identity.display_name), 1), _createElementVNode("small", null, "Documento da instituição")])]))
+                        : _createCommentVNode("", true),
+                      _createElementVNode("div", { class: "contract-paper-content" }, [(state.draft.header)
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 0,
+                            class: "preserve"
+                          }, _toDisplayString(state.draft.header), 1))
+                        : _createCommentVNode("", true), _createElementVNode("p", { class: "preserve" }, _toDisplayString(state.draft.body || 'O texto do documento aparecerá aqui.'), 1), (state.draft.footer)
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 1,
+                            class: "preserve"
+                          }, _toDisplayString(state.draft.footer), 1))
+                        : _createCommentVNode("", true)]),
+                      (!state.letterheadUrl)
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 2,
+                            class: "contract-paper-foot"
+                          }, _toDisplayString(identity.display_name), 1))
+                        : _createCommentVNode("", true)
                     ]))
-                  : _createCommentVNode("", true)
-              ]), _createElementVNode("div", { class: "contract-edit-column" }, [_createElementVNode("section", { class: "panel x-card" }, [
-                _createElementVNode("h3", null, "Texto do documento"),
-                (state.draft.source_docx_file_id)
-                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Resumo somente para consulta. Altere o original ou seu mapeamento para preservar o layout."))
-                  : _createCommentVNode("", true),
-                _createElementVNode("p", { class: "small muted" }, "Edite cabeçalho, corpo e rodapé livremente. As quebras de linha são mantidas na prévia e no PDF."),
-                _createElementVNode("label", { class: "field" }, [_createTextVNode("Cabeçalho (opcional)"), _withDirectives(_createElementVNode("textarea", {
-                  id: "contract-header-editor",
-                  "data-section": "header",
-                  readonly: Boolean(state.draft.source_docx_file_id),
-                  "onUpdate:modelValue": $event => ((state.draft.header) = $event),
-                  onFocus: $event => (state.activeSection='header'),
-                  rows: "3",
-                  maxlength: "500",
-                  placeholder: "Texto adicional acima do corpo"
-                }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.header]])]),
-                _createElementVNode("label", { class: "field" }, [_createTextVNode("Cláusulas e conteúdo"), _withDirectives(_createElementVNode("textarea", {
-                  id: "contract-body-editor",
-                  "data-section": "body",
-                  readonly: Boolean(state.draft.source_docx_file_id),
-                  "onUpdate:modelValue": $event => ((state.draft.body) = $event),
-                  onFocus: $event => (state.activeSection='body'),
-                  rows: "22",
-                  maxlength: "100000",
-                  required: "",
-                  placeholder: "Digite as cláusulas e inclua campos como {{aluno.nome}}."
-                }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.body]])]),
-                _createElementVNode("label", { class: "field" }, [_createTextVNode("Rodapé (opcional)"), _withDirectives(_createElementVNode("textarea", {
-                  id: "contract-footer-editor",
-                  "data-section": "footer",
-                  readonly: Boolean(state.draft.source_docx_file_id),
-                  "onUpdate:modelValue": $event => ((state.draft.footer) = $event),
-                  onFocus: $event => (state.activeSection='footer'),
-                  rows: "3",
-                  maxlength: "500",
-                  placeholder: "Texto adicional de encerramento"
-                }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.footer]])])
-              ]), (!state.draft.source_docx_file_id)
-                ? (_openBlock(), _createElementBlock("section", {
-                    key: 0,
-                    class: "contract-paper panel",
-                    "aria-label": "Prévia textual da página"
-                  }, [
-                    (state.letterheadUrl)
-                      ? (_openBlock(), _createElementBlock("img", {
-                          key: 0,
-                          class: "contract-letterhead",
-                          src: state.letterheadUrl,
-                          alt: "Papel timbrado do modelo"
-                        }, null, 8, ["src"]))
-                      : _createCommentVNode("", true),
-                    (!state.letterheadUrl)
-                      ? (_openBlock(), _createElementBlock("div", {
-                          key: 1,
-                          class: "contract-paper-head"
-                        }, [(identity.logo_url)
-                          ? (_openBlock(), _createElementBlock("img", {
-                              key: 0,
-                              src: identity.logo_url,
-                              alt: 'Logotipo de '+identity.display_name
-                            }, null, 8, ["src", "alt"]))
-                          : _createCommentVNode("", true), _createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(identity.display_name), 1), _createElementVNode("small", null, "Documento da instituição")])]))
-                      : _createCommentVNode("", true),
-                    _createElementVNode("div", { class: "contract-paper-content" }, [(state.draft.header)
-                      ? (_openBlock(), _createElementBlock("p", {
-                          key: 0,
-                          class: "preserve"
-                        }, _toDisplayString(state.draft.header), 1))
-                      : _createCommentVNode("", true), _createElementVNode("p", { class: "preserve" }, _toDisplayString(state.draft.body || 'O texto do documento aparecerá aqui.'), 1), (state.draft.footer)
-                      ? (_openBlock(), _createElementBlock("p", {
-                          key: 1,
-                          class: "preserve"
-                        }, _toDisplayString(state.draft.footer), 1))
-                      : _createCommentVNode("", true)]),
-                    (!state.letterheadUrl)
-                      ? (_openBlock(), _createElementBlock("div", {
-                          key: 2,
-                          class: "contract-paper-foot"
-                        }, _toDisplayString(identity.display_name), 1))
-                      : _createCommentVNode("", true)
-                  ]))
-                : _createCommentVNode("", true)])], 8, ["disabled"])]))], 64))
+                  : _createCommentVNode("", true), (state.draft.source_docx_file_id)
+                  ? (_openBlock(), _createElementBlock("section", {
+                      key: 2,
+                      class: "panel x-card"
+                    }, [_createElementVNode("h3", null, "Aparência do DOCX"), _createElementVNode("p", null, "Este modelo usa o timbrado e a formatação do arquivo original. Para conferir o PDF, acesse a guia Arquivo."), _createElementVNode("button", {
+                      type: "button",
+                      class: "btn btn-secondary",
+                      onClick: $event => (state.editorPane='source')
+                    }, "Abrir guia Arquivo", 8, ["onClick"])]))
+                  : _createCommentVNode("", true)], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='appearance']])
+              ], 8, ["disabled"])]))], 64))
         : (state.tab==='issue')
           ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [_createElementVNode("section", { class: "panel x-card" }, [
               _createElementVNode("h3", null, "1 · Selecionar matrícula"),
