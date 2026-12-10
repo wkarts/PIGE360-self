@@ -5279,11 +5279,23 @@ var PigeContracts;
     const contractKind = (kind) => kind.split('_').some(token => ['contract', 'contracts', 'contrato', 'contratos'].includes(token));
     const str = (value) => value == null ? '' : String(value);
     const date = (value) => { const raw = str(value); return raw ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' }).format(new Date(raw.length === 10 ? raw + 'T12:00:00Z' : raw)) : '—'; };
+    let editorSequence = 0;
     PigeContracts.component = { get components() { return { 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'permissions', 'role', 'enrollmentId', 'issuedId'], render: PigeRenders.contracts, setup(props) {
+            const editorPanes = [{ id: 'ident', label: 'Dados do modelo' }, { id: 'content', label: 'Conteúdo' }, { id: 'source', label: 'Arquivo' }, { id: 'variables', label: 'Variáveis' }, { id: 'appearance', label: 'Aparência' }];
+            const editorId = 'contract-editor-' + (++editorSequence);
+            function editorTabKey(pane, event) {
+                const index = editorPanes.findIndex(item => item.id === pane), last = editorPanes.length - 1;
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? last : event.key === 'ArrowLeft' ? (index + last) % (last + 1) : event.key === 'ArrowRight' ? (index + 1) % (last + 1) : -1;
+                if (next < 0)
+                    return;
+                event.preventDefault();
+                state.editorPane = editorPanes[next].id;
+                void Vue.nextTick(() => document.getElementById(editorId + '-tab-' + state.editorPane)?.focus());
+            }
             const state = Vue.reactive({
                 busy: false, loading: false, error: '', notice: '', tab: props.issuedId ? 'signatures' : 'templates',
                 templates: [], applicable: [], years: [], fields: [],
-                selected: null, editing: false, draft: emptyDraft(), savedDraft: '', activeSection: 'body',
+                selected: null, editing: false, draft: emptyDraft(), savedDraft: '', editorPane: 'ident', activeSection: 'body',
                 docxPrepared: false, docxPreviewed: false, importWarnings: [], importFileName: '', letterheadName: '', letterheadUrl: '',
                 enrollmentSearch: '', enrollmentChoices: [], enrollment: null,
                 templateId: '', values: {}, preview: null, identificationFooter: false, previewStale: false,
@@ -5465,6 +5477,8 @@ var PigeContracts;
             }
             function resetEditor() {
                 clearLetterhead();
+                state.editorPane = 'ident';
+                state.activeSection = 'body';
                 state.selected = null;
                 state.draft = emptyDraft();
                 placeholders().forEach(key => variableOptions(key));
@@ -5493,6 +5507,8 @@ var PigeContracts;
                     return;
                 await run(async () => {
                     const template = await PigeAPI.request(base() + '/document-templates/' + item.id);
+                    state.editorPane = 'ident';
+                    state.activeSection = 'body';
                     state.selected = template;
                     state.docxPrepared = true;
                     state.docxPreviewed = Boolean(template.docx_reviewed);
@@ -5554,21 +5570,31 @@ var PigeContracts;
                 state.draft.require_signature = true; }
             function validateDraft() {
                 const draft = state.draft;
-                if (!draft.name.trim())
+                if (!draft.name.trim()) {
+                    state.editorPane = 'ident';
                     throw new Error('Informe o nome do modelo.');
-                if (!/^[a-z][a-z0-9_]{1,39}$/.test(draft.kind))
+                }
+                if (!/^[a-z][a-z0-9_]{1,39}$/.test(draft.kind)) {
+                    state.editorPane = 'ident';
                     throw new Error('A categoria deve começar com letra minúscula e conter apenas letras, números e sublinhado (2 a 40 caracteres).');
-                if (draft.body.trim().length < 10 || draft.body.length > 100000 || draft.header.length > 500 || draft.footer.length > 500)
+                }
+                if (draft.body.trim().length < 10 || draft.body.length > 100000 || draft.header.length > 500 || draft.footer.length > 500) {
+                    state.editorPane = draft.source_docx_file_id ? 'source' : 'content';
                     throw new Error('O conteúdo deve ter entre 10 e 100 mil caracteres; cabeçalho e rodapé até 500 caracteres.');
-                if (draft.valid_from && draft.valid_until && draft.valid_from > draft.valid_until)
+                }
+                if (draft.valid_from && draft.valid_until && draft.valid_from > draft.valid_until) {
+                    state.editorPane = 'ident';
                     throw new Error('A validade final precisa ser posterior à inicial.');
+                }
             }
             async function save() {
                 await run(async () => {
                     if (state.draft.source_docx_file_id) {
                         await prepareSource();
-                        if (state.draft.active && !state.draft.docx_reviewed)
+                        if (state.draft.active && !state.draft.docx_reviewed) {
+                            state.editorPane = 'source';
                             throw new Error('Confira o PDF e confirme a revisão antes de ativar.');
+                        }
                     }
                     validateDraft();
                     const draft = state.draft;
@@ -5656,7 +5682,7 @@ var PigeContracts;
                 });
             }
             function insertField(key, event) {
-                const target = document.getElementById('contract-' + state.activeSection + '-editor');
+                const target = event.currentTarget?.closest('.contract-editor')?.querySelector('textarea[data-section="' + state.activeSection + '"]');
                 if (!target)
                     return;
                 const section = target.dataset.section;
@@ -5788,7 +5814,7 @@ var PigeContracts;
                 void activateEnrollment(props.enrollmentId); }); });
             Vue.onUnmounted(() => { disposed = true; PigeContracts.hasUnsavedChanges = () => false; clearLetterhead(); });
             const hasDocumentContext = () => Boolean(props.enrollmentId || props.issuedId || state.enrollment);
-            return { hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, insertField, categories, categoryFields, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
+            return { editorId, editorPanes, editorTabKey, hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, insertField, categories, categoryFields, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
         } };
 })(PigeContracts || (PigeContracts = {}));
 var PigeSigning;
