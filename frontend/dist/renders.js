@@ -20970,24 +20970,23 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                       onClick: save
                     }, _toDisplayString(state.busy?'Salvando…':'Salvar modelo'), 9, ["disabled", "onClick"]))
                   : _createCommentVNode("", true)])]),
-                _createElementVNode("div", {
-                  class: "tabs contract-editor-tabs",
-                  role: "tablist",
-                  "aria-label": "Seções do editor do modelo"
-                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(editorPanes, (pane) => {
-                  return (_openBlock(), _createElementBlock("button", {
-                    key: pane.id,
-                    type: "button",
-                    role: "tab",
-                    id: editorId+'-tab-'+pane.id,
-                    "aria-controls": editorId+'-'+pane.id,
-                    "aria-selected": state.editorPane===pane.id,
-                    tabindex: state.editorPane===pane.id?0:-1,
-                    class: _normalizeClass({active:state.editorPane===pane.id}),
-                    onClick: $event => (state.editorPane=pane.id),
-                    onKeydown: $event => (editorTabKey(pane.id,$event))
-                  }, _toDisplayString(pane.label), 43, ["id", "aria-controls", "aria-selected", "tabindex", "onClick", "onKeydown"]))
-                }), 128))]),
+                _createElementVNode("div", { class: "contract-file-tools" }, [(can('academic.write'))
+                  ? (_openBlock(), _createElementBlock("label", {
+                      key: 0,
+                      class: _normalizeClass(["btn btn-secondary contract-word-import", {disabled:state.busy}])
+                    }, [_createTextVNode(_toDisplayString(state.draft.source_docx_file_id?'Trocar Word (.docx)':'Importar Word (.docx)') + " ", 1), _createElementVNode("input", {
+                      type: "file",
+                      accept: ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                      "aria-label": "Selecionar DOCX de até 8 MB",
+                      disabled: state.busy,
+                      onChange: importDocx
+                    }, null, 40, ["disabled", "onChange"])], 2))
+                  : _createCommentVNode("", true), (state.importFileName)
+                  ? (_openBlock(), _createElementBlock("span", {
+                      key: 1,
+                      class: "small muted"
+                    }, _toDisplayString(state.importFileName), 1))
+                  : _createCommentVNode("", true)]),
                 (state.error)
                   ? (_openBlock(), _createElementBlock("div", {
                       key: 0,
@@ -21006,116 +21005,102 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                 disabled: state.busy || !can('academic.write'),
                 class: "contract-editor-grid"
               }, [
-                _withDirectives(_createElementVNode("div", {
-                  role: "tabpanel",
-                  id: editorId+'-ident',
-                  "aria-labelledby": editorId+'-tab-ident',
-                  class: "contract-editor-pane"
-                }, [_createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("h3", null, "Identificação e período"), _createElementVNode("p", { class: "small muted" }, "Um modelo pode atender qualquer período ou apenas o ano letivo selecionado. Datas são opcionais; quando informadas, limitam a emissão."), _createElementVNode("div", { class: "contract-fields" }, [
-                  _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Nome do modelo"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((state.draft.name) = $event),
-                    maxlength: "160",
-                    required: "",
-                    placeholder: "Ex.: Contrato de prestação de serviços 2027"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.draft.name]])]),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Categoria (código)"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((state.draft.kind) = $event),
-                    onInput: syncContractSignature,
-                    pattern: "[a-z][a-z0-9_]{1,39}",
-                    maxlength: "40",
-                    required: "",
-                    placeholder: "educational_contract"
-                  }, null, 40, ["onUpdate:modelValue", "onInput"]), [[_vModelText, state.draft.kind]])]),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Ano letivo"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.draft.academic_year_id) = $event) }, [_createElementVNode("option", { value: "" }, "Todos os períodos"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.years, (year) => {
-                    return (_openBlock(), _createElementBlock("option", {
-                      key: year.id,
-                      value: year.id
-                    }, _toDisplayString(year.name), 9, ["value"]))
-                  }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.draft.academic_year_id]])]),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Válido a partir de"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((state.draft.valid_from) = $event),
-                    type: "date"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.draft.valid_from]])]),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Válido até"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((state.draft.valid_until) = $event),
-                    type: "date"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.draft.valid_until]])]),
-                  _createElementVNode("label", { class: "field checkbox-field wide" }, [_withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((state.draft.active) = $event),
-                    type: "checkbox"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.draft.active]]), _createTextVNode("Modelo ativo para novas emissões")]),
-                  _createElementVNode("label", { class: "field checkbox-field wide" }, [_withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((state.draft.require_signature) = $event),
-                    type: "checkbox",
-                    disabled: contractKind(state.draft.kind)
-                  }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelCheckbox, state.draft.require_signature]]), _createTextVNode("Exigir assinatura A1 automática da escola no PDF")]),
-                  (contractKind(state.draft.kind))
-                    ? (_openBlock(), _createElementBlock("p", {
-                        key: 0,
-                        class: "small muted wide"
-                      }, "Modelos classificados como contrato exigem assinatura A1; esta opção fica obrigatória."))
-                    : _createCommentVNode("", true),
-                  (state.draft.require_signature)
-                    ? (_openBlock(), _createElementBlock("p", {
-                        key: 1,
-                        class: "small muted wide"
-                      }, "A emissão exige certificado A1 configurado na escola. A assinatura externa do responsável, quando aplicável, é enviada separadamente e analisada pela Secretaria."))
-                    : _createCommentVNode("", true)
-                ])])], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='ident']]),
-                _withDirectives(_createElementVNode("div", {
-                  role: "tabpanel",
-                  id: editorId+'-content',
-                  "aria-labelledby": editorId+'-tab-content',
-                  class: "contract-editor-pane contract-content-pane"
-                }, [_createElementVNode("section", { class: "panel x-card" }, [
-                  _createElementVNode("h3", null, "Texto do documento"),
-                  (state.draft.source_docx_file_id)
-                    ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Resumo somente para consulta. Altere o original ou seu mapeamento para preservar o layout."))
-                    : (_openBlock(), _createElementBlock("p", {
-                        key: 1,
-                        class: "small muted"
-                      }, "Edite cabeçalho, corpo e rodapé livremente. As quebras de linha são mantidas na prévia e no PDF.")),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Cabeçalho (opcional)"), _withDirectives(_createElementVNode("textarea", {
-                    id: "contract-header-editor",
-                    "data-section": "header",
-                    readonly: Boolean(state.draft.source_docx_file_id),
-                    "onUpdate:modelValue": $event => ((state.draft.header) = $event),
-                    onFocus: $event => (state.activeSection='header'),
-                    rows: "3",
-                    maxlength: "500",
-                    placeholder: "Texto adicional acima do corpo"
-                  }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.header]])]),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Cláusulas e conteúdo"), _withDirectives(_createElementVNode("textarea", {
-                    id: "contract-body-editor",
-                    "data-section": "body",
-                    readonly: Boolean(state.draft.source_docx_file_id),
-                    "onUpdate:modelValue": $event => ((state.draft.body) = $event),
-                    onFocus: $event => (state.activeSection='body'),
-                    rows: "12",
-                    maxlength: "100000",
-                    required: "",
-                    placeholder: "Digite as cláusulas e inclua campos como {{aluno.nome}}."
-                  }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.body]])]),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Rodapé (opcional)"), _withDirectives(_createElementVNode("textarea", {
-                    id: "contract-footer-editor",
-                    "data-section": "footer",
-                    readonly: Boolean(state.draft.source_docx_file_id),
-                    "onUpdate:modelValue": $event => ((state.draft.footer) = $event),
-                    onFocus: $event => (state.activeSection='footer'),
-                    rows: "3",
-                    maxlength: "500",
-                    placeholder: "Texto adicional de encerramento"
-                  }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.footer]])])
-                ]), (!state.draft.source_docx_file_id)
-                  ? (_openBlock(), _createElementBlock("section", {
+                (!state.draft.source_docx_file_id)
+                  ? (_openBlock(), _createElementBlock("div", {
                       key: 0,
-                      class: "panel x-card"
+                      class: "contract-editor-pane contract-content-pane"
+                    }, [_createElementVNode("section", { class: "panel x-card" }, [
+                      _createElementVNode("h3", null, "Editar documento"),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Cláusulas e conteúdo"), _withDirectives(_createElementVNode("textarea", {
+                        id: editorId+'-body',
+                        "data-section": "body",
+                        readonly: Boolean(state.draft.source_docx_file_id),
+                        "onUpdate:modelValue": $event => ((state.draft.body) = $event),
+                        onFocus: $event => (state.activeSection='body'),
+                        rows: "12",
+                        maxlength: "100000",
+                        required: "",
+                        placeholder: "Digite as cláusulas e inclua campos como {{aluno.nome}}."
+                      }, null, 40, ["id", "readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.body]])]),
+                      _createElementVNode("details", { class: "contract-extra" }, [_createElementVNode("summary", null, "Cabeçalho e rodapé"), _createElementVNode("label", { class: "field" }, [_createTextVNode("Cabeçalho (opcional)"), _withDirectives(_createElementVNode("textarea", {
+                        id: "contract-header-editor",
+                        "data-section": "header",
+                        readonly: Boolean(state.draft.source_docx_file_id),
+                        "onUpdate:modelValue": $event => ((state.draft.header) = $event),
+                        onFocus: $event => (state.activeSection='header'),
+                        rows: "3",
+                        maxlength: "500",
+                        placeholder: "Texto adicional acima do corpo"
+                      }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.header]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Rodapé (opcional)"), _withDirectives(_createElementVNode("textarea", {
+                        id: "contract-footer-editor",
+                        "data-section": "footer",
+                        readonly: Boolean(state.draft.source_docx_file_id),
+                        "onUpdate:modelValue": $event => ((state.draft.footer) = $event),
+                        onFocus: $event => (state.activeSection='footer'),
+                        rows: "3",
+                        maxlength: "500",
+                        placeholder: "Texto adicional de encerramento"
+                      }, null, 40, ["readonly", "onUpdate:modelValue", "onFocus"]), [[_vModelText, state.draft.footer]])])]),
+                      _createElementVNode("details", { class: "contract-extra" }, [_createElementVNode("summary", null, "Prévia do texto"), (!state.draft.source_docx_file_id)
+                        ? (_openBlock(), _createElementBlock("section", {
+                            key: 0,
+                            class: "contract-paper panel",
+                            "aria-label": "Prévia textual da página"
+                          }, [
+                            (state.letterheadUrl)
+                              ? (_openBlock(), _createElementBlock("img", {
+                                  key: 0,
+                                  class: "contract-letterhead",
+                                  src: state.letterheadUrl,
+                                  alt: "Papel timbrado do modelo"
+                                }, null, 8, ["src"]))
+                              : _createCommentVNode("", true),
+                            (!state.letterheadUrl)
+                              ? (_openBlock(), _createElementBlock("div", {
+                                  key: 1,
+                                  class: "contract-paper-head"
+                                }, [(identity.logo_url)
+                                  ? (_openBlock(), _createElementBlock("img", {
+                                      key: 0,
+                                      src: identity.logo_url,
+                                      alt: 'Logotipo de '+identity.display_name
+                                    }, null, 8, ["src", "alt"]))
+                                  : _createCommentVNode("", true), _createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(identity.display_name), 1), _createElementVNode("small", null, "Documento da instituição")])]))
+                              : _createCommentVNode("", true),
+                            _createElementVNode("div", { class: "contract-paper-content" }, [(state.draft.header)
+                              ? (_openBlock(), _createElementBlock("p", {
+                                  key: 0,
+                                  class: "preserve"
+                                }, _toDisplayString(state.draft.header), 1))
+                              : _createCommentVNode("", true), _createElementVNode("p", { class: "preserve" }, _toDisplayString(state.draft.body || 'O texto do documento aparecerá aqui.'), 1), (state.draft.footer)
+                              ? (_openBlock(), _createElementBlock("p", {
+                                  key: 1,
+                                  class: "preserve"
+                                }, _toDisplayString(state.draft.footer), 1))
+                              : _createCommentVNode("", true)]),
+                            (!state.letterheadUrl)
+                              ? (_openBlock(), _createElementBlock("div", {
+                                  key: 2,
+                                  class: "contract-paper-foot"
+                                }, _toDisplayString(identity.display_name), 1))
+                              : _createCommentVNode("", true)
+                          ]))
+                        : _createCommentVNode("", true)])
+                    ]), _createElementVNode("aside", {
+                      class: "panel x-card",
+                      "aria-label": "Ferramentas do documento"
                     }, [
                       _createElementVNode("h3", null, "Campos dinâmicos"),
                       _createElementVNode("p", { class: "small muted" }, "Clique para inserir o campo no cursor do cabeçalho, conteúdo ou rodapé. Dados cadastrados são preenchidos na prévia; lacunas podem ser informadas manualmente na emissão."),
+                      _createElementVNode("label", { class: "field" }, [_createTextVNode("Buscar campo"), _withDirectives(_createElementVNode("input", {
+                        type: "search",
+                        "onUpdate:modelValue": $event => ((state.fieldSearch) = $event),
+                        placeholder: "Ex.: CPF, matrícula ou parcela"
+                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.fieldSearch]])]),
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(categories, (group) => {
                         return _withDirectives((_openBlock(), _createElementBlock("details", {
                           key: group,
+                          open: Boolean(state.fieldSearch.trim()),
                           class: "contract-fields-group"
                         }, [_createElementVNode("summary", null, _toDisplayString(group) + " · " + _toDisplayString(categoryFields(group).length) + " campos", 1), _createElementVNode("div", { class: "contract-field-buttons" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(categoryFields(group), (field) => {
                           return (_openBlock(), _createElementBlock("button", {
@@ -21125,119 +21110,149 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                             title: field.key+' · '+field.source,
                             onClick: $event => (insertField(field.key,$event))
                           }, _toDisplayString(field.label), 9, ["title", "onClick"]))
-                        }), 128))])])), [[_vShow, categoryFields(group).length]])
+                        }), 128))])], 8, ["open"])), [[_vShow, categoryFields(group).length]])
                       }), 128)),
+                      (state.fieldSearch.trim()&&!categories.some(group=>categoryFields(group).length))
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 0,
+                            class: "small muted"
+                          }, "Nenhum campo encontrado."))
+                        : _createCommentVNode("", true),
                       _createElementVNode("p", { class: "small muted" }, "Campos deste modelo: " + _toDisplayString(placeholders().join(' · ') || 'nenhum. Use chaves duplas para os campos.'), 1)
-                    ]))
-                  : _createCommentVNode("", true)], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='content']]),
-                _withDirectives(_createElementVNode("div", {
-                  role: "tabpanel",
-                  id: editorId+'-source',
-                  "aria-labelledby": editorId+'-tab-source',
-                  class: "contract-editor-pane"
-                }, [_createElementVNode("section", { class: "panel x-card" }, [
-                  _createElementVNode("h3", null, "Importar arquivo de referência"),
-                  _createElementVNode("p", { class: "small muted" }, "O original fica privado na escola. O modo preservar layout mantém tabelas, imagens, cabeçalhos e formatação do DOCX, substituindo somente os campos aprovados. A conversão para PDF exige conferência de todas as páginas."),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Selecionar DOCX de até 8 MB"), _createElementVNode("input", {
-                    type: "file",
-                    accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    onChange: importDocx
-                  }, null, 40, ["onChange"])]),
-                  (state.draft.source_docx_file_id)
-                    ? (_openBlock(), _createElementBlock("section", {
-                        key: 0,
-                        "aria-label": "Revisão do original DOCX"
-                      }, [
-                        _createElementVNode("p", null, "As sugestões são pontos de partida. Lacunas ambíguas e regras contratuais dependem da conferência da escola."),
-                        _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                          type: "button",
-                          class: "btn",
-                          onClick: downloadOriginal
-                        }, "Baixar original", 8, ["onClick"]), _createElementVNode("button", {
-                          type: "button",
-                          class: "btn",
-                          onClick: $event => (previewSource(true))
-                        }, "PDF do original", 8, ["onClick"]), _createElementVNode("button", {
-                          type: "button",
-                          class: "btn btn-secondary",
-                          onClick: $event => (previewSource(false))
-                        }, "Conferir PDF mapeado", 8, ["onClick"])]),
-                        (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.draft.docx_mapping, (item) => {
-                          return (_openBlock(), _createElementBlock("article", {
-                            key: item.id,
-                            class: "panel"
-                          }, [
-                            _createElementVNode("p", { class: "preserve" }, _toDisplayString(item.context), 1),
-                            _createElementVNode("label", { class: "field" }, [_createTextVNode("Campo para esta região"), _withDirectives(_createElementVNode("select", {
-                              "aria-label": "Campo para esta região",
-                              "onUpdate:modelValue": $event => ((item.field) = $event),
-                              onChange: mappingChanged
-                            }, [_createElementVNode("option", { value: "" }, "Escolha o campo"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.fields, (field) => {
-                              return (_openBlock(), _createElementBlock("option", { value: field.key }, _toDisplayString(field.label), 9, ["value"]))
-                            }), 256)), (item.field&&!state.fields.some(f=>f.key===item.field))
-                              ? (_openBlock(), _createElementBlock("option", {
-                                  key: 0,
-                                  value: item.field
-                                }, _toDisplayString(item.field), 9, ["value"]))
-                              : _createCommentVNode("", true)], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, item.field]])]),
-                            _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((item.accepted) = $event),
-                              disabled: !item.field,
-                              onChange: $event => {item.preserve=false;mappingChanged()}
-                            }, null, 40, ["onUpdate:modelValue", "disabled", "onChange"]), [[_vModelCheckbox, item.accepted]]), _createTextVNode("Aprovar substituição desta região")]),
-                            (item.confidence!=='explicit')
-                              ? (_openBlock(), _createElementBlock("label", {
-                                  key: 0,
-                                  class: "x-check"
-                                }, [_withDirectives(_createElementVNode("input", {
-                                  type: "checkbox",
-                                  "onUpdate:modelValue": $event => ((item.preserve) = $event),
-                                  onChange: $event => {item.accepted=false;mappingChanged()}
-                                }, null, 40, ["onUpdate:modelValue", "onChange"]), [[_vModelCheckbox, item.preserve]]), _createTextVNode("Manter esta região exatamente como no original")]))
-                              : _createCommentVNode("", true)
-                          ]))
-                        }), 128)),
-                        (!state.draft.docx_mapping.length)
-                          ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhuma lacuna reconhecida. Insira marcadores como " + _toDisplayString('{'+'{aluno.nome}'+'}') + " no Word e importe novamente se precisar de campos dinâmicos.", 1))
-                          : _createCommentVNode("", true),
-                        _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                          type: "checkbox",
-                          "onUpdate:modelValue": $event => ((state.draft.docx_reviewed) = $event),
-                          disabled: !state.docxPreviewed
-                        }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelCheckbox, state.draft.docx_reviewed]]), _createTextVNode("Conferi todas as páginas, dados, cláusulas, campos e assinatura no PDF mapeado")])
-                      ]))
-                    : _createCommentVNode("", true),
-                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Ou carregar modelo JSON local (até 1 MB)"), _createElementVNode("input", {
-                    type: "file",
-                    accept: ".json,application/json",
-                    onChange: importJson
-                  }, null, 40, ["onChange"])]),
-                  (state.importFileName)
-                    ? (_openBlock(), _createElementBlock("p", {
-                        key: 1,
-                        class: "small muted"
-                      }, "Texto importado de " + _toDisplayString(state.importFileName) + ". Salve o modelo para mantê-lo no sistema.", 1))
-                    : _createCommentVNode("", true),
-                  (state.importWarnings.length)
-                    ? (_openBlock(), _createElementBlock("div", {
-                        key: 2,
-                        class: "alert warning",
-                        role: "status"
-                      }, [_createElementVNode("ul", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.importWarnings, (warning) => {
-                        return (_openBlock(), _createElementBlock("li", { key: warning }, _toDisplayString(warning), 1))
-                      }), 128))])]))
-                    : _createCommentVNode("", true)
-                ])], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='source']]),
-                _withDirectives(_createElementVNode("div", {
-                  role: "tabpanel",
-                  id: editorId+'-variables',
-                  "aria-labelledby": editorId+'-tab-variables',
-                  class: "contract-editor-pane"
-                }, [_createElementVNode("section", {
-                  class: "panel x-card",
-                  "aria-label": "Parâmetros das variáveis do contrato"
+                    ])]))
+                  : _createCommentVNode("", true),
+                (state.draft.source_docx_file_id)
+                  ? (_openBlock(), _createElementBlock("section", {
+                      key: 1,
+                      class: "panel x-card contract-review",
+                      id: editorId+'-review',
+                      tabindex: "-1",
+                      "aria-label": "Revisão do original DOCX"
+                    }, [
+                      _createElementVNode("h3", null, "Original do Word"),
+                      _createElementVNode("p", { class: "small muted" }, "A formatação vem do Word. As cláusulas podem ser alteradas no arquivo original e reimportadas; os campos dinâmicos são ajustados aqui."),
+                      _createElementVNode("p", null, "As sugestões são pontos de partida. Lacunas ambíguas e regras contratuais dependem da conferência da escola."),
+                      _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                        type: "button",
+                        class: "btn",
+                        onClick: downloadOriginal
+                      }, "Baixar original", 8, ["onClick"]), _createElementVNode("button", {
+                        type: "button",
+                        class: "btn",
+                        onClick: $event => (previewSource(true))
+                      }, "PDF do original", 8, ["onClick"]), _createElementVNode("button", {
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: $event => (previewSource(false))
+                      }, "Conferir PDF mapeado", 8, ["onClick"])]),
+                      _createElementVNode("div", { class: "contract-review-fields" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.draft.docx_mapping, (item) => {
+                        return (_openBlock(), _createElementBlock("article", {
+                          key: item.id,
+                          class: "panel"
+                        }, [
+                          _createElementVNode("p", { class: "preserve" }, _toDisplayString(item.context), 1),
+                          _createElementVNode("label", { class: "field" }, [_createTextVNode("Campo para esta região"), _withDirectives(_createElementVNode("select", {
+                            "aria-label": "Campo para esta região",
+                            "onUpdate:modelValue": $event => ((item.field) = $event),
+                            onChange: mappingChanged
+                          }, [_createElementVNode("option", { value: "" }, "Escolha o campo"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.fields, (field) => {
+                            return (_openBlock(), _createElementBlock("option", { value: field.key }, _toDisplayString(field.label), 9, ["value"]))
+                          }), 256)), (item.field&&!state.fields.some(f=>f.key===item.field))
+                            ? (_openBlock(), _createElementBlock("option", {
+                                key: 0,
+                                value: item.field
+                              }, _toDisplayString(item.field), 9, ["value"]))
+                            : _createCommentVNode("", true)], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, item.field]])]),
+                          _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                            type: "checkbox",
+                            "onUpdate:modelValue": $event => ((item.accepted) = $event),
+                            disabled: !item.field,
+                            onChange: $event => {item.preserve=false;mappingChanged()}
+                          }, null, 40, ["onUpdate:modelValue", "disabled", "onChange"]), [[_vModelCheckbox, item.accepted]]), _createTextVNode("Aprovar substituição desta região")]),
+                          (item.confidence!=='explicit')
+                            ? (_openBlock(), _createElementBlock("label", {
+                                key: 0,
+                                class: "x-check"
+                              }, [_withDirectives(_createElementVNode("input", {
+                                type: "checkbox",
+                                "onUpdate:modelValue": $event => ((item.preserve) = $event),
+                                onChange: $event => {item.accepted=false;mappingChanged()}
+                              }, null, 40, ["onUpdate:modelValue", "onChange"]), [[_vModelCheckbox, item.preserve]]), _createTextVNode("Manter esta região exatamente como no original")]))
+                            : _createCommentVNode("", true)
+                        ]))
+                      }), 128))]),
+                      (!state.draft.docx_mapping.length)
+                        ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhuma lacuna reconhecida. Insira marcadores como " + _toDisplayString('{'+'{aluno.nome}'+'}') + " no Word e importe novamente se precisar de campos dinâmicos.", 1))
+                        : _createCommentVNode("", true),
+                      _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                        type: "checkbox",
+                        "onUpdate:modelValue": $event => ((state.draft.docx_reviewed) = $event),
+                        disabled: !state.docxPreviewed
+                      }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelCheckbox, state.draft.docx_reviewed]]), _createTextVNode("Conferi todas as páginas, dados, cláusulas, campos e assinatura no PDF mapeado")])
+                    ], 8, ["id"]))
+                  : _createCommentVNode("", true),
+                _createElementVNode("details", {
+                  class: "panel x-card contract-extra",
+                  open: state.detailsOpen,
+                  onToggle: $event => (state.detailsOpen=$event.target.open)
                 }, [
+                  _createElementVNode("summary", null, "Dados e configuração do modelo"),
+                  _createElementVNode("h3", null, "Identificação e período"),
+                  _createElementVNode("p", { class: "small muted" }, "Um modelo pode atender qualquer período ou apenas o ano letivo selecionado. Datas são opcionais; quando informadas, limitam a emissão."),
+                  _createElementVNode("div", { class: "contract-fields" }, [
+                    _createElementVNode("label", { class: "field wide" }, [_createTextVNode("Nome do modelo"), _withDirectives(_createElementVNode("input", {
+                      id: editorId+'-ident',
+                      "onUpdate:modelValue": $event => ((state.draft.name) = $event),
+                      maxlength: "160",
+                      required: "",
+                      placeholder: "Ex.: Contrato de prestação de serviços 2027"
+                    }, null, 8, ["id", "onUpdate:modelValue"]), [[_vModelText, state.draft.name]])]),
+                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Categoria (código)"), _withDirectives(_createElementVNode("input", {
+                      "onUpdate:modelValue": $event => ((state.draft.kind) = $event),
+                      onInput: syncContractSignature,
+                      pattern: "[a-z][a-z0-9_]{1,39}",
+                      maxlength: "40",
+                      required: "",
+                      placeholder: "educational_contract"
+                    }, null, 40, ["onUpdate:modelValue", "onInput"]), [[_vModelText, state.draft.kind]])]),
+                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Ano letivo"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.draft.academic_year_id) = $event) }, [_createElementVNode("option", { value: "" }, "Todos os períodos"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.years, (year) => {
+                      return (_openBlock(), _createElementBlock("option", {
+                        key: year.id,
+                        value: year.id
+                      }, _toDisplayString(year.name), 9, ["value"]))
+                    }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.draft.academic_year_id]])]),
+                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Válido a partir de"), _withDirectives(_createElementVNode("input", {
+                      "onUpdate:modelValue": $event => ((state.draft.valid_from) = $event),
+                      type: "date"
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.draft.valid_from]])]),
+                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Válido até"), _withDirectives(_createElementVNode("input", {
+                      "onUpdate:modelValue": $event => ((state.draft.valid_until) = $event),
+                      type: "date"
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.draft.valid_until]])]),
+                    _createElementVNode("label", { class: "field checkbox-field wide" }, [_withDirectives(_createElementVNode("input", {
+                      "onUpdate:modelValue": $event => ((state.draft.active) = $event),
+                      type: "checkbox"
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, state.draft.active]]), _createTextVNode("Modelo ativo para novas emissões")]),
+                    _createElementVNode("label", { class: "field checkbox-field wide" }, [_withDirectives(_createElementVNode("input", {
+                      "onUpdate:modelValue": $event => ((state.draft.require_signature) = $event),
+                      type: "checkbox",
+                      disabled: contractKind(state.draft.kind)
+                    }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelCheckbox, state.draft.require_signature]]), _createTextVNode("Exigir assinatura A1 automática da escola no PDF")]),
+                    (contractKind(state.draft.kind))
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 0,
+                          class: "small muted wide"
+                        }, "Modelos classificados como contrato exigem assinatura A1; esta opção fica obrigatória."))
+                      : _createCommentVNode("", true),
+                    (state.draft.require_signature)
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 1,
+                          class: "small muted wide"
+                        }, "A emissão exige certificado A1 configurado na escola. A assinatura externa do responsável, quando aplicável, é enviada separadamente e analisada pela Secretaria."))
+                      : _createCommentVNode("", true)
+                  ])
+                ], 40, ["open", "onToggle"]),
+                _createElementVNode("details", { class: "panel x-card contract-extra" }, [_createElementVNode("summary", null, "Parâmetros dos campos"), _createElementVNode("section", { "aria-label": "Parâmetros das variáveis do contrato" }, [
                   _createElementVNode("h3", null, "Parâmetros das variáveis"),
                   _createElementVNode("p", null, "Marque quais variáveis são obrigatórias. As opcionais vazias e seus trechos correspondentes serão omitidos do documento. Nenhum valor será inventado. Salvar altera a revisão do modelo."),
                   (!placeholders().length)
@@ -21254,98 +21269,57 @@ var _Vue=Vue; var PigeRenders={workshops:function render(_ctx, _cache) {
                       }, _toDisplayString(kind.label), 9, ["value"]))
                     }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, variableOptions(key).input_type]])])]))
                   }), 128))])
-                ])], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='variables']]),
-                _withDirectives(_createElementVNode("div", {
-                  role: "tabpanel",
-                  id: editorId+'-appearance',
-                  "aria-labelledby": editorId+'-tab-appearance',
-                  class: "contract-editor-pane contract-appearance-pane"
-                }, [(!state.draft.source_docx_file_id)
-                  ? (_openBlock(), _createElementBlock("section", {
-                      key: 0,
-                      class: "panel x-card"
-                    }, [_createElementVNode("h3", null, "Papel timbrado (opcional)"), _createElementVNode("p", { class: "small muted" }, "Após salvar o modelo, anexe uma imagem PNG ou JPEG A4 de até 2 MB. A imagem fica privada nesta escola e será repetida como fundo em cada página do PDF. Sem ela, a emissão usa a identidade visual cadastrada da instituição."), (!state.selected)
-                      ? (_openBlock(), _createElementBlock("p", {
-                          key: 0,
-                          class: "alert info"
-                        }, "Salve primeiro o modelo para adicionar o papel timbrado."))
-                      : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Substituir ou adicionar imagem"), _createElementVNode("input", {
-                          type: "file",
-                          accept: "image/png,image/jpeg",
-                          onChange: letterheadChanged
-                        }, null, 40, ["onChange"])]), _createElementVNode("div", { class: "actions spaced" }, [_createElementVNode("button", {
-                          type: "button",
-                          class: "btn btn-secondary",
-                          disabled: !state.letterheadName || state.busy,
-                          onClick: uploadLetterhead
-                        }, "Enviar " + _toDisplayString(state.letterheadName || 'imagem'), 9, ["disabled", "onClick"]), (state.selected.letterhead_file_id)
-                          ? (_openBlock(), _createElementBlock("button", {
-                              key: 0,
-                              type: "button",
-                              class: "btn btn-secondary",
-                              disabled: state.busy,
-                              onClick: removeLetterhead
-                            }, "Remover timbrado", 8, ["disabled", "onClick"]))
-                          : _createCommentVNode("", true)]), (state.selected.letterhead_file_id)
-                          ? (_openBlock(), _createElementBlock("p", {
-                              key: 0,
-                              class: "small muted"
-                            }, "Imagem privada vinculada ao modelo v" + _toDisplayString(state.selected.version) + ".", 1))
-                          : _createCommentVNode("", true)], 64))]))
-                  : _createCommentVNode("", true), (!state.draft.source_docx_file_id)
-                  ? (_openBlock(), _createElementBlock("section", {
-                      key: 1,
-                      class: "contract-paper panel",
-                      "aria-label": "Prévia textual da página"
-                    }, [
-                      (state.letterheadUrl)
-                        ? (_openBlock(), _createElementBlock("img", {
+                ])]),
+                _createElementVNode("details", { class: "panel x-card contract-extra" }, [
+                  _createElementVNode("summary", null, "Aparência e opções de arquivo"),
+                  (!state.draft.source_docx_file_id)
+                    ? (_openBlock(), _createElementBlock("section", {
+                        key: 0,
+                        class: "contract-paper-setup"
+                      }, [_createElementVNode("h3", null, "Papel timbrado (opcional)"), _createElementVNode("p", { class: "small muted" }, "Após salvar o modelo, anexe uma imagem PNG ou JPEG A4 de até 2 MB. A imagem fica privada nesta escola e será repetida como fundo em cada página do PDF. Sem ela, a emissão usa a identidade visual cadastrada da instituição."), (!state.selected)
+                        ? (_openBlock(), _createElementBlock("p", {
                             key: 0,
-                            class: "contract-letterhead",
-                            src: state.letterheadUrl,
-                            alt: "Papel timbrado do modelo"
-                          }, null, 8, ["src"]))
-                        : _createCommentVNode("", true),
-                      (!state.letterheadUrl)
-                        ? (_openBlock(), _createElementBlock("div", {
-                            key: 1,
-                            class: "contract-paper-head"
-                          }, [(identity.logo_url)
-                            ? (_openBlock(), _createElementBlock("img", {
+                            class: "alert info"
+                          }, "Salve primeiro o modelo para adicionar o papel timbrado."))
+                        : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Substituir ou adicionar imagem"), _createElementVNode("input", {
+                            type: "file",
+                            accept: "image/png,image/jpeg",
+                            onChange: letterheadChanged
+                          }, null, 40, ["onChange"])]), _createElementVNode("div", { class: "actions spaced" }, [_createElementVNode("button", {
+                            type: "button",
+                            class: "btn btn-secondary",
+                            disabled: !state.letterheadName || state.busy,
+                            onClick: uploadLetterhead
+                          }, "Enviar " + _toDisplayString(state.letterheadName || 'imagem'), 9, ["disabled", "onClick"]), (state.selected.letterhead_file_id)
+                            ? (_openBlock(), _createElementBlock("button", {
                                 key: 0,
-                                src: identity.logo_url,
-                                alt: 'Logotipo de '+identity.display_name
-                              }, null, 8, ["src", "alt"]))
-                            : _createCommentVNode("", true), _createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(identity.display_name), 1), _createElementVNode("small", null, "Documento da instituição")])]))
-                        : _createCommentVNode("", true),
-                      _createElementVNode("div", { class: "contract-paper-content" }, [(state.draft.header)
-                        ? (_openBlock(), _createElementBlock("p", {
-                            key: 0,
-                            class: "preserve"
-                          }, _toDisplayString(state.draft.header), 1))
-                        : _createCommentVNode("", true), _createElementVNode("p", { class: "preserve" }, _toDisplayString(state.draft.body || 'O texto do documento aparecerá aqui.'), 1), (state.draft.footer)
-                        ? (_openBlock(), _createElementBlock("p", {
-                            key: 1,
-                            class: "preserve"
-                          }, _toDisplayString(state.draft.footer), 1))
-                        : _createCommentVNode("", true)]),
-                      (!state.letterheadUrl)
-                        ? (_openBlock(), _createElementBlock("div", {
-                            key: 2,
-                            class: "contract-paper-foot"
-                          }, _toDisplayString(identity.display_name), 1))
-                        : _createCommentVNode("", true)
-                    ]))
-                  : _createCommentVNode("", true), (state.draft.source_docx_file_id)
-                  ? (_openBlock(), _createElementBlock("section", {
-                      key: 2,
-                      class: "panel x-card"
-                    }, [_createElementVNode("h3", null, "Aparência do DOCX"), _createElementVNode("p", null, "Este modelo usa o timbrado e a formatação do arquivo original. Para conferir o PDF, acesse a guia Arquivo."), _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: $event => (state.editorPane='source')
-                    }, "Abrir guia Arquivo", 8, ["onClick"])]))
-                  : _createCommentVNode("", true)], 8, ["id", "aria-labelledby"]), [[_vShow, state.editorPane==='appearance']])
+                                type: "button",
+                                class: "btn btn-secondary",
+                                disabled: state.busy,
+                                onClick: removeLetterhead
+                              }, "Remover timbrado", 8, ["disabled", "onClick"]))
+                            : _createCommentVNode("", true)]), (state.selected.letterhead_file_id)
+                            ? (_openBlock(), _createElementBlock("p", {
+                                key: 0,
+                                class: "small muted"
+                              }, "Imagem privada vinculada ao modelo v" + _toDisplayString(state.selected.version) + ".", 1))
+                            : _createCommentVNode("", true)], 64))]))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Ou carregar modelo JSON local (até 1 MB)"), _createElementVNode("input", {
+                    type: "file",
+                    accept: ".json,application/json",
+                    onChange: importJson
+                  }, null, 40, ["onChange"])]),
+                  (state.importWarnings.length)
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 1,
+                        class: "alert warning",
+                        role: "status"
+                      }, [_createElementVNode("ul", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.importWarnings, (warning) => {
+                        return (_openBlock(), _createElementBlock("li", { key: warning }, _toDisplayString(warning), 1))
+                      }), 128))])]))
+                    : _createCommentVNode("", true)
+                ])
               ], 8, ["disabled"])]))], 64))
         : (state.tab==='issue')
           ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [_createElementVNode("section", { class: "panel x-card" }, [
