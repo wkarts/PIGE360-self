@@ -19,20 +19,19 @@ namespace PigeContracts {
   const date=(value:unknown):string=>{const raw=str(value);return raw?new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC'}).format(new Date(raw.length===10?raw+'T12:00:00Z':raw)):'—';};
   let editorSequence=0;
   export const component={get components(){return {'contract-value-field':PigeContractFields.component,'signing-panel':PigeSigning.component};},props:['schoolId','permissions','role','enrollmentId','issuedId'],render:PigeRenders.contracts,setup(props:Props){
-    const editorPanes=[{id:'ident',label:'Dados do modelo'},{id:'content',label:'Conteúdo'},{id:'source',label:'Arquivo'},{id:'variables',label:'Variáveis'},{id:'appearance',label:'Aparência'}] as const;
-    type EditorPane=typeof editorPanes[number]['id'];
     const editorId='contract-editor-'+(++editorSequence);
-    function editorTabKey(pane:EditorPane,event:KeyboardEvent):void{
-      const index=editorPanes.findIndex(item=>item.id===pane),last=editorPanes.length-1;
-      const next=event.key==='Home'?0:event.key==='End'?last:event.key==='ArrowLeft'?(index+last)%(last+1):event.key==='ArrowRight'?(index+1)%(last+1):-1;
-      if(next<0)return;
-      event.preventDefault();state.editorPane=editorPanes[next].id;
-      void Vue.nextTick(()=>document.getElementById(editorId+'-tab-'+state.editorPane)?.focus());
+    function reveal(section:'ident'|'body'|'review'):void{
+      if(section==='ident')state.detailsOpen=true;
+      void Vue.nextTick(()=>{
+        const target=document.getElementById?.(editorId+'-'+section);
+        target?.scrollIntoView({block:'nearest'});
+        target?.focus({preventScroll:true});
+      });
     }
     const state=Vue.reactive({
       busy:false,loading:false,error:'',notice:'',tab:props.issuedId?'signatures':'templates',
       templates:[] as Template[],applicable:[] as Template[],years:[] as Row[],fields:[] as Field[],
-      selected:null as Template|null,editing:false,draft:emptyDraft(),savedDraft:'',editorPane:'ident' as EditorPane,activeSection:'body',
+      selected:null as Template|null,editing:false,draft:emptyDraft(),savedDraft:'',detailsOpen:false,fieldSearch:'',activeSection:'body',
       docxPrepared:false,docxPreviewed:false,importWarnings:[] as string[],importFileName:'',letterheadName:'',letterheadUrl:'',
       enrollmentSearch:'',enrollmentChoices:[] as Enrollment[],enrollment:null as Enrollment|null,
       templateId:'',values:{} as Record<string,string>,preview:null as Preview|null,identificationFooter:false,previewStale:false,
@@ -129,7 +128,7 @@ namespace PigeContracts {
       resetEditor();return true;
     }
     function resetEditor():void{
-      clearLetterhead();state.editorPane='ident';state.activeSection='body';state.selected=null;state.draft=emptyDraft();placeholders().forEach(key=>variableOptions(key));state.savedDraft=JSON.stringify(state.draft);state.importWarnings=[];state.importFileName='';state.editing=true;state.tab='templates';state.error='';state.notice='';
+      clearLetterhead();state.detailsOpen=false;state.fieldSearch='';state.activeSection='body';state.selected=null;state.draft=emptyDraft();placeholders().forEach(key=>variableOptions(key));state.savedDraft=JSON.stringify(state.draft);state.importWarnings=[];state.importFileName='';state.editing=true;state.tab='templates';state.error='';state.notice='';
     }
     async function useBuiltin():Promise<void>{
       if(!await beginNew())return;
@@ -142,7 +141,7 @@ namespace PigeContracts {
     async function beginEdit(item:Template):Promise<void>{if(editorDirty()&&!await confirmChange('Descartar alterações não salvas?'))return;
       await run(async()=>{
         const template=await PigeAPI.request<Template>(base()+'/document-templates/'+item.id);
-        state.editorPane='ident';state.activeSection='body';state.selected=template;state.docxPrepared=true;state.docxPreviewed=Boolean(template.docx_reviewed);state.draft={field_options:template.field_options||{},source_docx_file_id:template.source_docx_file_id||null,docx_mapping:template.docx_mapping||[],docx_reviewed:Boolean(template.docx_reviewed),name:template.name,kind:template.kind,header:str(template.header),body:template.body,footer:str(template.footer),academic_year_id:str(template.academic_year_id),valid_from:str(template.valid_from),valid_until:str(template.valid_until),active:Boolean(template.active),require_signature:Boolean(template.require_signature)||contractKind(template.kind)};
+        state.detailsOpen=false;state.fieldSearch='';state.activeSection='body';state.selected=template;state.docxPrepared=true;state.docxPreviewed=Boolean(template.docx_reviewed);state.draft={field_options:template.field_options||{},source_docx_file_id:template.source_docx_file_id||null,docx_mapping:template.docx_mapping||[],docx_reviewed:Boolean(template.docx_reviewed),name:template.name,kind:template.kind,header:str(template.header),body:template.body,footer:str(template.footer),academic_year_id:str(template.academic_year_id),valid_from:str(template.valid_from),valid_until:str(template.valid_until),active:Boolean(template.active),require_signature:Boolean(template.require_signature)||contractKind(template.kind)};
         placeholders().forEach(key=>variableOptions(key));state.savedDraft=JSON.stringify(state.draft);state.importWarnings=[];state.importFileName='';state.editing=true;state.tab='templates';
         await hydrateLetterhead(template);
       });
@@ -169,13 +168,13 @@ namespace PigeContracts {
     function yearName(id:unknown):string{return str(state.years.find(year=>year.id===id)?.name)||'Todos os períodos';}
     function syncContractSignature():void{if(contractKind(state.draft.kind))state.draft.require_signature=true;}
     function validateDraft():void{const draft=state.draft;
-      if(!draft.name.trim()){state.editorPane='ident';throw new Error('Informe o nome do modelo.');}
-      if(!/^[a-z][a-z0-9_]{1,39}$/.test(draft.kind)){state.editorPane='ident';throw new Error('A categoria deve começar com letra minúscula e conter apenas letras, números e sublinhado (2 a 40 caracteres).');}
-      if(draft.body.trim().length<10||draft.body.length>100000||draft.header.length>500||draft.footer.length>500){state.editorPane=draft.source_docx_file_id?'source':'content';throw new Error('O conteúdo deve ter entre 10 e 100 mil caracteres; cabeçalho e rodapé até 500 caracteres.');}
-      if(draft.valid_from&&draft.valid_until&&draft.valid_from>draft.valid_until){state.editorPane='ident';throw new Error('A validade final precisa ser posterior à inicial.');}
+      if(!draft.name.trim()){reveal('ident');throw new Error('Informe o nome do modelo.');}
+      if(!/^[a-z][a-z0-9_]{1,39}$/.test(draft.kind)){reveal('ident');throw new Error('A categoria deve começar com letra minúscula e conter apenas letras, números e sublinhado (2 a 40 caracteres).');}
+      if(draft.body.trim().length<10||draft.body.length>100000||draft.header.length>500||draft.footer.length>500){reveal(draft.source_docx_file_id?'review':'body');throw new Error('O conteúdo deve ter entre 10 e 100 mil caracteres; cabeçalho e rodapé até 500 caracteres.');}
+      if(draft.valid_from&&draft.valid_until&&draft.valid_from>draft.valid_until){reveal('ident');throw new Error('A validade final precisa ser posterior à inicial.');}
     }
     async function save():Promise<void>{await run(async()=>{
-      if(state.draft.source_docx_file_id){await prepareSource();if(state.draft.active&&!state.draft.docx_reviewed){state.editorPane='source';throw new Error('Confira o PDF e confirme a revisão antes de ativar.');}}validateDraft();const draft=state.draft;
+      if(state.draft.source_docx_file_id){await prepareSource();if(state.draft.active&&!state.draft.docx_reviewed){reveal('review');throw new Error('Confira o PDF e confirme a revisão antes de ativar.');}}validateDraft();const draft=state.draft;
       draft.field_options=Object.fromEntries(placeholders().map(key=>[key,variableOptions(key)]));
       const data={...draft,name:draft.name.trim(),kind:draft.kind.trim(),require_signature:draft.require_signature||contractKind(draft.kind),academic_year_id:draft.academic_year_id||null,valid_from:draft.valid_from||null,valid_until:draft.valid_until||null};
       const saved=state.selected
@@ -186,12 +185,13 @@ namespace PigeContracts {
       if(state.enrollment)await loadApplicable();state.notice='Modelo salvo. A versão anterior dos documentos já emitidos continua preservada.';
     });}
     async function importDocx(event:Event):Promise<void>{const input=event.target as HTMLInputElement;const file=input.files?.[0];input.value='';if(!file)return;
-      if(!/\.docx$/i.test(file.name)||file.size>8*1024*1024){state.error='Selecione um DOCX de até 8 MB.';return;}
+      if(!/\.docx$/i.test(file.name)){state.error=/\.doc$/i.test(file.name)?'Este arquivo é .doc (Word antigo). No Word, use Salvar como → Documento do Word (.docx) e importe de novo.':'Escolha um documento Word no formato .docx.';return;}
+      if(file.size>8*1024*1024){state.error='O Word excede 8 MB. Reduza as imagens no documento e tente novamente.';return;}
       if(state.draft.body.trim()&&!await confirmChange('Importar outro original e revisar o mapeamento deste modelo?','Importar original'))return;
       await run(async()=>{const body=new FormData();body.append('file',file);
         const source=await PigeAPI.request<{source_file_id:string;name:string;suggestions:Mapping[]}>(base()+'/document-sources/inspect',{method:'POST',body});
         state.draft={...state.draft,name:state.draft.name||source.name,source_docx_file_id:source.source_file_id,docx_mapping:source.suggestions,docx_reviewed:false,active:false};
-        mappingChanged();state.importFileName=file.name;await prepareSource();state.notice='Original privado preservado. Revise as sugestões, confira o PDF e ative somente após a revisão.';
+        mappingChanged();state.importFileName=file.name;await prepareSource();state.notice='Word importado com o layout original. Confira o PDF e revise os campos antes de ativar.';reveal('review');
       });
     }
     function mappingChanged():void{state.docxPrepared=false;state.docxPreviewed=false;state.draft.docx_reviewed=false;state.draft.active=false;}
@@ -214,7 +214,7 @@ namespace PigeContracts {
         const kind=typeof raw.kind==='string'?raw.kind:'educational_contract',needsA1=contractKind(kind);
         state.draft={field_options:raw.field_options&&typeof raw.field_options==='object'&&!Array.isArray(raw.field_options)?raw.field_options as Record<string,PigeContractFields.Options>:{},source_docx_file_id:null,docx_mapping:[],docx_reviewed:false,name:raw.name.slice(0,160),kind,header:str(raw.header),body:raw.body,footer:str(raw.footer),academic_year_id:str(year?.id)||'',valid_from:typeof raw.valid_from==='string'?raw.valid_from:'',valid_until:typeof raw.valid_until==='string'?raw.valid_until:'',active:false,require_signature:needsA1||Boolean(raw.require_signature)};
         state.importFileName=file.name;state.importWarnings=needsA1&&raw.require_signature===false?['Este é um contrato: a assinatura A1 da escola foi ativada para cumprir a regra de emissão.']:[];
-        state.notice='Modelo JSON carregado somente no editor. Confira o ano letivo e o texto; após salvar, envie o timbrado e ative quando estiver revisado.';
+        state.notice='Modelo JSON carregado somente no editor. Confira o ano letivo e o texto; após salvar, envie o timbrado e ative quando estiver revisado.';reveal('body');
       });
     }
     function insertField(key:string,event:Event):void{
@@ -226,7 +226,7 @@ namespace PigeContracts {
       void Vue.nextTick(()=>{target.focus();target.setSelectionRange(start+marker.length,start+marker.length);});
     }
     const category=(key:string):string=>key.startsWith('aluno.')?'Aluno':key.startsWith('contratante')||key.startsWith('responsavel.')?'Responsáveis':key.startsWith('financeiro.')?'Financeiro':key.startsWith('escola.')?'Escola':key.startsWith('matricula.')?'Matrícula':key.startsWith('assinatura.')||key.startsWith('testemunha')?'Assinaturas':'Outros';
-    function categoryFields(name:string):Field[]{return state.fields.filter(field=>category(field.key)===name);}
+    function categoryFields(name:string):Field[]{const normalize=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=normalize(state.fieldSearch.trim());return state.fields.filter(field=>category(field.key)===name&&(!q||normalize(field.label+' '+field.key).includes(q)));}
     const categories=['Escola','Aluno','Responsáveis','Matrícula','Financeiro','Assinaturas','Outros'];
     function placeholders():string[]{const matches=(state.draft.header+'\n'+state.draft.body+'\n'+state.draft.footer).matchAll(/\{\{\s*([a-z][a-z0-9_.]*)\s*\}\}/gi);return Array.from(new Set(Array.from(matches,m=>m[1])));}
     function fieldLabel(key:string):string{return state.fields.find(field=>field.key===key)?.label||key;}
@@ -289,6 +289,6 @@ namespace PigeContracts {
     Vue.onMounted(()=>{void load().then(()=>{if(props.enrollmentId)void activateEnrollment(props.enrollmentId);});});
     Vue.onUnmounted(()=>{disposed=true;hasUnsavedChanges=()=>false;clearLetterhead();});
     const hasDocumentContext=()=>Boolean(props.enrollmentId||props.issuedId||state.enrollment);
-    return{editorId,editorPanes,editorTabKey,hasDocumentContext,leaveCorrection,loadContracts,beginReopenContract,reopenContract,resumePreparation,contractStatus,downloadContract,state,identity,can,str,date,load,fieldKinds:PigeContractFields.kinds,fieldGroups:PigeContractFields.groups,variableOptions,fieldMeta,groupKeys,setFieldValue,savePreparation,beginNew,useBuiltin,beginEdit,cancelEdit,save,importDocx,previewSource,downloadOriginal,mappingChanged,importJson,insertField,categories,categoryFields,yearName,contractKind,syncContractSignature,editorDirty,placeholders,fieldLabel,automaticValue,searchEnrollments,chooseEnrollment,clearEnrollment,selectTemplate,previewKeys,displayValue,setValue,preview,issue,notifyContract,downloadPdfPreview,downloadIssued,letterheadChanged,uploadLetterhead,removeLetterhead};
+    return{editorId,hasDocumentContext,leaveCorrection,loadContracts,beginReopenContract,reopenContract,resumePreparation,contractStatus,downloadContract,state,identity,can,str,date,load,fieldKinds:PigeContractFields.kinds,fieldGroups:PigeContractFields.groups,variableOptions,fieldMeta,groupKeys,setFieldValue,savePreparation,beginNew,useBuiltin,beginEdit,cancelEdit,save,importDocx,previewSource,downloadOriginal,mappingChanged,importJson,insertField,categories,categoryFields,yearName,contractKind,syncContractSignature,editorDirty,placeholders,fieldLabel,automaticValue,searchEnrollments,chooseEnrollment,clearEnrollment,selectTemplate,previewKeys,displayValue,setValue,preview,issue,notifyContract,downloadPdfPreview,downloadIssued,letterheadChanged,uploadLetterhead,removeLetterhead};
   }};
 }
