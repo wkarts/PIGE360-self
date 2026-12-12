@@ -5,6 +5,7 @@ from app.notification_email import NotificationEmailSettings  # noqa: F401
 from app.import_operations import ImportOperation  # noqa: F401
 from app.user_invitations import UserInvitation  # noqa: F401
 from app.school_website import SchoolWebsite  # noqa: F401
+from app.website_visits import WebsiteVisit  # noqa: F401
 from app.backups import BackupRun, BackupTarget  # noqa: F401
 from app.crm_bridge_models import CRMBridgeRequest, CRMBridgeObservation  # noqa: F401
 from app.enrollment_batches import EnrollmentBatch  # noqa: F401

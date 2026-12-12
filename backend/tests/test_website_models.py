@@ -6,7 +6,10 @@ from test_school_website_domains import website
 
 
 def test_catalog_complete_editable_safe_and_fresh():
-    entries=catalog()['items']
+    all_entries=catalog()['items']
+    entries=[e for e in all_entries if e['legacy']]
+    assert [e['id'] for e in all_entries if not e['legacy']]==['asas','patio','farol']
+    assert entries==all_entries[3:]
     assert {x['id'] for x in entries}=={'horizon','editorial','culture','campus','familias','atelier','rota','nucleo','praca','caderno','revista'}
     assert {x['id'] for x in entries[:5]}=={'horizon','editorial','culture','campus','familias'}
     assert {x['website']['design']['direction'] for x in entries[5:]}=={'atelier','rota','nucleo','praca','caderno','revista'}
@@ -20,7 +23,7 @@ def test_catalog_complete_editable_safe_and_fresh():
         validate_page_links(d.model_dump())
         assert 'brand' not in entry['website'] and 'public_url' not in entry['website']
         assert 'Navegantes' not in str(entry)
-    entries[0]['website']['design']['sections'].clear()
+    all_entries[0]['website']['design']['sections'].clear()
     assert catalog()['items'][0]['website']['design']['sections']
     assert WebsiteDesign().composition_version==1 and not WebsiteDesign().demonstration
     for name in ASSET_NAMES:assert (ASSET_ROOT/(name+'.jpg')).stat().st_size<250000
@@ -28,7 +31,7 @@ def test_catalog_complete_editable_safe_and_fresh():
 
 def test_catalog_read_does_not_write_and_needs_auth(api,client):
     before=api.get('/website')
-    assert len(api.get('/website/models')['items'])==11
+    assert len(api.get('/website/models')['items'])==14
     assert api.get('/website')==before
     response=client.get(api.base+'/website/models')
     assert response.status_code in (401,403)
@@ -344,3 +347,31 @@ def test_directions_keep_their_own_pages_when_applied_over_parent_theme():
     assert [s['kind'] for s in models['atelier']['design']['sections']] == ['split', 'gallery']
     assert [s['kind'] for s in models['rota']['design']['sections']] == ['steps', 'split']
     assert [s['kind'] for s in models['nucleo']['design']['sections']] == ['news', 'agenda']
+
+@pytest.mark.parametrize("key,count", [("asas",7), ("patio",7), ("farol",5)])
+def test_institutional_sites_follow_brand_and_have_working_routes(key, count):
+    from app.website_render import render
+    entry = next(e for e in catalog()['items'] if e['id'] == key)
+    site = WebsiteInput(**entry['website']).model_dump()
+    design = site['design']
+    assert design['direction'] == key and design['demonstration']
+    assert len(design['pages']) == count and len(design['menu']) == 4
+    assert len({page['slug'] for page in design['pages']}) == count
+    assert all(page['sections'] and page['published'] for page in design['pages'])
+    validate_page_links(design)
+    assert not any(word in str(entry) for word in ('Navegantes', 'logo_url', 'primary_color', 'secondary_color'))
+    for name, primary, secondary, letter in [('Colégio Azul','#5288ca','#073045','a'), ('Escola Terra','#603212','#3f2412','b')]:
+        logo = '/api/v1/institution/assets/' + letter*64 + '.png'
+        brand = dict(display_name=name, primary_color=primary, secondary_color=secondary, logo_url=logo)
+        payload = dict(website=site, school=dict(name='Instituição'), identity=brand, posts=[])
+        home=render(payload)
+        assert name in home and logo in home and 'direction-'+key in home
+        assert '--brand:'+primary+';--ink:'+secondary+';--font:var(--institution-font' in home
+        assert 'href="/site/agendar-visita"' in home and home.count('href="/matriculas"') >= 2
+        for page in design['pages']:
+            html=render({**payload,'page':page})
+            assert 'class="wordmark" href="/"' in html and page['title'] in html
+        site_with_links={**site, 'admission_url':'https://inscricao.example.test/', 'font_override':'georgia'}
+        custom=render({**payload,'website':site_with_links})
+        assert custom.count('href="https://inscricao.example.test/"')>=2
+        assert '--font:Georgia,serif' in custom

@@ -1,3 +1,4 @@
+/// <reference path="./websiteVisits.ts" />
 /** Notícias e agenda com transporte compartilhável entre gestão, portal e página pública. */
 namespace PigeCommunity {
   export type Post={image?:SiteImage|null;id:string;school_id:string;version?:number;title:string;summary:string;content:string;kind:'news'|'event';audience:string;status?:string;pinned:boolean;publish_at:string|null;expires_at:string|null;event_start:string|null;event_end:string|null;location:string};
@@ -24,7 +25,7 @@ namespace PigeCommunity {
   interface SiteItem {eyebrow?:string;title:string;text:string;image:SiteImage|null;action:SiteLink|null}
   interface SiteSection {layout?:string;id:string;kind:string;visible:boolean;eyebrow:string;title:string;text:string;image:SiteImage|null;action:SiteLink|null;items:SiteItem[]}
   interface SitePage {model_origin?:string;show_contact_details?:boolean;show_family_links?:boolean;slug:string;title:string;introduction:string;image:SiteImage|null;published:boolean;sections:SiteSection[]}
-  interface SiteDesign {composition_version?:number;direction?:'standard'|'atelier'|'rota'|'nucleo'|'praca'|'caderno'|'revista';heading_style?:string;topline?:string;hero_caption?:string;demonstration?:boolean;pages:SitePage[];configured:boolean;header_sticky:boolean;mobile_actions:boolean;eyebrow:string;hero_image:SiteImage|null;hero_gallery:SiteImage[];primary_action:SiteLink|null;secondary_action:SiteLink|null;menu:SiteLink[];footer_text:string;sections:SiteSection[]}
+  interface SiteDesign {composition_version?:number;direction?:'standard'|'atelier'|'rota'|'nucleo'|'praca'|'caderno'|'revista'|'asas'|'patio'|'farol';heading_style?:string;topline?:string;hero_caption?:string;demonstration?:boolean;pages:SitePage[];configured:boolean;header_sticky:boolean;mobile_actions:boolean;eyebrow:string;hero_image:SiteImage|null;hero_gallery:SiteImage[];primary_action:SiteLink|null;secondary_action:SiteLink|null;menu:SiteLink[];footer_text:string;sections:SiteSection[]}
   const newImage=():SiteImage=>({url:'',alt:'',focal_x:50,focal_y:50});
   const newLink=():SiteLink=>({label:'',url:''});
   const newItem=():SiteItem=>({title:'',text:'',image:null,action:null});
@@ -32,7 +33,7 @@ namespace PigeCommunity {
   const sectionLabels:Record<string,string>={cards:'Etapas e cartões',split:'Texto e fotografia',gallery:'Galeria de imagens',steps:'Jornada e passos',cta:'Convite e botão',news:'Notícias publicadas',agenda:'Agenda publicada',text:'Texto de conteúdo'};
   interface Website {has_checkpoint?:boolean;design?:SiteDesign;admission_url?:string;brand?:{display_name:string;primary_color:string;secondary_color:string;font_family:string};draft?:Record<string,unknown>|null;published_version?:number;version?:number;enabled:boolean;theme:string;headline:string;introduction:string;about:string;public_url:string;portal_url:string;notice:string}
   interface AdmissionReadiness {ready:boolean;campaigns:Array<{id:string;title:string;slug:string;opens_on:string;closes_on:string;ready:boolean;reasons:string[]}>;issues:Array<{code:string;message:string}>}
-  interface SiteModel {id:string;name:string;description:string;website:Partial<Website>}
+  interface SiteModel {id:string;legacy?:boolean;name:string;description:string;website:Partial<Website>}
   export const component={props:['schoolId','permissions','publicMode','portalMode','request','compact','websiteRequest','siteOnly'],render:PigeRenders.community,setup(props:Props){
     type EditorStep='content'|'media'|'publish';
     const editorSteps:ReadonlyArray<{id:EditorStep;number:string;label:string;description:string}>=[
@@ -40,7 +41,7 @@ namespace PigeCommunity {
       {id:'media',number:'2',label:'Imagem',description:'Adicione uma fotografia acessível ou reutilize uma imagem da biblioteca.'},
       {id:'publish',number:'3',label:'Publicação',description:'Escolha o período, destaque e situação da publicação antes de salvar.'},
     ];
-    const s=Vue.reactive({siteGuide:'models',models:[] as SiteModel[],modelChoice:'',resolvedModel:null as Website|null,modelPreviewInput:'',modelPreviewPage:'',modelPreviewActive:false,hasModelCheckpoint:false,demoConfirmed:false,sitePageIndex:-1,assets:[] as {id:string;url:string;sha256:string;created_at:string;thumbnail?:string}[],admissionReadiness:null as AdmissionReadiness|null,websiteInitial:'',sectionKind:'cards',previewHtml:'',previewWidth:'100%',publishedVersion:0,publishedUrl:'',published:false,hasDraft:false,website:{design:newDesign(),enabled:false,theme:'horizon',headline:'',introduction:'',about:'',public_url:'',portal_url:'',notice:'',admission_url:'',brand:{display_name:'',primary_color:'',secondary_color:'',font_family:''}} as Website,websiteOpen:false,busy:false,error:'',notice:'',items:[] as Post[],page:1,total:0,q:'',kind:'',status:'',upcoming:false,selected:null as Post|null,editing:false,savedPostStatus:'',editorStep:'content' as EditorStep,initial:'',form:empty()});
+    const s=Vue.reactive({siteGuide:'models',publishedModel:'',models:[] as SiteModel[],modelChoice:'',resolvedModel:null as Website|null,modelPreviewInput:'',modelPreviewPage:'',modelPreviewActive:false,hasModelCheckpoint:false,demoConfirmed:false,sitePageIndex:-1,assets:[] as {id:string;url:string;sha256:string;created_at:string;thumbnail?:string}[],admissionReadiness:null as AdmissionReadiness|null,websiteInitial:'',sectionKind:'cards',previewHtml:'',previewWidth:'100%',publishedVersion:0,publishedUrl:'',published:false,hasDraft:false,website:{design:newDesign(),enabled:false,theme:'horizon',headline:'',introduction:'',about:'',public_url:'',portal_url:'',notice:'',admission_url:'',brand:{display_name:'',primary_color:'',secondary_color:'',font_family:''}} as Website,websiteOpen:false,busy:false,error:'',notice:'',items:[] as Post[],page:1,total:0,q:'',kind:'',status:'',upcoming:false,selected:null as Post|null,editing:false,savedPostStatus:'',editorStep:'content' as EditorStep,initial:'',form:empty()});
     const manage=()=>!props.publicMode&&!props.portalMode&&Boolean(props.permissions?.includes('schools.manage'));
     const endpoint=()=>props.portalMode?'/portal/community-feed':props.publicMode?'/public/schools/'+props.schoolId+'/community-feed':'/schools/'+props.schoolId+(manage()?'/community-posts':'/community-feed');
     const transport=(path:string,options?:RequestInit)=>(props.request||request)(path,options);
@@ -65,10 +66,20 @@ namespace PigeCommunity {
       const params=new URLSearchParams({page:String(s.page),page_size:props.compact?'4':'12',q:s.q,kind:s.kind,...(manage()?{status:s.status}:{upcoming:String(s.upcoming)})});
       const result=await transport(endpoint()+'?'+params) as Page;s.items=result.items;s.total=result.total;
     }
-    async function loadWebsite():Promise<void>{if(manage()&&!props.compact){const data=await transport('/schools/'+props.schoolId+'/website') as {configuration:Website|null};if(data.configuration){const c=data.configuration;s.published=c.enabled;s.publishedVersion=c.published_version||0;s.publishedUrl=c.public_url;s.hasDraft=Boolean(c.draft);s.website={...s.website,...c,...(c.draft||{}),version:c.version};s.website.brand={display_name:'',primary_color:'',secondary_color:'',font_family:'',...s.website.brand};s.website.design={...newDesign(),...s.website.design};s.hasModelCheckpoint=Boolean(c.has_checkpoint);s.websiteInitial=JSON.stringify(websitePayload());}}}
+    async function loadWebsite():Promise<void>{if(manage()&&!props.compact){const data=await transport('/schools/'+props.schoolId+'/website') as {configuration:Website|null};if(data.configuration){const c=data.configuration;s.published=c.enabled;s.publishedModel=c.enabled?currentModelId(c):'';s.publishedVersion=c.published_version||0;s.publishedUrl=c.public_url;s.hasDraft=Boolean(c.draft);s.website={...s.website,...c,...(c.draft||{}),version:c.version};s.website.brand={display_name:'',primary_color:'',secondary_color:'',font_family:'',...s.website.brand};s.website.design={...newDesign(),...s.website.design};s.hasModelCheckpoint=Boolean(c.has_checkpoint);s.websiteInitial=JSON.stringify(websitePayload());}}}
     function websitePayload():Website{const {version,enabled,theme,headline,introduction,about,public_url,portal_url,notice,admission_url,brand,design}=s.website;return {version,enabled,theme,headline,introduction,about,public_url,portal_url,notice,admission_url,brand,design};}
     let disposed=false;
-    Vue.onUnmounted(()=>{disposed=true;});
+    const visits=PigeWebsiteVisits.agenda({
+      school:()=>!disposed&&manage()&&!props.compact&&s.websiteOpen&&s.siteGuide==='visits'?props.schoolId:'',
+      transport,formatDate:date,localDate:local
+    });
+    Vue.onUnmounted(()=>{disposed=true;visits.reset();});
+    Vue.watch(()=>[props.schoolId,manage(),props.compact] as const,(scope,previous)=>{
+      if(scope.some((item,index)=>item!==previous[index])){
+        visits.reset();
+        if(s.siteGuide==='visits')s.siteGuide='models';
+      }
+    });
     function hasUnsavedChanges():boolean {
       return (s.editing && JSON.stringify(s.form)!==s.initial) ||
         Boolean(s.websiteInitial && JSON.stringify(websitePayload())!==s.websiteInitial);
@@ -85,7 +96,30 @@ namespace PigeCommunity {
     async function loadAdmissionReadiness():Promise<void>{if(!manage()||!props.permissions?.includes('admissions.read'))return;await run(async()=>{s.admissionReadiness=await transport('/schools/'+props.schoolId+'/admission-readiness') as AdmissionReadiness;s.notice='Situação da matrícula atualizada. O CTA continua apontando para o endereço configurado, sem criar outro processo.';});}
     async function removeSiteAsset(asset:{id:string}):Promise<void>{if(!await confirmWebsite('Excluir esta fotografia da biblioteca? Somente fotos sem uso em rascunhos, sites ou publicações podem ser excluídas.', 'Excluir fotografia', true))return;if(!s.assets.some(item=>item.id===asset.id))return;await run(async()=>{await transport('/schools/'+props.schoolId+'/website/assets/'+asset.id,{method:'DELETE'});s.assets=s.assets.filter(x=>x.id!==asset.id);s.notice='Fotografia sem uso excluída.';});}
     async function uploadSiteImage(event:Event,target:SiteImage):Promise<void>{const input=event.target as HTMLInputElement;const file=input.files?.[0];if(!file)return;await run(async()=>{if(file.size>3*1024*1024)throw new Error('Escolha uma imagem de até 3 MB.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use uma fotografia JPEG, PNG ou WebP.');const body=new FormData();body.append('image',file);const asset=await transport('/schools/'+props.schoolId+'/website/assets',{method:'POST',body}) as SiteImage;target.url=asset.url;s.previewHtml='';s.notice='Fotografia enviada. Ela só ficará pública quando estiver em um site ou uma publicação pública.';});input.value='';}
-    const siteGuides=[{id:'models',label:'Modelos'},{id:'identity',label:'Identidade e textos'},{id:'navigation',label:'Menu e capa'},{id:'pages',label:'Páginas e seções'},{id:'photos',label:'Fotografias'}];
+    const siteGuides=[{id:'models',label:'Modelos'},{id:'identity',label:'Identidade e textos'},{id:'navigation',label:'Menu e capa'},{id:'pages',label:'Páginas e seções'},{id:'photos',label:'Fotografias'},{id:'visits',label:'Visitas'}];
+    async function chooseSiteGuide(id:string):Promise<void>{
+      if(!s.websiteOpen||!manage()||s.busy||visits.state.busy)return;
+      if(s.siteGuide==='visits'&&id!=='visits')visits.reset();
+      s.siteGuide=id;
+      if(id==='visits'){
+        closePreview();s.error='';s.notice='';
+        await visits.load();
+      }
+    }
+    function visitUrl():string{
+      if(!s.published||!s.publishedUrl)return '';
+      try{
+        const origin=new URL(s.publishedUrl);
+        return origin.protocol==='https:'?origin.origin+'/site/agendar-visita':'';
+      }catch{return '';}
+    }
+    function configureVisitLink():void{
+      const design=s.website.design;
+      if(!design||s.busy||!manage())return;
+      const label=design.primary_action?.label||'';
+      design.primary_action={label:/visita/i.test(label)?label:'Agende uma visita',url:'/site/agendar-visita'};
+      s.previewHtml='';
+    }
     async function openModelPreview(event:Event):Promise<void>{
       const editor=(event.currentTarget as HTMLElement).closest('.community-page');
       await previewModel();
@@ -100,10 +134,25 @@ namespace PigeCommunity {
       for(let node=field.parentElement;node;node=node.parentElement)if(node instanceof HTMLDetailsElement)node.open=true;
       void Vue.nextTick(()=>field.focus());
     }
-    async function toggleWebsite():Promise<void>{if(s.busy)return;if(s.websiteOpen&&s.websiteInitial&&JSON.stringify(websitePayload())!==s.websiteInitial&&!await confirmWebsite('Fechar a configuração com alterações ainda não salvas? Os campos permanecem nesta tela, mas serão perdidos ao sair.', 'Fechar configuração'))return;s.websiteOpen=!s.websiteOpen;if(s.websiteOpen&&!s.models.length)await loadSiteModels();if(s.websiteOpen&&!s.websiteInitial)s.websiteInitial=JSON.stringify(websitePayload());}
+    async function toggleWebsite():Promise<void>{if(s.busy||visits.state.busy)return;if(s.websiteOpen&&s.websiteInitial&&JSON.stringify(websitePayload())!==s.websiteInitial&&!await confirmWebsite('Fechar a configuração com alterações ainda não salvas? Os campos permanecem nesta tela, mas serão perdidos ao sair.', 'Fechar configuração'))return;if(s.siteGuide==='visits'){visits.reset();s.siteGuide='models';}s.websiteOpen=!s.websiteOpen;if(s.websiteOpen&&!s.models.length)await loadSiteModels();if(s.websiteOpen&&!s.websiteInitial)s.websiteInitial=JSON.stringify(websitePayload());}
     function move<T>(items:T[],index:number,delta:number):void{const target=index+delta;if(target<0||target>=items.length)return;[items[index],items[target]]=[items[target],items[index]];s.previewHtml='';}
     async function removeSiteItem<T>(items:T[],index:number):Promise<void>{const target=items[index];if(target===undefined)return;if(!await confirmWebsite('Remover este item do rascunho? A publicação atual não será alterada até você publicar.', 'Remover item', true))return;if(items[index]!==target)return;items.splice(index,1);s.previewHtml='';}
-    async function loadSiteModels():Promise<void>{await run(async()=>{const result=await transport('/schools/'+props.schoolId+'/website/models') as {items:SiteModel[]};s.models=[...result.items].sort((a,b)=>Number(b.id==='revista')-Number(a.id==='revista'));if(!selectedModel())s.modelChoice='';});}
+    async function loadSiteModels():Promise<void>{await run(async()=>{const result=await transport('/schools/'+props.schoolId+'/website/models') as {items:SiteModel[]};s.models=result.items;if(!selectedModel())s.modelChoice='';});}
+    function catalog(legacy:boolean):SiteModel[]{
+      return s.models.filter(model=>(model.legacy===true)===legacy);
+    }
+    function currentModelId(website:Website):string{
+      const design=website.design;
+      if(!design?.configured)return website.theme;
+      if(design.direction&&design.direction!=='standard')return design.direction;
+      return design.pages?.some(page=>page.model_origin?.startsWith('familias:'))?'familias':website.theme;
+    }
+    function modelName(id:string):string{return s.models.find(model=>model.id===id)?.name||'';}
+    async function selectModel(model:SiteModel,event:Event):Promise<void>{
+      if(s.busy||!manage())return;
+      s.modelChoice=model.id;
+      await openModelPreview(event);
+    }
     function selectedModel():SiteModel|undefined{return s.models.find(model=>model.id===s.modelChoice);}
     function modelInput():string{return JSON.stringify({model_id:s.modelChoice,website:websitePayload()});}
     function modelReady():boolean{return Boolean(s.resolvedModel&&s.modelPreviewInput===modelInput());}
@@ -140,6 +189,10 @@ namespace PigeCommunity {
         click.preventDefault();
         if(s.busy)return;
         frameDoc.querySelector('details.mobile-menu[open]')?.removeAttribute('open');
+        if(href==='/site/agendar-visita'){
+          s.notice='A prévia não envia pedidos. Cadastre horários em Visitas e use o domínio publicado para abrir o formulário.';
+          return;
+        }
         if(href.startsWith('#')){frameDoc.getElementById(href.slice(1))?.scrollIntoView();return;}
         const match=/^\/([a-z][a-z0-9-]{0,59})?(?:#([a-zA-Z0-9_-]+))?$/.exec(href);
         const website=s.modelPreviewActive?s.resolvedModel:s.website;
@@ -157,7 +210,7 @@ namespace PigeCommunity {
         void previewPage(match[1]||'',s.modelPreviewActive);
       });
     }
-    async function applyModel():Promise<void>{if(!modelReady()){await previewModel();if(modelReady())s.notice='Confira o mapa e as páginas na prévia. Depois clique novamente em Aplicar para confirmar o rascunho.';return;}const added=modelNewPages();const renamed=modelRenames();if(!await confirmWebsite('Aplicar ao rascunho a página inicial curta, '+added.length+' novas páginas completas e o novo menu? Todas as páginas atuais, identidade e endereços serão preservados.'+(renamed.length?' Endereços ajustados para evitar colisões: '+renamed.join(', ')+'.':'')+' O site publicado NÃO muda. As páginas marcadas para inclusão só entrarão no ar após a ação Publicar site. A cópia original antes de testar modelos ficará salva na plataforma, inclusive após sair desta tela.', 'Aplicar modelo'))return;await run(async()=>{await transport('/schools/'+props.schoolId+'/website/apply-model',{method:'POST',body:modelInput()});await loadWebsite();s.sitePageIndex=-1;s.demoConfirmed=false;clearModelPreview();s.notice='Página inicial, novas páginas e menu salvos somente em rascunho. Páginas anteriores preservadas; cópia original durável disponível. Nada foi publicado.';});}
+    async function applyModel():Promise<void>{if(!modelReady()){await previewModel();if(modelReady())s.notice='Confira o mapa e as páginas na prévia. Depois clique novamente em Aplicar para confirmar o rascunho.';return;}const added=modelNewPages();const renamed=modelRenames();if(!await confirmWebsite('Aplicar ao rascunho a página inicial, '+added.length+' novas páginas completas e o novo menu? Todas as páginas atuais, identidade e endereços serão preservados.'+(renamed.length?' Endereços ajustados para evitar colisões: '+renamed.join(', ')+'.':'')+' O site publicado NÃO muda. As páginas marcadas para inclusão só entrarão no ar após a ação Publicar site. A cópia original antes de testar modelos ficará salva na plataforma, inclusive após sair desta tela.', 'Aplicar modelo'))return;await run(async()=>{await transport('/schools/'+props.schoolId+'/website/apply-model',{method:'POST',body:modelInput()});await loadWebsite();s.sitePageIndex=-1;s.demoConfirmed=false;clearModelPreview();s.notice='Página inicial, novas páginas e menu salvos somente em rascunho. Páginas anteriores preservadas; cópia original durável disponível. Nada foi publicado.';});}
     async function restoreModelCheckpoint():Promise<void>{if(!s.hasModelCheckpoint||!await confirmWebsite('Restaurar a cópia original antes de testar modelos no rascunho? O site publicado não muda.', 'Restaurar rascunho', true))return;await run(async()=>{await transport('/schools/'+props.schoolId+'/website/restore-model',{method:'POST',body:JSON.stringify({version:s.website.version})});await loadWebsite();clearModelPreview();s.sitePageIndex=-1;s.demoConfirmed=false;s.notice='Cópia original restaurada e salva no rascunho.';});}
     async function markDemoReplaced():Promise<void>{if(!s.website.design||!await confirmWebsite('Você revisou todos os textos e substituiu as fotografias demonstrativas? A publicação ainda exigirá a ação Publicar site.', 'Concluir revisão'))return;const hasDemoAssets=JSON.stringify(s.website.design).includes('/public/website-model-assets/');if(hasDemoAssets){s.error='Ainda há imagens demonstrativas. Substitua-as antes de concluir a revisão.';return;}s.website.design.demonstration=false;s.demoConfirmed=false;s.previewHtml='';}
     function editingPage():SitePage|null{return s.website.design?.pages[s.sitePageIndex]||null;}
@@ -266,6 +319,6 @@ namespace PigeCommunity {
     Vue.watch(()=>props.websiteRequest,openRequestedSite);
     Vue.watch(()=>s.busy,openRequestedSite);
     Vue.onMounted(()=>{void run(async()=>{if(!props.siteOnly)await load();await loadWebsite();}).then(openRequestedSite);});
-    return {hasUnsavedChanges,dialogTarget:Vue.inject<HTMLElement|string>('school-dialog-host','body')||'body',siteGuides,editorSteps,openModelPreview,revealInvalidSiteField,s,props,manage,run,load,toggleWebsite,loadSiteAssets,loadAdmissionReadiness,removeSiteAsset,uploadSiteImage,move,removeSiteItem,addSection,loadSiteModels,selectedModel,modelReady,clearModelPreview,modelNewPages,modelRenames,previewModel,previewDraftPage,previewModelPage,previewPage,bindPreviewLinks,closePreview,applyModel,restoreModelCheckpoint,markDemoReplaced,editingPage,contentSections,selectSitePage,addSitePage,moveSitePage,removeSitePage,addPageToMenu,inheritBrand,newImage,newLink,newItem,sectionLabels,saveWebsite,publishWebsite,previewWebsite,unpublishWebsite,search,clearFilters,page,open,edit,closeEditor,save,remove,date,audienceLabels,statusLabels,scheduled,expired,paragraphs,prepareUnpublish,canDeleteDraft,postSaveLabel,revealInvalidPostField,admissionReasonLabel,editorStepSummary,setEditorStep,nextEditorStep,previousEditorStep};
+    return {visits,visitUrl,configureVisitLink,chooseSiteGuide,selectModel,catalog,currentModelId,modelName,hasUnsavedChanges,dialogTarget:Vue.inject<HTMLElement|string>('school-dialog-host','body')||'body',siteGuides,editorSteps,openModelPreview,revealInvalidSiteField,s,props,manage,run,load,toggleWebsite,loadSiteAssets,loadAdmissionReadiness,removeSiteAsset,uploadSiteImage,move,removeSiteItem,addSection,loadSiteModels,selectedModel,modelReady,clearModelPreview,modelNewPages,modelRenames,previewModel,previewDraftPage,previewModelPage,previewPage,bindPreviewLinks,closePreview,applyModel,restoreModelCheckpoint,markDemoReplaced,editingPage,contentSections,selectSitePage,addSitePage,moveSitePage,removeSitePage,addPageToMenu,inheritBrand,newImage,newLink,newItem,sectionLabels,saveWebsite,publishWebsite,previewWebsite,unpublishWebsite,search,clearFilters,page,open,edit,closeEditor,save,remove,date,audienceLabels,statusLabels,scheduled,expired,paragraphs,prepareUnpublish,canDeleteDraft,postSaveLabel,revealInvalidPostField,admissionReasonLabel,editorStepSummary,setEditorStep,nextEditorStep,previousEditorStep};
   }};
 }
