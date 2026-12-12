@@ -142,14 +142,18 @@ def check_screen(page, width, output):
         target(button(main, action), width)
         layout(page, slug, output)
 
-    navigate("Estrutura acadêmica", "Preparar a partir de outro ano", "estrutura")
-    button(main, "Preparar a partir de outro ano").click()
+    navigate("Estrutura acadêmica", "Preparar ano letivo", "estrutura")
+    button(main, "Preparar ano letivo").click()
     expect(main.get_by_label("Copiar turmas do ano")).to_be_visible()
     layout(page, "preparar-ano", output)
     button(main, "Cancelar").click()
 
     navigate("Matrículas", "+ Nova matrícula", "matriculas")
     expect(main.get_by_text(STUDENT, exact=True)).to_be_visible()
+    if width <= 800:
+        assert main.locator(".list-filters .list-query").evaluate(
+            "el => el.clientWidth >= el.parentElement.clientWidth - 1"
+        ), "No celular a pesquisa deve usar a largura disponível"
     button(main, "+ Nova matrícula").click()
     dialog = page.get_by_role("dialog")
     target(button(dialog, "Salvar rascunho"), width)
@@ -157,17 +161,28 @@ def check_screen(page, width, output):
     layout(page, "nova-matricula", output)
     button(dialog, "Fechar janela").click()
     expect(dialog).to_have_count(0)
-    workflow = main.get_by_role("region", name="Assistentes de matrícula")
-    button(workflow, "Assistente manual").click()
+    button(main, "Assistente de matrícula").click()
+    workflow = page.get_by_role("dialog", name="Assistente de matrícula")
     expect(button(workflow, "Selecionar")).to_be_enabled()
-    expect(button(workflow, "Simular matrículas")).to_be_disabled()
+    expect(button(workflow, "Avançar")).to_be_disabled()
+    target(button(workflow, "Cancelar"), width)
     layout(page, "assistente-manual", output)
     if width == 360:
         for narrow in (320, 390):
             page.set_viewport_size({"width": narrow, "height": 800})
             layout(page, "assistente-manual", output)
         page.set_viewport_size({"width": width, "height": 800})
-    button(workflow, "Fechar").click()
+    button(workflow, "Selecionar").click()
+    button(workflow, "Avançar").click()
+    expect(button(workflow, "Simular matrículas")).to_be_disabled()
+    target(button(workflow, "Voltar"), width)
+    layout(page, "assistente-turma", output)
+    button(workflow, "Voltar").click()
+    expect(button(workflow, "Avançar")).to_be_enabled()
+    page.keyboard.press("Escape")
+    button(workflow, "Descartar alterações").click()
+    expect(workflow).to_have_count(0)
+    expect(button(main, "Assistente de matrícula")).to_be_focused()
 
     navigate("Inscrições online", "Inscrições recebidas", "inscricoes")
     search = main.get_by_label("Pesquisar aluno / inscrição")

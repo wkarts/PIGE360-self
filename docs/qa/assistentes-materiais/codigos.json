@@ -1,0 +1,47 @@
+{
+  "comprovante.pdf": {
+    "sha256": "c2e51ae17e935b33e576e14832c598ea986c497ad5ca8c8f24cc94aab4553223",
+    "150 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    },
+    "200 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    },
+    "300 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    }
+  },
+  "lista-individual.pdf": {
+    "sha256": "ab820aa68c9323d6bb3a092dbac392466fc8bdf9023a4bb0ed8a020d9a8a48ca",
+    "150 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    },
+    "200 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    },
+    "300 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    }
+  },
+  "pendencias.pdf": {
+    "sha256": "f2bcc9abe43d1fb21408b930267ebdf37c2ba686f56ed582e39dd86b69d2fec4",
+    "150 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    },
+    "200 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    },
+    "300 dpi": {
+      "QR": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE",
+      "Code128": "LMDH5TX7UO6XGQMSRWAHHN4DMDTE"
+    }
+  }
+}

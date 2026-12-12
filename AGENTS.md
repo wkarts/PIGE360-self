@@ -4,6 +4,10 @@ Backend FastAPI/Python 3.13, cliente Vue 3 Web/PWA. Preserve arquitetura, cadast
 
 Novas variáveis de ambiente na aplicação exigem concordância explícita de Wallace. O catálogo do Diário é configurado no cadastro da escola. O Educacenso segue as permissões do operador em cada escola.
 
+## Interface do Gestor
+
+Mantenha a listagem e os filtros na tela da rotina. Abra novos assistentes e editores em modais no padrão do Cadastro único, com rolagem interna e ações acessíveis no celular. Em assistentes, indique a etapa atual e permita voltar sem perder o que foi preenchido.
+
 ## Git e CI/CD
 
 Use `feature/*`, `fix/*`, `ci/*`, `chore/*` ou outro prefixo aceito pelo validador para PR em `develop`. Produção recebe PR de `develop` para `main`, com título `release(patch|minor|major): descrição`. Toda PR deve conter `## Descrição` e `## Branch`.

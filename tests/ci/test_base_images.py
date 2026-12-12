@@ -172,6 +172,10 @@ class PackageLockTests(unittest.TestCase):
         self.assertEqual(files['frontend/dist/vendor/caveat-bold.woff2'],
                          (module/'files/caveat-latin-700-normal.woff2').read_bytes())
         self.assertEqual(files['frontend/dist/vendor/Caveat-OFL.txt'], (module/'LICENSE').read_bytes())
+        qr = files['frontend/dist/vendor/jsqr.js']
+        self.assertIn(b'PigeQR', qr)
+        self.assertIn((ROOT/'frontend/node_modules/jsqr/LICENSE').read_bytes(), qr)
+        self.assertIn(b'/vendor/jsqr.js', files['frontend/dist/sw.js'])
 
     def test_source_checkpoint_excludes_previous_release_image_references(self):
         with tempfile.TemporaryDirectory() as folder:

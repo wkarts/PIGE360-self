@@ -1,6 +1,8 @@
 """Fluxo real no Gestor e no portal familiar com escola e banco descartáveis."""
 
 import argparse
+import base64
+import re
 import socket
 import sys, os, threading, time
 from pathlib import Path
@@ -25,6 +27,7 @@ os.environ["APP_URL"] = base
 from app.main import app
 import uvicorn
 from playwright.sync_api import sync_playwright, expect
+from pypdf import PdfReader
 from test_finance_materials import account, bill, post, TODAY
 
 gen = t.client.__wrapped__()
@@ -44,7 +47,7 @@ api.post(
         person_id=payer["id"],
     ),
 )
-catalog = api.catalogs(year="2027")
+catalog = api.catalogs(year="2027", capacity=2)
 enrollment = api.enroll(child, catalog["group"])
 api.move(enrollment, "activate")
 server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
@@ -52,6 +55,283 @@ thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=
 thread.start()
 while not server.started:
     time.sleep(0.05)
+
+
+def install_synthetic_camera(page, image):
+    # A câmera transmite o próprio QR do PDF ao leitor local. Em seguida, testa a API nativa simulada.
+    page.evaluate("""async png => {
+        const camera = window.testCamera = {code:'', tracks:[]};
+        camera.image = new Image();
+        camera.image.src = 'data:image/png;base64,' + png;
+        await camera.image.decode();
+        camera.Reader = class {
+            static async getSupportedFormats() { return ['qr_code','code_128','ean_8']; }
+            constructor({formats}) { camera.formats = formats; }
+            async detect() { return camera.code ? [{rawValue:camera.code}] : []; }
+        };
+        Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia: async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 480;
+            const stream = canvas.captureStream(10);
+            const [track] = stream.getVideoTracks();
+            camera.tracks.push(track);
+            const ctx = canvas.getContext('2d');
+            const tick = setInterval(() => {
+                if (track.readyState === 'ended') clearInterval(tick);
+                else if (camera.image) {
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0,0,480,480);
+                    ctx.drawImage(camera.image,108,108);
+                } else ctx.fillRect(0,0,2,2);
+            },100);
+            return stream;
+        }}});
+    }""", base64.b64encode(image).decode())
+
+
+def test_local_reader(page, code):
+    dialog = page.get_by_role("dialog")
+    page.get_by_role("button", name="Receber por código", exact=True).click()
+    assert page.evaluate("!window.BarcodeDetector && !window.PigeQR")
+    with page.expect_response("**/vendor/jsqr.js") as script:
+        dialog.get_by_role("button", name="Usar câmera").click()
+    assert script.value.ok
+    expect(dialog.locator("[data-supply-code]")).to_have_text(code)
+    expect(dialog).to_contain_text(child["person"]["name"])
+    assert page.evaluate("testCamera.tracks[0].readyState") == "ended"
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    page.evaluate("() => { testCamera.image = null; window.BarcodeDetector = testCamera.Reader; }")
+
+
+def test_list_camera(page, code):
+    dialog = page.get_by_role("dialog")
+    for value in ("", code):
+        page.evaluate("code => testCamera.code = code", value)
+        page.get_by_role("button", name="Ler QR Code ou barras").click()
+        expect(dialog.get_by_label("Código da lista", exact=True)).to_be_focused()
+        dialog.get_by_role("button", name="Usar câmera").click()
+        if not value:
+            expect(dialog.get_by_role("status")).to_contain_text("Centralize")
+        else:
+            expect(dialog).to_contain_text(child["person"]["name"])
+            expect(dialog.locator("video")).to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden()
+        assert page.evaluate("testCamera.tracks.at(-1).readyState") == "ended"
+    assert page.evaluate("testCamera.formats") == ["qr_code", "code_128"]
+    assert page.evaluate("testCamera.tracks.length") == 3
+
+
+def issued_list_flow(page, student_portal):
+    """O código vem da via entregue à família, sem consultar IDs internos para a leitura."""
+    title = "Materiais de arte da turma"
+    notebook, paper, pencil = "Caderno escolar do navegador", "Papel para revisão", "Lápis grafite"
+    peer = api.student("Aluno da segunda família")
+    peer_guardian = api.guardian(peer, "Responsável da segunda família")
+    api.move(api.enroll(peer, catalog["group"]), "activate")
+    api.post("/operations/products", {"description": pencil})
+
+    def capture(target, name):
+        assert target.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), name
+        if args.screenshots:
+            target.screenshot(path=args.screenshots / f"{name}.png", animations="disabled")
+
+    def download_pdf(target, scope, label, name):
+        with target.expect_download() as download:
+            scope.get_by_role("button", name=label, exact=True).click()
+        result = download.value
+        if args.screenshots:
+            result.save_as(args.screenshots / f"{name}.pdf")
+        pdf = PdfReader(str(result.path()))
+        return " ".join(" ".join(p.extract_text() for p in pdf.pages).split()), pdf
+
+    # Na primeira entrega, um item será quitado, outro será parcial e o terceiro ficará em aberto.
+    page.get_by_role("button", name="Montar lista", exact=True).click()
+    form = page.get_by_role("dialog", name="Montar lista")
+    form.get_by_label("Descrição", exact=True).fill(title)
+    form.get_by_label("Ano letivo", exact=True).select_option(catalog["year"]["id"])
+    form.get_by_label("Lista por", exact=True).select_option("Turma")
+    form.get_by_label("Turma", exact=True).select_option(catalog["group"]["id"])
+    form.get_by_label("Período", exact=True).fill("Primeiro período")
+    form.get_by_role("button", name="Materiais", exact=True).click()
+    for i, (product, qty) in enumerate(((notebook, "2"), (paper, "4"), (pencil, "1")), start=1):
+        if i > 1:
+            form.get_by_role("button", name="Adicionar item em Materiais").click()
+        row = form.get_by_role("group", name=f"Materiais {i}", exact=True)
+        row.get_by_label("Produto", exact=True).select_option(label=product)
+        row.get_by_label("Quantidade", exact=True).fill(qty)
+    form.get_by_role("button", name="Montar lista").click()
+    published_list = page.get_by_role("row").filter(has_text=title)
+    published_list.get_by_role("button", name="Publicar").click()
+    publish = page.get_by_role("dialog", name="Publicar lista")
+    publish.get_by_role("button", name="Publicar lista").click()
+    expect(publish).to_be_hidden()
+
+    dialog = page.get_by_role("dialog")
+
+    def issue(person, recipient, filename, guardian_id=None):
+        choice = dialog.get_by_label("Responsável pela lista", exact=True)
+        if guardian_id:
+            choice.select_option(guardian_id)
+        else:
+            choice.select_option("other")
+            dialog.get_by_label("Nome do responsável", exact=True).fill(recipient)
+        dialog.get_by_role("button", name="Emitir lista", exact=True).click()
+        pdf, source = download_pdf(page, dialog, "Baixar lista em PDF", filename)
+        for fact in (person["person"]["name"], recipient, catalog["group"]["name"], notebook, paper, pencil):
+            assert fact in pdf, (fact, pdf)
+        match = re.search(r"\bLM[A-Z2-7]{26}\b", pdf)
+        assert match, pdf
+        code = match.group()
+        expect(dialog.locator("[data-supply-code]")).to_have_text(code)
+        if person is child:
+            capture(page, "lista-emitida")
+        dialog.get_by_role("button", name="Fechar", exact=True).first.click()
+        expect(dialog).to_be_hidden()
+        return code, source
+
+    published_list.get_by_role("button", name="Emitir por aluno").click()
+    select = dialog.get_by_role("button", name="Selecionar", exact=True)
+    expect(select).to_have_count(2)
+    capture(page, "lista-turma")
+    dialog.get_by_label("Pesquisar aluno", exact=True).fill(child["person"]["name"])
+    dialog.get_by_role("button", name="Buscar", exact=True).click()
+    expect(select).to_have_count(1)
+    select.click()
+    code, original = issue(child, payer["name"], "lista-individual", payer["id"])
+
+    # A escola de teste não possui logomarca. O QR é a única imagem incorporada.
+    install_synthetic_camera(page, original.pages[0].images[0].data)
+    test_local_reader(page, code)
+    page.goto(base + "/#/supplyDesk")
+    student = page.get_by_role("combobox", name="Aluno", exact=True)
+    group_list = page.get_by_role("region", name=title, exact=True)
+    student.select_option(peer["id"])
+    group_list.get_by_role("button", name="Emitir lista", exact=True).click()
+    peer_code, _ = issue(peer, "Portador autorizado", "lista-segundo-aluno")
+    assert code != peer_code
+    expect(group_list).to_contain_text("Portador autorizado")
+    group_list.get_by_role("button", name="Registrar outra retirada").click()
+    second_copy, _ = issue(peer, peer_guardian["name"], "lista-outra-retirada", peer_guardian["id"])
+    assert second_copy == peer_code
+    expect(group_list).to_contain_text(peer_guardian["name"])
+    expect(group_list).not_to_contain_text("Portador autorizado")
+
+    test_list_camera(page, code)
+    expect(student).to_have_value(peer["id"])
+
+    def read_list(shortcut):
+        # Simula um leitor USB que envia os caracteres do código impresso e Enter.
+        page.get_by_role("button", name=shortcut, exact=True).click()
+        reader = dialog.get_by_label("Código da lista", exact=True)
+        expect(reader).to_be_focused()
+        reader.press_sequentially(code)
+        reader.press("Enter")
+        expect(dialog).to_contain_text(child["person"]["name"])
+        expect(dialog).not_to_contain_text(peer["person"]["name"])
+        expect(dialog.locator("[data-supply-code]")).to_have_text(code)
+
+    def mark_all(balances):
+        dialog.get_by_role("button", name="Marcar todos", exact=True).click()
+        for product, balance in balances.items():
+            selector = dialog.get_by_label(f"Receber {product}", exact=True)
+            field = dialog.get_by_label(f"Quantidade de {product}", exact=True)
+            if balance:
+                expect(selector).to_be_checked()
+                expect(field).to_have_value(str(balance))
+                expect(field).to_have_attribute("max", str(balance))
+            else:
+                expect(selector).to_be_disabled()
+                expect(selector).not_to_be_checked()
+                expect(field).to_have_count(0)
+
+    def receive(day, file):
+        dialog.get_by_label("Quem entregou", exact=True).select_option(payer["id"])
+        date_field = dialog.get_by_label("Data do recebimento", exact=True)
+        date_field.fill(day)
+        date_field.blur()
+        capture(page, file)
+        dialog.get_by_role("button", name="Confirmar recebimento", exact=True).click()
+
+    def check_partial_pdf(pdf):
+        proof, remaining = pdf.split("Materiais a entregar", 1)
+        assert "Comprovante de entrega" in proof and "Recebido nesta entrega" in proof and code in pdf
+        assert notebook in proof and paper in proof and pencil not in proof
+        assert notebook not in remaining and paper in remaining and pencil in remaining
+
+    # O segundo aluno estava selecionado. O código da primeira via deve prevalecer.
+    read_list("Ler QR Code ou barras")
+    mark_all({notebook: 2, paper: 4, pencil: 1})
+    capture(page, "lista-marcar-todos")
+    dialog.get_by_role("button", name="Limpar seleção", exact=True).click()
+    expect(dialog.get_by_role("checkbox", checked=True)).to_have_count(0)
+    expect(dialog.get_by_role("spinbutton")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="Confirmar recebimento")).to_be_disabled()
+    dialog.get_by_label(f"Receber {notebook}", exact=True).check()
+    dialog.get_by_label(f"Receber {paper}", exact=True).check()
+    field = dialog.get_by_label(f"Quantidade de {paper}", exact=True)
+    field.fill("1.5")
+    expect(dialog.get_by_text("Saldo · 2,5 un", exact=True)).to_be_visible()
+    field.fill("1")
+    expect(dialog.get_by_text("Saldo · 3 un", exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="Marcar todos", exact=True).click()
+    expect(field).to_have_value("1")
+    last_item = dialog.get_by_label(f"Receber {pencil}", exact=True)
+    expect(last_item).to_be_checked()
+    last_item.uncheck()
+    receive("2027-02-22", "lista-conferencia")
+    pending, _ = download_pdf(page, dialog, "Baixar pendências", "lista-pendencias")
+    expect(dialog).to_contain_text("22/02/2027")
+    capture(page, "lista-parcial")
+    check_partial_pdf(pending)
+    assert "Conferido por" in pending and "Administrador de Teste" in pending and payer["name"] in pending
+    dialog.get_by_role("button", name="Fechar", exact=True).first.click()
+    expect(student).to_have_value(child["id"])
+    for product, received, left in ((notebook, "2", "0"), (paper, "1", "3"), (pencil, "0", "1")):
+        row = group_list.get_by_role("row").filter(has_text=product)
+        expect(row.locator('td[data-label="Recebido"]')).to_have_text(received)
+        expect(row.locator('td[data-label="Pendente"]')).to_have_text(left)
+    capture(page, "lista-saldos")
+
+    # Conta efetivamente do aluno, separada do responsável já testado neste roteiro.
+    portal = session(student_portal, "/family?view=supplies", "aluno-lista@example.com", True)
+    card = portal.get_by_role("article").filter(has_text=title)
+    expect(card).to_be_visible()
+    expect(card).to_contain_text("22/02/2027")
+    expect(portal.locator("main")).not_to_contain_text(peer_code)
+    reprint, _ = download_pdf(portal, card, "Baixar lista em PDF", "lista-portal")
+    assert code in reprint and all(product in reprint for product in (notebook, paper, pencil))
+    assert payer["name"] not in reprint and peer_code not in reprint
+    open_items, _ = download_pdf(portal, card, "Baixar pendências", "lista-portal-pendencias")
+    check_partial_pdf(open_items)
+    assert payer["name"] not in open_items and "Administrador de Teste" not in open_items
+    capture(portal, "lista-portal-390")
+
+    # A lista impressa continua válida. O atalho da listagem aceita apenas os saldos restantes.
+    page.goto(base + "/#/supplyLists")
+    expect(page.get_by_role("button", name="Receber por código")).to_be_visible()
+    capture(page, "lista-receber-codigo")
+    page.set_viewport_size({"width": 390, "height": 844})
+    read_list("Receber por código")
+    mark_all({notebook: 0, paper: 3, pencil: 1})
+    receive("2027-02-23", "lista-conclusao-390")
+    receipt, _ = download_pdf(page, dialog, "Baixar comprovante", "lista-comprovante")
+    assert "Comprovante de entrega" in receipt and code in receipt and payer["name"] in receipt
+    dialog.get_by_role("button", name="Fechar", exact=True).first.click()
+    portal.get_by_role("button", name="Atualizar", exact=True).click()
+    copy, _ = download_pdf(portal, card, "Baixar comprovante", "lista-portal-comprovante")
+    assert "Comprovante de entrega" in copy and code in copy and payer["name"] not in copy
+    for target, printed, balances in ((child, code, [0, 0, 0]), (peer, peer_code, [2000, 4000, 1000])):
+        rows = api.get(f"/operations/students/{target['id']}/lists")
+        assigned = next(row for row in rows if row["name"] == title)
+        assert assigned["code"] == printed
+        assert [item["pending"] for item in assigned["items"]] == balances
+    print("OK: lista por turma, códigos distintos, nova retirada, QR do PDF lido por jsQR, câmera nativa simulada,"
+          " leitura por dois atalhos, seleção total e por item,"
+          " entrega parcial, comprovante e reimpressão no portal do aluno.")
+
+
 with sync_playwright() as pw:
 
     def browser():
@@ -68,6 +348,8 @@ with sync_playwright() as pw:
 
     def session(browser, path, email, mobile=False):
         page = browser.new_page(viewport=dict(width=390 if mobile else 1366, height=844), locale="pt-BR")
+        if path == "/#/supplyLists":
+            page.add_init_script("window.BarcodeDetector = undefined")
         page.on("pageerror", lambda e: print("pageerror", e, flush=True))
         page.on(
             "response",
@@ -360,7 +642,7 @@ with sync_playwright() as pw:
     form.get_by_label("Motivo", exact=True).fill("Conferência fictícia de duas unidades")
     form.get_by_role("button", name="Registrar conferência", exact=True).click()
     expect(form).to_have_count(0)
-    expect(pg.get_by_text("Aluno: Aluno do navegador", exact=False).first).to_be_visible()
+    expect(pg.get_by_text(re.compile(r"Aluno\s*[:·] Aluno do navegador")).first).to_be_visible()
     pg.get_by_role("button", name="Registrar conferência", exact=True).click()
     form.get_by_role("combobox", name="Lista", exact=True).select_option(ident)
     form.get_by_role("combobox", name="Produto", exact=True).select_option(label="Caderno escolar do navegador")
@@ -540,6 +822,13 @@ with sync_playwright() as pw:
     print("OK: edição minimizada, fornecedor fora da página inicial e revisão de lote alterado.")
     fam.close()
     mgr.close()
+    api.post("/users", dict(name="Acesso do aluno", email="aluno-lista@example.com", password=t.PASSWORD,
+                            role="student", person_id=child["person"]["id"]))
+    desk = browser()
+    student_portal = browser()
+    issued_list_flow(session(desk, "/#/supplyLists", "admin@example.com"), student_portal)
+    student_portal.close()
+    desk.close()
 server.should_exit = True
 thread.join(5)
 gen.close()

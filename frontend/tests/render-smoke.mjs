@@ -44,16 +44,15 @@ function nodes(vnode) {
   if(!vnode || typeof vnode!=='object')return [];
   return [vnode,...(Array.isArray(vnode.children)?vnode.children.flatMap(nodes):[])];
 }
-// Ambos os atalhos ficam indisponíveis enquanto o assistente conclui a operação atual.
+// O menu mantém apenas o acionador até a abertura da janela.
 const workflow = sandbox.PigeEnrollmentWorkflow.component;
 const enrollment = workflow.setup({schoolId:'school', permissions:[], role:'secretary'}, {emit(){}});
 function checkEnrollmentLaunchers(busy) {
   const tree = workflow.render.call(enrollment, enrollment, []);
-  for (const label of ['Assistente manual', 'Matricular selecionados']) {
-    const button = nodes(tree).find(node => node.type === 'button' && node.children === label);
-    assert.ok(button, label);
-    assert.equal(Boolean(button.props?.disabled), busy, label);
-  }
+  const button = nodes(tree).find(node => node.type === 'button' && node.children === 'Assistente de matrícula');
+  assert.equal(button.props['aria-haspopup'], 'dialog');
+  assert.equal(Boolean(button.props.disabled), busy);
+  assert.ok(!nodes(tree).some(node => node.props?.role === 'dialog'));
 }
 let finishEnrollment;
 const pendingEnrollment = enrollment.run(() => new Promise(resolve => { finishEnrollment = resolve; }));
@@ -245,7 +244,7 @@ assert.match(loginText(reportRender()),/Uso restrito/);
 assert.ok(nodes(reportRender()).some(node=>node.type==='img' && node.props.src==='/logo-escola'));
 context.state.page='help';let guideTree=render();assert.match(loginText(guideTree),/Siga a ordem da rotina escolar/);assert.match(loginText(guideTree),/Cadastre cada pessoa uma vez/);
 const guidePermissions=context.state.user.permissions;
-context.state.user.permissions=[...guidePermissions,'users.manage','admissions.read','diary.configure','diary.read','enrollments.read','educacenso.manage'];
+context.state.user.permissions=[...guidePermissions,'users.manage','admissions.read','diary.configure','diary.read','enrollments.read','educacenso.manage','academic.read','materials.read','materials.receive'];
 assert.ok(context.state.guideChoices().some(topic=>topic.id==='census-individual'));
 for (const topic of context.state.guideChoices()) {
   context.state.guideSelection.topic=topic.id;

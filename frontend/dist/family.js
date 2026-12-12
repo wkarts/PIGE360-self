@@ -3395,8 +3395,23 @@ var PigeFamily;
             finally {
                 data.busy = false;
             } }
+            async function supplyPdf(row, pending = false) {
+                if (props.mode !== 'supplies' || props.id !== s.studentId || data.busy)
+                    return;
+                await run(async () => {
+                    const current = generation;
+                    const path = base + '/supply-lists/' + encodeURIComponent(row.id);
+                    if (!row.code) {
+                        const prepared = await request(path + '/prepare', { method: 'POST', body: '{}' });
+                        if (current !== generation || props.id !== s.studentId)
+                            return;
+                        row.code = prepared.code;
+                    }
+                    await download(path + '/print.pdf?pending=' + pending, pending ? 'conferencia-de-materiais.pdf' : 'lista-de-materiais.pdf');
+                });
+            }
             Vue.onMounted(loadOperations);
-            return { data, money: (v) => (v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), loadOperations,
+            return { data, receiptDate: (day) => day.split('-').reverse().join('/'), supplyPdf, downloading: Vue.computed(() => s.busy), money: (v) => (v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), loadOperations,
                 receipt: (kind, id) => run(() => download(base + '/operation-receipts/' + kind + '/' + id + '.pdf', 'comprovante.pdf')) };
         } };
     Vue.createApp({ components: { 'assistant-operator': PigeOperator.component, 'workshop-panel': PigeWorkshops.component, 'operation-portal': operationPortal, 'portal-protocols': PigePortalProtocols.component, 'portal-mail': PigePortalMail.component, 'learning-portal': PigeLearning.component }, render: PigeRenders.familyPortal, setup() {

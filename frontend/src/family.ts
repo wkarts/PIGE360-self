@@ -497,8 +497,21 @@ namespace PigeFamily {
     const data=Vue.reactive({rows:[] as Record<string,any>[],error:'',busy:true});
     const base='/family/students/'+encodeURIComponent(props.id);
     async function loadOperations(){data.error='';data.busy=true;try{data.rows=await request(base+(props.mode==='supplies'?'/supply-lists':'/school-finance'));}catch(e){data.error=e instanceof Error?e.message:String(e);}finally{data.busy=false;}}
+    async function supplyPdf(row:Record<string,any>,pending=false) {
+      if (props.mode!=='supplies' || props.id!==s.studentId || data.busy) return;
+      await run(async () => {
+        const current=generation;
+        const path=base+'/supply-lists/'+encodeURIComponent(row.id);
+        if (!row.code) {
+          const prepared=await request<{code:string}>(path+'/prepare',{method:'POST',body:'{}'});
+          if (current!==generation || props.id!==s.studentId) return;
+          row.code=prepared.code;
+        }
+        await download(path+'/print.pdf?pending='+pending,pending?'conferencia-de-materiais.pdf':'lista-de-materiais.pdf');
+      });
+    }
     Vue.onMounted(loadOperations);
-    return {data,money:(v:number)=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),loadOperations,
+    return {data,receiptDate:(day:string)=>day.split('-').reverse().join('/'),supplyPdf,downloading:Vue.computed(()=>s.busy),money:(v:number)=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),loadOperations,
       receipt:(kind:string,id:string)=>run(()=>download(base+'/operation-receipts/'+kind+'/'+id+'.pdf','comprovante.pdf'))};
   }};
   Vue.createApp({components:{'assistant-operator':PigeOperator.component,'workshop-panel':PigeWorkshops.component,'operation-portal':operationPortal,'portal-protocols':PigePortalProtocols.component,'portal-mail':PigePortalMail.component,'learning-portal':PigeLearning.component},render:PigeRenders.familyPortal,setup(){

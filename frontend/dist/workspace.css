@@ -486,7 +486,7 @@ html[data-dialog-short-viewport] .modal .modal-footer { padding-block: 8px; min-
   .workspace .main-content .page-header { margin-bottom: 12px; }
   .workspace .main-content .list-filters { padding: 12px; }
   .list-filters .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .list-filters .list-query { grid-column: 1/-1; }
+  .list-filters .filter-grid > .field.list-query { grid-column: 1/-1; }
   .list-filter-toggle.btn { display: inline-flex; grid-column: 1/-1; }
   .list-filters .filter-grid:not(.filters-open) > .field:not(.list-query) { display: none; }
   .list-filters .filter-grid > .field:last-child:nth-child(odd) { grid-column: 1/-1; }

@@ -21,10 +21,12 @@
           @click="$event.currentTarget.closest('details').removeAttribute('open'); guarded(()=>startForm(form))">{{form.name}}</button>
       </div>
     </details>
-    <button v-if="available.length && (page!=='finSettings' || s.data.policy)" type="button" class="btn btn-primary" :disabled="s.busy" @click="guarded(()=>startForm(available[0]))">{{available[0].name}}</button>
+    <button v-if="page==='supplyLists' && can('materials.receive')" type="button" class="btn btn-secondary" :disabled="s.busy" @click="openScanner">Receber por código</button>
+    <button v-if="available.length && (page!=='finSettings' || s.data.policy)" type="button" class="btn" :class="page==='supplyDesk'?'btn-secondary':'btn-primary'" :disabled="s.busy" @click="guarded(()=>startForm(available[0]))">{{available[0].name}}</button>
+    <button v-if="page==='supplyDesk' && can('materials.receive')" type="button" class="btn btn-primary" :disabled="s.busy" @click="openScanner">Ler QR Code ou barras</button>
   </header>
-  <p v-if="s.resumeWarning && (s.form || s.detail)" class="alert info" role="status">Use “Retomar formulário” para concluir ou fechar a edição antes de abrir outra.</p>
-  <p v-if="s.error && !s.form && !s.detail" class="alert error" role="alert">{{s.error}}</p>
+  <p v-if="s.resumeWarning && (s.form || s.detail || sheet.mode)" class="alert info" role="status">Use “Retomar formulário” para concluir ou fechar a edição antes de abrir outra.</p>
+  <p v-if="s.error && !s.form && !s.detail && !sheet.mode" class="alert error" role="alert">{{s.error}}</p>
   <p v-if="s.notice" class="alert success" role="status">{{s.notice}}<button type="button" class="link-button" aria-label="Fechar aviso" @click="s.notice=''">×</button></p>
   <div v-if="financeColumns[page] && (page!=='finMatch'||can('finance.reconcile'))" :id="financeFilterId" class="registry-filters collection-filters" :class="{'filters-open':s.filtersOpen}" role="group" :aria-label="'Filtros de '+pages[page]">
     <label v-if="page==='finMatch'&&can('finance.reconcile')" class="field">Conta do extrato
@@ -82,10 +84,22 @@
     </operation-pager>
   </details>
   <section v-if="page==='supplyDesk'" aria-label="Conferência por aluno">
-    <div v-if="!s.student" class="empty-state"><h3>Selecione um aluno</h3><p>Consulte as listas publicadas e a conferência individual dos materiais.</p></div>
+    <div v-if="!s.student" class="empty-state"><h3>Selecione um aluno</h3><p>Leia o código da lista impressa ou busque o aluno para emitir a lista e conferir os materiais.</p></div>
     <div v-else-if="!s.busy && !s.error && !checklistResults.length" class="empty-state"><h3>{{s.materialQuery?'Nenhum resultado para a busca':'Nenhuma lista publicada para este aluno'}}</h3></div>
     <section v-for="l in checklistResults" :key="l.id" :aria-label="l.name">
-      <div class="operation-heading"><div><h3>{{l.name}}</h3><p class="muted">{{l.audience.kind}}: {{l.audience.name}} · {{l.audience.year}} · {{l.period}}</p></div></div>
+      <div class="operation-heading supply-heading">
+        <div>
+          <h3>{{l.name}}</h3><p class="muted">{{l.audience.kind}} · {{l.audience.name}} · {{l.audience.year}} · {{l.period}}</p>
+          <p v-if="l.recipient_name">Responsável pela lista · {{l.recipient_name}}</p>
+          <p v-if="l.delivered_by" class="muted">Última entrega · {{l.delivered_by}} · {{financeDay(l.delivered_on)}}</p>
+        </div>
+        <div class="actions" v-if="can('materials.receive')">
+          <button v-if="l.code && l.recipient_name" type="button" class="link-button" :disabled="s.busy" @click="printList(l)">Baixar lista em PDF</button>
+          <button v-if="l.code && l.hasHistory" type="button" class="link-button" :disabled="s.busy" @click="printList(l,true)">{{l.pendingRequired?'Baixar pendências':'Baixar comprovante'}}</button>
+          <button type="button" class="btn btn-secondary" :disabled="s.busy" @click="guarded(()=>issueFor(l.id,s.student,true))">{{l.recipient_name?'Registrar outra retirada':'Emitir lista'}}</button>
+          <button v-if="l.code && l.openItems" type="button" class="btn btn-secondary" :disabled="s.busy" @click="guarded(()=>checkFor(l))">Conferir materiais</button>
+        </div>
+      </div>
       <operation-pager :rows="l.items" :title="'Materiais de '+l.name" :busy="s.busy" v-slot="{rows}">
         <table><caption class="sr-only">{{l.name}}</caption>
         <thead><tr><th scope="col">Material</th><th scope="col" v-for="v in ['Previsto','Recebido','Dispensado','Pendente','Em custódia','Utilizado','Comprovantes']" :key="v">{{v}}</th></tr></thead>
@@ -189,6 +203,7 @@
           <td v-for="(value,i) in cells" :data-label="g.headers[i]" :key="i"><strong v-if="i===0">{{value}}</strong><span v-else-if="g.headers[i]==='Situação'" class="badge" :class="r.state||(r.active?'active':'inactive')">{{value}}</span><template v-else>{{value}}</template><small v-if="g.section==='stockLedger'&&i===0&&r.unit_cost!=null"> · Custo unitário {{money(r.unit_cost)}}</small></td>
           <td v-if="['products','supplyLists','stockCount','stockRequests','stockLedger','demands'].includes(g.section)" data-label="Ações"><div class="record-value"><div class="actions compact">
             <button v-if="g.section==='supplyLists'" type="button" class="link-button" @click="openDetail(r)">Ver itens</button>
+            <button v-if="g.section==='supplyLists' && r.state==='published' && can('materials.receive')" type="button" class="link-button" :disabled="s.busy" @click="guarded(()=>chooseList(r))">Emitir por aluno</button>
             <button v-if="g.section==='supplyLists' && r.state==='draft' && can('materials.lists')" type="button" class="link-button" @click="guarded(()=>publishList(r))">Publicar</button>
             <button v-if="g.section==='products'&&can('materials.catalog')" type="button" class="link-button" @click="guarded(()=>startForm(editProduct,r))">Editar</button>
             <button v-if="(g.section==='products'&&r.specs?.photo_id)||(g.section==='stockLedger'&&r.data?.file_id)" type="button" class="link-button" @click="download('/attachments/'+(g.section==='products'?'product':'stock')+'/'+r.id,'anexo')">Baixar anexo</button>
@@ -240,13 +255,131 @@
     </operation-pager></section>
 
   <teleport :to="dialogTarget">
-    <div v-if="s.form || s.detail" class="modal-backdrop">
-      <section class="modal operation-dialog" :class="{'modal-wide':sections.length>1||s.preview}" role="dialog" aria-modal="true" :aria-label="dialogTitle()" data-inline-discard :aria-busy="s.busy">
+    <div v-if="s.form || s.detail || sheet.mode" class="modal-backdrop">
+      <section class="modal operation-dialog" :class="{'modal-wide':sections.length>1||s.preview||sheet.mode==='check'}" role="dialog" aria-modal="true" :aria-label="dialogTitle()" data-inline-discard :aria-busy="s.busy">
         <header class="modal-header">
-          <div><p class="eyebrow">{{pages[page]}}</p><h2 data-dialog-title>{{dialogTitle()}}</h2></div>
+          <div>
+            <p class="eyebrow">{{pages[page]}}</p><h2 data-dialog-title>{{dialogTitle()}}</h2>
+            <small v-if="sheet.mode==='check'" class="supply-student">{{sheet.list.student_name}} · {{sheet.list.student_number}}</small>
+          </div>
           <button type="button" class="icon-button" data-dialog-close aria-label="Fechar" :disabled="s.busy" @click="closeDialog">×</button>
         </header>
-        <form v-if="s.form" class="modal-form" novalidate @submit.prevent="submitForm" @input="s.preview=null">
+        <form v-if="sheet.mode" class="modal-form supply-dialog" @submit.prevent="guarded(submitSheet)">
+          <div class="modal-workspace">
+            <div class="modal-body" :key="sheet.mode">
+              <template v-if="sheet.mode==='scan'">
+                <p class="muted">Leia o QR Code ou o código de barras com o leitor conectado. Também é possível colar ou digitar o código impresso e pressionar Enter.</p>
+                <label class="field">Código da lista
+                  <input :id="scanInput" v-model="sheet.code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false"
+                    placeholder="LM…" required :disabled="s.busy">
+                </label>
+                <div v-if="camera.state.formats.length" class="supply-camera">
+                  <button type="button" class="btn btn-secondary" :disabled="s.busy" @click="camera.state.active ? camera.stop() : camera.start()">{{camera.state.active?'Parar câmera':'Usar câmera'}}</button>
+                  <span v-if="camera.state.message" role="status" class="small">{{camera.state.message}}</span>
+                  <video v-if="camera.state.active" :id="camera.videoId" playsinline muted aria-label="Leitura da lista"></video>
+                </div>
+              </template>
+              <template v-else-if="sheet.mode==='pick'">
+                <div class="operation-context">
+                  <strong>{{sheet.model.name}}</strong>
+                  <p>{{sheet.model.audience.name}} · {{sheet.model.audience.year}} · {{sheet.model.data.period}}</p>
+                </div>
+                <div class="supply-search">
+                  <label class="field">Pesquisar aluno
+                    <input type="search" v-model="sheet.query" placeholder="Nome ou código do aluno" maxlength="180" :disabled="s.busy">
+                  </label>
+                  <button class="btn btn-secondary" :disabled="s.busy">Buscar</button>
+                </div>
+                <p v-if="!sheet.students.length && !s.busy && !s.error" role="status">Nenhum aluno encontrado para esta lista.</p>
+                <div v-for="student in sheet.students" :key="student.student_id" class="supply-row">
+                  <div><strong>{{student.student_name}}</strong><small>{{student.student_number}} {{student.recipient_name?' · '+student.recipient_name:''}}</small></div>
+                  <button type="button" class="link-button" :disabled="s.busy" @click="guarded(()=>issueFor(sheet.model.id,student.student_id))">{{student.recipient_name?'Reimprimir':'Selecionar'}}</button>
+                </div>
+                <nav v-if="sheet.total>10" class="pagination" aria-label="Alunos da lista">
+                  <button class="link-button" type="button" :disabled="s.busy||sheet.page===1" @click="guarded(()=>pickPage(sheet.page-1))">Anterior</button>
+                  <span>Pág. {{sheet.page}} · {{sheet.total}} alunos</span>
+                  <button class="link-button" type="button" :disabled="s.busy||sheet.total<=sheet.page*10" @click="guarded(()=>pickPage(sheet.page+1))">Próxima</button>
+                </nav>
+              </template>
+              <template v-else-if="sheet.list">
+                <div class="operation-context">
+                  <strong v-if="sheet.mode!=='check'">{{sheet.list.student_name}} · {{sheet.list.student_number}}</strong>
+                  <p>{{[sheet.list.class_name,sheet.list.audience.year,sheet.list.name,sheet.list.period].filter(Boolean).join(' · ')}}</p>
+                  <p v-if="sheet.list.recipient_name">Responsável pela lista · {{sheet.list.recipient_name}}</p>
+                  <p v-if="sheet.list.code">Código da lista · <strong data-supply-code>{{sheet.list.code}}</strong></p>
+                </div>
+                <template v-if="sheet.mode==='issue' || sheet.mode==='check' && canMark(sheet.list)">
+                  <p v-if="sheet.mode==='issue'" class="muted">{{sheet.list.recipient_name?'Identifique quem retira a lista agora. O código, os materiais recebidos e o histórico das retiradas serão mantidos.':'Identifique quem recebe a lista deste aluno. A mesma via poderá ser reimpressa no portal.'}}</p>
+                  <div class="operation-grid">
+                    <label class="field">{{sheet.mode==='issue'?'Responsável pela lista':'Quem entregou'}}
+                      <select v-model="sheet.guardian" required :disabled="s.busy" :aria-label="sheet.mode==='issue'?'Responsável pela lista':'Quem entregou'">
+                        <option value="">Selecione uma pessoa</option>
+                        <option v-for="g in sheet.list.guardians" :key="g.id" :value="g.id">{{g.name}}{{g.relationship?' · '+g.relationship:''}}</option>
+                        <option value="other">Outro responsável</option>
+                      </select>
+                    </label>
+                    <label v-if="sheet.guardian==='other'" class="field">{{sheet.mode==='issue'?'Nome do responsável':'Nome de quem entregou'}}
+                      <input v-model="sheet.name" type="text" required minlength="2" maxlength="180" :disabled="s.busy">
+                    </label>
+                    <label v-if="sheet.mode==='check'" class="field">Data do recebimento
+                      <input type="date" v-model="sheet.day" :disabled="s.busy" required>
+                    </label>
+                  </div>
+                </template>
+                <template v-if="sheet.mode==='check'">
+                  <div class="supply-heading supply-title">
+                    <h3>Materiais da lista</h3>
+                    <div v-if="outstanding.length" class="actions">
+                      <button class="btn btn-secondary" type="button" :disabled="s.busy||marked.length===outstanding.length" @click="markAll">Marcar todos</button>
+                      <button class="link-button" type="button" :disabled="s.busy||!marked.length" @click="sheet.quantities={}">Limpar seleção</button>
+                    </div>
+                  </div>
+                  <p v-if="outstanding.length" class="muted">Marque o que chegou e ajuste as quantidades. “Marcar todos” inclui os opcionais com saldo e mantém as quantidades que você já informou.</p>
+                  <p v-else role="status" class="muted">Todos os materiais já foram recebidos ou dispensados.</p>
+                  <div class="supply-row" v-for="item in sheet.list.items" :key="item.product_id">
+                    <label class="checkbox-field">
+                      <input type="checkbox" :checked="sheet.quantities[item.product_id]!==undefined" :disabled="s.busy||!item.pending"
+                        :aria-label="'Receber '+item.description" @change="markItem(item,$event.target.checked)">
+                      <span><strong>{{item.description}}</strong> {{item.optional?'· Opcional':''}}
+                        <small>Previsto {{quantity(item.expected)}} {{item.unit}} · Recebido {{quantity(item.received)}} · Dispensado {{quantity(item.waived)}}</small>
+                        <small v-if="item.due">Prazo · {{financeDay(item.due)}}</small>
+                      </span>
+                    </label>
+                    <label class="field supply-quantity" v-if="sheet.quantities[item.product_id]!==undefined">Receber ({{item.unit}})
+                      <input type="number" inputmode="decimal" step="0.001" min="0.001" :max="item.pending/1000" :disabled="s.busy" required
+                        v-model.number="sheet.quantities[item.product_id]" :aria-label="'Quantidade de '+item.description">
+                    </label>
+                    <span class="supply-balance" :class="{muted:!item.pending}">{{remaining(item)<0?'Excede o saldo':item.pending?'Saldo · '+quantity(remaining(item))+' '+item.unit:'Conferido'}}</span>
+                  </div>
+                </template>
+                <template v-if="sheet.mode==='received'">
+                  <p role="status" class="alert success">Entrega de {{sheet.list.delivered_by}} registrada em {{financeDay(sheet.day)}}.</p>
+                  <h3 class="supply-title">{{hasPending(sheet.list)?'Ainda falta entregar':'Sem pendências obrigatórias'}}</h3>
+                  <div v-for="item in sheet.list.items.filter(i=>i.pending && !i.optional)" :key="item.product_id" class="supply-row">
+                    <strong>{{item.description}}</strong><span>{{quantity(item.pending)}} {{item.unit}}</span>
+                  </div>
+                  <p class="small muted">{{hasPending(sheet.list)?'O PDF inclui o comprovante e a lista do que ainda falta entregar. Use o mesmo código na próxima vez.':'Entregue o comprovante ao responsável.'}}</p>
+                </template>
+                <template v-if="sheet.mode==='issued'">
+                  <p role="status" class="muted">A lista em PDF contém o QR Code e o código de barras exclusivos deste aluno. Use qualquer um deles para conferir a entrega na secretaria.</p>
+                  <button type="button" class="link-button" :disabled="s.busy" @click="beginIssue">Registrar outra retirada</button>
+                </template>
+              </template>
+            </div>
+          </div>
+          <p v-if="s.error" class="alert error" role="alert">{{s.error}}</p>
+          <footer class="modal-footer">
+            <span role="status" v-if="sheet.mode==='check' && canMark(sheet.list)">Itens marcados · {{marked.length}} de {{outstanding.length}}</span>
+            <button class="btn btn-secondary" type="button" :disabled="s.busy" @click="closeDialog">{{['received','issued'].includes(sheet.mode)?'Concluir':'Cancelar'}}</button>
+            <button class="btn btn-primary" v-if="sheet.mode==='scan'" :disabled="s.busy">Localizar lista</button>
+            <button class="btn btn-primary" v-if="sheet.mode==='issue'" :disabled="s.busy||!personName()">Emitir lista</button>
+            <button class="btn btn-primary" v-if="sheet.mode==='check' && canMark(sheet.list)" :disabled="s.busy||!marked.length||!personName()||!sheet.day">Confirmar recebimento</button>
+            <button class="link-button" v-if="sheet.mode==='issued' && sheet.model" type="button" :disabled="s.busy" @click="guarded(anotherStudent)">Outro aluno</button>
+            <button class="btn btn-primary" v-if="sheet.mode==='issued'" type="button" :disabled="s.busy" @click="printList(sheet.list)">Baixar lista em PDF</button>
+            <button class="btn btn-primary" v-if="sheet.mode==='received' || sheet.mode==='check' && !canMark(sheet.list)" type="button" :disabled="s.busy" @click="printList(sheet.list,true)">{{hasPending(sheet.list)?'Baixar pendências':'Baixar comprovante'}}</button>
+          </footer>
+        </form>
+        <form v-else-if="s.form" class="modal-form" novalidate @submit.prevent="submitForm" @input="s.preview=null">
           <div class="modal-workspace" :class="{sectioned:sections.length>1}">
             <nav v-if="sections.length>1" class="form-section-nav" aria-label="Seções do cadastro">
               <div class="form-profile">

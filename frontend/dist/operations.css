@@ -121,3 +121,32 @@
 @media (min-width:601px) {
   .operations table:has(th:nth-child(8)) :is(td, th) { padding-inline: 12px; }
 }
+
+/* Via individual e conferência de materiais. Só o corpo da janela tem rolagem. */
+.supply-heading, .supply-row, .supply-search, .supply-camera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.supply-heading, .supply-row { justify-content: space-between; overflow-wrap: anywhere; }
+.supply-heading h3 { margin: 0; font-size: 16px; }
+.supply-heading .actions { flex-wrap: wrap; }
+.supply-student { display: block; line-height: 1.35; color: var(--muted); }
+.supply-camera { margin-top: 16px; }
+.supply-camera video { display: block; width: 100%; max-height: 32dvh; background: #162133; border-radius: 10px; }
+.supply-search { align-items: end; margin-bottom: 16px; }
+.supply-search .field, .supply-row .checkbox-field, .supply-row > div { flex: 1 1 180px; }
+.supply-row { padding-block: 12px; border-top: 1px solid var(--border); font-size: 14px; }
+.supply-row small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.supply-row .checkbox-field { cursor: pointer; }
+.supply-title { margin: 22px 0 6px; font-size: 16px; }
+.supply-quantity { flex: 0 0 115px; }
+.supply-balance { max-width: 100%; min-width: 125px; text-align: right; font-weight: 600; }
+.supply-dialog > .alert { margin: 0 16px 8px; max-height: 24dvh; overflow: auto; }
+@media (max-width: 640px) {
+  .supply-row .checkbox-field { flex-basis: 100%; }
+  .supply-balance { min-width: 0; font-size: 13px; }
+  .supply-dialog .modal-footer > span { flex-basis: 100%; }
+  .supply-search .btn { flex: auto; }
+}
