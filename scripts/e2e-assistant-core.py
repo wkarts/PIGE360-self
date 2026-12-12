@@ -224,9 +224,14 @@ with SessionLocal.begin() as db:
                 page.screenshot(path=OUT/'assistant-core-mobile.png')
                 page.get_by_label('Selecionar escola').select_option(other.json()['id'])
                 page.get_by_role('dialog',name='Trocar de escola?').get_by_role('button',name='Trocar de escola',exact=True).click()
+                # A troca passa pela guia inicial antes de reabrir a guia do assistente.
+                # O botão móvel pertence à barra da guia ativa.
+                expect(page.get_by_role('heading',name='Assistente · IA',exact=True,level=1)).to_be_visible()
                 expect(page.get_by_label('Selecionar escola')).to_have_value(other.json()['id'])
                 expect(launcher).to_have_count(1)
                 expect(launcher).to_be_visible()
+                expect(launcher).to_be_enabled()
+                expect(page.locator('.topbar .assistant-launch')).to_be_in_viewport()
                 launcher.click()
                 chat = page.get_by_role('region',name='Conversa com o assistente',exact=True)
                 expect(chat).to_be_visible()

@@ -4,19 +4,87 @@ namespace PigeReports {
   type Report = {module:string;school_name:string;generated_at:string;status_summary:{label:string;count:number}[];title:string;description:string;date_basis:string;period:{date_from:string;date_to:string;label:string};filters:{label:string;value:string}[];columns:{key:string;label:string;type:string}[];items:Record<string,unknown>[];total:number;page:number;page_size:number;summary:Metric[];monthly:{month:string;label:string;count:number;amount?:string}[];notes:string[]};
   export const component = {props:['schoolId','catalogs','identity','canConfigure','canIssue','canSign'],render:PigeRenders.reports,setup(props:{schoolId:string;canConfigure:boolean;canIssue:boolean;canSign:boolean;catalogs:Record<string,PigeAPI.Row[]>}) {
     const state=Vue.reactive({busy:false,error:'',reportLogo:'',catalog:[] as Catalog[],kind:'enrollments',dateFrom:'',dateTo:'',preset:'last-three',academicYear:'',classGroup:'',unit:'',status:'',q:'',page:1,result:null as Report|null,appliedQuery:''});
-    type Preferences={enrollment_declarations:string;bulletin:string;color:string;font_family:string;student:string;employee:string;teacher:string;watermark_documents:string[];version:number};
+    type Family='management'|'bulletins'|'records'|'diary';
+    type Model=Family|'enrollment';
+    type Section='opening'|'closing';
+    type Block={text:string;rich_text:PigeDocumentEditor.RichText|null};
+    type Preferences={
+      report_texts?:Partial<Record<Family,Partial<Record<Section,Block>>>>;
+      enrollment_declarations_rich_text?:Block['rich_text'];
+      enrollment_declarations:string;bulletin:string;color:string;font_family:string;student:string;employee:string;teacher:string;watermark_documents:string[];version:number};
     type Recipient={id:string;name:string;number:string;class_name:string;revision?:number;last_revision?:number;operation?:string;failure?:string;checked?:boolean};
     const kit=Vue.reactive({prefs:null as Preferences|null,year:'',grade:'',group:'',offset:0,more:false,
       recipients:[] as Recipient[],notice:''});
     const settingsPath=()=>'/schools/'+props.schoolId+'/report-preferences';
-    let loadingPreferences=false,live=true;
+    const models:Record<Model,string>={
+      management:'Relatórios gerenciais',bulletins:'Boletins',records:'Fichas escolares',
+      diary:'Diários',enrollment:'Declarações da ficha de matrícula'
+    };
+    const designer=Vue.reactive({active:false,model:'management' as Model,section:'opening' as Section,
+      loading:false,saved:''});
+    const snapshot=()=>JSON.stringify({...kit.prefs,version:undefined});
+    const dirty=Vue.computed(()=>Boolean(kit.prefs)&&designer.saved!==snapshot());
+    let live=true;
     Vue.onBeforeUnmount(()=>{live=false;});
+    async function loadPreferences(){
+      if(!props.canConfigure||kit.prefs||designer.loading)return;
+      designer.loading=true;
+      try{
+        const prefs=await PigeAPI.request<Preferences>(settingsPath());
+        if(!live)return;
+        kit.prefs={...prefs,enrollment_declarations:prefs.enrollment_declarations||''};
+        designer.saved=snapshot();
+      }catch(error){kit.notice=error instanceof Error?error.message:'Não foi possível carregar os padrões da escola.';}
+      finally{designer.loading=false;}
+    }
     async function openKit(event:Event){
-      if(!(event.currentTarget as HTMLDetailsElement).open || !props.canConfigure || kit.prefs || loadingPreferences)return;
-      loadingPreferences=true;
-      try{const prefs=await PigeAPI.request<Preferences>(settingsPath());kit.prefs={...prefs,enrollment_declarations:prefs.enrollment_declarations||''};}
-      catch(error){kit.notice=error instanceof Error?error.message:'Não foi possível carregar os padrões da escola.';}
-      finally{loadingPreferences=false;}
+      if((event.currentTarget as HTMLDetailsElement).open)await loadPreferences();
+    }
+    async function openDesigner(model?:Model){
+      if(!props.canConfigure||state.busy)return;
+      if(model){designer.model=model;designer.section='opening';}
+      designer.active=true;kit.notice='';state.error='';
+      await loadPreferences();
+      void Vue.nextTick(()=>document.querySelector<HTMLElement>('.report-designer select')?.focus());
+    }
+    function closeDesigner(){
+      designer.active=false;state.error='';kit.notice='';
+      void Vue.nextTick(()=>document.querySelector<HTMLElement>('.report-edit-launch')?.focus());
+    }
+    function currentBlock():Block{
+      const prefs=kit.prefs;
+      if(designer.model==='enrollment'){
+        return {text:prefs?.enrollment_declarations||'',rich_text:prefs?.enrollment_declarations_rich_text||null};
+      }
+      return prefs?.report_texts?.[designer.model]?.[designer.section]||{text:'',rich_text:null};
+    }
+    function updateBlock(block:PigeDocumentEditor.Change){
+      if(!props.canConfigure||!kit.prefs||!designer.active||state.busy)return;
+      kit.notice='';state.error='';
+      if(designer.model==='enrollment'){
+        kit.prefs.enrollment_declarations=block.text;
+        kit.prefs.enrollment_declarations_rich_text=block.rich_text;
+      }else{
+        const templates=kit.prefs.report_texts??={};
+        const template=templates[designer.model]??={};
+        template[designer.section]={text:block.text,rich_text:block.rich_text};
+      }
+    }
+    function editorVariables(){
+      const variables=[
+        {label:'Nome da escola',token:'{{escola.nome}}'},
+        {label:'Título do relatório',token:'{{relatorio.titulo}}'},
+        {label:'Data da emissão',token:'{{emissao.data}}'}
+      ];
+      if(designer.model==='management')variables.push({label:'Período',token:'{{relatorio.periodo}}'});
+      if(designer.model==='enrollment')variables.push({label:'Nome do aluno',token:'{{aluno.nome}}'});
+      return variables;
+    }
+    async function previewTemplate(){
+      if(!props.canConfigure||!kit.prefs)return;
+      kit.notice='';
+      await run(async()=>PigeAPI.downloadPost(settingsPath()+'/preview.pdf',
+        {family:designer.model,preferences:kit.prefs},'previa-modelo.pdf'));
     }
     async function saveLogo(event:Event){const input=event.target as HTMLInputElement;
       const file=input.files?.[0];if(!file||!kit.prefs)return;
@@ -25,10 +93,15 @@ namespace PigeReports {
         if(kit.prefs)kit.prefs.version=saved.version;state.reportLogo=saved.report_logo;kit.notice='Logotipo atualizado para esta escola.';});
       input.value='';
     }
-    async function savePreferences(){await run(async()=>{
-      kit.prefs=await PigeAPI.request<Preferences>(settingsPath(),{method:'PUT',body:JSON.stringify(kit.prefs)});
-      kit.notice='Preferências salvas para as próximas emissões.';
-    });}
+    async function savePreferences(){
+      if(!props.canConfigure||!kit.prefs)return;
+      kit.notice='';
+      await run(async()=>{
+        kit.prefs=await PigeAPI.request<Preferences>(settingsPath(),{method:'PUT',body:JSON.stringify(kit.prefs)});
+        designer.saved=snapshot();
+        kit.notice='Preferências salvas para as próximas emissões.';
+      });
+    }
     function resetRecipients(){kit.recipients=[];kit.offset=0;kit.more=false;kit.notice='';}
     async function findRecipients(offset=0){await run(async()=>{
       const params=new URLSearchParams({academic_year_id:kit.year,grade_id:kit.grade,class_group_id:kit.group,offset:String(offset)});
@@ -91,6 +164,8 @@ namespace PigeReports {
     const classes=()=> (props.catalogs['class-groups']||[]).filter(c=>(!state.academicYear||c.academic_year_id===state.academicYear)&&(!state.unit||c.unit_id===state.unit));
     const filterAllowed=(name:string)=>selected()?.filters?.includes(name)||false;
     Vue.onMounted(()=>{period();void run(async()=>{const c=await PigeAPI.request<{items:Catalog[];report_logo:string}>(base()+'/catalog');state.catalog=c.items;state.reportLogo=c.report_logo;if(!c.items.some(i=>i.id===state.kind))state.kind=c.items[0]?.id||'';});});
-    return{state,permissions:props,kit,openKit,saveLogo,savePreferences,resetRecipients,findRecipients,previewBulletin,issueSelected,reissue,selected,modules,issuedAt,period,changeKind,generate,download,value,classes,changed,filterAllowed,get catalogs(){return props.catalogs;}};
+    return{state,permissions:props,kit,openKit,designer,models,openDesigner,closeDesigner,currentBlock,updateBlock,
+      editorVariables,previewTemplate,get preferencesDirty(){return dirty.value;},
+      saveLogo,savePreferences,resetRecipients,findRecipients,previewBulletin,issueSelected,reissue,selected,modules,issuedAt,period,changeKind,generate,download,value,classes,changed,filterAllowed,get catalogs(){return props.catalogs;}};
   }};
 }

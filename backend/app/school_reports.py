@@ -1,5 +1,6 @@
 """Emissão institucional em PDF, sem ativos ou tipografia de marca do fornecedor."""
 import io
+import re
 import threading
 from html import escape
 from zoneinfo import ZoneInfo
@@ -78,7 +79,7 @@ def format_value(value, kind='text'):
 def render_table(school_name, title, columns, rows, *, summary=None, period='', filters=None,
                  notes=None, monthly=None, issuer='', db=None, sections=None, profile=None, photo=None, signatures=None, notes_title='Critérios de leitura',
                  module='Secretaria', circulation='Uso restrito aos destinatários autorizados', electronic_notice=False, status_summary=None, orientation='portrait', kit=False, layout='', report_color='', reserve_photo=False,
-                 report_family='', preview_copy=False, signed_bulletin=False):
+                 report_family='', preview_copy=False, signed_bulletin=False, preview_preferences=None):
     """Relatório analítico: cabeçalhos repetidos, indicadores, filtros e paginação.
 
     Não utiliza o formulário de declarações, evitando blocos de assinatura e
@@ -97,6 +98,10 @@ def render_table(school_name, title, columns, rows, *, summary=None, period='', 
             'secondary_color': '#172b3a', 'font_family': 'system', 'logo_asset_id': ''}
         school_stationery = kit or bool(report_family)
         report_settings = (school.report_preferences or {}) if school and school_stationery else {}
+        if preview_copy and preview_preferences is not None:
+            report_settings = preview_preferences
+        model_texts = report_settings.get('report_texts', {}).get(report_family, {})
+        stamp = now().astimezone(ZoneInfo('America/Bahia')).strftime('%d/%m/%Y às %H:%M')
         name = school_name if school_stationery else identity['display_name']
         font_choice = report_settings.get('font_family', 'inherit')
         if font_choice != 'inherit':
@@ -249,6 +254,25 @@ def render_table(school_name, title, columns, rows, *, summary=None, period='', 
         doc = SimpleDocTemplate(stream, pagesize=pagesize, leftMargin=margin+side, rightMargin=margin,
                                 topMargin=(31 if bulletin else 38 if compact else 43) * mm, bottomMargin=(44 if compact else 35 if bulletin else 37 if kit else 23) * mm, title=title, author=name)
         parts = []
+
+        def add_text(block, *, student=''):
+            if not block or not block.get('text', '').strip():
+                return
+            values = {'escola.nome': school_name, 'relatorio.titulo': title, 'relatorio.periodo': period,
+                      'emissao.data': stamp[:10], 'aluno.nome': student}
+
+            def replace_fields(value):
+                return re.sub(r'\{\{([^{}]*)\}\}', lambda m: values.get(m[1].strip()) or '', value)
+
+            if block.get('rich_text'):
+                from .rich_text import rich_paragraphs
+                parts.extend(rich_paragraphs(block['rich_text'], styles['body'], substitute=replace_fields))
+            else:
+                resolved = replace_fields(block['text'])
+                if resolved.strip():
+                    parts.append(p(resolved))
+
+        add_text(model_texts.get('opening'))
         if period:
             parts.append(p('Período: ' + period, 'small'))
         if filters:
@@ -424,7 +448,11 @@ def render_table(school_name, title, columns, rows, *, summary=None, period='', 
                     heading = section_heading(section['title'])
                     heading.keepWithNext = True
                     parts.append(heading)
-                    if section.get('text'):
+                    if section.get('declarations'):
+                        add_text({'text': section['text'],
+                                  'rich_text': report_settings.get('enrollment_declarations_rich_text')},
+                                 student=(profile or {}).get('name', ''))
+                    elif section.get('text'):
                         parts.append(p(section['text']))
                     if section.get('columns'):
                         parts.append(record_table(section['columns'], section['rows']))
@@ -463,6 +491,7 @@ def render_table(school_name, title, columns, rows, *, summary=None, period='', 
                 cols = section['columns']
                 parts.append(grouped_bulletin_table(section) if section.get('column_groups') else record_table(cols, section['rows']))
             parts.append(Spacer(1, (2 if bulletin else 3) * mm))
+        add_text(model_texts.get('closing'))
         if signatures and not compact:
             cell_width = width / len(signatures)
             blocks = []
@@ -486,7 +515,6 @@ def render_table(school_name, title, columns, rows, *, summary=None, period='', 
         logo_image = ImageReader(io.BytesIO(logo.content)) if logo else None
         if school_stationery and school and school.report_logo:
             logo_image = ImageReader(io.BytesIO(school.report_logo))
-        stamp = now().astimezone(ZoneInfo('America/Bahia')).strftime('%d/%m/%Y às %H:%M')
         from .config import settings
         from reportlab.platypus import KeepInFrame
         version = settings().app_version if db is not None else ''

@@ -1,5 +1,7 @@
 /** Build local sem CDN: TypeScript + templates Vue pré-compilados. */
 import fs from 'node:fs';
+import {buildSync} from 'esbuild';
+import {createRequire} from 'node:module';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +13,16 @@ if(!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(versio
 const dist=path.join(root,'dist');fs.rmSync(dist,{recursive:true,force:true});fs.mkdirSync(dist,{recursive:true});
 const compiler=process.env.TSC_BINARY || (fs.existsSync(path.join(root,'node_modules/typescript/bin/tsc')) ? path.join(root,'node_modules/typescript/bin/tsc') : 'tsc');
 execFileSync(compiler,['-p',path.join(root,'tsconfig.json')],{stdio:'inherit'});
+execFileSync(compiler,['-p',path.join(root,'tsconfig.editor.json')],{stdio:'inherit'});
+// Pacote do editor exclusivo do Gestor, servido pela instalação e incluído no cache da PWA.
+const require=createRequire(import.meta.url);
+const modules=['prosemirror-commands','prosemirror-history','prosemirror-keymap','prosemirror-model','prosemirror-state','prosemirror-transform','prosemirror-view','orderedmap','rope-sequence','w3c-keyname'];
+const licenses=modules.map(name=>{
+ const folder=path.resolve(path.dirname(require.resolve(name)),name==='w3c-keyname'?'.':'..');
+ return name+'\n'+fs.readFileSync(path.join(folder,'LICENSE'),'utf8');
+}).join('\n');
+buildSync({entryPoints:[path.join(root,'src/document-engine.ts')],bundle:true,format:'iife',globalName:'PigeEngine',target:'es2022',minify:true,
+  banner:{js:'/*! '+licenses+' */'},outfile:path.join(dist,'document-engine.js')});
 const source=fs.readFileSync(path.join(root,'vendor/vue-3.5.13.global.prod.js'),'utf8');
 // O compilador browser do Vue usa um elemento temporário somente para decodificar entidades.
 const decodeEntities=(value)=>value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(_,entity)=>{
@@ -23,7 +35,7 @@ execFileSync(compiler,['-p',path.join(root,'tsconfig.news.json')],{stdio:'inheri
 execFileSync(compiler,['-p',path.join(root,'tsconfig.family.json')],{stdio:'inherit'});
 execFileSync(compiler,['-p',path.join(root,'tsconfig.teacher.json')],{stdio:'inherit'});
 const renders={};
-for(const name of ['workshops','operationPortal','operations','operationField','asaas','contractValue','enrollmentWorkflow','academicPreparation','notificationEmail','assistantCore','assistantOperator','app','portal','familyPortal','teacherPortal','portalMail','portalProtocols','actionDialog','expansion','camera','users','assist','diagnostics','diary','educacenso','contracts','signing','reports','legacyImport','learning','community','news','mailcow','audit','email','lifecycle']){
+for(const name of ['documentEditor','workshops','operationPortal','operations','operationField','asaas','contractValue','enrollmentWorkflow','academicPreparation','notificationEmail','assistantCore','assistantOperator','app','portal','familyPortal','teacherPortal','portalMail','portalProtocols','actionDialog','expansion','camera','users','assist','diagnostics','diary','educacenso','contracts','signing','reports','legacyImport','learning','community','news','mailcow','audit','email','lifecycle']){
  const fragment=key=>fs.readFileSync(path.join(root,'templates',key+'.html'),'utf8');
  const template=fs.readFileSync(path.join(root,'templates',name+'.html'),'utf8').replaceAll('<!-- MFA-MANAGE -->',fragment('mfa-manage')).replaceAll('<!-- MFA-CHALLENGE -->',fragment('mfa-challenge')).replaceAll('<!-- FAMILY -->',fragment('family')).replaceAll('<!-- FAMILY-AUTO-PIX -->',fragment('family-auto-pix')).replaceAll('<!-- FAMILY-CARD -->',fragment('family-card')).replaceAll('<!-- WORKSHOP-ORDER-FIELDS -->',fragment('workshop-order-fields')).replaceAll('<!-- FORM-FIELDS -->',fragment('form-fields'));
  const errors=[];
@@ -42,7 +54,7 @@ writeRenders('teacher-renders.js',['assistantOperator','workshops','teacherPorta
 fs.cpSync(path.join(root,'public'),dist,{recursive:true});
 fs.mkdirSync(path.join(dist,'vendor'),{recursive:true});fs.copyFileSync(path.join(root,'vendor/vue-3.5.13.global.prod.js'),path.join(dist,'vendor/vue-3.5.13.global.prod.js'));
 fs.copyFileSync(path.join(root,'src/app.css'),path.join(dist,'app.css'));
-const staticFiles=['/','/index.html','/app.js','/portal.js','/family.js','/teacher.js','/news.js','/renders.js','/family-renders.js','/teacher-renders.js','/app.css','/vendor/vue-3.5.13.global.prod.js'];
+const staticFiles=['/','/index.html','/app.js','/document-engine.js','/portal.js','/family.js','/teacher.js','/news.js','/renders.js','/family-renders.js','/teacher-renders.js','/app.css','/vendor/vue-3.5.13.global.prod.js'];
 function collectPublic(dir,prefix='') { for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
  const name=prefix+'/'+entry.name;
  if(entry.isDirectory()){if(!['/branding','/fonts'].includes(name))collectPublic(path.join(dir,entry.name),name);}
@@ -88,5 +100,9 @@ execFileSync(process.execPath,[path.join(root,'tests/mailcow-flow.mjs')],{stdio:
 execFileSync(process.execPath,[path.join(root,'tests/api-download.mjs')],{stdio:'inherit'});
 execFileSync(process.execPath,[path.join(root,'tests/active-school.mjs')],{stdio:'inherit'});
 execFileSync(process.execPath,[path.join(root,'tests/email-flow.mjs')],{stdio:'inherit'});
+for (const suite of ['admissions', 'contracts', 'enrollment', 'portal']) {
+  execFileSync(process.execPath, [path.join(root, 'tests', suite+'-usability.mjs')], {stdio:'inherit'});
+}
+execFileSync(process.execPath,[path.join(root,'tests/report-editor-flow.mjs')],{stdio:'inherit'});
 console.log('PWA compilada:',hash);
 execFileSync(process.execPath,[path.join(root,'tests/website-editor-flow.mjs')],{stdio:'inherit'});

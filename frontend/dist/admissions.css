@@ -1,0 +1,180 @@
+/* Gestor · inscrições online. O tamanho útil depende também da largura do menu lateral. */
+.admissions-page {
+  container: admissions / inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admissions-home, .admissions-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(268px, 25%, 336px);
+  align-items: start;
+  gap: 14px;
+}
+.admissions-page :is(.admissions-home, .admissions-editor) .x-card {
+  margin: 0;
+  padding: 18px;
+}
+.admissions-page :is(.admissions-home, .admissions-editor) :is(h2, h3, p, .x-heading) {
+  margin: 0;
+}
+.admissions-page .x-heading h2, .admissions-page .admissions-editor h2 { font-size: 18px; }
+.admissions-page .btn { min-width: 0; white-space: normal; line-height: 1.4; }
+.admissions-page :is(.actions, .x-heading, .x-grid, .x-filter, .x-form) { gap: 10px; }
+.admissions-page .actions { min-width: 0; flex-wrap: wrap; }
+.admissions-page .x-card label { gap: 6px; }
+.admissions-page .x-card .x-check { margin: 0; gap: 9px; }
+.admissions-page .admission-workspace .x-check { margin: 10px 0; }
+.admissions-page :is(.admissions-home, .admissions-editor) small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.admissions-page :is(.admissions-home, .admissions-editor) .btn { min-height: 38px; padding: 8px 12px; }
+.admissions-editor > .x-heading { grid-column: 1 / -1; }
+.admissions-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+  gap: 12px;
+}
+.admissions-tabs button, .admissions-counts button {
+  appearance: none;
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.4;
+  min-width: 0;
+  padding: 7px 10px;
+}
+.admissions-tabs button {
+  border-bottom: 2px solid transparent;
+  font-weight: 600;
+  min-height: 44px;
+}
+.admissions-tabs .admissions-reload { margin-left: auto; color: var(--primary); flex: none; white-space: nowrap; }
+.admissions-tabs button[aria-pressed=true] { color: var(--primary); border-color: currentColor; }
+.admissions-tabs button:hover, .admissions-counts button:hover { color: var(--primary); background: var(--surface-subtle); }
+.admissions-filter { display: grid; gap: 10px; grid-template-columns: 1.5fr 1fr 1fr; }
+.admissions-search-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.admissions-search-actions > .actions { margin-left: auto; }
+.admissions-queue details.admissions-extra { margin: 0; padding: 0; border: none; }
+.admissions-queue details.admissions-extra[open] { flex-basis: 100%; }
+.admissions-queue details.admissions-extra summary { color: var(--primary); padding: 8px 0; margin: 0; }
+.admissions-counts {
+  margin: 12px 0;
+  border-block: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 0;
+}
+.admissions-counts > span { font-size: 12px; color: var(--muted); padding-right: 6px; }
+.admissions-counts button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: left;
+}
+.admissions-counts strong { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.admissions-counts button[aria-pressed=true] { background: var(--primary); color: white; }
+.admissions-counts button[aria-pressed=true] strong { color: inherit; }
+.admissions-page .admissions-queue .admissions-total { margin: 12px 0 6px; }
+.admissions-queue .x-list { gap: 0; }
+.admissions-queue .empty, .admissions-processes .empty { padding: 20px 8px; }
+.admissions-queue .empty .btn { margin-top: 10px; }
+.admissions-queue .x-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(100px, 22%) auto;
+  gap: 10px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--ink);
+  padding: 12px 4px;
+}
+.admissions-queue .x-record > .badge { justify-self: start; }
+.admissions-queue .x-record strong { margin: 0; font-size: 14px; }
+.admissions-queue .x-record small { margin: 2px 0 0; }
+.admissions-queue .x-record > :last-child { color: var(--primary); }
+.admissions-queue .pagination { flex-wrap: wrap; padding: 12px 0 0; gap: 6px; }
+.admissions-processes, .admissions-fields, .admissions-publish { display: grid; gap: 14px; }
+.admissions-process, .admissions-publish nav { padding-top: 14px; border-top: 1px solid var(--border); }
+.admissions-process, .admissions-publish > *, .admissions-review, .admissions-fields > section {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.admissions-page .admissions-publish h2 { font-size: 16px; }
+.admissions-page .admissions-publish details { margin: 0; padding: 10px; }
+.admissions-page .admissions-publish details p + p { margin-top: 8px; }
+.admissions-page .admissions-publish a { font-size: 13px; }
+.admissions-page .admissions-offers { min-width: 0; margin: 0; padding: 10px 0 0; border: 0; }
+.admissions-offers legend { padding: 0; font-size: 13px; font-weight: 600; }
+.admissions-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  max-height: 21rem;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+}
+.admissions-groups .x-check { border-bottom: 1px solid var(--border); padding: 10px 5px; cursor: pointer; }
+.admissions-groups .x-check:has(input:checked) { background: var(--surface-subtle); }
+.admissions-groups small { display: block; }
+.admissions-review dl { margin: 0; }
+.admissions-review dl > div { padding: 7px 0; border-top: 1px solid var(--border); }
+.admissions-review dt { font-size: 12px; color: var(--muted); }
+.admissions-review dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; }
+.admissions-page .admission-workspace > .x-card:first-child .x-heading { margin-bottom: 0; }
+.admissions-page .admission-workspace > .alert { grid-column: 1; margin: 0; }
+.admissions-page .admission-workspace > .admission-stage-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admissions-page .admission-stage-nav .btn { padding: 8px; }
+@media (min-height: 800px) {
+  @container admissions (min-width: 946px) {
+    .admissions-review { position: sticky; top: 12px; }
+  }
+}
+@container admissions (max-width: 945px) {
+  .admissions-home, .admissions-editor, .admissions-page .admission-workspace { grid-template-columns: minmax(0, 1fr); }
+  .admissions-page .admission-workspace > .admission-next { grid-row: auto; grid-column: 1; }
+  .admissions-publish { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .admissions-publish nav { border: 0; padding: 0; }
+}
+@container admissions (max-width: 760px) {
+  .admissions-page :is(.admissions-home, .admissions-editor) .btn,
+  .admissions-page .admission-stage-nav .btn { min-height: 44px; }
+}
+@container admissions (max-width: 620px) {
+  .admissions-page :is(.admissions-home, .admissions-editor) .x-card { padding: 12px; }
+  .admissions-tabs { gap: 4px; }
+  .admissions-tabs button { padding: 6px; font-size: 12px; }
+  .admissions-filter, .admissions-page .admission-workspace > .admission-stage-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admissions-filter label:first-child, .admissions-counts > span { grid-column: 1 / -1; }
+  .admissions-counts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .admissions-counts button { flex-direction: column-reverse; justify-content: center; text-align: center; gap: 2px; padding: 4px 2px; min-height: 44px; }
+  .admissions-queue .x-record { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .admissions-queue .x-record > :is(.admissions-student, .admissions-class) { grid-column: 1 / -1; }
+  .admissions-page .x-heading > .actions { width: 100%; }
+  .admissions-page .x-heading > .actions .btn { flex: 1 1 110px; }
+  .admissions-page .x-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container admissions (max-width: 310px) {
+  .admissions-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

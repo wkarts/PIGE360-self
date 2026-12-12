@@ -69,7 +69,19 @@ def main():
                 page.get_by_label('E-mail', exact=True).fill('admin@example.com')
                 page.get_by_label('Senha', exact=True).fill(fixture.PASSWORD)
                 page.get_by_role('button', name='Entrar na aplicação').click()
-                page.get_by_role('button', name='Abrir assistente', exact=True).click()
+                launcher = page.get_by_role('button', name='Abrir assistente', exact=True)
+                expect(launcher).to_have_count(1)
+                floating = page.locator('body > button.argws-launcher')
+                expect(floating).to_have_count(1)
+                if name == 'mobile':
+                    expect(floating).to_be_hidden()
+                    expect(page.locator('.topbar').get_by_role('button', name='Abrir assistente', exact=True)).to_be_visible()
+                    box = launcher.bounding_box()
+                    assert box and min(box['width'], box['height']) >= 44, box
+                else:
+                    expect(floating).to_be_visible()
+                launcher.click()
+                expect(page.locator('.topbar .assistant-launch')).to_have_attribute('aria-expanded', 'true')
                 panel = page.get_by_role('region', name='Assistente integrado')
                 replies=panel.get_by_text('Olá! Esta resposta valida o protocolo', exact=False)
                 if name=='desktop':

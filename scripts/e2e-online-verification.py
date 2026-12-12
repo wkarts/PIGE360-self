@@ -137,12 +137,22 @@ try:
   admin.get_by_text('Dados e configuração do modelo',exact=True).click()
   admin.get_by_label('Nome do modelo',exact=True).fill('Contrato parametrizado da inscrição')
   admin.get_by_text('Dados e configuração do modelo',exact=True).click()
-  admin.get_by_label('Cláusulas e conteúdo',exact=True).fill('Aluno: {{aluno.nome}}\nData: {{assinatura.data}}\nValor: R$ {{financeiro.valor_parcela}}\nUF: {{assinatura.uf}}\nCONTRATANTE II\nNome: {{contratante2.nome}}\nCPF: {{contratante2.cpf}}\nTESTEMUNHAS\nNome: {{testemunha1.nome}} · CPF: {{testemunha1.cpf}}')
-  text_before=admin.get_by_label('Cláusulas e conteúdo',exact=True).input_value()
+  editor=admin.get_by_role('textbox',name='Cláusulas e conteúdo',exact=True)
+  expect(editor).to_have_attribute('contenteditable','true')
+  editor.click()
+  lines=['Aluno: {{aluno.nome}}','Data: {{assinatura.data}}','Valor: R$ {{financeiro.valor_parcela}}',
+         'UF: {{assinatura.uf}}','CONTRATANTE II','Nome: {{contratante2.nome}}','CPF: {{contratante2.cpf}}',
+         'TESTEMUNHAS','Nome: {{testemunha1.nome}} · CPF: {{testemunha1.cpf}}']
+  for index,line in enumerate(lines):
+   if index: editor.press('Enter')
+   admin.keyboard.insert_text(line)
+  expect(editor.locator('p')).to_have_text(lines)
+  text_before=editor.inner_text()
   admin.get_by_text('Prévia do texto',exact=True).click()
   expect(admin.get_by_role('region',name='Prévia textual da página')).to_contain_text('CONTRATANTE II')
   expect(admin.get_by_label('Cláusulas e conteúdo',exact=True)).to_be_visible()
-  expect(admin.get_by_label('Cláusulas e conteúdo',exact=True)).to_have_value(text_before)
+  assert editor.inner_text()==text_before
+  admin.get_by_role('button',name='Inserir campo',exact=True).click()
   admin.get_by_label('Buscar campo',exact=True).fill('nome do aluno')
   expect(admin.get_by_role('button',name='Nome do aluno',exact=True)).to_be_visible()
   for width in (390,1440):

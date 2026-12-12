@@ -1747,6 +1747,42 @@ var PigeAssist;
 var PigePortal;
 (function (PigePortal) {
     const state = Vue.reactive({ fee: null, feeError: '', schools: [], schoolId: new URLSearchParams(location.search).get('school') || '', catalogFailed: false, assistSource: '', profileReadSource: '', profileOpen: false, ready: false, busy: false, section: 'admissions', step: 0, diaryError: '', error: '', notice: '', online: navigator.onLine, diaryConsent: { version: '', text: '' }, diaryConsentAccepted: false, diaryAccess: { consent_version: '', consent_required: false, eligible_student_count: 0, eligible_students: [], students: [] }, diaryCommunications: [], registrationTerms: { version: '', text: '' }, account: null, campaign: null, campaigns: [], slug: new URLSearchParams(location.search).get('campaign') || '', mode: 'login', registerPurpose: 'admission', rows: [], total: 0, page: 1, selected: null, editing: false, charges: [], code: '', verifyChannel: 'email', verification: { email: false, whatsapp: false, whatsapp_message: '' }, message: '', documentType: '', acceptTerms: false, legal: false, register: { name: '', email: '', password: '', cpf: '', phone: '', address: '', accept_privacy: false, whatsapp_opt_in: false }, login: { email: '', password: '' }, reset: { email: '', code: '', password: '' }, form: { student: PigeOnline.person(), student_profile: PigeOnline.studentProfile(), class_group_id: '', previous_school: '', relationship: 'Responsável legal', notes: '', client_key: PigeOnline.newId() } });
+    const wizard = Vue.reactive({ discard: false, issue: null });
+    let originalForm = '';
+    function hasChanges() { return state.editing && originalForm !== JSON.stringify(state.form); }
+    function focusPortal(selector) {
+        void Vue.nextTick(() => {
+            const target = document.querySelector(selector);
+            if (!target)
+                return;
+            const details = target.closest('details');
+            if (details)
+                details.open = true;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: 'nearest' });
+        });
+    }
+    function startEditing() {
+        originalForm = JSON.stringify(state.form);
+        wizard.discard = false;
+        wizard.issue = null;
+        state.editing = true;
+        state.error = '';
+        state.notice = '';
+        focusPortal('#admission-step-title');
+    }
+    function finishEditing() {
+        state.editing = false;
+        originalForm = '';
+        wizard.issue = null;
+        wizard.discard = false;
+    }
+    window.addEventListener('beforeunload', event => {
+        if (hasChanges()) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+    });
     let supportContext = '';
     function syncSupport() {
         const area = state.account && state.section !== 'admissions' ? 'guardian_portal' : 'online_enrollment';
@@ -2032,7 +2068,7 @@ var PigePortal;
             state.notice = 'Conta criada. Confirme um contato para validar o vínculo com o cadastro escolar.';
         });
     }
-    async function logout() { PigeSupport.dispose(); supportContext = ''; state.assistSource = ''; state.profileReadSource = ''; state.profileOpen = false; await run(async () => { await post('/logout', {}); state.account = null; state.rows = []; state.diaryAccess = { consent_version: '', consent_required: false, eligible_student_count: 0, eligible_students: [], students: [] }; state.diaryCommunications = []; state.diaryConsentAccepted = false; state.selected = null; state.charges = []; state.fee = null; state.feeError = ''; state.editing = false; state.register = { name: '', email: '', password: '', cpf: '', phone: '', address: '', accept_privacy: false, whatsapp_opt_in: false }; state.login.password = ''; state.form.student = PigeOnline.person(); state.form.student_profile = PigeOnline.studentProfile(); resetSigning(); if (signingTimer)
+    async function logout() { PigeSupport.dispose(); supportContext = ''; state.assistSource = ''; state.profileReadSource = ''; state.profileOpen = false; await run(async () => { await post('/logout', {}); state.account = null; state.rows = []; state.diaryAccess = { consent_version: '', consent_required: false, eligible_student_count: 0, eligible_students: [], students: [] }; state.diaryCommunications = []; state.diaryConsentAccepted = false; state.selected = null; state.charges = []; state.fee = null; state.feeError = ''; finishEditing(); state.message = ''; state.register = { name: '', email: '', password: '', cpf: '', phone: '', address: '', accept_privacy: false, whatsapp_opt_in: false }; state.login.password = ''; state.form.student = PigeOnline.person(); state.form.student_profile = PigeOnline.studentProfile(); resetSigning(); if (signingTimer)
         window.clearInterval(signingTimer); }); if (!state.account && signing.sessionId)
         location.assign('/api/v1/portal/signing/govbr/logout'); }
     async function loadVerification() { state.verification = await request('/verification/channels'); }
@@ -2046,11 +2082,36 @@ var PigePortal;
     } if (state.account?.school_id !== state.campaign.school_id) {
         state.error = 'Esta conta pertence a outra escola. Entre com a conta da unidade escolhida.';
         return;
-    } state.selected = null; state.form = { student: PigeOnline.person(), student_profile: PigeOnline.studentProfile(), class_group_id: '', previous_school: '', relationship: 'Responsável legal', notes: '', client_key: PigeOnline.newId() }; state.editing = true; }
+    } state.selected = null; state.form = { student: PigeOnline.person(), student_profile: PigeOnline.studentProfile(), class_group_id: '', previous_school: '', relationship: 'Responsável legal', notes: '', client_key: PigeOnline.newId() }; startEditing(); }
     function edit() { state.assistSource = ''; state.step = 0; state.section = 'admissions'; syncSupport(); selectedFile = null; const a = state.selected; if (!a)
-        return; const { previous_school, student_profile, ...student } = a.student_data; state.form = { student: { ...student }, student_profile: PigeOnline.studentProfile(student_profile), class_group_id: a.class_group_id, previous_school: previous_school || '', relationship: a.relationship, notes: a.notes, client_key: PigeOnline.newId() }; state.editing = true; }
-    async function openRecord(id) { state.fee = null; state.feeError = ''; state.assistSource = ''; selectedFile = null; signedContractFile = null; const a = await request('/admissions/' + id); state.selected = a; state.editing = false; state.acceptTerms = false; state.legal = false; state.charges = await request('/admissions/' + id + '/charges'); state.campaign = await request('/admissions/' + id + '/campaign'); state.slug = state.campaign.slug; state.schoolId = state.account?.school_id || state.campaign.school_id; state.documentType = a.document_types.find(d => !a.attachments.some(f => f.document_type_id === d.id && f.review_status !== 'rejected'))?.id || ''; resetSigning(); await loadSigningMethods(); if (state.campaign.fee_enabled && !['draft', 'withdrawn', 'rejected'].includes(a.status))
-        await readFee(id); }
+        return; const { previous_school, student_profile, ...student } = a.student_data; state.form = { student: { ...student }, student_profile: PigeOnline.studentProfile(student_profile), class_group_id: a.class_group_id, previous_school: previous_school || '', relationship: a.relationship, notes: a.notes, client_key: PigeOnline.newId() }; startEditing(); }
+    async function openRecord(id) {
+        const admission = await request('/admissions/' + id);
+        const [campaign, charges] = await Promise.all([
+            request('/admissions/' + id + '/campaign'),
+            request('/admissions/' + id + '/charges')
+        ]);
+        if (state.selected?.id !== id)
+            state.message = '';
+        state.fee = null;
+        state.feeError = '';
+        state.assistSource = '';
+        selectedFile = null;
+        signedContractFile = null;
+        state.selected = admission;
+        finishEditing();
+        state.acceptTerms = false;
+        state.legal = false;
+        state.charges = charges;
+        state.campaign = campaign;
+        state.slug = campaign.slug;
+        state.schoolId = state.account?.school_id || campaign.school_id;
+        state.documentType = nextDocument()?.id || '';
+        resetSigning();
+        await loadSigningMethods();
+        if (campaign.fee_enabled && !['draft', 'withdrawn', 'rejected'].includes(admission.status))
+            await readFee(id);
+    }
     async function readFee(id) {
         try {
             const fee = await request('/admissions/' + encodeURIComponent(id) + '/fee');
@@ -2078,21 +2139,56 @@ var PigePortal;
             state.charges = await request('/admissions/' + id + '/charges');
         });
     }
-    async function view(id) { await run(() => openRecord(id)); }
-    async function backToAdmissions() { await run(async () => { state.selected = null; state.editing = false; selectedFile = null; signedContractFile = null; state.assistSource = ''; if (!state.campaign?.accepting) {
-        state.campaign = null;
-        state.slug = '';
-        const campaigns = visibleCampaigns();
-        if (campaigns.length === 1) {
-            state.slug = campaigns[0].slug;
-            await loadCampaign();
+    async function view(id) {
+        await run(() => openRecord(id));
+        if (!state.error && state.selected?.id === id)
+            focusPortal('#admission-record-title');
+    }
+    async function backToAdmissions(discard = false) {
+        if (discard !== true && hasChanges()) {
+            wizard.discard = true;
+            focusPortal('#admission-keep');
+            return;
         }
-    } }); }
-    async function save() { await run(async () => { if (!state.campaign)
-        throw new Error('Selecione um processo.'); const issue = studentIssue(true); if (issue) {
-        state.step = issue.step;
-        throw new Error(issue.message);
-    } const a = state.selected; const { client_key, ...data } = state.form; const body = { ...data, student: { ...data.student, cpf: data.student.cpf || null } }; const result = a ? await request('/admissions/' + a.id, { method: 'PATCH', body: JSON.stringify({ ...body, version: a.version }) }) : await post('/admissions', { ...body, campaign_id: state.campaign.id, client_key }); await openRecord(result.id); await loadList(); state.notice = 'Dados salvos. Confira os documentos e conclua o envio para a escola.'; }); }
+        await run(async () => {
+            state.selected = null;
+            finishEditing();
+            selectedFile = null;
+            signedContractFile = null;
+            state.assistSource = '';
+            state.message = '';
+            if (!state.campaign?.accepting) {
+                state.campaign = null;
+                state.slug = '';
+                const campaigns = visibleCampaigns();
+                if (campaigns.length === 1) {
+                    state.slug = campaigns[0].slug;
+                    await loadCampaign();
+                }
+            }
+        });
+        if (!state.error)
+            focusPortal('#admission-list-title');
+    }
+    async function save() {
+        if (!checkStep(true))
+            return;
+        await run(async () => {
+            if (!state.campaign)
+                throw new Error('Selecione um processo.');
+            const a = state.selected;
+            const { client_key, ...data } = state.form;
+            const body = { ...data, student: { ...data.student, cpf: data.student.cpf || null } };
+            const result = a
+                ? await request('/admissions/' + a.id, { method: 'PATCH', body: JSON.stringify({ ...body, version: a.version }) })
+                : await post('/admissions', { ...body, campaign_id: state.campaign.id, client_key });
+            await openRecord(result.id);
+            await loadList();
+            state.notice = 'Dados salvos. Confira os documentos e conclua o envio para a escola.';
+        });
+        if (!state.error)
+            focusPortal('#admission-record-title');
+    }
     function fileChange(e) { selectedFile = e.target.files?.[0] || null; }
     function signedContractChange(e) { signedContractFile = e.target.files?.[0] || null; }
     async function uploadSignedContract() {
@@ -2115,13 +2211,45 @@ var PigePortal;
         throw new Error('Selecione o tipo e um arquivo PDF, PNG ou JPEG.'); if (!/\.(pdf|png|jpe?g)$/i.test(selectedFile.name))
         throw new Error('Escolha um arquivo PDF, PNG ou JPEG.'); if (!selectedFile.size)
         throw new Error('O arquivo está vazio. Selecione outro documento.'); const data = new FormData(); data.set('version', String(a.version)); data.set('document_type_id', state.documentType); data.set('file', selectedFile); await request('/admissions/' + a.id + '/attachments', { method: 'POST', body: data }); selectedFile = null; await openRecord(a.id); state.notice = 'Documento enviado para conferência.'; }); }
-    async function submit() { await run(async () => { const a = state.selected; if (!a || !state.campaign)
-        return; if (submissionIssues().length)
-        throw new Error(submissionIssues().join('\n')); await post('/admissions/' + a.id + '/submit', { version: a.version, accept_terms: state.acceptTerms, legal_responsibility: state.legal, terms_version: state.campaign.terms_version }); await openRecord(a.id); await loadList(); state.notice = 'Inscrição enviada. Acompanhe a análise nesta página.'; }); }
+    async function submit() {
+        await run(async () => {
+            const a = state.selected;
+            if (!a || !state.campaign || !editable())
+                return;
+            const issues = submissionIssues();
+            if (issues.length)
+                throw new Error(issues.join('\n'));
+            if (!state.acceptTerms || !state.legal)
+                throw new Error('Leia o aviso de privacidade e confirme as duas declarações para enviar.');
+            await post('/admissions/' + a.id + '/submit', {
+                version: a.version, accept_terms: state.acceptTerms, legal_responsibility: state.legal, terms_version: state.campaign.terms_version
+            });
+            await openRecord(a.id);
+            await loadList();
+            state.notice = 'Inscrição enviada. Acompanhe a análise nesta página.';
+        });
+        if (!state.error)
+            focusPortal('#portal-notice');
+    }
     async function sendMessage() { await run(async () => { if (!state.selected)
         return; await post('/admissions/' + state.selected.id + '/messages', { text: state.message }); state.message = ''; await openRecord(state.selected.id); }); }
-    async function withdraw() { await run(async () => { if (!state.selected || state.message.length < 3)
-        throw new Error('Descreva o motivo da desistência no campo de mensagem.'); await post('/admissions/' + state.selected.id + '/withdraw', { version: state.selected.version, reason: state.message }); state.message = ''; await openRecord(state.selected.id); await loadList(); }); }
+    async function withdraw() {
+        const admission = state.selected;
+        if (!admission || state.busy || ['approved', 'enrolled', 'rejected', 'withdrawn'].includes(admission.status))
+            return;
+        const reason = await PigeDialogs.prompt('A desistência encerra a inscrição ' + admission.number + ' de ' + admission.student_data.name + '. Para retomá-la, procure a Secretaria.', { title: 'Desistir da inscrição?', inputLabel: 'Motivo da desistência', minLength: 3, maxLength: 1000, confirmLabel: 'Confirmar desistência', cancelLabel: 'Manter inscrição', destructive: true });
+        if (!reason || admission !== state.selected)
+            return;
+        await run(async () => {
+            await post('/admissions/' + admission.id + '/withdraw', { version: admission.version, reason: reason.trim() });
+            state.message = '';
+            await openRecord(admission.id);
+            await loadList();
+            state.notice = 'Desistência registrada.';
+        });
+        if (!state.error)
+            focusPortal('#portal-notice');
+    }
     async function download(path, name) { await run(async () => { const r = await fetch('/api/v1/portal' + path, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok)
         throw new Error('Não foi possível baixar o documento. Recarregue a página e confira seu acesso.'); const url = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); }); }
     async function paginate(delta) { await run(async () => { const previous = state.page; state.page = Math.max(1, state.page + delta); try {
@@ -2131,7 +2259,7 @@ var PigePortal;
         state.page = previous;
         throw e;
     } }); }
-    async function refresh() { await run(async () => { state.account = await request('/me'); await loadList(); await loadDiaryPortal(); await loadVerification(); if (state.selected)
+    async function refresh() { await run(async () => { state.account = await request('/me'); await loadList(); await loadDiaryPortal(); await loadVerification(); if (state.selected && !state.editing)
         await openRecord(state.selected.id); }); }
     async function copy(value) { await run(async () => { await navigator.clipboard.writeText(value); state.notice = 'Código copiado. Confira o beneficiário antes de pagar.'; }); }
     async function saveProfile() { await run(async () => { if (!state.account)
@@ -2208,39 +2336,58 @@ var PigePortal;
     function studentIssue(all = false) {
         const student = state.form.student;
         if (student.name.trim().length < 2)
-            return { step: 0, message: 'Informe o nome completo do aluno.' };
-        if (!student.birth_date || student.birth_date > today())
-            return { step: 0, message: 'Informe uma data de nascimento válida, até hoje.' };
+            return { step: 0, field: 'name', message: 'Informe o nome completo do aluno.' };
+        const birth = student.birth_date;
+        if (!birth || birth > today() || !/^\d{4}-\d{2}-\d{2}$/.test(birth) || !Number.isFinite(Date.parse(birth)) || new Date(birth).toISOString().slice(0, 10) !== birth)
+            return { step: 0, field: 'birth', message: 'Informe uma data de nascimento válida, até hoje.' };
         if (!cpfValid(student.cpf))
-            return { step: 0, message: 'Confira o CPF do aluno. Se ele não possui CPF, deixe o campo em branco.' };
+            return { step: 0, field: 'cpf', message: 'Confira o CPF do aluno. Se ele não possui CPF, deixe o campo em branco.' };
         if (all || state.step >= 1) {
-            if (!state.campaign?.groups.some(g => g.id === state.form.class_group_id))
-                return { step: 1, message: 'Selecione a turma pretendida.' };
+            if (!selectedGroup())
+                return { step: 1, field: 'group', message: 'Selecione uma turma oferecida neste processo.' };
             if (state.form.relationship.trim().length < 2)
-                return { step: 1, message: 'Informe seu vínculo com o aluno.' };
+                return { step: 1, field: 'relationship', message: 'Informe seu vínculo com o aluno.' };
             const details = state.form.student_profile.enrollment_details;
             if (details.has_disability === false && details.disabilities.length)
-                return { step: 1, message: 'Confira a resposta Não em deficiência, TEA ou altas habilidades: desmarque os tipos ou altere a resposta.' };
+                return { step: 1, field: 'disability', message: 'Desmarque os tipos de deficiência, TEA ou altas habilidades ou altere a resposta.' };
             if (details.has_learning_disorder === false && details.learning_disorders.length)
-                return { step: 1, message: 'Confira a resposta Não em transtornos de aprendizagem: desmarque os tipos ou altere a resposta.' };
+                return { step: 1, field: 'learning', message: 'Desmarque os transtornos de aprendizagem ou altere a resposta.' };
         }
         return null;
     }
-    async function nextStep() {
+    function fieldFeedback(field) {
+        const invalid = wizard.issue?.field === field;
+        return { id: 'admission-' + field, 'aria-invalid': invalid ? 'true' : undefined, 'aria-describedby': invalid ? 'admission-error-' + field : undefined };
+    }
+    function checkStep(all = false) {
         state.error = '';
-        const issue = studentIssue(state.step === 2);
-        if (issue) {
-            state.error = issue.message;
-            state.step = issue.step;
-            focusError();
+        wizard.discard = false;
+        const issue = studentIssue(all);
+        wizard.issue = issue;
+        if (!issue)
+            return true;
+        state.step = issue.step;
+        focusPortal('#admission-' + issue.field);
+        return false;
+    }
+    function returnToStep(index) {
+        if (index < 0 || index > state.step)
+            return;
+        state.step = index;
+        wizard.issue = null;
+        wizard.discard = false;
+        state.error = '';
+        focusPortal('#admission-step-title');
+    }
+    async function nextStep() {
+        if (state.step === 2) {
+            await save();
             return;
         }
-        if (state.step < 2) {
-            state.step++;
-            void Vue.nextTick(() => document.querySelector('#admission-step-title')?.focus());
+        if (!checkStep())
             return;
-        }
-        await save();
+        state.step++;
+        focusPortal('#admission-step-title');
     }
     function selectSection(section) { state.section = section; state.error = ''; state.notice = ''; if (section === 'diary')
         void loadDiaryPortal(); syncSupport(); }
@@ -2253,9 +2400,29 @@ var PigePortal;
             state.form.student[key] = account[key] || '';
     }
     const selectedGroup = () => state.campaign?.groups.find(g => g.id === state.form.class_group_id);
+    function currentFile(id) {
+        const files = state.selected?.attachments.filter(file => file.document_type_id === id);
+        return files?.find(file => file.review_status !== 'rejected') || files?.[0];
+    }
     function documentStatus(id) {
-        const file = state.selected?.attachments.find(a => a.document_type_id === id);
+        const file = currentFile(id);
         return !file ? 'Pendente' : file.review_status === 'rejected' ? 'Reenviar documento' : file.review_status === 'validated' ? 'Conferido' : 'Enviado para conferência';
+    }
+    function pendingDocuments(requiredOnly) {
+        return (state.selected?.document_types || []).filter(type => {
+            if (requiredOnly && !type.required)
+                return false;
+            const file = currentFile(type.id);
+            return !file || file.review_status === 'rejected';
+        });
+    }
+    function nextDocument() {
+        const pending = pendingDocuments(false);
+        return pending.find(type => type.required) || pending[0];
+    }
+    function chooseDocument(id) {
+        state.documentType = id;
+        focusPortal('#admission-file');
     }
     function submissionIssues() {
         const issues = [];
@@ -2263,12 +2430,16 @@ var PigePortal;
         const admission = state.selected;
         if (!campaign || !admission)
             return issues;
-        if (!campaign.accepting && admission.status !== 'changes_requested')
-            issues.push('O prazo de novas inscrições foi encerrado. Consulte a Secretaria.');
+        if (campaign.active === false)
+            issues.push('O processo está indisponível. Consulte a Secretaria.');
+        else if (!campaign.accepting && admission.status !== 'changes_requested')
+            issues.push('Fora do período de inscrições. Consulte a Secretaria.');
+        else if (admission.class_group_id && !campaign.groups.some(group => group.id === admission.class_group_id))
+            issues.push('A turma escolhida não está disponível. Edite os dados para selecionar outra turma ou consulte a Secretaria.');
         if (campaign.require_verified_contact && !state.account?.email_verified && !state.account?.phone_verified)
             issues.push('Confirme seu e-mail ou telefone em Minha conta.');
         if (campaign.require_documents) {
-            const missing = admission.document_types.filter(d => d.required && !admission.attachments.some(a => a.document_type_id === d.id && a.review_status !== 'rejected'));
+            const missing = pendingDocuments(true);
             if (missing.length)
                 issues.push('Envie os documentos obrigatórios: ' + missing.map(d => d.name).join(', ') + '.');
         }
@@ -2277,5 +2448,5 @@ var PigePortal;
     function progressStep() { const status = state.selected?.status; return status === 'enrolled' ? 4 : status === 'approved' ? 3 : status && ['submitted', 'under_review', 'waitlisted', 'rejected'].includes(status) ? 2 : 1; }
     const editable = () => !state.selected || ['draft', 'changes_requested'].includes(state.selected.status);
     Vue.createApp({ components: { 'assist-panel': PigeAssist.component, 'learning-portal': PigeLearning.component, 'school-community': PigeCommunity.component }, render: PigeRenders.portal, setup() { Vue.onMounted(() => { PigeMFA.init(mfaRequest, afterMFA, logout, true); window.addEventListener('online', () => { state.online = true; }); window.addEventListener('offline', () => { state.online = false; }); if ('serviceWorker' in navigator && window.isSecureContext)
-            void navigator.serviceWorker.register('/sw.js').catch(() => { }); void PigeInstitution.load(); void start(); }); return { state, profileRows: PigeOnline.profileRows, answer: PigeOnline.answer, disabilities: PigeOnline.disabilities, learningDisorders: PigeOnline.learningDisorders, residenceLabels: PigeOnline.residenceLabels, guardianDetailFields, studentDetailFields, issueFee, learningDownload, formSteps, today, formatCPF, formatPhone, nextStep, selectSection, useGuardianAddress, selectedGroup, documentStatus, submissionIssues, progressStep, start, visibleCampaigns, selectSchool, assistRequest, personAssistFields, detailFields, readAttachment, mfa: PigeMFA, identity: PigeInstitution.state, run, selectCampaign, login, register, logout, verifyRequest, verifyConfirm, resetRequest, resetConfirm, newAdmission, edit, view, backToAdmissions, save, fileChange, signing, personalCertificateChange, signPersonalA1, signGovbr, signedContractChange, uploadSignedContract, upload, submit, sendMessage, withdraw, download, paginate, refresh, copy, saveProfile, loadRegistrationTerms, openRegistration, chooseRegistrationPurpose, loadDiaryPortal, activateDiaryAccess, revokeDiaryAccess, markDiaryCommunicationRead, editable, label: PigeOnline.label, date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, safeLink: PigeOnline.safeLink }; } }).mount('#portal');
+            void navigator.serviceWorker.register('/sw.js').catch(() => { }); void PigeInstitution.load(); void start(); }); return { state, wizard, returnToStep, fieldFeedback, focusPortal, chooseDocument, currentFile, pendingDocuments, profileRows: PigeOnline.profileRows, answer: PigeOnline.answer, disabilities: PigeOnline.disabilities, learningDisorders: PigeOnline.learningDisorders, residenceLabels: PigeOnline.residenceLabels, guardianDetailFields, studentDetailFields, issueFee, learningDownload, formSteps, today, formatCPF, formatPhone, nextStep, selectSection, useGuardianAddress, selectedGroup, documentStatus, submissionIssues, progressStep, start, visibleCampaigns, selectSchool, assistRequest, personAssistFields, detailFields, readAttachment, mfa: PigeMFA, identity: PigeInstitution.state, run, selectCampaign, login, register, logout, verifyRequest, verifyConfirm, resetRequest, resetConfirm, newAdmission, edit, view, backToAdmissions, save, fileChange, signing, personalCertificateChange, signPersonalA1, signGovbr, signedContractChange, uploadSignedContract, upload, submit, sendMessage, withdraw, download, paginate, refresh, copy, saveProfile, loadRegistrationTerms, openRegistration, chooseRegistrationPurpose, loadDiaryPortal, activateDiaryAccess, revokeDiaryAccess, markDiaryCommunicationRead, editable, label: PigeOnline.label, date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, safeLink: PigeOnline.safeLink }; } }).mount('#portal');
 })(PigePortal || (PigePortal = {}));
