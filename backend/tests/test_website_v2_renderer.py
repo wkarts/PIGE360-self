@@ -311,10 +311,11 @@ def test_home_entry_is_unique_and_restores_root_in_all_navigation_regions():
 
 
 def test_magazine_combines_authorized_feed_and_real_family_services():
-    from app.website_models import catalog
+    import json
+    from pathlib import Path
     data = fixture()
-    model = next(entry for entry in catalog()['items'] if entry['id'] == 'revista')
-    data['website'].update(model['website'])
+    saved = json.loads((Path(__file__).parent / 'fixtures/saved_websites.json').read_text())
+    data['website'].update(saved['revista'])
     site = data['website']
     site['notice'] = 'Visitas & encontros'
     doc = render(data)

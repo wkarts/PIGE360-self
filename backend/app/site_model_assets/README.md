@@ -4,11 +4,11 @@ Os seis JPEGs originais (`garden`, `community`, `library`, `theatre`, `lab`, `sp
 
 São usados somente pelo catálogo demonstrativo solicitado explicitamente no editor. A leitura do catálogo não altera configurações, publicações nem banco de dados. Cada instância inclui `design.demonstration=true`; a publicação exige `confirm_demonstration=true` em cada operação de publicação. A presença de uma URL deste catálogo mantém o marcador demonstrativo, mesmo que um cliente tente removê-lo. Para publicar sem a identificação demonstrativa, substitua todas estas fotos e revise os textos/datas antes de desmarcar a opção.
 
-Arquivos públicos permitidos: `garden.jpg`, `community.jpg`, `library.jpg`, `theatre.jpg`, `lab.jpg`, `sport.jpg`, `preschool.jpg`, `aviao.jpg`, `patio.jpg` e `farol.jpg`. A rota aceita apenas esses nomes, entrega `image/jpeg` com `nosniff` e cache de 24 horas. Prévia administrativa embute esses arquivos como dados JPEG para funcionar entre domínios sem dependência de cookies.
+Arquivos públicos permitidos: `garden.jpg`, `community.jpg`, `library.jpg`, `theatre.jpg`, `lab.jpg`, `sport.jpg`, `preschool.jpg`, `aviao.jpg`, `patio.jpg`, `farol.jpg`, `travessia.jpg`, `almanaque.jpg` e `mosaico.jpg`. A rota aceita apenas esses nomes, entrega `image/jpeg` com `nosniff` e cache de 24 horas. Prévia administrativa embute esses arquivos como dados JPEG para funcionar entre domínios sem dependência de cookies.
 
 Não substituir silenciosamente estas imagens por fotos reais. Fotos enviadas pela escola continuam usando o armazenamento e as verificações de propriedade/publicação do site escolar.
 
-As capas de Ganhar Asas, Pátio e Farol são ilustrações geradas por IA para demonstração. Os três arquivos foram otimizados em JPEG. A identidade visual é lida da configuração institucional em tempo de exibição.
+As capas de Ganhar Asas, Pátio, Farol, Travessia, Almanaque e Mosaico são ilustrações geradas por IA para demonstração. Os seis arquivos foram otimizados em JPEG. A identidade visual é lida da configuração institucional em tempo de exibição.
 
 ## Fotografia infantil licenciada
 
@@ -21,3 +21,10 @@ As capas de Ganhar Asas, Pátio e Farol são ilustrações geradas por IA para d
 Após recarregar, a configuração privada informa `has_checkpoint`; o conteúdo da cópia não é enviado nas respostas. `POST /schools/{id}/website/restore-model` recebe `{version}`, restaura a cópia no rascunho e limpa o checkpoint atomicamente. A restauração inclui URLs e identidade do estado anterior; continua sem publicar. Versões obsoletas retornam 409. Fotos privadas usadas pela cópia não podem ser excluídas e não se tornam públicas por estarem no checkpoint.
 
 A migração `0055_website_model_checkpoint` adiciona uma coluna JSON nullable. Upgrade preserva configurações e rascunhos existentes. Downgrade remove exclusivamente a cópia de recuperação: os conteúdos publicados e rascunhos permanecem, mas o checkpoint será perdido. Antes de um rollback que remova a coluna, restaurar a cópia necessária ou manter backup do banco.
+
+
+## Catálogo e compatibilidade
+
+O Gestor, a prévia de um modelo e a aplicação ao rascunho compartilham os seis identificadores em `WebsiteModelId`. Os temas de base e as direções retiradas ainda são aceitos nos documentos salvos para preservar a edição, a publicação e a recuperação das páginas de cada instituição. A seleção de um modelo novo depende do catálogo vigente. A remoção de modelos do catálogo não executa alterações em massa nas bases das escolas.
+
+A localização no rodapé usa o endereço da escola. A opção `design.show_cnpj` nasce desmarcada e acompanha o rascunho. Quando habilitada, usa o documento válido da mantenedora vinculada, já utilizado nos contratos.

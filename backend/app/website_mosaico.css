@@ -1,0 +1,205 @@
+/* Mosaico. The dark and light tints keep text readable across school palettes. */
+.direction-mosaico {
+  --m-text:color-mix(in srgb,var(--ink) 14%,#09152c);
+  --m-indigo:color-mix(in srgb,var(--ink) 27%,#231aba);
+  --m-papaya:color-mix(in srgb,var(--accent) 10%,#ff7a48);
+  --m-mint:color-mix(in srgb,var(--brand) 12%,#83f4cd);
+  --m-gold:color-mix(in srgb,var(--brand) 10%,var(--sun));
+  --m-lilac:color-mix(in srgb,var(--ink) 8%,#dfddff);
+  --m-paper:color-mix(in srgb,var(--brand) 3%,#fffefa);
+  --m-line:color-mix(in srgb,var(--ink) 17%,white);
+  --m-gap:clamp(8px,.85vw,16px);
+  --m-pad:clamp(20px,3.15vw,54px);
+  color:var(--m-text);background:var(--m-paper);
+}
+.direction-mosaico .container {width:min(1410px,92%)}
+.direction-mosaico :is(h1,h2,h3) {font-weight:800;line-height:1.06;letter-spacing:-.05em;text-wrap:balance}
+.direction-mosaico h2 {font-size:clamp(2.1rem,3.7vw,3.6rem)}
+.direction-mosaico h3 {font-size:clamp(1.35rem,1.95vw,2.1rem)}
+.direction-mosaico .eyebrow {color:var(--m-indigo);font-size:.82rem;line-height:1.35;letter-spacing:.13em;font-weight:750;margin-bottom:1rem}
+.direction-mosaico .text-link,.direction-mosaico .story-details summary {font-size:1rem;font-weight:700;color:var(--m-text);gap:.75rem}
+.direction-mosaico .button {
+  min-width:0;gap:1rem;padding:12px 20px;min-height:46px;justify-content:center;
+  font-size:1rem;font-weight:700;line-height:1.3;color:white;background:var(--m-indigo);
+}
+.direction-mosaico .button.secondary {color:var(--m-text);background:transparent;border-color:currentColor}
+.direction-mosaico .button:hover {background:var(--m-text);color:white}
+.direction-mosaico :focus-visible {outline:3px solid currentColor;outline-offset:3px}
+.direction-mosaico .button:focus-visible {outline:3px solid var(--m-text);box-shadow:0 0 0 3px white}
+.direction-mosaico .site-header {background:var(--m-paper);border:0;box-shadow:none}
+.direction-mosaico .header-inner {min-height:clamp(84px,7vw,115px);padding-block:12px}
+.direction-mosaico .wordmark {font-size:clamp(1.05rem,1.5vw,1.4rem);letter-spacing:-.04em}
+.direction-mosaico .nav-link {font-size:clamp(.9rem,1.08vw,1.06rem);font-weight:650;letter-spacing:-.02em}
+.direction-mosaico .site-header .nav-link[aria-current] {text-decoration-color:var(--m-papaya);text-decoration-thickness:4px}
+.direction-mosaico .header-action {display:flex;gap:10px}
+.direction-mosaico .header-action .button {font-size:clamp(.9rem,1.08vw,1.06rem);gap:10px}
+.direction-mosaico .header-action .secondary {border:0;padding-inline:6px}
+.direction-mosaico .header-action .secondary .link-arrow {display:none}
+
+/* The poster grows with the heading. Cropping always honours each saved focal point. */
+.mosaic-showcase {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--m-gap)}
+.mosaic-showcase .hero-copy {
+  min-height:clamp(320px,29vw,500px);position:relative;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  background:var(--m-indigo);color:white;padding:var(--m-pad);
+}
+.mosaic-showcase .hero-copy:only-child {grid-column:1/-1}
+.mosaic-showcase .eyebrow {margin:0 0 auto;color:white;padding:0 37% 1rem 0}
+.mosaic-showcase .eyebrow:empty {display:none}
+.direction-mosaico .mosaic-showcase h1 {
+  font-size:clamp(3rem,5.2vw,5.1rem);line-height:.975;letter-spacing:-.066em;
+  font-weight:850;margin:clamp(48px,4.3vw,70px) 0 0;max-width:14ch;text-wrap:balance;
+}
+.mosaic-showcase .lead {color:white;line-height:1.42;font-size:clamp(1rem,1.35vw,1.35rem);margin:1.4rem 0 0;max-width:41ch}
+.mosaic-showcase .lead+.lead {margin-top:.7rem}
+.mosaic-cover figure {margin:0;min-width:0;display:flex;flex-direction:column}
+.mosaic-cover figure>div {position:relative;flex:1;min-height:120px}
+.mosaic-cover .photo {display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mosaic-cover figcaption,.direction-mosaico .hero-caption {font: .92rem/1.4 var(--font);padding:12px 16px;background:white;margin:0}
+.direction-mosaico .hero-caption-wrap {width:100%;text-align:center;margin-top:var(--m-gap)}
+
+/* The four graphic tiles mirror the shapes of the courtyard. */
+.mosaic-pattern {
+  position:absolute;inset:0 0 auto auto;display:grid;grid-template-columns:repeat(4,1fr);
+  width:clamp(140px,16vw,250px);max-width:44%;
+}
+.mosaic-pattern i {aspect-ratio:1;display:block}
+.mosaic-pattern i:nth-child(1) {background:var(--m-gold);border-radius:0 0 100% 0}
+.mosaic-pattern i:nth-child(2) {background:repeating-linear-gradient(-45deg,var(--m-mint) 0 12%,transparent 12% 24%)}
+.mosaic-pattern i:nth-child(3) {background:var(--m-papaya);border-radius:50%}
+.mosaic-pattern i:nth-child(4) {background:radial-gradient(circle at 0 0,var(--m-indigo) 24%,var(--m-mint) 25% 47%,var(--m-indigo) 48% 53%,var(--m-mint) 54% 76%,transparent 77%)}
+.mosaic-strip {display:flex;reading-flow:flex-visual;gap:var(--m-gap);margin-top:var(--m-gap)}
+.mosaic-strip:empty {display:none}
+.mosaic-strip>* {flex:1 1 0;min-width:0}
+.mosaic-strip .mosaic-snapshot:first-of-type {order:2}
+.mosaic-strip .mosaic-snapshot {order:4;min-height:clamp(155px,13.5vw,218px)}
+.direction-mosaico .mosaic-strip .button {
+  display:flex;flex-direction:column-reverse;align-items:flex-start;justify-content:space-between;
+  border:0;padding:clamp(18px,1.8vw,30px);background:var(--m-gold);color:var(--m-text);
+  font-size:clamp(1.4rem,2.1vw,2.15rem);font-weight:780;letter-spacing:-.04em;line-height:1.07;
+  min-height:clamp(155px,13.5vw,218px);position:relative;
+}
+.direction-mosaico .mosaic-strip .mosaic-admission {background:var(--m-mint);order:3}
+.direction-mosaico .mosaic-strip .secondary {background:var(--m-papaya);order:5}
+.mosaic-strip .link-arrow {align-self:flex-end}
+.mosaic-strip .link-arrow svg {width:1.25em;height:1.25em}
+.mosaic-strip .button::before {
+  content:"";position:absolute;top:clamp(18px,1.8vw,30px);left:clamp(18px,1.8vw,30px);
+  width:1.35em;aspect-ratio:1;
+  background:repeating-conic-gradient(currentColor 0deg 12deg,transparent 12deg 30deg);
+  border-radius:50%;
+}
+.mosaic-strip .mosaic-admission::before {border-radius:0;background:repeating-linear-gradient(-45deg,currentColor 0 12%,transparent 12% 24%)}
+.mosaic-strip .secondary::before {border-radius:50%;background:radial-gradient(circle,currentColor 21%,transparent 23% 43%,currentColor 45%)}
+.direction-mosaico .mosaic-strip .button:is(:hover,:focus-visible) {background:var(--m-text);color:white}
+
+/* Several independent grids let the editor reorder whole sections. */
+.direction-mosaico .content-section {padding-block:clamp(48px,5vw,88px)}
+.direction-mosaico .section-heading {flex-wrap:wrap;gap:1rem}
+.direction-mosaico :is(.section-heading,.footer-inner)>* {min-width:0}
+.direction-mosaico .section-heading>.text-link {flex-shrink:1}
+.direction-mosaico .section-gallery.layout-default .items-grid {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--m-gap);align-items:stretch
+}
+.direction-mosaico .section-gallery.layout-default .content-item {
+  display:flex;flex-direction:column;background:var(--m-lilac);min-width:0
+}
+.direction-mosaico .section-gallery.layout-default .content-item:nth-child(3n+2) {background:var(--m-gold)}
+.direction-mosaico .section-gallery.layout-default .content-item:nth-child(3n+3) {background:var(--m-mint)}
+.direction-mosaico .section-gallery.layout-default .captioned-photo>.photo {aspect-ratio:1.7;height:auto}
+.direction-mosaico .section-gallery.layout-default .captioned-photo figcaption {padding-inline:1rem;color:inherit}
+.direction-mosaico .section-gallery.layout-default .item-copy {
+  flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(20px,2vw,34px)
+}
+.direction-mosaico .section-gallery.layout-default .item-copy h3 {font-size:clamp(1.5rem,2vw,2rem);font-weight:800}
+.direction-mosaico .section-gallery.layout-default .item-copy p {color:inherit;font-size:1rem}
+.direction-mosaico .section-gallery.layout-default .item-copy .text-link {margin-top:auto;border-bottom:2px solid currentColor}
+.direction-mosaico .section-news.layout-default {background:white}
+.direction-mosaico :is(.news-grid,.agenda-grid):has(>.story:nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.direction-mosaico .layout-default .story {border:0;display:flex;flex-direction:column;padding:0}
+.direction-mosaico .layout-default .story details {margin-top:auto}
+.direction-mosaico .layout-default .story>.photo {aspect-ratio:1.9}
+.direction-mosaico .layout-default .story h3 {font-weight:750}
+.direction-mosaico .section-agenda.layout-default .story {padding:clamp(18px,2vw,36px);background:white}
+.direction-mosaico .section-agenda.layout-default .agenda-grid {gap:var(--m-gap)}
+.direction-mosaico .event time {display:flex;align-items:center;gap:10px;color:var(--m-text);font-size:1rem}
+.direction-mosaico .event time b {display:grid;place-items:center;line-height:1;font-size:1.9rem;width:2em;height:2em;background:var(--m-gold)}
+.direction-mosaico .event:nth-child(3n+2) time b {background:var(--m-mint)}
+.direction-mosaico .event:nth-child(3n+3) time b {background:var(--m-lilac)}
+.direction-mosaico .section-cta .section-inner {
+  border-radius:0;background:var(--m-indigo);color:white;position:relative;isolation:isolate;
+}
+.direction-mosaico .section-cta .section-inner :is(.section-intro,.eyebrow) {color:white}
+.direction-mosaico .section-cta .section-inner>.captioned-photo {margin-inline:auto}
+.direction-mosaico .section-cta .section-inner .button {background:var(--m-gold);color:var(--m-text);margin-top:1.5rem}
+.direction-mosaico .section-cta .section-inner .button:hover {background:white}
+.direction-mosaico .section-agenda+.section-cta {padding-top:0}
+.direction-mosaico .site-footer {background:var(--m-text)}
+.direction-mosaico .footer-compact :is(.footer-link,.nav-link,p,address) {font-size:.9rem}
+
+/* Internal pages retain their own title, breadcrumb and optional media. */
+.direction-mosaico.is-internal .internal-cover {
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);padding:0;border:0;gap:var(--m-gap)
+}
+.direction-mosaico.is-internal .internal-cover .page-copy {
+  max-width:none;background:var(--m-indigo);color:white;padding:var(--m-pad)
+}
+.direction-mosaico.is-internal .internal-cover .page-copy h1 {font-size:clamp(2.5rem,4.2vw,4.3rem);margin-bottom:.3em}
+.direction-mosaico.is-internal .internal-cover .page-copy :is(.text-link,.lead) {color:white;font-size:1.08rem}
+.direction-mosaico.is-internal .internal-cover .page-copy .button {color:var(--m-text);background:var(--m-gold)}
+.direction-mosaico.is-internal .internal-cover .page-copy .button.secondary {background:var(--m-mint)}
+.direction-mosaico.is-internal .internal-cover .page-copy .button:hover {background:white}
+.direction-mosaico.is-internal .internal-cover .page-media {margin-top:0;position:relative}
+.direction-mosaico.is-internal .internal-cover .page-media .photo {position:absolute;inset:0;height:100%}
+.direction-mosaico.is-internal .internal-cover:not(:has(.page-media))::after {
+  content:"";
+  background:
+    radial-gradient(circle at 100% 100%,var(--m-text) 21%,var(--m-mint) 21.5% 43%,var(--m-text) 43.5% 65%,var(--m-mint) 65.5%) top left/50% 100% no-repeat,
+    radial-gradient(circle at 50% 50%,var(--m-indigo) 35%,transparent 35.5%) top right/50% 50% no-repeat,
+    linear-gradient(135deg,var(--m-papaya) 50%,var(--m-lilac) 50%) bottom right/50% 50% no-repeat,var(--m-gold);
+}
+.direction-mosaico.is-internal .section-split {background:none}
+.direction-mosaico.is-internal .section-split .captioned-photo>.photo {border-radius:0}
+.direction-mosaico.is-internal .section-steps .step-number {font-weight:800;font-size:2rem;color:var(--m-indigo)}
+
+@media(min-width:761px) and (max-width:1060px) {
+  .direction-mosaico .header-inner {flex-wrap:wrap;gap:0 16px;padding-bottom:8px}
+  .direction-mosaico .wordmark {max-width:48%}
+  .direction-mosaico .header-action {margin-left:auto}
+  .direction-mosaico .desktop-nav {order:3;flex-basis:100%;column-gap:4vw}
+  .direction-mosaico .mosaic-showcase h1 {font-size:5vw}
+  .direction-mosaico .mosaic-strip .button {font-size:1.125rem;padding:15px}
+  .direction-mosaico .mosaic-strip .button::before {top:15px;left:15px}
+}
+@media(max-width:760px) {
+  .direction-mosaico .header-inner {min-height:72px}
+  .direction-mosaico .header-action {display:none}
+  .direction-mosaico .mobile-menu nav {left:-4vw;right:-4vw}
+  .direction-mosaico .mobile-actions .button {font-size:.82rem;padding:10px}
+  .direction-mosaico .mobile-actions .link-arrow {display:none}
+  .mosaic-showcase {grid-template-columns:minmax(0,1fr)}
+  .mosaic-showcase .hero-copy {min-height:0;padding:clamp(20px,5vw,34px)}
+  .mosaic-showcase .eyebrow {font-size:.72rem;padding-bottom:.45rem;padding-right:42%}
+  .direction-mosaico .mosaic-showcase h1 {margin-top:1.1rem;font-size:clamp(2rem,10.2vw,4rem)}
+  .mosaic-showcase .lead {font-size:1rem;margin-top:1rem}
+  .mosaic-showcase .hero-copy:not(:has(.eyebrow:not(:empty))) h1 {margin-top:2.25rem}
+  .mosaic-cover .mosaic-feature>div {aspect-ratio:1.65;flex:auto}
+  .mosaic-strip {display:grid;reading-flow:grid-rows;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mosaic-strip .mosaic-snapshot,.mosaic-strip .mosaic-snapshot:first-of-type {order:6;min-height:100px}
+  .mosaic-cover .mosaic-snapshot>div {aspect-ratio:1.4;min-height:0;flex:auto}
+  .direction-mosaico .mosaic-strip .button {min-height:112px;padding:14px;font-size:clamp(1.2rem,5vw,1.55rem)}
+  .mosaic-strip .button::before {left:14px;top:14px}
+  .mosaic-strip .button:only-of-type,
+  .mosaic-strip .mosaic-snapshot:last-of-type:nth-of-type(odd) {grid-column:1/-1}
+  .direction-mosaico .mosaic-strip:has(.button:nth-of-type(3)) .button.secondary {
+    grid-column:1/-1;min-height:54px;flex-direction:row;align-items:center
+  }
+  .mosaic-strip:has(.button:nth-of-type(3)) .button.secondary::before {display:none}
+  .direction-mosaico .section-gallery.layout-default .items-grid,
+  .direction-mosaico :is(.news-grid,.agenda-grid):has(>.story:nth-child(2):last-child) {grid-template-columns:minmax(0,1fr)}
+  .direction-mosaico .section-heading {gap:.25rem;margin-bottom:1.35rem}
+  .direction-mosaico .section-heading>.text-link {margin-top:0}
+  .direction-mosaico.is-internal .internal-cover {grid-template-columns:minmax(0,1fr)}
+  .direction-mosaico.is-internal .internal-cover:not(:has(.page-media))::after {height:3.25rem;background-size:25% 100%,25% 100%,50% 100%;background-position:left,33.33%,right}
+  .direction-mosaico.is-internal .internal-cover .page-media .photo {position:static;aspect-ratio:1.75;height:auto}
+}

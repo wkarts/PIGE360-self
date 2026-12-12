@@ -31,7 +31,8 @@ def port():
 PORT,SITE_PORT=port(),port();URL=f'http://127.0.0.1:{PORT}';SITE=f'http://127.0.0.1:{SITE_PORT}'
 PASSWORD='Synthetic-Completion-2026!';CPF='52998224725'
 roots=TEMP/'roots';roots.mkdir()
-school_cert,school_pfx=certificate('Escola sintética','2.16.76.1.3.3','12345678000190')
+school_cnpj='11222333000181'
+school_cert,school_pfx=certificate('Escola sintética','2.16.76.1.3.3',school_cnpj)
 parent_cert,parent_pfx=certificate('Responsável sintético','2.16.76.1.3.1','01011990'+CPF)
 for n,cert in enumerate((school_cert,parent_cert)):(roots/f'root-{n}.pem').write_bytes(cert.public_bytes(serialization.Encoding.PEM))
 env={**os.environ,'PYTHONPATH':str(ROOT/'backend'),'APP_ENV':'test','ALLOW_SQLITE':'true',
@@ -54,7 +55,7 @@ try:
         time.sleep(.1)
     r=client.post('/api/v1/setup',headers={'X-Setup-Token':env['SETUP_TOKEN']},json={
         'admin_name':'Administração sintética','admin_email':'admin@example.com','admin_password':PASSWORD,
-        'company_name':'Mantenedora sintética','school_name':'Escola de possibilidades','academic_year':2027})
+        'company_name':'Mantenedora sintética','company_document':school_cnpj,'school_name':'Escola de possibilidades','academic_year':2027})
     assert r.status_code==201,r.text
     auth=client.post('/api/v1/auth/login',json={'email':'admin@example.com','password':PASSWORD}).json()
     headers={'Authorization':'Bearer '+auth['access_token']};school=client.get('/api/v1/schools',headers=headers).json()[0];base='/api/v1/schools/'+school['id']
@@ -139,6 +140,10 @@ try:
         admin.get_by_label('Habilitar ponte opcional',exact=True).check();admin.get_by_role('button',name='Salvar ponte',exact=True).click()
         expect(admin.get_by_text('Configuração da ponte salva.',exact=False)).to_be_visible();assert admin.get_by_label('Segredo compartilhado',exact=True).input_value()==''
         record('Configuração visual da ponte salva com segredo omitido na resposta e capacidade financeira indisponível informada')
+        address='Rua dos Ipês, 15, Bairro Escola, Cidade Exemplo, BA'
+        current_school=client.get('/api/v1/schools',headers=headers).json()[0]
+        call('PATCH','',{'version':current_school['version'],'data':{
+            'company_id':current_school['company_id'],'name':current_school['name'],'address':address}})
         admin.goto(URL+'/#/community')
         configure_site=admin.get_by_role('button',name='Configurar site',exact=True)
         expect(configure_site).to_be_enabled()
@@ -152,26 +157,73 @@ try:
         admin.get_by_label('Apresentação curta',exact=True).fill('Um espaço para conviver, descobrir e construir caminhos.')
         admin.get_by_label('Sobre a escola',exact=True).fill('Nossa história é feita de encontros e possibilidades.\n\nAqui cada descoberta importa.')
         site=browser.new_context(viewport={'width':1440,'height':1000}).new_page()
+        cnpj='11.222.333/0001-81'
+        disclosure=admin.get_by_label('Exibir CNPJ da mantenedora no rodapé',exact=True)
+        footer=admin.get_by_role('group',name='Prévia do rodapé',exact=True)
+        expect(disclosure).not_to_be_checked()
+        expect(footer).to_contain_text(address)
+        expect(footer).not_to_contain_text(cnpj)
+        map_url=call('GET','/website')['footer']['map_url']
+        assert map_url.startswith('https://')
+        expect(footer.get_by_role('link',name='Ver no mapa')).to_have_attribute('href',map_url)
+        disclosure.check()
+        expect(footer).to_contain_text(cnpj)
+        admin.locator('.site-footer-editor').screenshot(path=str(OUT/'site-rodape.png'))
+        disclosure.uncheck()
         admin.screenshot(path=str(OUT/'site-configuration.png'),full_page=True)
-        for theme in ('horizon','editorial','culture','campus'):
-            public_path='/api/v1/public/schools/'+school['id']+'/website'
+        public_path='/api/v1/public/schools/'+school['id']+'/website'
+        # A primeira configuração usa um site vazio. As composições preenchidas exigem escolha e revisão.
+        catalog=[('asas','Ganhar Asas'),('patio','Pátio'),('farol','Farol'),
+                 ('travessia','Travessia'),('almanaque','Almanaque'),('mosaico','Mosaico')]
+        for index,(direction,model) in enumerate([('asas',None),*catalog]):
             before=client.get(public_path)
-            admin.get_by_label('Estilo do conteúdo existente (não aplica composição)',exact=True).select_option(theme)
+            if model is None:
+                admin.get_by_role('button',name='Menu e capa',exact=True).click()
+                admin.get_by_role('button',name='Vincular à agenda de visitas',exact=True).click()
+            else:
+                if index==1:
+                    admin.get_by_role('button',name='Identidade e textos',exact=True).click()
+                    disclosure.check()
+                admin.get_by_role('button',name='Modelos',exact=True).click()
+                expect(admin.locator('.site-model-cards button')).to_have_count(len(catalog))
+                if index>1:
+                    # Cada modelo parte do mesmo conteúdo inicial, sem acumular páginas dos testes anteriores.
+                    admin.get_by_role('button',name='Restaurar cópia original',exact=True).click()
+                    admin.get_by_role('dialog',name='Site institucional').get_by_role('button',name='Restaurar rascunho',exact=True).click()
+                    expect(admin.get_by_text('Cópia original restaurada e salva no rascunho.',exact=True)).to_be_visible()
+                admin.get_by_role('button',name=model,exact=True).click()
+                admin.get_by_role('button',name='Aplicar este modelo',exact=True).click()
+                admin.get_by_role('dialog',name='Site institucional').get_by_role('button',name='Aplicar modelo',exact=True).click()
+                expect(admin.get_by_text('Página inicial, novas páginas e menu salvos somente em rascunho.',exact=False)).to_be_visible()
+                admin.get_by_role('button',name='Identidade e textos',exact=True).click()
+                expect(disclosure).to_be_checked()
+                admin.get_by_label('Chamada principal',exact=True).fill('Aprender muda o nosso horizonte.')
             admin.get_by_role('button',name='Salvar rascunho',exact=True).click()
             expect(admin.get_by_text('Rascunho salvo.',exact=False)).to_be_visible()
             unchanged=client.get(public_path)
             assert unchanged.status_code==before.status_code
             if before.status_code==200:assert unchanged.json()==before.json()
+            if model:
+                admin.get_by_label('Entendo que, se publicar agora',exact=False).check()
             admin.get_by_role('button',name='Publicar site',exact=True).click()
             admin.get_by_role('dialog',name='Site institucional').get_by_role('button',name='Publicar site',exact=True).click()
             expect(admin.get_by_text('Site publicado com sucesso.',exact=True)).to_be_visible()
             site.goto(SITE);expect(site.get_by_role('heading',name='Aprender muda o nosso horizonte.',exact=True)).to_be_visible()
             assert 'Conteúdo privado não deve aparecer' not in site.content()
-            site.screenshot(path=str(OUT/('site-'+theme+'.png')),full_page=True)
+            expect(site.locator('body')).to_have_class(re.compile(r'\bdirection-'+direction+r'\b'))
+            expect(site.locator('.demonstration-banner')).to_have_count(1 if model else 0)
+            expect(site.locator('a[href="/site/agendar-visita"]:visible').first).to_be_visible()
+            expect(site.locator('a[href="https://gestor.example.test/online.html"]:visible').first).to_be_visible()
+            public_footer=site.locator('footer')
+            expect(public_footer).to_contain_text(address)
+            expect(public_footer.get_by_role('link',name='Ver no mapa')).to_have_attribute('href',map_url)
+            if model:expect(public_footer).to_contain_text(cnpj)
+            else:expect(public_footer).not_to_contain_text(cnpj)
+            site.screenshot(path=str(OUT/('site-'+(direction if model else 'inicial')+'.png')),full_page=True)
             site.set_viewport_size({'width':390,'height':844});site.reload()
             assert site.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             site.set_viewport_size({'width':1440,'height':1000})
-        record('Quatro modelos publicados explicitamente pela UI, rascunho privado, conteúdo restrito ausente e layout móvel sem overflow')
+        record('Site inicial e seis modelos publicados pela UI, rascunho privado, conteúdo restrito ausente, matrícula e visitas acessíveis, endereço, mapa e CNPJ opcional no rodapé e layout móvel sem overflow')
         family=browser.new_context(viewport={'width':1280,'height':950},accept_downloads=True).new_page();family.on('pageerror',lambda e:errors.append(str(e)))
         family.goto(URL+'/online.html?campaign='+campaign['slug']);family.get_by_label('E-mail',exact=True).fill('familia@example.com');family.get_by_label('Senha',exact=True).fill(PASSWORD);family.get_by_role('button',name='Entrar no portal',exact=True).click()
         family.locator('.x-record',has_text='Aluno de possibilidades').click()

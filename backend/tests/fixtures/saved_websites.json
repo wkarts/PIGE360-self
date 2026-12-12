@@ -1,0 +1,4069 @@
+{
+  "horizon": {
+    "theme": "horizon",
+    "headline": "Um mundo de possibilidades começa aqui.",
+    "introduction": "Uma formação que conecta conhecimento, autonomia e cuidado em cada descoberta.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "standard",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "editorial",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "Juntos, ampliamos possibilidades.",
+      "hero_caption": "Educar para a vida, em cada etapa.",
+      "eyebrow": "Institucional contemporâneo",
+      "hero_image": {
+        "url": "/api/v1/public/website-model-assets/lab.jpg",
+        "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+        "caption": "",
+        "focal_x": 50,
+        "focal_y": 50
+      },
+      "hero_gallery": [],
+      "primary_action": {
+        "label": "Agende uma visita",
+        "url": "/visita"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "A escola",
+          "url": "/escola"
+        },
+        {
+          "label": "Educação",
+          "url": "/educacao"
+        },
+        {
+          "label": "Espaços e vivências",
+          "url": "/espacos"
+        },
+        {
+          "label": "Projetos",
+          "url": "/projetos"
+        },
+        {
+          "label": "Conheça a escola",
+          "url": "/visita"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "Uma comunidade para aprender, crescer e descobrir o mundo.",
+      "sections": [
+        {
+          "id": "pilares",
+          "kind": "cards",
+          "title": "",
+          "text": "",
+          "layout": "pillars",
+          "image": null,
+          "items": [
+            {
+              "title": "Aprendizagem com sentido",
+              "text": "Projetos conectados ao mundo.",
+              "image": null,
+              "action": null,
+              "eyebrow": ""
+            },
+            {
+              "title": "Olhar para cada estudante",
+              "text": "Acompanhamento próximo e humano.",
+              "image": null,
+              "action": null,
+              "eyebrow": ""
+            },
+            {
+              "title": "Família presente",
+              "text": "Diálogo que fortalece a jornada.",
+              "image": null,
+              "action": null,
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        },
+        {
+          "id": "explore",
+          "kind": "cards",
+          "title": "Descubra nossa escola.",
+          "text": "Encontre a proposta, as experiências e as informações que você procura.",
+          "layout": "default",
+          "image": null,
+          "items": [
+            {
+              "title": "A escola",
+              "text": "Conheça os valores e as relações que dão sentido à nossa proposta de educação.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/escola"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "Educação",
+              "text": "Cada etapa traz novas perguntas, experiências e possibilidades de aprender.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/educacao"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "Espaços e vivências",
+              "text": "Ambientes para explorar, criar e conviver fazem parte da jornada de aprendizagem.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/espacos"
+              },
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "escola",
+          "model_origin": "horizon:escola",
+          "show_contact_details": false,
+          "title": "A escola",
+          "introduction": "Conheça os valores e as relações que dão sentido à nossa proposta de educação.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "escola",
+              "kind": "split",
+              "title": "Conhecimento que faz sentido. Relações que fazem diferença.",
+              "text": "Um projeto pedagógico vivo, que valoriza perguntas, acolhe singularidades e convida cada estudante a participar da própria aprendizagem.",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/garden.jpg",
+                "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "Nosso jeito de educar",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "educacao",
+          "model_origin": "horizon:educacao",
+          "show_contact_details": false,
+          "title": "Educação",
+          "introduction": "Cada etapa traz novas perguntas, experiências e possibilidades de aprender.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "educacao",
+              "kind": "cards",
+              "title": "Cada etapa abre novos caminhos.",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Educação Infantil",
+                  "text": "Curiosidade, cuidado e primeiros vínculos.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/garden.jpg",
+                    "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Ensino Fundamental",
+                  "text": "Conhecer, investigar e ganhar autonomia.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/lab.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Projetos de aprendizagem",
+                  "text": "O conhecimento encontra a vida.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/library.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Uma jornada, muitas conquistas",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "espacos",
+          "model_origin": "horizon:espacos",
+          "show_contact_details": false,
+          "title": "Espaços e vivências",
+          "introduction": "Ambientes para explorar, criar e conviver fazem parte da jornada de aprendizagem.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "espacos",
+              "kind": "gallery",
+              "title": "Espaços que convidam a descobrir.",
+              "text": "Lugares para ler, criar, conviver e ampliar horizontes.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Leitura e imaginação",
+                  "text": "",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/library.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Ambientes de aprender",
+                  "text": "",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/lab.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Descobertas em grupo",
+                  "text": "",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/garden.jpg",
+                    "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "A vida acontece aqui",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "projetos",
+          "model_origin": "horizon:projetos",
+          "show_contact_details": false,
+          "title": "Projetos",
+          "introduction": "Perguntas se transformam em experiências, ideias e descobertas compartilhadas.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "experiencias",
+              "kind": "cards",
+              "title": "Muitas maneiras de aprender.",
+              "text": "A curiosidade conecta o que aprendemos com o mundo ao nosso redor.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Investigar e experimentar",
+                  "text": "Perguntas e experiências aproximam ciência e cotidiano.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/lab.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Ler e imaginar",
+                  "text": "Histórias ampliam repertórios e maneiras de se expressar.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/library.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Criar e compartilhar",
+                  "text": "Arte e convivência fortalecem a expressão de cada estudante.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/theatre.jpg",
+                    "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 25
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "visita",
+          "model_origin": "horizon:visita",
+          "show_contact_details": false,
+          "title": "Conheça a escola",
+          "introduction": "Conheça os espaços, converse sobre a proposta e compartilhe as perguntas da sua família.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "planejar-visita",
+              "kind": "steps",
+              "title": "Uma visita para conhecer e conversar.",
+              "text": "Escolher uma escola começa com boas perguntas. Converse com a equipe e conheça a proposta e os espaços.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Compartilhe suas perguntas",
+                  "text": "Conte a etapa escolar e o que sua família deseja conhecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Combine o melhor momento",
+                  "text": "Confirme a disponibilidade e as orientações com a secretaria.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conheça a escola de perto",
+                  "text": "Explore os espaços e converse sobre o acompanhamento dos estudantes.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "horizon:contato",
+          "show_contact_details": true,
+          "title": "Contato",
+          "introduction": "Encontre os canais institucionais e comece uma conversa com a equipe da escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Vamos conversar.",
+              "text": "Perguntas sobre a proposta pedagógica, etapas de ensino ou visitas? Entre em contato pelos canais institucionais e conte como podemos ajudar sua família.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            },
+            {
+              "id": "duvidas",
+              "kind": "cards",
+              "title": "Como podemos ajudar?",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Conhecer a proposta",
+                  "text": "Tire dúvidas sobre o cotidiano e a aprendizagem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Planejar uma visita",
+                  "text": "Converse com a equipe sobre disponibilidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Falar com a secretaria",
+                  "text": "Solicite informações institucionais pelos canais oficiais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "editorial": {
+    "theme": "editorial",
+    "headline": "A infância merece tempo. E um mundo para descobrir.",
+    "introduction": "Acolher cada criança. Respeitar cada ritmo. Aprender brincando.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "standard",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "editorial",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "Juntos, ampliamos possibilidades.",
+      "hero_caption": "Pequenos gestos. Grandes descobertas.",
+      "eyebrow": "Infância e descobertas",
+      "hero_image": null,
+      "hero_gallery": [
+        {
+          "url": "/api/v1/public/website-model-assets/garden.jpg",
+          "alt": "Criar com liberdade",
+          "caption": "Criar com liberdade",
+          "focal_x": 50,
+          "focal_y": 50
+        },
+        {
+          "url": "/api/v1/public/website-model-assets/preschool.jpg",
+          "alt": "Fotografia ilustrativa de infância: criança brincando com tinta. Senjuti Kundu / Unsplash. Não representa alunos desta escola.",
+          "caption": "Pequenos gestos. Grandes descobertas.",
+          "focal_x": 50,
+          "focal_y": 50
+        },
+        {
+          "url": "/api/v1/public/website-model-assets/community.jpg",
+          "alt": "Descobrir em companhia",
+          "caption": "Descobrir em companhia",
+          "focal_x": 50,
+          "focal_y": 50
+        }
+      ],
+      "primary_action": {
+        "label": "Agende uma visita",
+        "url": "/visita"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "Nossa proposta",
+          "url": "/proposta"
+        },
+        {
+          "label": "Nossa rotina",
+          "url": "/rotina"
+        },
+        {
+          "label": "Famílias",
+          "url": "/familias"
+        },
+        {
+          "label": "Descobertas",
+          "url": "/descobertas"
+        },
+        {
+          "label": "Conheça a escola",
+          "url": "/visita"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "Uma comunidade para aprender, crescer e descobrir o mundo.",
+      "sections": [
+        {
+          "id": "explore",
+          "kind": "cards",
+          "title": "Descubra nossa escola.",
+          "text": "Encontre a proposta, as experiências e as informações que você procura.",
+          "layout": "default",
+          "image": null,
+          "items": [
+            {
+              "title": "Nossa proposta",
+              "text": "Cuidado, curiosidade e autonomia: um olhar atento para cada etapa da infância.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/proposta"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "Nossa rotina",
+              "text": "Entre brincadeiras, encontros e descobertas, o cotidiano ganha significado.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/rotina"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "Famílias",
+              "text": "O diálogo entre família e escola fortalece vínculos e acompanha cada nova conquista.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/familias"
+              },
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "proposta",
+          "model_origin": "editorial:proposta",
+          "show_contact_details": false,
+          "title": "Nossa proposta",
+          "introduction": "Cuidado, curiosidade e autonomia: um olhar atento para cada etapa da infância.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "jornada",
+              "kind": "steps",
+              "title": "Um novo universo a cada fase.",
+              "text": "Uma jornada que valoriza os vínculos, a autonomia e a curiosidade da criança.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Primeiros vínculos",
+                  "text": "Acolhimento, segurança e afeto para conhecer um novo mundo.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Explorar e experimentar",
+                  "text": "Brincadeiras, histórias e materiais que despertam todos os sentidos.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Imaginar e criar",
+                  "text": "Perguntas, projetos e descobertas que ampliam a autonomia.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Crescer no próprio tempo",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "rotina",
+          "model_origin": "editorial:rotina",
+          "show_contact_details": false,
+          "title": "Nossa rotina",
+          "introduction": "Entre brincadeiras, encontros e descobertas, o cotidiano ganha significado.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "rotina",
+              "kind": "split",
+              "title": "Há muito a aprender em um dia de brincar.",
+              "text": "",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/garden.jpg",
+                "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [
+                {
+                  "title": "Chegar e ser acolhido",
+                  "text": "Uma escuta atenta para começar bem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Explorar com todo o corpo",
+                  "text": "Arte, movimento e experiências sensoriais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Compartilhar e criar vínculos",
+                  "text": "Convivência, cuidado e pequenas conquistas.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Rotina com intenção",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "familias",
+          "model_origin": "editorial:familias",
+          "show_contact_details": false,
+          "title": "Famílias",
+          "introduction": "O diálogo entre família e escola fortalece vínculos e acompanha cada nova conquista.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "familias",
+              "kind": "split",
+              "title": "Crescer é melhor quando caminhamos juntos.",
+              "text": "Diálogo próximo, troca de experiências e uma equipe que conhece cada criança pelo nome. A parceria com a família faz parte do nosso jeito de cuidar.",
+              "layout": "quote",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/community.jpg",
+                "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [
+                {
+                  "title": "Escutar. Acolher. Construir juntos.",
+                  "text": "Uma relação de confiança",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Família também faz parte",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "descobertas",
+          "model_origin": "editorial:descobertas",
+          "show_contact_details": false,
+          "title": "Descobertas",
+          "introduction": "Arte, leitura e investigação abrem caminhos para conhecer o mundo.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "experiencias",
+              "kind": "cards",
+              "title": "Descobrir o mundo brincando.",
+              "text": "Pequenos gestos, encontros e experiências que ampliam a curiosidade.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Brincar e imaginar",
+                  "text": "Brincadeiras convidam a criar histórias, explorar materiais e experimentar novas possibilidades.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/preschool.jpg",
+                    "alt": "Fotografia ilustrativa de infância: criança brincando com tinta. Senjuti Kundu / Unsplash. Não representa alunos desta escola.",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Explorar a natureza",
+                  "text": "Observar plantas, cores e texturas desperta perguntas e o cuidado com o mundo.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/garden.jpg",
+                    "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conviver e compartilhar",
+                  "text": "Encontros, escuta e descobertas em companhia fortalecem os primeiros vínculos.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/community.jpg",
+                    "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "visita",
+          "model_origin": "editorial:visita",
+          "show_contact_details": false,
+          "title": "Conheça a escola",
+          "introduction": "Conheça os espaços, converse sobre a proposta e compartilhe as perguntas da sua família.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "planejar-visita",
+              "kind": "steps",
+              "title": "Uma visita para conhecer e conversar.",
+              "text": "Escolher uma escola começa com boas perguntas. Converse com a equipe e conheça a proposta e os espaços.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Compartilhe suas perguntas",
+                  "text": "Conte a etapa escolar e o que sua família deseja conhecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Combine o melhor momento",
+                  "text": "Confirme a disponibilidade e as orientações com a secretaria.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conheça a escola de perto",
+                  "text": "Explore os espaços e converse sobre o acompanhamento dos estudantes.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "editorial:contato",
+          "show_contact_details": true,
+          "title": "Contato",
+          "introduction": "Encontre os canais institucionais e comece uma conversa com a equipe da escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Vamos conversar.",
+              "text": "Perguntas sobre a proposta pedagógica, etapas de ensino ou visitas? Entre em contato pelos canais institucionais e conte como podemos ajudar sua família.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            },
+            {
+              "id": "duvidas",
+              "kind": "cards",
+              "title": "Como podemos ajudar?",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Conhecer a proposta",
+                  "text": "Tire dúvidas sobre o cotidiano e a aprendizagem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Planejar uma visita",
+                  "text": "Converse com a equipe sobre disponibilidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Falar com a secretaria",
+                  "text": "Solicite informações institucionais pelos canais oficiais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "culture": {
+    "theme": "culture",
+    "headline": "Grandes ideias começam com boas perguntas.",
+    "introduction": "Um jeito de aprender que conecta curiosidade, investigação e experiências do mundo real.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "standard",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "inherit",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "",
+      "hero_caption": "",
+      "eyebrow": "Aprendizagem e projetos",
+      "hero_image": null,
+      "hero_gallery": [],
+      "primary_action": {
+        "label": "Agende uma visita",
+        "url": "/visita"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "Projetos em destaque",
+          "url": "/projetos"
+        },
+        {
+          "label": "Experiências",
+          "url": "/experiencias"
+        },
+        {
+          "label": "Como aprendemos",
+          "url": "/aprendizagem"
+        },
+        {
+          "label": "A escola",
+          "url": "/escola"
+        },
+        {
+          "label": "Conheça a escola",
+          "url": "/visita"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "Uma comunidade para aprender, crescer e descobrir o mundo.",
+      "sections": [
+        {
+          "id": "destaque",
+          "kind": "split",
+          "title": "Do primeiro circuito à próxima descoberta.",
+          "text": "Perguntas ganham forma em experiências que conectam investigação, criatividade e trabalho em equipe.",
+          "layout": "feature",
+          "image": {
+            "url": "/api/v1/public/website-model-assets/lab.jpg",
+            "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+            "caption": "",
+            "focal_x": 50,
+            "focal_y": 50
+          },
+          "items": [],
+          "eyebrow": "Projeto em destaque / Ciência e tecnologia",
+          "action": {
+            "label": "Conheça o projeto",
+            "url": "/projetos"
+          },
+          "visible": true
+        },
+        {
+          "id": "explore",
+          "kind": "cards",
+          "title": "Descubra nossa escola.",
+          "text": "Encontre a proposta, as experiências e as informações que você procura.",
+          "layout": "default",
+          "image": null,
+          "items": [
+            {
+              "title": "Experiências",
+              "text": "Conhecimento em movimento, dentro e fora da sala de aula.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/experiencias"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "Como aprendemos",
+              "text": "Investigar, experimentar e compartilhar são partes de um mesmo percurso.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/aprendizagem"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "A escola",
+              "text": "Conheça os valores e as relações que dão sentido à nossa proposta de educação.",
+              "image": null,
+              "action": {
+                "label": "Conheça mais",
+                "url": "/escola"
+              },
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "projetos",
+          "model_origin": "culture:projetos",
+          "show_contact_details": false,
+          "title": "Projetos em destaque",
+          "introduction": "Perguntas se transformam em experiências, ideias e descobertas compartilhadas.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "destaque",
+              "kind": "split",
+              "title": "Do primeiro circuito à próxima descoberta.",
+              "text": "E se a solução para um problema cotidiano começasse na sala de aula? Nossos projetos aproximam ideias, experimentação e trabalho em equipe.",
+              "layout": "feature",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/lab.jpg",
+                "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [
+                {
+                  "title": "O que move este projeto",
+                  "text": "Investigar → Criar → Testar → Compartilhar",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Projeto em destaque / Ciência e tecnologia",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "experiencias",
+          "model_origin": "culture:experiencias",
+          "show_contact_details": false,
+          "title": "Experiências",
+          "introduction": "Conhecimento em movimento, dentro e fora da sala de aula.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "projetos",
+              "kind": "cards",
+              "title": "Conhecimento que sai do papel.",
+              "text": "Dentro e fora da sala, cada experiência abre espaço para um novo olhar.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Cultivar também é aprender.",
+                  "text": "Da semente à mesa: observar os ciclos da natureza e cuidar do que é de todos.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/garden.jpg",
+                    "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": "Natureza e sustentabilidade"
+                },
+                {
+                  "title": "Histórias que ampliam mundos.",
+                  "text": "Leitura, escuta e criação para descobrir novas formas de se expressar.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/library.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": "Linguagens e imaginação"
+                },
+                {
+                  "title": "Um palco para muitas vozes.",
+                  "text": "Corpo, voz e criatividade em experiências que fortalecem a expressão e a parceria.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/theatre.jpg",
+                    "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 25
+                  },
+                  "action": null,
+                  "eyebrow": "Arte e expressão"
+                }
+              ],
+              "eyebrow": "Um aprendizado, muitas conexões",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "aprendizagem",
+          "model_origin": "culture:aprendizagem",
+          "show_contact_details": false,
+          "title": "Como aprendemos",
+          "introduction": "Investigar, experimentar e compartilhar são partes de um mesmo percurso.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "aprendizagem",
+              "kind": "steps",
+              "title": "A descoberta é só o começo.",
+              "text": "Projetos com intenção pedagógica, registros do percurso e espaço para compartilhar.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Uma pergunta que provoca",
+                  "text": "Desafios que despertam curiosidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Um caminho construído juntos",
+                  "text": "Pesquisa, tentativas e novas conexões.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Uma descoberta compartilhada",
+                  "text": "Produções, registros e conversas com as famílias.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Como aprendemos",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "escola",
+          "model_origin": "culture:escola",
+          "show_contact_details": false,
+          "title": "A escola",
+          "introduction": "Conheça os valores e as relações que dão sentido à nossa proposta de educação.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "proposta-escola",
+              "kind": "split",
+              "title": "Uma escola feita de relações e descobertas.",
+              "text": "Cuidado, conhecimento e participação caminham juntos. A relação entre estudantes, educadores e famílias dá sentido às experiências e abre espaço para novas descobertas.",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/community.jpg",
+                "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "Nossa proposta",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "visita",
+          "model_origin": "culture:visita",
+          "show_contact_details": false,
+          "title": "Conheça a escola",
+          "introduction": "Conheça os espaços, converse sobre a proposta e compartilhe as perguntas da sua família.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "planejar-visita",
+              "kind": "steps",
+              "title": "Uma visita para conhecer e conversar.",
+              "text": "Escolher uma escola começa com boas perguntas. Converse com a equipe e conheça a proposta e os espaços.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Compartilhe suas perguntas",
+                  "text": "Conte a etapa escolar e o que sua família deseja conhecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Combine o melhor momento",
+                  "text": "Confirme a disponibilidade e as orientações com a secretaria.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conheça a escola de perto",
+                  "text": "Explore os espaços e converse sobre o acompanhamento dos estudantes.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "culture:contato",
+          "show_contact_details": true,
+          "title": "Contato",
+          "introduction": "Encontre os canais institucionais e comece uma conversa com a equipe da escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Vamos conversar.",
+              "text": "Perguntas sobre a proposta pedagógica, etapas de ensino ou visitas? Entre em contato pelos canais institucionais e conte como podemos ajudar sua família.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            },
+            {
+              "id": "duvidas",
+              "kind": "cards",
+              "title": "Como podemos ajudar?",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Conhecer a proposta",
+                  "text": "Tire dúvidas sobre o cotidiano e a aprendizagem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Planejar uma visita",
+                  "text": "Converse com a equipe sobre disponibilidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Falar com a secretaria",
+                  "text": "Solicite informações institucionais pelos canais oficiais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "campus": {
+    "theme": "campus",
+    "headline": "Nossa escola, em movimento.",
+    "introduction": "Histórias de quem aprende, cria e faz parte.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "standard",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "inherit",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "",
+      "hero_caption": "",
+      "eyebrow": "Vida escolar",
+      "hero_image": null,
+      "hero_gallery": [],
+      "primary_action": {
+        "label": "Agende uma visita",
+        "url": "/visita"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "Histórias da escola",
+          "url": "/historias"
+        },
+        {
+          "label": "Agenda",
+          "url": "/agenda"
+        },
+        {
+          "label": "Notícias",
+          "url": "/noticias"
+        },
+        {
+          "label": "Vivências",
+          "url": "/vivencias"
+        },
+        {
+          "label": "Conheça a escola",
+          "url": "/visita"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "Uma comunidade para aprender, crescer e descobrir o mundo.",
+      "sections": [
+        {
+          "id": "historias",
+          "kind": "cards",
+          "title": "",
+          "text": "",
+          "layout": "magazine",
+          "image": null,
+          "items": [
+            {
+              "title": "Uma escola se faz com gente.",
+              "text": "Encontros que aproximam famílias, fortalecem vínculos e criam memórias. Conheça os momentos que fazem parte da nossa vida escolar.",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/community.jpg",
+                "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "action": {
+                "label": "Leia a história",
+                "url": "/historias"
+              },
+              "eyebrow": "Comunidade · história em destaque"
+            },
+            {
+              "title": "O valor de jogar junto, dentro e fora da quadra.",
+              "text": "Experiências que conectam talentos e novas descobertas.",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/sport.jpg",
+                "alt": "Ilustração gerada por IA: estudantes jogando basquete",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "action": {
+                "label": "Leia a história",
+                "url": "/vivencias"
+              },
+              "eyebrow": "Esporte"
+            },
+            {
+              "title": "Quando a imaginação ganha o palco.",
+              "text": "Experiências que conectam talentos e novas descobertas.",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/theatre.jpg",
+                "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 25
+              },
+              "action": {
+                "label": "Leia a história",
+                "url": "/vivencias"
+              },
+              "eyebrow": "Cultura"
+            }
+          ],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        },
+        {
+          "id": "convite",
+          "kind": "cta",
+          "title": "Conheça as histórias e participe.",
+          "text": "Explore a vida escolar, consulte a agenda e converse com a equipe.",
+          "layout": "default",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": {
+            "label": "Ver agenda",
+            "url": "/agenda"
+          },
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "historias",
+          "model_origin": "campus:historias",
+          "show_contact_details": false,
+          "title": "Histórias da escola",
+          "introduction": "Encontros e experiências que aproximam as pessoas e dão vida à comunidade escolar.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "historias",
+              "kind": "cards",
+              "title": "",
+              "text": "",
+              "layout": "magazine",
+              "image": null,
+              "items": [
+                {
+                  "title": "Uma escola se faz com gente.",
+                  "text": "Encontros que aproximam famílias, fortalecem vínculos e criam memórias. Conheça os momentos que fazem parte da nossa vida escolar.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/community.jpg",
+                    "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": "Comunidade · história em destaque"
+                },
+                {
+                  "title": "O valor de jogar junto, dentro e fora da quadra.",
+                  "text": "Experiências que conectam talentos e novas descobertas.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/sport.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes jogando basquete",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": "Esporte"
+                },
+                {
+                  "title": "Quando a imaginação ganha o palco.",
+                  "text": "Experiências que conectam talentos e novas descobertas.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/theatre.jpg",
+                    "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 25
+                  },
+                  "action": null,
+                  "eyebrow": "Cultura"
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "agenda",
+          "model_origin": "campus:agenda",
+          "show_contact_details": false,
+          "title": "Agenda",
+          "introduction": "Acompanhe os encontros e eventos publicados pela escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "publicacoes-agenda",
+              "kind": "agenda",
+              "title": "",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "noticias",
+          "model_origin": "campus:noticias",
+          "show_contact_details": false,
+          "title": "Notícias",
+          "introduction": "Confira as publicações e novidades da comunidade escolar.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "publicacoes-noticias",
+              "kind": "news",
+              "title": "",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "vivencias",
+          "model_origin": "campus:vivencias",
+          "show_contact_details": false,
+          "title": "Vivências",
+          "introduction": "Arte, movimento e convivência ampliam as formas de aprender e se expressar.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "vivencias",
+              "kind": "split",
+              "title": "Cada talento encontra seu espaço.",
+              "text": "Arte, movimento e convivência fazem parte de uma formação que valoriza muitas maneiras de ser.",
+              "layout": "spotlight",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/theatre.jpg",
+                "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 25
+              },
+              "items": [],
+              "eyebrow": "Cultura que aproxima",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "visita",
+          "model_origin": "campus:visita",
+          "show_contact_details": false,
+          "title": "Conheça a escola",
+          "introduction": "Conheça os espaços, converse sobre a proposta e compartilhe as perguntas da sua família.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "planejar-visita",
+              "kind": "steps",
+              "title": "Uma visita para conhecer e conversar.",
+              "text": "Escolher uma escola começa com boas perguntas. Converse com a equipe e conheça a proposta e os espaços.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Compartilhe suas perguntas",
+                  "text": "Conte a etapa escolar e o que sua família deseja conhecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Combine o melhor momento",
+                  "text": "Confirme a disponibilidade e as orientações com a secretaria.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conheça a escola de perto",
+                  "text": "Explore os espaços e converse sobre o acompanhamento dos estudantes.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "campus:contato",
+          "show_contact_details": true,
+          "title": "Contato",
+          "introduction": "Encontre os canais institucionais e comece uma conversa com a equipe da escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Vamos conversar.",
+              "text": "Perguntas sobre a proposta pedagógica, etapas de ensino ou visitas? Entre em contato pelos canais institucionais e conte como podemos ajudar sua família.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            },
+            {
+              "id": "duvidas",
+              "kind": "cards",
+              "title": "Como podemos ajudar?",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Conhecer a proposta",
+                  "text": "Tire dúvidas sobre o cotidiano e a aprendizagem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Planejar uma visita",
+                  "text": "Converse com a equipe sobre disponibilidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Falar com a secretaria",
+                  "text": "Solicite informações institucionais pelos canais oficiais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "familias": {
+    "theme": "horizon",
+    "headline": "Escola e família",
+    "introduction": "Matrículas, agenda e atendimento em um só lugar.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "standard",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "editorial",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "",
+      "hero_caption": "",
+      "eyebrow": "Famílias e comunidade",
+      "hero_image": {
+        "url": "/api/v1/public/website-model-assets/community.jpg",
+        "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+        "caption": "",
+        "focal_x": 50,
+        "focal_y": 50
+      },
+      "hero_gallery": [],
+      "primary_action": {
+        "label": "Matrículas",
+        "url": "/matriculas"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "A escola",
+          "url": "/escola"
+        },
+        {
+          "label": "Ensino",
+          "url": "/ensino"
+        },
+        {
+          "label": "Matrículas",
+          "url": "/matriculas"
+        },
+        {
+          "label": "Agenda",
+          "url": "/agenda"
+        },
+        {
+          "label": "Notícias",
+          "url": "/noticias"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "",
+      "sections": [
+        {
+          "id": "servicos",
+          "kind": "cards",
+          "title": "O que sua família precisa?",
+          "text": "",
+          "layout": "default",
+          "image": null,
+          "items": [
+            {
+              "title": "Matrículas",
+              "text": "Veja como se inscrever e acompanhar seu pedido.",
+              "image": null,
+              "action": {
+                "label": "Consultar orientações",
+                "url": "/matriculas"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "Agenda escolar",
+              "text": "Encontre os próximos eventos públicos.",
+              "image": null,
+              "action": {
+                "label": "Ver agenda",
+                "url": "/agenda"
+              },
+              "eyebrow": ""
+            },
+            {
+              "title": "Secretaria",
+              "text": "Consulte os canais da escola.",
+              "image": null,
+              "action": {
+                "label": "Ver contato",
+                "url": "/contato"
+              },
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "escola",
+          "model_origin": "familias:escola",
+          "title": "A escola",
+          "introduction": "Conheça a escola e converse com a equipe.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "apresentacao",
+              "kind": "split",
+              "title": "Uma visita à escola",
+              "text": "A secretaria pode orientar sua família sobre uma visita e sobre a proposta pedagógica.",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/library.jpg",
+                "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "",
+              "action": {
+                "label": "Falar com a secretaria",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "ensino",
+          "model_origin": "familias:ensino",
+          "title": "Ensino",
+          "introduction": "Encontre orientações para escolher a etapa de ensino.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "etapas",
+              "kind": "cards",
+              "title": "Para planejar o ano letivo",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Etapas e turnos",
+                  "text": "Consulte a equipe sobre as turmas e os horários oferecidos.",
+                  "image": null,
+                  "action": {
+                    "label": "Consultar a escola",
+                    "url": "/contato"
+                  },
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Ingresso e continuidade",
+                  "text": "Confira o caminho de inscrição e acompanhe as pendências.",
+                  "image": null,
+                  "action": {
+                    "label": "Ver matrículas",
+                    "url": "/matriculas"
+                  },
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "matriculas",
+          "model_origin": "familias:matriculas",
+          "title": "Matrículas",
+          "introduction": "Saiba como iniciar e acompanhar uma inscrição.",
+          "show_contact_details": false,
+          "show_family_links": true,
+          "published": true,
+          "sections": [
+            {
+              "id": "inscricao",
+              "kind": "cards",
+              "title": "Como funciona a matrícula",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Inicie a inscrição",
+                  "text": "Quando houver processo aberto, acesse a matrícula online e informe os dados da família.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Acompanhe a conferência",
+                  "text": "Consulte a inscrição para verificar os documentos e corrigir o que a secretaria solicitar.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Guarde o comprovante",
+                  "text": "Após a efetivação pela escola, consulte a situação e baixe o comprovante.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "agenda",
+          "model_origin": "familias:agenda",
+          "title": "Agenda",
+          "introduction": "Consulte os eventos que a escola publicou para a comunidade.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "eventos",
+              "kind": "agenda",
+              "title": "Agenda escolar",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "noticias",
+          "model_origin": "familias:noticias",
+          "title": "Notícias",
+          "introduction": "Leia as publicações da escola.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "mural",
+              "kind": "news",
+              "title": "Notícias da escola",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "familias:contato",
+          "title": "Contato",
+          "introduction": "Consulte os canais de atendimento da secretaria.",
+          "show_contact_details": true,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Atendimento às famílias",
+              "text": "Para tratar de uma inscrição, tenha em mãos o número do protocolo.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "atelier": {
+    "theme": "horizon",
+    "headline": "Uma escola que se faz em movimento.",
+    "introduction": "Ideias, encontros e experiências que ganham forma no cotidiano.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "atelier",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "editorial",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "Juntos, ampliamos possibilidades.",
+      "hero_caption": "Educar para a vida, em cada etapa.",
+      "eyebrow": "Institucional contemporâneo",
+      "hero_image": {
+        "url": "/api/v1/public/website-model-assets/theatre.jpg",
+        "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+        "caption": "",
+        "focal_x": 50,
+        "focal_y": 25
+      },
+      "hero_gallery": [
+        {
+          "url": "/api/v1/public/website-model-assets/lab.jpg",
+          "alt": "Investigar",
+          "caption": "Investigar",
+          "focal_x": 50,
+          "focal_y": 50
+        },
+        {
+          "url": "/api/v1/public/website-model-assets/community.jpg",
+          "alt": "Compartilhar",
+          "caption": "Compartilhar",
+          "focal_x": 50,
+          "focal_y": 50
+        }
+      ],
+      "primary_action": {
+        "label": "Agende uma visita",
+        "url": "/visita"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "A escola",
+          "url": "/escola"
+        },
+        {
+          "label": "Educação",
+          "url": "/educacao"
+        },
+        {
+          "label": "Espaços e vivências",
+          "url": "/espacos"
+        },
+        {
+          "label": "Projetos",
+          "url": "/projetos"
+        },
+        {
+          "label": "Conheça a escola",
+          "url": "/visita"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "Uma comunidade para aprender, crescer e descobrir o mundo.",
+      "sections": [
+        {
+          "id": "pilares",
+          "kind": "split",
+          "title": "Aprender é fazer, observar e compartilhar.",
+          "text": "Uma composição mais tátil para mostrar processos, pessoas e os detalhes que dão identidade à escola.",
+          "layout": "feature",
+          "image": {
+            "url": "/api/v1/public/website-model-assets/theatre.jpg",
+            "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+            "caption": "",
+            "focal_x": 50,
+            "focal_y": 25
+          },
+          "items": [],
+          "eyebrow": "Ateliê aberto",
+          "action": {
+            "label": "Ver projetos",
+            "url": "/educacao"
+          },
+          "visible": true
+        },
+        {
+          "id": "espacos",
+          "kind": "gallery",
+          "title": "Espaços para imaginar e construir.",
+          "text": "Ambientes que convidam à leitura, à criação e à convivência.",
+          "layout": "default",
+          "image": null,
+          "items": [
+            {
+              "title": "Laboratório de ideias",
+              "text": "",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/lab.jpg",
+                "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "action": null,
+              "eyebrow": ""
+            },
+            {
+              "title": "Biblioteca viva",
+              "text": "",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/library.jpg",
+                "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "action": null,
+              "eyebrow": ""
+            },
+            {
+              "title": "Pátio de encontros",
+              "text": "",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/community.jpg",
+                "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "action": null,
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "A escola por dentro",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "escola",
+          "model_origin": "atelier:escola",
+          "show_contact_details": false,
+          "title": "A escola",
+          "introduction": "Conheça os valores e as relações que dão sentido à nossa proposta de educação.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "escola",
+              "kind": "split",
+              "title": "Uma presença que se percebe nos detalhes.",
+              "text": "Escuta, tempo e intenção para acompanhar cada etapa.",
+              "layout": "quote",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/library.jpg",
+                "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [
+                {
+                  "title": "Observar. Perguntar. Fazer novamente.",
+                  "text": "Cada percurso merece espaço para acontecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "O jeito de estar junto",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "educacao",
+          "model_origin": "atelier:educacao",
+          "show_contact_details": false,
+          "title": "Educação",
+          "introduction": "Cada etapa traz novas perguntas, experiências e possibilidades de aprender.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "educacao",
+              "kind": "cards",
+              "title": "Projetos que ganham forma.",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Experimentar",
+                  "text": "Perguntas que viram protótipos, histórias e novas tentativas.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/lab.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Criar em companhia",
+                  "text": "A escola como espaço para fazer junto e aprender com o processo.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/community.jpg",
+                    "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Cuidar do entorno",
+                  "text": "Pequenas ações para observar e transformar o lugar onde vivemos.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/garden.jpg",
+                    "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Mãos, ideias e descobertas",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "espacos",
+          "model_origin": "atelier:espacos",
+          "show_contact_details": false,
+          "title": "Espaços e vivências",
+          "introduction": "Ambientes para explorar, criar e conviver fazem parte da jornada de aprendizagem.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "espacos",
+              "kind": "gallery",
+              "title": "Espaços para imaginar e construir.",
+              "text": "Ambientes que convidam à leitura, à criação e à convivência.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Laboratório de ideias",
+                  "text": "",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/lab.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Biblioteca viva",
+                  "text": "",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/library.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Pátio de encontros",
+                  "text": "",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/community.jpg",
+                    "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "A escola por dentro",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "projetos",
+          "model_origin": "atelier:projetos",
+          "show_contact_details": false,
+          "title": "Projetos",
+          "introduction": "Perguntas se transformam em experiências, ideias e descobertas compartilhadas.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "experiencias",
+              "kind": "cards",
+              "title": "Muitas maneiras de aprender.",
+              "text": "A curiosidade conecta o que aprendemos com o mundo ao nosso redor.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Investigar e experimentar",
+                  "text": "Perguntas e experiências aproximam ciência e cotidiano.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/lab.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Ler e imaginar",
+                  "text": "Histórias ampliam repertórios e maneiras de se expressar.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/library.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Criar e compartilhar",
+                  "text": "Arte e convivência fortalecem a expressão de cada estudante.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/theatre.jpg",
+                    "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 25
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "visita",
+          "model_origin": "atelier:visita",
+          "show_contact_details": false,
+          "title": "Conheça a escola",
+          "introduction": "Conheça os espaços, converse sobre a proposta e compartilhe as perguntas da sua família.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "planejar-visita",
+              "kind": "steps",
+              "title": "Uma visita para conhecer e conversar.",
+              "text": "Escolher uma escola começa com boas perguntas. Converse com a equipe e conheça a proposta e os espaços.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Compartilhe suas perguntas",
+                  "text": "Conte a etapa escolar e o que sua família deseja conhecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Combine o melhor momento",
+                  "text": "Confirme a disponibilidade e as orientações com a secretaria.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conheça a escola de perto",
+                  "text": "Explore os espaços e converse sobre o acompanhamento dos estudantes.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "atelier:contato",
+          "show_contact_details": true,
+          "title": "Contato",
+          "introduction": "Encontre os canais institucionais e comece uma conversa com a equipe da escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Vamos conversar.",
+              "text": "Perguntas sobre a proposta pedagógica, etapas de ensino ou visitas? Entre em contato pelos canais institucionais e conte como podemos ajudar sua família.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            },
+            {
+              "id": "duvidas",
+              "kind": "cards",
+              "title": "Como podemos ajudar?",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Conhecer a proposta",
+                  "text": "Tire dúvidas sobre o cotidiano e a aprendizagem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Planejar uma visita",
+                  "text": "Converse com a equipe sobre disponibilidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Falar com a secretaria",
+                  "text": "Solicite informações institucionais pelos canais oficiais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "rota": {
+    "theme": "editorial",
+    "headline": "A escola acontece em muitos caminhos.",
+    "introduction": "Acompanhe as etapas, as experiências e os próximos passos da comunidade.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "rota",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "editorial",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "Juntos, ampliamos possibilidades.",
+      "hero_caption": "Pequenos gestos. Grandes descobertas.",
+      "eyebrow": "Infância e descobertas",
+      "hero_image": {
+        "url": "/api/v1/public/website-model-assets/garden.jpg",
+        "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+        "caption": "",
+        "focal_x": 50,
+        "focal_y": 50
+      },
+      "hero_gallery": [
+        {
+          "url": "/api/v1/public/website-model-assets/preschool.jpg",
+          "alt": "Fotografia ilustrativa de infância: criança brincando com tinta. Senjuti Kundu / Unsplash. Não representa alunos desta escola.",
+          "caption": "Tempo para descobrir",
+          "focal_x": 50,
+          "focal_y": 50
+        },
+        {
+          "url": "/api/v1/public/website-model-assets/community.jpg",
+          "alt": "Aprender junto",
+          "caption": "Aprender junto",
+          "focal_x": 50,
+          "focal_y": 50
+        }
+      ],
+      "primary_action": {
+        "label": "Agende uma visita",
+        "url": "/visita"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "Nossa proposta",
+          "url": "/proposta"
+        },
+        {
+          "label": "Nossa rotina",
+          "url": "/rotina"
+        },
+        {
+          "label": "Famílias",
+          "url": "/familias"
+        },
+        {
+          "label": "Descobertas",
+          "url": "/descobertas"
+        },
+        {
+          "label": "Conheça a escola",
+          "url": "/visita"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "Uma comunidade para aprender, crescer e descobrir o mundo.",
+      "sections": [
+        {
+          "id": "jornada",
+          "kind": "steps",
+          "title": "Uma jornada com começo, percurso e descoberta.",
+          "text": "Uma leitura em sequência para apresentar o jeito de aprender da escola.",
+          "layout": "dates",
+          "image": null,
+          "items": [
+            {
+              "title": "Chegar",
+              "text": "Acolher perguntas, vínculos e diferentes histórias.",
+              "image": null,
+              "action": null,
+              "eyebrow": ""
+            },
+            {
+              "title": "Explorar",
+              "text": "Investigar o mundo com curiosidade e autonomia.",
+              "image": null,
+              "action": null,
+              "eyebrow": ""
+            },
+            {
+              "title": "Compartilhar",
+              "text": "Registrar, conversar e celebrar o que foi aprendido.",
+              "image": null,
+              "action": null,
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "Por onde começamos?",
+          "action": null,
+          "visible": true
+        },
+        {
+          "id": "rotina",
+          "kind": "split",
+          "title": "O cotidiano também ensina.",
+          "text": "Ritmos, encontros e experiências que tornam cada dia significativo.",
+          "layout": "spotlight",
+          "image": {
+            "url": "/api/v1/public/website-model-assets/garden.jpg",
+            "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+            "caption": "",
+            "focal_x": 50,
+            "focal_y": 50
+          },
+          "items": [
+            {
+              "title": "Tempo para descobrir",
+              "text": "Brincadeiras, aulas e projetos em movimento.",
+              "image": null,
+              "action": null,
+              "eyebrow": ""
+            }
+          ],
+          "eyebrow": "No dia a dia",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "proposta",
+          "model_origin": "rota:proposta",
+          "show_contact_details": false,
+          "title": "Nossa proposta",
+          "introduction": "Cuidado, curiosidade e autonomia: um olhar atento para cada etapa da infância.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "jornada",
+              "kind": "steps",
+              "title": "Uma jornada com começo, percurso e descoberta.",
+              "text": "Uma leitura em sequência para apresentar o jeito de aprender da escola.",
+              "layout": "dates",
+              "image": null,
+              "items": [
+                {
+                  "title": "Chegar",
+                  "text": "Acolher perguntas, vínculos e diferentes histórias.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Explorar",
+                  "text": "Investigar o mundo com curiosidade e autonomia.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Compartilhar",
+                  "text": "Registrar, conversar e celebrar o que foi aprendido.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Por onde começamos?",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "rotina",
+          "model_origin": "rota:rotina",
+          "show_contact_details": false,
+          "title": "Nossa rotina",
+          "introduction": "Entre brincadeiras, encontros e descobertas, o cotidiano ganha significado.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "rotina",
+              "kind": "split",
+              "title": "O cotidiano também ensina.",
+              "text": "Ritmos, encontros e experiências que tornam cada dia significativo.",
+              "layout": "spotlight",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/garden.jpg",
+                "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [
+                {
+                  "title": "Tempo para descobrir",
+                  "text": "Brincadeiras, aulas e projetos em movimento.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "No dia a dia",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "familias",
+          "model_origin": "rota:familias",
+          "show_contact_details": false,
+          "title": "Famílias",
+          "introduction": "O diálogo entre família e escola fortalece vínculos e acompanha cada nova conquista.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "familias",
+              "kind": "cards",
+              "title": "Família e escola no mesmo caminho.",
+              "text": "Informação clara e conversa próxima para acompanhar cada etapa.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Acompanhar",
+                  "text": "Receber orientações e participar das conversas.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Perguntar",
+                  "text": "Encontrar a equipe e combinar os próximos passos.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Parceria",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "descobertas",
+          "model_origin": "rota:descobertas",
+          "show_contact_details": false,
+          "title": "Descobertas",
+          "introduction": "Arte, leitura e investigação abrem caminhos para conhecer o mundo.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "experiencias",
+              "kind": "cards",
+              "title": "Descobrir o mundo brincando.",
+              "text": "Pequenos gestos, encontros e experiências que ampliam a curiosidade.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Brincar e imaginar",
+                  "text": "Brincadeiras convidam a criar histórias, explorar materiais e experimentar novas possibilidades.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/preschool.jpg",
+                    "alt": "Fotografia ilustrativa de infância: criança brincando com tinta. Senjuti Kundu / Unsplash. Não representa alunos desta escola.",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Explorar a natureza",
+                  "text": "Observar plantas, cores e texturas desperta perguntas e o cuidado com o mundo.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/garden.jpg",
+                    "alt": "Ilustração gerada por IA: grupo cultivando uma horta",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conviver e compartilhar",
+                  "text": "Encontros, escuta e descobertas em companhia fortalecem os primeiros vínculos.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/community.jpg",
+                    "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "visita",
+          "model_origin": "rota:visita",
+          "show_contact_details": false,
+          "title": "Conheça a escola",
+          "introduction": "Conheça os espaços, converse sobre a proposta e compartilhe as perguntas da sua família.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "planejar-visita",
+              "kind": "steps",
+              "title": "Uma visita para conhecer e conversar.",
+              "text": "Escolher uma escola começa com boas perguntas. Converse com a equipe e conheça a proposta e os espaços.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Compartilhe suas perguntas",
+                  "text": "Conte a etapa escolar e o que sua família deseja conhecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Combine o melhor momento",
+                  "text": "Confirme a disponibilidade e as orientações com a secretaria.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conheça a escola de perto",
+                  "text": "Explore os espaços e converse sobre o acompanhamento dos estudantes.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "rota:contato",
+          "show_contact_details": true,
+          "title": "Contato",
+          "introduction": "Encontre os canais institucionais e comece uma conversa com a equipe da escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Vamos conversar.",
+              "text": "Perguntas sobre a proposta pedagógica, etapas de ensino ou visitas? Entre em contato pelos canais institucionais e conte como podemos ajudar sua família.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            },
+            {
+              "id": "duvidas",
+              "kind": "cards",
+              "title": "Como podemos ajudar?",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Conhecer a proposta",
+                  "text": "Tire dúvidas sobre o cotidiano e a aprendizagem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Planejar uma visita",
+                  "text": "Converse com a equipe sobre disponibilidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Falar com a secretaria",
+                  "text": "Solicite informações institucionais pelos canais oficiais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "nucleo": {
+    "theme": "campus",
+    "headline": "A vida escolar em um só lugar.",
+    "introduction": "Histórias, encontros e projetos que aproximam a comunidade.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "nucleo",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "inherit",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "",
+      "hero_caption": "",
+      "eyebrow": "Vida escolar",
+      "hero_image": {
+        "url": "/api/v1/public/website-model-assets/community.jpg",
+        "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+        "caption": "",
+        "focal_x": 50,
+        "focal_y": 50
+      },
+      "hero_gallery": [
+        {
+          "url": "/api/v1/public/website-model-assets/lab.jpg",
+          "alt": "Projetos em movimento",
+          "caption": "Projetos em movimento",
+          "focal_x": 50,
+          "focal_y": 50
+        },
+        {
+          "url": "/api/v1/public/website-model-assets/sport.jpg",
+          "alt": "Vida escolar",
+          "caption": "Vida escolar",
+          "focal_x": 50,
+          "focal_y": 50
+        }
+      ],
+      "primary_action": {
+        "label": "Agende uma visita",
+        "url": "/visita"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "Histórias da escola",
+          "url": "/historias"
+        },
+        {
+          "label": "Agenda",
+          "url": "/agenda"
+        },
+        {
+          "label": "Notícias",
+          "url": "/noticias"
+        },
+        {
+          "label": "Vivências",
+          "url": "/vivencias"
+        },
+        {
+          "label": "Conheça a escola",
+          "url": "/visita"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "Uma comunidade para aprender, crescer e descobrir o mundo.",
+      "sections": [
+        {
+          "id": "historias",
+          "kind": "news",
+          "title": "Notícias da escola",
+          "text": "",
+          "layout": "magazine",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": {
+            "label": "Todas as notícias",
+            "url": "/noticias"
+          },
+          "visible": true
+        },
+        {
+          "id": "agenda",
+          "kind": "agenda",
+          "title": "Na agenda",
+          "text": "",
+          "layout": "default",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": {
+            "label": "Consultar agenda",
+            "url": "/agenda"
+          },
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "historias",
+          "model_origin": "nucleo:historias",
+          "show_contact_details": false,
+          "title": "Histórias da escola",
+          "introduction": "Encontros e experiências que aproximam as pessoas e dão vida à comunidade escolar.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "historias",
+              "kind": "cards",
+              "title": "O que está acontecendo na escola.",
+              "text": "",
+              "layout": "magazine",
+              "image": null,
+              "items": [
+                {
+                  "title": "Uma comunidade em movimento",
+                  "text": "Histórias e experiências que merecem ser compartilhadas.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/community.jpg",
+                    "alt": "Ilustração gerada por IA: encontro de famílias na escola",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Projetos que aproximam",
+                  "text": "Ideias que saem da sala e encontram o mundo.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/lab.jpg",
+                    "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 50
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Cultura para participar",
+                  "text": "Arte, esporte e convivência no cotidiano.",
+                  "image": {
+                    "url": "/api/v1/public/website-model-assets/theatre.jpg",
+                    "alt": "Ilustração gerada por IA: grupo em apresentação teatral",
+                    "caption": "",
+                    "focal_x": 50,
+                    "focal_y": 25
+                  },
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "Em destaque",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "agenda",
+          "model_origin": "nucleo:agenda",
+          "show_contact_details": false,
+          "title": "Agenda",
+          "introduction": "Acompanhe os encontros e eventos publicados pela escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "publicacoes-agenda",
+              "kind": "agenda",
+              "title": "",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "noticias",
+          "model_origin": "nucleo:noticias",
+          "show_contact_details": false,
+          "title": "Notícias",
+          "introduction": "Confira as publicações e novidades da comunidade escolar.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "publicacoes-noticias",
+              "kind": "news",
+              "title": "",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "vivencias",
+          "model_origin": "nucleo:vivencias",
+          "show_contact_details": false,
+          "title": "Vivências",
+          "introduction": "Arte, movimento e convivência ampliam as formas de aprender e se expressar.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "vivencias",
+              "kind": "split",
+              "title": "Uma escola feita de participação.",
+              "text": "Descubra como estudantes, famílias e educadores constroem juntos a vida escolar.",
+              "layout": "feature",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/sport.jpg",
+                "alt": "Ilustração gerada por IA: estudantes jogando basquete",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "Comunidade",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "visita",
+          "model_origin": "nucleo:visita",
+          "show_contact_details": false,
+          "title": "Conheça a escola",
+          "introduction": "Conheça os espaços, converse sobre a proposta e compartilhe as perguntas da sua família.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "planejar-visita",
+              "kind": "steps",
+              "title": "Uma visita para conhecer e conversar.",
+              "text": "Escolher uma escola começa com boas perguntas. Converse com a equipe e conheça a proposta e os espaços.",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Compartilhe suas perguntas",
+                  "text": "Conte a etapa escolar e o que sua família deseja conhecer.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Combine o melhor momento",
+                  "text": "Confirme a disponibilidade e as orientações com a secretaria.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Conheça a escola de perto",
+                  "text": "Explore os espaços e converse sobre o acompanhamento dos estudantes.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": {
+                "label": "Converse com a equipe",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "nucleo:contato",
+          "show_contact_details": true,
+          "title": "Contato",
+          "introduction": "Encontre os canais institucionais e comece uma conversa com a equipe da escola.",
+          "published": true,
+          "image": null,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Vamos conversar.",
+              "text": "Perguntas sobre a proposta pedagógica, etapas de ensino ou visitas? Entre em contato pelos canais institucionais e conte como podemos ajudar sua família.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            },
+            {
+              "id": "duvidas",
+              "kind": "cards",
+              "title": "Como podemos ajudar?",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Conhecer a proposta",
+                  "text": "Tire dúvidas sobre o cotidiano e a aprendizagem.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Planejar uma visita",
+                  "text": "Converse com a equipe sobre disponibilidade.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Falar com a secretaria",
+                  "text": "Solicite informações institucionais pelos canais oficiais.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "praca": {
+    "theme": "horizon",
+    "headline": "Como podemos ajudar sua família?",
+    "introduction": "Consulte as matrículas, acompanhe as notícias e encontre a secretaria.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "praca",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "inherit",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "",
+      "hero_caption": "",
+      "eyebrow": "",
+      "hero_image": null,
+      "hero_gallery": [],
+      "primary_action": {
+        "label": "Matrículas",
+        "url": "/matriculas"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "A escola",
+          "url": "/escola"
+        },
+        {
+          "label": "Ensino",
+          "url": "/ensino"
+        },
+        {
+          "label": "Matrículas",
+          "url": "/matriculas"
+        },
+        {
+          "label": "Agenda",
+          "url": "/agenda"
+        },
+        {
+          "label": "Notícias",
+          "url": "/noticias"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "",
+      "sections": [
+        {
+          "id": "mural",
+          "kind": "news",
+          "title": "Mural da escola",
+          "text": "",
+          "layout": "default",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        },
+        {
+          "id": "calendario",
+          "kind": "agenda",
+          "title": "Próximos encontros",
+          "text": "",
+          "layout": "default",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "escola",
+          "model_origin": "praca:escola",
+          "title": "A escola",
+          "introduction": "Conheça a escola e converse com a equipe.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "apresentacao",
+              "kind": "split",
+              "title": "Uma visita à escola",
+              "text": "A secretaria pode orientar sua família sobre uma visita e sobre a proposta pedagógica.",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/library.jpg",
+                "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "",
+              "action": {
+                "label": "Falar com a secretaria",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "ensino",
+          "model_origin": "praca:ensino",
+          "title": "Ensino",
+          "introduction": "Encontre orientações para escolher a etapa de ensino.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "etapas",
+              "kind": "cards",
+              "title": "Para planejar o ano letivo",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Etapas e turnos",
+                  "text": "Consulte a equipe sobre as turmas e os horários oferecidos.",
+                  "image": null,
+                  "action": {
+                    "label": "Consultar a escola",
+                    "url": "/contato"
+                  },
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Ingresso e continuidade",
+                  "text": "Confira o caminho de inscrição e acompanhe as pendências.",
+                  "image": null,
+                  "action": {
+                    "label": "Ver matrículas",
+                    "url": "/matriculas"
+                  },
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "matriculas",
+          "model_origin": "praca:matriculas",
+          "title": "Matrículas",
+          "introduction": "Saiba como iniciar e acompanhar uma inscrição.",
+          "show_contact_details": false,
+          "show_family_links": true,
+          "published": true,
+          "sections": [
+            {
+              "id": "inscricao",
+              "kind": "cards",
+              "title": "Como funciona a matrícula",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Inicie a inscrição",
+                  "text": "Quando houver processo aberto, acesse a matrícula online e informe os dados da família.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Acompanhe a conferência",
+                  "text": "Consulte a inscrição para verificar os documentos e corrigir o que a secretaria solicitar.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Guarde o comprovante",
+                  "text": "Após a efetivação pela escola, consulte a situação e baixe o comprovante.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "agenda",
+          "model_origin": "praca:agenda",
+          "title": "Agenda",
+          "introduction": "Consulte os eventos que a escola publicou para a comunidade.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "eventos",
+              "kind": "agenda",
+              "title": "Agenda escolar",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "noticias",
+          "model_origin": "praca:noticias",
+          "title": "Notícias",
+          "introduction": "Leia as publicações da escola.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "mural",
+              "kind": "news",
+              "title": "Notícias da escola",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "praca:contato",
+          "title": "Contato",
+          "introduction": "Consulte os canais de atendimento da secretaria.",
+          "show_contact_details": true,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Atendimento às famílias",
+              "text": "Para tratar de uma inscrição, tenha em mãos o número do protocolo.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "caderno": {
+    "theme": "horizon",
+    "headline": "Por dentro das descobertas",
+    "introduction": "Um caderno aberto para conhecer projetos, acompanhar encontros e ler as histórias da escola.",
+    "about": "",
+    "notice": "",
+    "design": {
+      "composition_version": 2,
+      "direction": "caderno",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "inherit",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "",
+      "hero_caption": "",
+      "eyebrow": "",
+      "hero_image": {
+        "url": "/api/v1/public/website-model-assets/lab.jpg",
+        "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+        "caption": "",
+        "focal_x": 50,
+        "focal_y": 50
+      },
+      "hero_gallery": [],
+      "primary_action": {
+        "label": "Conhecer os projetos",
+        "url": "/projetos"
+      },
+      "secondary_action": null,
+      "menu": [
+        {
+          "label": "A escola",
+          "url": "/escola"
+        },
+        {
+          "label": "Projetos",
+          "url": "/projetos"
+        },
+        {
+          "label": "Matrículas",
+          "url": "/matriculas"
+        },
+        {
+          "label": "Agenda",
+          "url": "/agenda"
+        },
+        {
+          "label": "Notícias",
+          "url": "/noticias"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "",
+      "sections": [
+        {
+          "id": "leituras",
+          "kind": "split",
+          "title": "Do projeto ao registro",
+          "text": "Conheça o percurso de uma investigação em sala.",
+          "layout": "default",
+          "image": {
+            "url": "/api/v1/public/website-model-assets/library.jpg",
+            "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+            "caption": "",
+            "focal_x": 50,
+            "focal_y": 50
+          },
+          "items": [],
+          "eyebrow": "",
+          "action": {
+            "label": "Explorar o caderno",
+            "url": "/projetos"
+          },
+          "visible": true
+        },
+        {
+          "id": "publicacoes",
+          "kind": "news",
+          "title": "Registros recentes",
+          "text": "",
+          "layout": "default",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": null,
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "escola",
+          "model_origin": "caderno:escola",
+          "title": "A escola",
+          "introduction": "Conheça a escola e converse com a equipe.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "apresentacao",
+              "kind": "split",
+              "title": "Uma visita à escola",
+              "text": "A secretaria pode orientar sua família sobre uma visita e sobre a proposta pedagógica.",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/library.jpg",
+                "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "",
+              "action": {
+                "label": "Falar com a secretaria",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "projetos",
+          "model_origin": "caderno:projetos",
+          "title": "Projetos",
+          "introduction": "Conheça os temas que mobilizam nossa comunidade.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "percurso",
+              "kind": "steps",
+              "title": "Como nasce um projeto",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Perguntar",
+                  "text": "A turma reúne perguntas sobre o tema.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Investigar",
+                  "text": "Estudantes registram observações e conversam sobre as descobertas.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Compartilhar",
+                  "text": "As conclusões ganham forma em apresentações e registros.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "matriculas",
+          "model_origin": "caderno:matriculas",
+          "title": "Matrículas",
+          "introduction": "Saiba como iniciar e acompanhar uma inscrição.",
+          "show_contact_details": false,
+          "show_family_links": true,
+          "published": true,
+          "sections": [
+            {
+              "id": "inscricao",
+              "kind": "cards",
+              "title": "Como funciona a matrícula",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Inicie a inscrição",
+                  "text": "Quando houver processo aberto, acesse a matrícula online e informe os dados da família.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Acompanhe a conferência",
+                  "text": "Consulte a inscrição para verificar os documentos e corrigir o que a secretaria solicitar.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Guarde o comprovante",
+                  "text": "Após a efetivação pela escola, consulte a situação e baixe o comprovante.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "agenda",
+          "model_origin": "caderno:agenda",
+          "title": "Agenda",
+          "introduction": "Consulte os eventos que a escola publicou para a comunidade.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "eventos",
+              "kind": "agenda",
+              "title": "Agenda escolar",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "noticias",
+          "model_origin": "caderno:noticias",
+          "title": "Notícias",
+          "introduction": "Leia as publicações da escola.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "mural",
+              "kind": "news",
+              "title": "Notícias da escola",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "caderno:contato",
+          "title": "Contato",
+          "introduction": "Consulte os canais de atendimento da secretaria.",
+          "show_contact_details": true,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Atendimento às famílias",
+              "text": "Para tratar de uma inscrição, tenha em mãos o número do protocolo.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "revista": {
+    "theme": "horizon",
+    "headline": "A primeira volta do robô",
+    "introduction": "Da ideia ao primeiro movimento, uma turma descobre como dar vida a um carrinho com motores, fios e algumas linhas de código.",
+    "about": "",
+    "notice": "Quer conhecer a escola? Agende uma visita com a secretaria.",
+    "design": {
+      "composition_version": 2,
+      "direction": "revista",
+      "demonstration": true,
+      "configured": true,
+      "heading_style": "editorial",
+      "header_sticky": false,
+      "mobile_actions": false,
+      "topline": "",
+      "hero_caption": "",
+      "eyebrow": "Projeto em destaque",
+      "hero_image": {
+        "url": "/api/v1/public/website-model-assets/lab.jpg",
+        "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+        "caption": "",
+        "focal_x": 50,
+        "focal_y": 50
+      },
+      "hero_gallery": [],
+      "primary_action": {
+        "label": "Conheça o projeto",
+        "url": "/ensino"
+      },
+      "secondary_action": {
+        "label": "Agendar uma visita",
+        "url": "/contato"
+      },
+      "menu": [
+        {
+          "label": "A escola",
+          "url": "/escola"
+        },
+        {
+          "label": "Projetos",
+          "url": "/ensino"
+        },
+        {
+          "label": "Matrículas",
+          "url": "/matriculas"
+        },
+        {
+          "label": "Agenda",
+          "url": "/agenda"
+        },
+        {
+          "label": "Notícias",
+          "url": "/noticias"
+        },
+        {
+          "label": "Contato",
+          "url": "/contato"
+        }
+      ],
+      "footer_text": "",
+      "sections": [
+        {
+          "id": "noticias",
+          "kind": "news",
+          "title": "Notícias da escola",
+          "text": "",
+          "layout": "default",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": {
+            "label": "Todas as notícias",
+            "url": "/noticias"
+          },
+          "visible": true
+        },
+        {
+          "id": "agenda",
+          "kind": "agenda",
+          "title": "Agenda",
+          "text": "",
+          "layout": "default",
+          "image": null,
+          "items": [],
+          "eyebrow": "",
+          "action": {
+            "label": "Ver agenda",
+            "url": "/agenda"
+          },
+          "visible": true
+        }
+      ],
+      "pages": [
+        {
+          "slug": "escola",
+          "model_origin": "revista:escola",
+          "title": "A escola",
+          "introduction": "Conheça a escola e converse com a equipe.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "apresentacao",
+              "kind": "split",
+              "title": "Uma visita à escola",
+              "text": "A secretaria pode orientar sua família sobre uma visita e sobre a proposta pedagógica.",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/library.jpg",
+                "alt": "Ilustração gerada por IA: estudantes compartilhando uma leitura",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "",
+              "action": {
+                "label": "Falar com a secretaria",
+                "url": "/contato"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "ensino",
+          "model_origin": "revista:ensino",
+          "title": "Robótica em sala de aula",
+          "introduction": "Como fazer um carrinho dar a volta na pista? A pergunta reuniu matemática, programação e trabalho em equipe.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "oficina",
+              "kind": "split",
+              "title": "Do desenho à pista",
+              "text": "Em pequenos grupos, a turma desenhou o percurso e montou o circuito. Para fazer cada curva, foi preciso ajustar a velocidade das rodas e testar de novo.",
+              "layout": "default",
+              "image": {
+                "url": "/api/v1/public/website-model-assets/lab.jpg",
+                "alt": "Ilustração gerada por IA: estudantes construindo um circuito",
+                "caption": "",
+                "focal_x": 50,
+                "focal_y": 50
+              },
+              "items": [],
+              "eyebrow": "",
+              "action": {
+                "label": "Conheça a escola",
+                "url": "/escola"
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "matriculas",
+          "model_origin": "revista:matriculas",
+          "title": "Matrículas",
+          "introduction": "Saiba como iniciar e acompanhar uma inscrição.",
+          "show_contact_details": false,
+          "show_family_links": true,
+          "published": true,
+          "sections": [
+            {
+              "id": "inscricao",
+              "kind": "cards",
+              "title": "Como funciona a matrícula",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [
+                {
+                  "title": "Inicie a inscrição",
+                  "text": "Quando houver processo aberto, acesse a matrícula online e informe os dados da família.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Acompanhe a conferência",
+                  "text": "Consulte a inscrição para verificar os documentos e corrigir o que a secretaria solicitar.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                },
+                {
+                  "title": "Guarde o comprovante",
+                  "text": "Após a efetivação pela escola, consulte a situação e baixe o comprovante.",
+                  "image": null,
+                  "action": null,
+                  "eyebrow": ""
+                }
+              ],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "agenda",
+          "model_origin": "revista:agenda",
+          "title": "Agenda",
+          "introduction": "Consulte os eventos que a escola publicou para a comunidade.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "eventos",
+              "kind": "agenda",
+              "title": "Agenda escolar",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "noticias",
+          "model_origin": "revista:noticias",
+          "title": "Notícias",
+          "introduction": "Leia as publicações da escola.",
+          "show_contact_details": false,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "mural",
+              "kind": "news",
+              "title": "Notícias da escola",
+              "text": "",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "slug": "contato",
+          "model_origin": "revista:contato",
+          "title": "Contato",
+          "introduction": "Consulte os canais de atendimento da secretaria.",
+          "show_contact_details": true,
+          "show_family_links": false,
+          "published": true,
+          "sections": [
+            {
+              "id": "atendimento",
+              "kind": "text",
+              "title": "Atendimento às famílias",
+              "text": "Para tratar de uma inscrição, tenha em mãos o número do protocolo.",
+              "layout": "default",
+              "image": null,
+              "items": [],
+              "eyebrow": "",
+              "action": null,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
