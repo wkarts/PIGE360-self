@@ -260,7 +260,9 @@ def auto_sign_issued_document(db, issued, actor_id, request):
     source = _read_verified(latest_signed_file(db,issued))
     try:
         field = issued.snapshot.get('institutional_signature_field') or f'Escola_{issued.id.replace("-", "")[:16]}'
-        signed = sign_pdf_pfx(source, pfx, password, field)
+        stamp = issued.snapshot.get('school_stamp')
+        signed = (sign_pdf_pfx(source, pfx, password, field, school_stamp=stamp)
+                  if stamp else sign_pdf_pfx(source, pfx, password, field))
     except InvalidPdfSignature as exc:
         fail(409, f'Não foi possível assinar com A1: {exc}')
     return _store_revision(db, issued, signed, actor_id, request, source='company_a1',
@@ -453,48 +455,57 @@ def disable_a1(db: DB, user: Actor, school: Scope, request: Request):
     return {'configured': False}
 
 
-@router.get('/issued-documents/signatures/pending')
-def pending_signatures(db: DB, user: Actor, school: Scope,
-                       limit: int = 30, offset: int = 0):
-    require(user, 'documents.validate')
+def _signature_queue(db, school_id, status, limit, offset, q, academic_year_id):
+    """Use the same school, year and search constraints for the count and the page."""
     if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
         fail(422, 'Paginação inválida.')
-    superseded=superseded_contract_filter(school.id)
-    filters = (m.IssuedDocument.school_id == school.id,
-               m.IssuedDocument.signature_status == 'pending_validation',~superseded)
-    total = db.scalar(select(func.count()).select_from(m.IssuedDocument).where(*filters))
-    rows = db.execute(select(m.IssuedDocument, m.Person.name).join(
-        m.Student, m.Student.id == m.IssuedDocument.student_id
-    ).join(m.Person, m.Person.id == m.Student.person_id).where(*filters).order_by(
-        m.IssuedDocument.created_at.desc(), m.IssuedDocument.id.desc()
-    ).limit(limit).offset(offset)).all()
-    return {'items': [{
-        'document_id': doc.id, 'student_id': doc.student_id, 'student_name': name,
-        'enrollment_id': doc.enrollment_id, 'kind': doc.kind,
-        'signature_status': doc.signature_status,
-        'file_id': _latest(db, doc).file_id,
-        'created_at': doc.created_at.isoformat(),
-    } for doc, name in rows], 'total': total, 'limit': limit, 'offset': offset}
+    if len(q) > 160 or len(academic_year_id) > 64:
+        fail(422, 'Filtro de assinatura inválido.')
+    doc, student, person, enrollment = m.IssuedDocument, m.Student, m.Person, m.Enrollment
+    stmt = (
+        select(doc, person.name, enrollment.number)
+        .join(student, student.id == doc.student_id)
+        .join(person, person.id == student.person_id)
+        .outerjoin(enrollment, (enrollment.id == doc.enrollment_id)
+                   & (enrollment.school_id == school_id) & (enrollment.student_id == student.id))
+        .where(doc.school_id == school_id, student.school_id == school_id, person.school_id == school_id,
+               doc.signature_status == status, doc.history_removed_at.is_(None),
+               ~superseded_contract_filter(school_id))
+    )
+    if academic_year_id:
+        stmt = stmt.where(enrollment.academic_year_id == academic_year_id)
+    if q.strip():
+        stmt = stmt.where(or_(*(field.icontains(q.strip(), autoescape=True)
+                                for field in (person.name, student.number, enrollment.number))))
+    total = db.scalar(stmt.with_only_columns(func.count(), maintain_column_froms=True))
+    items = []
+    for item, name, number in db.execute(stmt.order_by(
+            doc.created_at.desc(), doc.id.desc()).limit(limit).offset(offset)):
+        unsigned = status == 'unsigned'
+        items.append({
+            'document_id': item.id, 'student_name': name, 'kind': item.kind,
+            'enrollment_id': item.enrollment_id, 'student_id': item.student_id,
+            'enrollment_number': number, 'template_name': item.snapshot.get('template_name', ''),
+            'file_id': item.file_id if unsigned else _latest(db, item).file_id,
+            'signature_status': item.signature_status,
+            **({'applicant_first': applicant_first(item)} if unsigned else {}),
+            'created_at': item.created_at.isoformat(),
+        })
+    return {'items': items, 'total': total, 'limit': limit, 'offset': offset}
+
+
+@router.get('/issued-documents/signatures/pending')
+def pending_signatures(db: DB, user: Actor, school: Scope, limit: int = 30, offset: int = 0,
+                       q: str = '', academic_year_id: str = ''):
+    require(user, 'documents.validate')
+    return _signature_queue(db, school.id, 'pending_validation', limit, offset, q, academic_year_id)
 
 
 @router.get('/issued-documents/signatures/unsigned')
-def unsigned_documents(db: DB, user: Actor, school: Scope, limit: int = 30, offset: int = 0):
+def unsigned_documents(db: DB, user: Actor, school: Scope, limit: int = 30, offset: int = 0,
+                       q: str = '', academic_year_id: str = ''):
     require(user, 'documents.read')
-    if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
-        fail(422, 'Paginação inválida.')
-    filters = (m.IssuedDocument.school_id == school.id,
-               m.IssuedDocument.signature_status == 'unsigned',~superseded_contract_filter(school.id))
-    total = db.scalar(select(func.count()).select_from(m.IssuedDocument).where(*filters))
-    rows = db.execute(select(m.IssuedDocument, m.Person.name).join(
-        m.Student, m.Student.id == m.IssuedDocument.student_id).join(
-        m.Person, m.Person.id == m.Student.person_id).where(*filters).order_by(
-        m.IssuedDocument.created_at.desc(), m.IssuedDocument.id.desc()).limit(limit).offset(offset)).all()
-    return {'items': [{'document_id': doc.id, 'student_name': name, 'kind': doc.kind,
-                      'enrollment_id': doc.enrollment_id, 'student_id': doc.student_id,
-                      'file_id': doc.file_id, 'signature_status': doc.signature_status,
-                      'applicant_first': applicant_first(doc),
-                      'created_at': doc.created_at.isoformat()} for doc, name in rows],
-            'total': total, 'limit': limit, 'offset': offset}
+    return _signature_queue(db, school.id, 'unsigned', limit, offset, q, academic_year_id)
 
 
 @router.post('/issued-documents/{document_id}/sign/a1')

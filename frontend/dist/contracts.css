@@ -320,3 +320,19 @@ body:has(.workspace .contracts.is-editing) > button.argws-launcher{display:none}
 @media (max-height:460px){
   .workspace .main-column:has(.main-content > .contracts.is-editing) > .work-tabs{display:none}
 }
+
+.contract-editor-bar .contract-word-export{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 8px;color:var(--ink);background:transparent;
+  border:0;border-radius:7px;flex:none;min-height:36px;font-size:13px;font-weight:600;cursor:pointer
+}
+.contract-editor .contract-import-alert{font-size:12px;min-height:25px;max-height:15dvh;overflow:auto;padding:4px 14px;background:#fff8e9;color:#65491c}
+.contract-editor .contract-import-alert summary{cursor:pointer}
+.contract-editor .contract-import-alert p{margin:.25rem 0}
+.contract-editor .contract-required{font-size:12px;min-height:32px;padding:4px 8px}
+@container contracts (max-width:1015px){
+  .contract-editor-bar .contract-word-export span,.contract-editor-bar .contract-word-import span{display:none}
+}
+@container contracts (max-width:760px){
+  .contract-editor-bar{grid-template-columns:32px minmax(0,1fr) auto auto auto}
+  .contract-editor-bar .contract-word-export{justify-content:center;width:35px;padding:4px;min-height:40px}
+}

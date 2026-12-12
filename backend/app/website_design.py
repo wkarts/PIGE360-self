@@ -5,6 +5,7 @@ from typing import Literal
 from urllib.parse import unquote, urlsplit
 from pydantic import Field, field_validator, model_validator
 from .schemas import Input
+from .website_marketing import WebsiteMarketing, public_marketing
 
 
 def safe_url(value: str, image: bool = False) -> str:
@@ -122,6 +123,11 @@ def action_urls(value):
 def public_design(design):
     if not design:return {}
     value=dict(design)
+    # Old publications can still contain this editor-only flag.
+    value.pop('demonstration', None)
+    marketing = public_marketing(value.pop('marketing', None))
+    if marketing:
+        value['marketing'] = marketing
     if 'sections' in value:value['sections']=[section for section in value['sections'] if section.get('visible',True)]
     if 'pages' in value:
         value['pages']=[{**page,'sections':[section for section in page.get('sections',[]) if section.get('visible',True)]} for page in value['pages'] if page.get('published',True)]
@@ -170,6 +176,7 @@ class WebsiteDesign(Input):
     menu: list[WebsiteLink] = Field(default_factory=list, max_length=8)
     footer_text: str = Field(default='', max_length=500)
     show_cnpj: bool = Field(default=False, strict=True)
+    marketing: WebsiteMarketing = Field(default_factory=WebsiteMarketing)
     sections: list[WebsiteSection] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode='after')

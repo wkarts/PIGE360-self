@@ -67,6 +67,22 @@
 }
 .asas-cover .hero-copy:has(.asas-lettering) h1 { margin-bottom:.03em }
 .asas-script { font-size:0; letter-spacing:0 }
+@font-face {
+  font-family:'Caveat Asas'; font-weight:700; font-style:normal; font-display:swap;
+  src:url('/api/v1/public/website-model-assets/caveat-bold.woff2') format('woff2');
+}
+.asas-highlight {
+  display:block; position:relative; width:fit-content; max-width:100%; color:var(--sun);
+  font:700 1.08em/.99 'Caveat Asas',cursive; letter-spacing:normal; overflow-wrap:anywhere;
+  transform:rotate(-4deg); transform-origin:center; margin:.08em 0 .52em;
+}
+.asas-highlight.asas-long { transform:none; font-size:.9em }
+.asas-highlight::before,.asas-highlight::after {
+  content:""; position:absolute; left:6%; bottom:-.23em; width:92%; height:.12em;
+  border-top:.056em solid currentColor; border-radius:100% 12% 0 0; pointer-events:none;
+}
+.asas-highlight::after { left:16%; width:78%; bottom:-.275em; transform:rotate(-.9deg) }
+@media print { .asas-highlight { color:inherit; transform:none } }
 .asas-stages legend, .asas-stages input {
   position:absolute; width:1px; height:1px; margin:-1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
 }

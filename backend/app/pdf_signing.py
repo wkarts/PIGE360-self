@@ -46,7 +46,49 @@ def trust_roots(directory: Path | None) -> list[x509.Certificate]:
     return result
 
 
-def sign_pdf_pfx(source: bytes, pfx: bytes, password: str, field_name: str) -> bytes:
+def signature_style(text):
+    """Tipografia PDF padrão, sem arquivos de fonte externos ou logotipo de terceiros."""
+    from pyhanko.pdf_utils.font.basic import SimpleFontEngineFactory
+    from pyhanko.pdf_utils.layout import AxisAlignment, SimpleBoxLayoutRule
+    from pyhanko.pdf_utils.text import TextBoxStyle
+    from pyhanko.stamp import TextStampStyle
+
+    return TextStampStyle(
+        border_width=0, stamp_text=text, timestamp_format='%d/%m/%Y %H:%M:%S %z',
+        text_box_style=TextBoxStyle(font=SimpleFontEngineFactory('Helvetica', .62), font_size=9, leading=11),
+        inner_content_layout=SimpleBoxLayoutRule(AxisAlignment.ALIGN_MID, AxisAlignment.ALIGN_MID),
+    )
+
+
+def _school_appearance(writer, signer, field_name, repeat):
+    """As cópias visuais pertencem à mesma revisão assinada, sem múltiplas assinaturas."""
+    from pyhanko.pdf_utils.layout import BoxConstraints
+    from pyhanko.sign.fields import enumerate_sig_fields
+
+    style = signature_style('Assinado digitalmente com A1\n%(holder)s\n%(ts)s')
+    subject = signer.signing_cert.subject.native
+    name = subject.get('common_name') or subject.get('organization_name')
+    params = {'holder': ' '.join(str(name).split())[:90] if name else signer.signing_cert.sha256.hex()[:32]}
+    # No fluxo família-primeiro alterar o conteúdo das páginas invalidaria a
+    # assinatura anterior. Preservar as referências da emissão e assinar apenas
+    # o campo reservado na última página, que cobre o documento inteiro.
+    if repeat and not writer.prev.embedded_regular_signatures:
+        field = next(enumerate_sig_fields(writer, filled_status=False, with_name=field_name), None)
+        if not field:
+            raise InvalidPdfSignature('O campo reservado para o A1 não foi encontrado.')
+        x, y, right, top = map(int, field[2].get_object()['/Rect'])
+        box = BoxConstraints(width=right - x, height=top - y)
+        stamp = style.create_stamp(writer, box, params)
+        for index in range(int(writer.root['/Pages']['/Count']) - 1):
+            page_ref, _ = stamp.apply(index, x, y)
+            # A página pode ter /Resources direto e /Contents indireto. Nesse
+            # caso é necessário gravar também a referência ao recurso do selo.
+            writer.mark_update(page_ref)
+    return style, params
+
+
+def sign_pdf_pfx(source: bytes, pfx: bytes, password: str, field_name: str, *,
+                 school_stamp: str | None = None) -> bytes:
     """Assina por atualização incremental. PFX e senha permanecem só na memória da requisição."""
     if len(pfx) > 1024 * 1024 or not pfx or len(password) > 256:
         raise InvalidPdfSignature('Certificado ou senha acima do limite.')
@@ -56,15 +98,19 @@ def sign_pdf_pfx(source: bytes, pfx: bytes, password: str, field_name: str) -> b
         )
         if signer is None:
             raise InvalidPdfSignature('Não foi possível abrir o certificado com essa senha.')
-        output = signers.sign_pdf(
-            IncrementalPdfFileWriter(io.BytesIO(source)),
+        writer = IncrementalPdfFileWriter(io.BytesIO(source))
+        style, params = (_school_appearance(writer, signer, field_name, school_stamp == 'escola_todas')
+                         if school_stamp else (None, None))
+        pdf_signer = signers.PdfSigner(
             signers.PdfSignatureMetadata(
                 field_name=field_name, md_algorithm='sha256',
                 subfilter=SigSeedSubFilter.PADES,
                 certify=False, reason='Assinatura de documento escolar',
             ),
-            signer=signer,
+            signer=signer, stamp_style=style,
         )
+        output = pdf_signer.sign_pdf(writer, existing_fields_only=bool(school_stamp),
+                                     appearance_text_params=params)
         signed = output.getvalue()
     except InvalidPdfSignature:
         raise

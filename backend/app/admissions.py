@@ -186,9 +186,14 @@ def edit_campaign(id:str,data:s.CampaignEdit,db:DB,user:Actor,school:Scope,reque
     return campaign_output(db,obj,private=True)
 
 @router.get('/admissions-summary')
-def summary(db:DB,user:Actor,school:Scope):
+def summary(db:DB,user:Actor,school:Scope,academic_year_id:str=''):
     require(user,'admissions.read')
-    counts=dict(db.execute(select(m.Admission.status,func.count()).where(m.Admission.school_id==school.id).group_by(m.Admission.status)).all())
+    query = select(m.Admission.status, func.count()).where(m.Admission.school_id == school.id)
+    if academic_year_id:
+        from .dashboard import admissions_in_year
+        scoped(db, m.AcademicYear, academic_year_id, school.id)
+        query = query.where(admissions_in_year(school.id, academic_year_id))
+    counts = dict(db.execute(query.group_by(m.Admission.status)).all())
     return {'counts':counts,'total':sum(counts.values()),'awaiting_review':sum(counts.get(x,0) for x in ('submitted','under_review','changes_requested')),'waitlisted':counts.get('waitlisted',0),'enrolled':counts.get('enrolled',0)}
 
 @router.get('/admissions')

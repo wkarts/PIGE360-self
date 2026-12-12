@@ -23,3 +23,22 @@ Para usar a agenda, atualize o aplicativo, aplique a migração `0082_website_vi
 Essa página requer que o proxy preserve o `Host` público cadastrado com HTTPS e a origem do formulário. O serviço aceita somente o formulário HTML de mesma origem e encaminha os campos autorizados à API de visitas. Quando há uma chave interna configurada, envia também o IP da conexão direta com o serviço. Se houver um proxy reverso, esse será o IP do proxy. Não repassa cookies, credenciais do navegador ou cabeçalhos de encaminhamento do visitante.
 
 A agenda nunca escolhe a escola pelo identificador legado. As páginas institucionais antigas continuam com sua regra anterior, inclusive publicações existentes em `/agendar-visita`. A política de envio de formulários fica liberada somente na página de visita com horários e apenas para a mesma origem.
+
+## Marketing e métricas
+
+Atualize também a imagem do serviço **website**. No Gestor, abra **Site institucional → Marketing e métricas** e informe somente os identificadores públicos que pretende usar. Verifique o domínio HTTPS da escola e publique a revisão. O serviço só habilita a integração ao resolver a publicação por domínio próprio, separado do Gestor e dos portais. Rascunhos, prévias, formulários, mensagens de erro e o acesso legado por identificador de escola ficam fora da medição.
+
+| Configuração | Comportamento no site publicado |
+| --- | --- |
+| Verificações Google e Meta | Inserem os tokens nas metatags de verificação, sem carregar scripts de terceiros. |
+| Google Analytics 4 | Registra a visualização e o evento `generate_lead` após uma solicitação de visita recebida. |
+| Google Ads | Usa o identificador `AW-…`. Para contabilizar o pedido de visita, informe também o rótulo da ação de conversão. |
+| Google Tag Manager | Carrega o contêiner informado e usa a camada de dados para os eventos. Revise as tags do contêiner para evitar duplicar a configuração direta. |
+| Meta Pixel | Registra `PageView` e `Lead`. A configuração automática do pixel fica desabilitada. |
+| Política de privacidade | Adiciona o link HTTPS ao rodapé e ao aviso, quando houver rastreadores. |
+
+O visitante pode aceitar ou recusar. **Preferências de cookies** no rodapé permite mudar a decisão. O navegador guarda a escolha localmente por escola e configuração. Quando o armazenamento fica indisponível, um aceite só vale para a página aberta. Revogar recarrega a página para descarregar as tags. Isso interrompe novos carregamentos e não apaga informações já enviadas aos provedores.
+
+O formulário de visita usa uma autorização independente para a escola entrar em contato. O evento de conversão exige um aceite anterior para métricas e uma resposta de sucesso HTTP 201. Mede a solicitação recebida, ainda pendente de confirmação pela secretaria. A integração não envia campos do formulário. Use códigos de campanha sem dados pessoais. A página mantém apenas parâmetros UTM e identificadores de clique reconhecidos e validados ao ativar as tags.
+
+A política de segurança limita os provedores, sem habilitar JavaScript personalizado do editor, scripts inline sem nonce ou avaliação dinâmica de código. Use um contêiner GTM de confiança e confira os destinos e acionadores publicados nele. Tags que dependam de outros domínios ou de execução dinâmica podem ser bloqueadas. O ensaio local `python scripts/e2e-site-consent.py --evidencias ci-evidence/site-consent` intercepta os pedidos para terceiros e verifica a fila de eventos com uma escola fictícia.

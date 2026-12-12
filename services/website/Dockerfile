@@ -7,7 +7,7 @@ LABEL org.opencontainers.image.title="PIGE360 Self — site institucional" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${SOURCE_REVISION}"
 WORKDIR /site
-COPY server.py site.css visitas.css ./
+COPY server.py site.css visitas.css marketing.js marketing.css ./
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready',timeout=3)"

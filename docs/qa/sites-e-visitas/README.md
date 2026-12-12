@@ -16,9 +16,19 @@ Em **Site da escola → Modelos**, abra a prévia e confira a capa e as páginas
 
 ![Catálogo de modelos](catalogo-1440.png)
 
-A instituição fornece o nome, a marca, as cores e a tipografia. O editor aceita os ajustes específicos do site. O lettering de Ganhar Asas acompanha o título original. Um título personalizado usa a tipografia do site. Notícias e eventos vêm do mural público da escola. A instalação mantém os links configurados para inscrição e portal.
+## Slogan, subtítulo e imagens
 
-Os textos e as fotos iniciais são ilustrativos. Revise as páginas, troque as imagens demonstrativas por fotos autorizadas e confira os destinos antes de publicar. A aplicação mantém o aviso de demonstração enquanto houver fotos do catálogo. Instalar esta versão não troca o modelo publicado.
+A instituição fornece o nome, a marca, as cores e a tipografia. Em **Modelos**, use **Editar slogan e subtítulo** para abrir **Identidade e textos**. Os campos **Slogan da capa** e **Subtítulo da capa** valem para os seis modelos. Em **Ganhar Asas**, a frase “Aprender é ganhar asas.” usa a arte original. Para personalizar, escreva a primeira linha e pressione Enter. A segunda linha recebe o traço e a mesma tipografia manuscrita. A fonte Caveat Bold vem no pacote do site. Deixe o subtítulo em branco para ocultá-lo.
+
+**Ver prévia da capa** mostra a página inicial com o texto em edição, inclusive quando uma página interna está selecionada. A prévia é privada. **Salvar rascunho** guarda as alterações. **Publicar site** exige confirmação.
+
+As imagens do catálogo podem permanecer no site. A atualização remove a faixa pública dos sites já publicados sem exigir nova publicação. Antes de publicar alterações, revise os textos, as datas e os links. Notícias e agenda usam as publicações públicas da escola.
+
+| Edição de capa com dados sintéticos | Computador | Celular |
+| --- | --- | --- |
+| Editor de slogan e subtítulo | [1440 px](slogan-editor-1440.png) | [390 px](slogan-editor-390.png) |
+| Site já publicado na versão anterior, sem republicar | [1440 px](slogan-original-1440.jpg) | [390 px](slogan-original-390.jpg) |
+| Capa atualizada com a mesma imagem | [1440 px](slogan-editada-1440.png) | [390 px](slogan-editada-390.png) |
 
 O catálogo não oferece mais os onze modelos anteriores. Sites publicados e rascunhos criados em versões anteriores continuam editáveis. Os dados das escolas ficam preservados. Para tirar um site antigo do ar, use **Retirar publicação** na instituição correspondente.
 

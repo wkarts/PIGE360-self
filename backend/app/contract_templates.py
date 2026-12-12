@@ -27,6 +27,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 
 from . import models as m
 from .common import audit, output
+from .contract_marks import GUARDIAN_FIELD, SIGNATURE_PREFIX, SignatureLayout, markers
 from .documents import validate_upload, write_file
 from .docx_letterhead import extract_letterhead
 from .institution import InstitutionAsset, identity_data
@@ -145,7 +146,9 @@ class TemplateInput(BaseModel):
     def validate_period(self):
         if len(self.body.strip()) < 10:
             raise ValueError('Digite pelo menos 10 caracteres no corpo do modelo.')
+        from .contract_media import MediaBudget
         from .rich_text import validate_rich_text
+        media_budget = MediaBudget()
         for key, section in FORMATTED_SECTIONS.items():
             styles, text = getattr(self, key), getattr(self, section)
             if styles is None:
@@ -153,11 +156,19 @@ class TemplateInput(BaseModel):
             elif self.source_docx_file_id:
                 raise ValueError('Use o editor visual ou preserve o layout do Word em cada modelo.')
             else:
-                setattr(self, key, validate_rich_text(styles, text, allow_page_breaks=section == 'body'))
+                setattr(self, key, validate_rich_text(
+                    styles, text, allow_page_breaks=section == 'body', allow_images=True,
+                    media_budget=media_budget))
+            if not self.source_docx_file_id and '[[imagem]]' in text:
+                images = sum('image' in p for p in (styles or {}).get('paragraphs', []))
+                if images != text.count('[[imagem]]'):
+                    raise ValueError('Imagem sem arquivo. Remova o marcador e insira a imagem pelo editor.')
         if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
             raise ValueError('O término da vigência deve ser posterior ao início.')
         if _is_contract_kind(self.kind) and not self.require_signature:
             raise ValueError('Modelos de contrato exigem assinatura A1 da escola.')
+        markers(self.header, self.body, self.footer,
+                native_contract=_is_contract_kind(self.kind) and not self.source_docx_file_id)
         _placeholders(self.header + '\n' + self.body + '\n' + self.footer)
         if any(not PLACEHOLDER.fullmatch('{{' + key + '}}') for key in self.field_options):
             raise ValueError('Parâmetro de variável inválido.')
@@ -392,12 +403,14 @@ def _formatted_content(document, selected, fields):
             current = {**current, 'page_break_before': True}
             pending_break = False
         paragraphs.append(current)
-    return trim_document({'version': 1, 'paragraphs': paragraphs})
+    return trim_document({**document, 'paragraphs': paragraphs})
 
 
 def _render(template, values: dict[str, str]):
     fields = _placeholders('\n'.join((template.header, template.body, template.footer)))
     selected = {key: str(values.get(key, '') or '').strip() for key in fields}
+    if any(SIGNATURE_PREFIX in value for value in selected.values()):
+        fail(422, 'Insira carimbos apenas no modelo, nunca nos valores dos campos.')
     formatting = _formatting(template)
     if any(formatting.values()):
         selected = {k: v.replace('\r\n', '\n').replace('\r', '\n') for k, v in selected.items()}
@@ -415,17 +428,23 @@ def _render(template, values: dict[str, str]):
     return result
 
 
+def _word_fields(z):
+    """Inclui variantes de primeira página e páginas pares, mesmo fora do resumo do editor."""
+    from .docx_layout import parts, NS as DOCX_NS
+    from lxml import etree
+    for part in parts(z):
+        root = etree.fromstring(z.read(part))
+        for paragraph in root.findall('.//w:p', DOCX_NS):
+            yield from _placeholders(''.join(n.text or '' for n in paragraph.findall('.//w:t', DOCX_NS)))
+
+
 def _available_fields(db, school, template):
     available = set(_placeholders('\n'.join((template.header, template.body, template.footer))))
-    if getattr(template,'source_docx_file_id',None):
-        from .docx_layout import mapped,archive,parts,NS as DOCX_NS
-        from lxml import etree
-        content=mapped(source_bytes(db,school.id,template.source_docx_file_id),template.docx_mapping)
+    if getattr(template, 'source_docx_file_id', None):
+        from .docx_layout import mapped, archive
+        content = mapped(source_bytes(db, school.id, template.source_docx_file_id), template.docx_mapping)
         with archive(content) as z:
-            for part in parts(z):
-                root=etree.fromstring(z.read(part))
-                for paragraph in root.findall('.//w:p',DOCX_NS):
-                    available.update(_placeholders(''.join(n.text or '' for n in paragraph.findall('.//w:t',DOCX_NS))))
+            available.update(_word_fields(z))
     return available
 
 
@@ -515,6 +534,10 @@ def _pdf(db, school: m.School, name: str, preview: dict) -> bytes:
 
 def _word_margins(preview):
     """Combinar seções do Word em uma área útil comum, sem invadir o timbre gerado."""
+    # A régua do editor é uma escolha explícita para o documento inteiro.
+    manual = (preview.get('rich_text') or {}).get('page_margins')
+    if manual:
+        return {edge: twips / 20 for edge, twips in manual.items()}
     layouts = [p['word_layout'] for p in (preview.get('rich_text') or {}).get('paragraphs', [])
                if 'word_layout' in p and p['word_layout'].keys() != {'indent'}]
     if not layouts or not any('top' in layout for layout in layouts):
@@ -545,16 +568,24 @@ def _render_pdf(db, school: m.School, name: str, preview: dict) -> bytes:
     # O Frame criado por SimpleDocTemplate já inclui seis pontos em cada lado.
     page_options = ({key+'Margin': value - 6 for key, value in margins.items()} if margins else
                     dict(leftMargin=22*mm, rightMargin=22*mm, topMargin=43*mm, bottomMargin=32*mm))
+    layout = preview.get('signature_layout')
+    if layout:
+        layout.reserve(page_options)
     doc = SimpleDocTemplate(buffer, pagesize=A4, title=name, author=brand['display_name'], **page_options)
     regular = ParagraphStyle('Contract', fontName=regular_name, fontSize=10, leading=15, spaceAfter=5*mm)
     heading = ParagraphStyle('ContractHeading', parent=regular, fontName=bold_name, fontSize=10.5, leading=15, spaceBefore=4*mm, spaceAfter=2*mm, textColor=accent)
     if preview.get('rich_text'):
         from .rich_text import rich_paragraphs
-        flow = rich_paragraphs(preview['rich_text'], regular, allow_page_breaks=True, word_margins=margins)
+        flow = rich_paragraphs(preview['rich_text'], regular, allow_page_breaks=True, word_margins=margins,
+                               image_height=min(400, doc.height - 12),
+                               special_block=layout.block if layout else None)
     else:
         flow = []
         for raw in preview['content'].splitlines():
             line = raw.strip()
+            if layout and (block := layout.block(line)):
+                flow.append(block)
+                continue
             if not line:
                 flow.append(Spacer(1, 3*mm))
             else:
@@ -568,21 +599,37 @@ def _render_pdf(db, school: m.School, name: str, preview: dict) -> bytes:
     letterhead = preview.get('letterhead_file')
     artwork = read_bytes(letterhead) if letterhead else preview.get('letterhead_bytes')
     background = ImageReader(io.BytesIO(artwork)) if artwork else None
+    from .contract_media import ContractWatermark
+    mark = (preview.get('rich_text') or {}).get('watermark')
+    watermark = ContractWatermark(mark) if mark else None
+    custom_header_image = any('image' in p for p in (preview.get('header_rich_text') or {}).get('paragraphs', []))
     logo_reader = None
-    if logo:
+    if logo and not custom_header_image:
         try:
             logo_reader = ImageReader(io.BytesIO(logo.content))
         except Exception:
             logo_reader = None
     text_style = ParagraphStyle('Letterhead', fontName=regular_name, fontSize=8.5, leading=11, textColor=colors.black)
     footer_style = ParagraphStyle('Letterfooter', parent=text_style, fontSize=7.5, leading=9)
+
+    # Modelos anteriores mantêm as coordenadas originais. Ao mover as réguas,
+    # o cabeçalho acompanha a folha e o corpo nunca cobre o rodapé.
+    manual = (preview.get('rich_text') or {}).get('page_margins')
+    left = margins['left'] if manual else 22*mm
+    right = margins['right'] if manual else 22*mm
+    top_space = margins['top'] if manual else 43*mm
+    bottom_space = margins['bottom'] if manual else 32*mm
+    header_inset = min(11*mm, top_space * .22) if manual else 11*mm
+    footer_inset = min(12*mm, bottom_space * .32) if manual else 12*mm
+    baseline = min(8*mm, bottom_space * .18) if manual else 8*mm
+    rule_y = page_height - top_space + (min(7*mm, top_space * .1) if manual else 7*mm)
     def margin(section, style, x, width, max_height):
         # Medir o conteúdo já preenchido uma vez, antes de desenhar a primeira página.
         text = preview[section]
         styles = preview.get(section + '_rich_text')
         if text and styles:
             from .rich_text import rich_paragraphs
-            blocks = rich_paragraphs(styles, style)
+            blocks = rich_paragraphs(styles, style, image_height=min(max_height, 42 if section == 'header' else 30))
         else:
             if section == 'header' and not text and not background:
                 text = brand['display_name']
@@ -595,30 +642,39 @@ def _render_pdf(db, school: m.School, name: str, preview: dict) -> bytes:
                 label = 'Cabeçalho' if section == 'header' else 'Rodapé'
                 fail(422, f'{label} do modelo excede a área reservada. Reduza o texto, as linhas ou o tamanho da fonte.')
             lines.append((block, height))
-        top = page_height - 11*mm if section == 'header' else 12*mm + height
+        top = page_height - header_inset if section == 'header' else footer_inset + height
         return [(block, x, top - end) for block, end in lines]
 
-    header = margin('header', text_style, 64*mm, page_width - 85*mm, 23*mm)
-    footer = margin('footer', footer_style, 22*mm, page_width - 44*mm, 17*mm)
+    header_x = left + (42*mm if logo_reader and not background else 0)
+    if not manual and not custom_header_image:
+        header = margin('header', text_style, 64*mm, page_width - 85*mm, 23*mm)
+    else:
+        header = margin('header', text_style, header_x, page_width - header_x - right, top_space * .64)
+    footer = margin('footer', footer_style, left, page_width - left - right,
+                    bottom_space * .60 if manual else 17*mm)
 
     def page(canvas, pdf_doc):
         canvas.saveState()
         if background:
             canvas.drawImage(background, 0, 0, width=page_width, height=page_height, mask='auto')
+        if watermark:
+            watermark.draw(canvas)
         if logo_reader and not background:
             w, h = logo_reader.getSize()
-            width = min(38*mm, w * 13*mm/h)
-            canvas.drawImage(logo_reader, 22*mm, page_height - 22*mm, width=width,
+            width = min(38*mm, w * min(13*mm, top_space * .6)/h)
+            logo_y = page_height - (header_inset + width*h/w if manual else 22*mm)
+            canvas.drawImage(logo_reader, left, logo_y, width=width,
                              height=width*h/w, preserveAspectRatio=True, mask='auto')
         for block, x, y in header + footer:
             block.drawOn(canvas, x, y)
         if not background:
             canvas.setStrokeColor(accent)
-            canvas.line(22*mm, page_height - 36*mm, page_width - 22*mm, page_height - 36*mm)
+            canvas.line(left, rule_y, page_width - right, rule_y)
         canvas.setFont(regular_name, 7)
         if preview.get('editor_preview'):
-            canvas.drawString(22*mm, 8*mm, 'PRÉVIA DO MODELO · SEM VALOR DE EMISSÃO')
-        canvas.drawRightString(page_width - 22*mm, 8*mm, f'Página {pdf_doc.page}')
+            canvas.drawString(left, baseline, 'PRÉVIA DO MODELO · SEM VALOR DE EMISSÃO')
+        if not preview.get('identification_footer'):
+            canvas.drawRightString(page_width - right, baseline, f'Página {pdf_doc.page}')
         canvas.restoreState()
     doc.build(flow, onFirstPage=page, onLaterPages=page)
     return buffer.getvalue()
@@ -627,6 +683,8 @@ def _render_pdf(db, school: m.School, name: str, preview: dict) -> bytes:
 def _paragraph_text(element) -> str:
     parts = []
     for node in element.iter():
+        if not node.tag.startswith('{' + NS['w'] + '}'):
+            continue
         tag = node.tag.rsplit('}', 1)[-1]
         if tag == 't':
             parts.append(node.text or '')
@@ -645,12 +703,17 @@ def _docx_blocks(root, part: str):
         tag = block.tag.rsplit('}', 1)[-1]
         if tag == 'p':
             yield _paragraph_text(block), block
+        elif tag == 'sdt':
+            # O Word usa controles de conteúdo para blocos da galeria de cabeçalhos.
+            content = block.find('w:sdtContent', NS)
+            if content is not None:
+                yield from _docx_blocks(content, 'sdt')
         elif tag == 'tbl':
             for row in block.findall('w:tr', NS):
                 cells = []
                 for cell in row.findall('w:tc', NS):
                     cells.append(' / '.join(filter(None, (_paragraph_text(p).strip() for p in cell.findall('.//w:p', NS)))))
-                yield ' | '.join(cells), None
+                yield ' | '.join(cells), row
 
 
 def _docx_part(data: bytes, part: str) -> str:
@@ -708,7 +771,9 @@ def _word_layout(block, section):
             measure(space, key, key)
         if space.get(attr + 'lineRule') in {'exact', 'atLeast'}:
             measure(space, 'line', 'line')
-    measure(block.find('w:pPr/w:ind', NS), 'left', 'indent')
+    indent = block.find('w:pPr/w:ind', NS)
+    measure(indent, 'left', 'indent')
+    measure(indent, 'start', 'indent')
     sizes = {e.get(attr + 'val', '') for e in block.findall('.//w:r/w:rPr/w:sz', NS)}
     if len(sizes) == 1:
         raw = sizes.pop()
@@ -717,27 +782,28 @@ def _word_layout(block, section):
     return layout
 
 
-def _docx_editor_section(data: bytes, part: str = 'word/document.xml'):
+def _docx_editor_section(data: bytes, part: str = 'word/document.xml', *, copy=None):
     """Cópia editável. O modo de layout original continua usando o OOXML armazenado."""
-    from .rich_text import apply_edits, validate_rich_text
+    from .rich_text import apply_edits, plain_text, validate_rich_text
     root = ET.fromstring(data)
     blocks = list(_docx_blocks(root, part))
     body = '\n'.join(text for text, _ in blocks).strip()
     limit = 100000 if part == 'word/document.xml' else 500
-    if not body or len(body) > limit or len(blocks) > 10000:
+    if len(body) > limit or len(blocks) > 10000:
         return body, None
     paragraphs = []
     count = 0
     main = part == 'word/document.xml'
     attr = '{' + NS['w'] + '}'
     next_page = False
+    trailing_break = False
     # As propriedades de seção vêm no fim da seção, e não no primeiro parágrafo.
     sections = [None] * len(blocks)
     if main:
         current = root.find('w:body/w:sectPr', NS)
         for index in reversed(range(len(blocks))):
             item = blocks[index][1]
-            boundary = item.find('w:pPr/w:sectPr', NS) if item is not None else None
+            boundary = item.find('w:pPr/w:sectPr', NS)
             if boundary is not None:
                 current = boundary
             sections[index] = current
@@ -753,17 +819,36 @@ def _docx_editor_section(data: bytes, part: str = 'word/document.xml'):
         next_page = False
 
     for (text, block), current in zip(blocks, sections):
-        layout = _word_layout(block, current) if main else None
-        if block is None:
-            for line in text.split('\n'):
+        if block.tag == attr + 'tr':
+            # Logotipos em células de cabeçalho também precisam de uma linha própria.
+            layout = _word_layout(None, current) if main else None
+            pictures = copy.images(block, part) if copy else []
+            for image in pictures:
+                start_line('left', layout)
+                paragraphs[-1].update(image=image, runs=[{'text': '[[imagem]]'}])
+            for line in (text.split('\n') if text or not pictures else []):
                 start_line('left', layout)
                 paragraphs[-1]['runs'].append({'text': line})
             continue
+        if copy:
+            copy.styles.apply(block)
+        layout = _word_layout(block, current) if main else None
+        style = block.find('w:pPr/w:pStyle', NS)
+        if main and copy and style is not None and style.get(attr+'val') in copy.native_styles:
+            layout = {k: v for k, v in layout.items() if k not in ('top', 'bottom', 'left', 'right')}
         jc = block.find('w:pPr/w:jc', NS)
         value = jc.get('{' + NS['w'] + '}val') if jc is not None else None
         align = {'both': 'justify', 'center': 'center', 'right': 'right', 'end': 'right'}.get(value, 'left')
         before = block.find('w:pPr/w:pageBreakBefore', NS)
         start_line(align, layout, page=before is not None and before.get(attr + 'val') not in {'false', '0', 'off'})
+        pictures = copy.images(block, part) if copy else []
+        for index, image in enumerate(pictures):
+            if index:
+                start_line(align, layout)
+            paragraphs[-1].update(image=image, runs=[{'text': '[[imagem]]'}])
+        if pictures and text:
+            copy.warn('Imagens junto ao texto foram separadas em parágrafos. Confira a posição na cópia.')
+            start_line(align, layout)
         for run in block.iterfind('.//w:r', NS):
             style = _docx_run_style(run)
             breaks = [n.get(attr + 'type') == 'page' for n in run.iter() if n.tag in (attr+'br', attr+'cr')]
@@ -775,6 +860,10 @@ def _docx_editor_section(data: bytes, part: str = 'word/document.xml'):
                     count += 1
                 if count > 20000 or len(paragraphs) > 10000:
                     return body, None
+        # O Writer pode gravar a quebra da próxima folha no fim do parágrafo anterior.
+        if main and text.endswith('\n') and not paragraphs[-1]['runs'] and paragraphs[-1].get('page_break_before'):
+            paragraphs.pop()
+            next_page = trailing_break = True
         section = block.find('w:pPr/w:sectPr', NS)
         if section is not None:
             kind = section.find('w:type', NS)
@@ -783,20 +872,27 @@ def _docx_editor_section(data: bytes, part: str = 'word/document.xml'):
         # Exportadores de PDF geram milhares de trechos, às vezes um por letra.
         # Reunir trechos adjacentes com a mesma formatação sem unir parágrafos.
         paragraphs = [apply_edits(p, ()) if len(p['runs']) > 1 else p for p in paragraphs]
-        return body, validate_rich_text({'version': 1, 'paragraphs': paragraphs}, body, allow_page_breaks=main)
+        document = {'version': 1, 'paragraphs': paragraphs}
+        edited = body
+        if trailing_break or any('image' in p for p in paragraphs):
+            # Uma imagem no meio do texto pode criar uma linha própria, nunca alterar as cláusulas.
+            text_only = plain_text({'paragraphs': [p for p in paragraphs if 'image' not in p]})
+            edited = plain_text(document).strip()
+            if len(edited) > limit or text_only.replace('\n', '').strip() != body.replace('\n', '').strip():
+                if copy:
+                    copy.warn('Confira as imagens do Word que não puderam ser separadas do texto.')
+                return body, None
+        if not edited:
+            return body, None
+        return edited, validate_rich_text(document, edited, allow_page_breaks=main, allow_images=True)
     except ValueError:
         # Ex.: elementos complexos não representáveis na cópia. Nunca substituir o texto.
         return body, None
 
 
-def _docx_margin(z, section, *, preparing=False):
-    # O Word pode distinguir a primeira página e as páginas pares. A cópia
-    # reúne os trechos em uma única margem, sem alterar o arquivo original.
-    names = z.namelist() if preparing else sorted(z.namelist())
-    parts = [_docx_editor_section(z.read(name), name) for name in names
-             if re.fullmatch(rf'word/{section}\d+\.xml', name)]
-    if not preparing:
-        parts = [part for part in parts if part[0]]
+def _docx_margin(z, section, copy):
+    parts = [_docx_editor_section(z.read(name), name, copy=copy) for name in copy.margins(section)]
+    parts = [part for part in parts if part[0]]
     text = '\n'.join(value for value, _ in parts)
     if not text or len(text) > 500 or any(value and not styles for value, styles in parts):
         return text, None
@@ -804,6 +900,37 @@ def _docx_margin(z, section, *, preparing=False):
     for _, styles in parts:
         paragraphs.extend(styles['paragraphs'] if styles else [{'align': 'left', 'runs': []}])
     return text, {'version': 1, 'paragraphs': paragraphs}
+
+
+def _editable_word(z, *, linked=False):
+    from .docx_import import EditableWord
+    from .docx_options import field_options
+    artwork = extract_letterhead(z)
+    copy = EditableWord(z, artwork)
+    original = z.read('word/document.xml')
+    body, rich = _docx_editor_section(original, copy=copy)
+    header, header_rich = _docx_margin(z, 'header', copy)
+    footer, footer_rich = _docx_margin(z, 'footer', copy)
+    if rich and copy.watermark:
+        rich['watermark'] = copy.watermark
+    if rich and copy.page_margins:
+        rich['page_margins'] = copy.page_margins
+    if any('[[assinatura.' in section for section in (body, header, footer)):
+        copy.warn('As posições de assinatura exigem uma cópia editável. No Word, aparecem como marcadores de texto.')
+    if len(header) > 500 or len(footer) > 500:
+        copy.warn('Cabeçalho ou rodapé com mais de 500 caracteres. A cópia limita cada um aos primeiros 500.')
+    if not rich:
+        copy.warn('A cópia ficou em texto simples. Confira o layout do Word antes de salvar.')
+    keys = _placeholders('\n'.join((body, header, footer)))
+    if linked:
+        keys = list(dict.fromkeys([*keys, *_word_fields(z)]))
+    return {'body': body, 'rich_text': rich, 'header': header[:500], 'footer': footer[:500],
+            'source_body': _docx_part(original, 'word/document.xml'),
+            'source_header': '\n'.join(_docx_part(z.read(n), n) for n in copy.margins('header'))[:500],
+            'source_footer': '\n'.join(_docx_part(z.read(n), n) for n in copy.margins('footer'))[:500],
+            'has_letterhead': artwork is not None, 'letterhead_url': artwork.url if artwork else None,
+            'header_rich_text': header_rich, 'footer_rich_text': footer_rich,
+            'placeholders': keys, 'field_options': field_options(z, keys), 'warnings': copy.warnings}
 
 
 @router.get('/document-template-models')
@@ -827,25 +954,18 @@ def import_docx(db: DB, user: Actor, school: Scope, file: UploadFile = File(...)
         fail(422, 'Envie um arquivo DOCX válido.')
     from .docx_layout import MAX_UPLOAD,archive
     data = file.file.read(MAX_UPLOAD + 1)
-    with archive(data):pass
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
+        with archive(data) as z:
             info = z.infolist()
             if len(info) > 500 or sum(member.file_size for member in info) > 12*1024*1024 or 'word/document.xml' not in z.namelist():
                 fail(422, 'Arquivo DOCX inválido ou demasiado grande após descompactação.')
-            body, rich_text = _docx_editor_section(z.read('word/document.xml'))
-            header, header_rich = _docx_margin(z, 'header')
-            footer, footer_rich = _docx_margin(z, 'footer')
+            result = _editable_word(z)
     except (zipfile.BadZipFile, ET.ParseError, KeyError, RuntimeError, ValueError):
         fail(422, 'DOCX inválido ou com XML danificado.')
-    if len(body) < 10 or len(body) > 100000:
+    if not 10 <= len(result['body']) <= 100000:
         fail(422, 'DOCX sem texto editável ou acima de 100 mil caracteres.')
-    header, footer = header[:500], footer[:500]
-    return {'name': Path(file.filename).stem[:160], 'header': header, 'body': body, 'rich_text': rich_text, 'footer': footer,
-            'header_rich_text': header_rich, 'footer_rich_text': footer_rich,
-            'placeholders': _placeholders('\n'.join((header, body, footer))),
-            'warnings': ['Imagens, assinaturas, tabelas com mesclagem e formatação avançada precisam ser conferidas no editor e no PDF.',
-                         'Substitua campos em branco ou XXXXXX por {{variavel}} antes da emissão.']}
+    result['warnings'].append('Substitua campos em branco ou XXXXXX por {{variavel}} antes da emissão.')
+    return {'name': Path(file.filename).stem[:160], **result}
 
 
 @router.get('/document-templates')
@@ -883,6 +1003,10 @@ def preview_editor(data: TemplatePreview, db: DB, user: Actor, school: Scope):
         if template.letterhead_file_id:
             preview['letterhead_file'] = scoped(db, m.FileRecord, template.letterhead_file_id, school.id)
     pdf = template_pdf(db, school, data, preview)
+    if layout := preview.get('signature_layout'):
+        from .contract_presentation import prepare_contract
+        pdf = prepare_contract(pdf, 'PRÉVIA', 1, False, layout=layout,
+                               watermark=(preview.get('rich_text') or {}).get('watermark'))
     return Response(pdf, media_type='application/pdf',
                     headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
 
@@ -1109,10 +1233,13 @@ def preview_pdf(template_id: str, data: RenderInput, db: DB, user: Actor, school
         preview['financial_disclosure'] = True
     if obj.letterhead_file_id:
         preview['letterhead_file'] = scoped(db, m.FileRecord, obj.letterhead_file_id, school.id)
+    preview['identification_footer'] = data.identification_footer and _is_contract_kind(obj.kind)
     pdf = template_pdf(db, school, obj, preview)
     if _is_contract_kind(obj.kind):
         from .contract_presentation import prepare_contract
         pdf = prepare_contract(pdf, 'PRÉVIA', obj.version, data.identification_footer, issue_revision=issue_revision,
+                               layout=preview.get('signature_layout'),
+                               watermark=(preview.get('rich_text') or {}).get('watermark'),
                                financial_disclosure=bool(preview.get('financial_disclosure')),
                                supplemental_values=preview['supplemental_financial_values'])
     return Response(pdf, media_type='application/pdf',
@@ -1189,6 +1316,7 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
     request_hash = hashlib.sha256(json.dumps({'template': obj.id, 'version': obj.version,
          'revision_sha256': obj.revision_sha256, 'enrollment': enrollment.id,
          'variables': preview['variables']}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    preview['identification_footer'] = data.identification_footer and _is_contract_kind(obj.kind)
     pdf = template_pdf(db, school, obj, preview)
     presentation = {}
     if _is_contract_kind(obj.kind):
@@ -1197,11 +1325,17 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
         contract_number = (previous.snapshot or {}).get('contract_number') if previous else None
         contract_number = contract_number or number(db, school.id, 'contract', 'CTR')
         pdf = prepare_contract(pdf, contract_number, obj.version, data.identification_footer,
+                               layout=preview.get('signature_layout'),
+                               watermark=(preview.get('rich_text') or {}).get('watermark'),
                                issue_revision=issue_revision, financial_disclosure=bool(preview.get('financial_disclosure')),
                                supplemental_values=preview['supplemental_financial_values'])
         presentation = {'contract_number': contract_number, 'institutional_signature_field': SCHOOL_FIELD,
                         'identification_footer': data.identification_footer,
                         'issued_without_financial_values': bool(preview.get('financial_disclosure'))}
+        if layout := preview.get('signature_layout'):
+            presentation['school_stamp'] = layout.school
+            if 'govbr' in layout.guardians:
+                presentation['guardian_signature_field'] = GUARDIAN_FIELD
     stored = write_file(db, school.id, user.id, f'modelo-{obj.id}-matricula-{enrollment.number}.pdf', 'application/pdf', pdf)
     issued = m.IssuedDocument(school_id=school.id, student_id=enrollment.student_id,
                               enrollment_id=enrollment.id, kind='template', file_id=stored.id,
@@ -1337,16 +1471,61 @@ def prepare_docx_source(data:DocxMappingInput,db:DB,user:Actor,school:Scope):
     require(user,'academic.write')
     from .docx_layout import mapped,archive
     content=mapped(source_bytes(db,school.id,data.source_file_id),data.mapping)
-    with archive(content) as z:
-        body, rich_text = _docx_editor_section(z.read('word/document.xml'))
-        header, header_rich = _docx_margin(z, 'header', preparing=True)
-        footer, footer_rich = _docx_margin(z, 'footer', preparing=True)
-        artwork = extract_letterhead(z)
-    # A revisão visual tem endpoint separado. Não descartar o original se a conversão falhar.
-    return {'body': body, 'rich_text': rich_text, 'header': header[:500], 'footer': footer[:500],
-            'has_letterhead': artwork is not None, 'letterhead_url': artwork.url if artwork else None,
-            'header_rich_text': header_rich, 'footer_rich_text': footer_rich,
-            'placeholders': _placeholders('\n'.join((body, header, footer)))}
+    try:
+        with archive(content) as z:
+            return _editable_word(z, linked=True)
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, RuntimeError, ValueError):
+        fail(422, 'Não foi possível converter o Word. Confira o arquivo e os campos.')
+
+
+class WordExportInput(DocxMappingInput):
+    field_options: dict[str, FieldOptions] | None = Field(default=None, max_length=160)
+
+
+def _word_response(content):
+    from .docx_export import CONTENT_TYPE
+    return Response(content, media_type=CONTENT_TYPE, headers={
+        'Content-Disposition': 'attachment; filename="modelo.docx"',
+        'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+    })
+
+
+@router.post('/document-sources/export.docx')
+def export_source(data: WordExportInput, db: DB, user: Actor, school: Scope):
+    """Reutilizar o OOXML original com os vínculos aceitos. O arquivo privado não é alterado."""
+    from .docx_layout import mapped, archive
+    from .docx_options import add_field_options
+    require(user, 'academic.write')
+    require(user, 'documents.read')
+    if any(not PLACEHOLDER.fullmatch('{{' + key + '}}') for key in data.field_options or {}):
+        fail(422, 'Parâmetro de variável inválido.')
+    original = source_bytes(db, school.id, data.source_file_id)
+    content = add_field_options(mapped(original, data.mapping), data.field_options)
+    with archive(content):
+        return _word_response(content)
+
+
+@router.post('/document-templates/export.docx')
+def export_template(data: TemplatePreview, db: DB, user: Actor, school: Scope):
+    """Exportar diretamente do rascunho editável, sem salvar, numerar ou escolher aluno."""
+    from .docx_export import export_editor
+    require(user, 'academic.write')
+    require(user, 'documents.read')
+    if data.source_docx_file_id:
+        fail(422, 'Para um modelo vinculado, exporte o Word a partir da origem.')
+    letterhead = None
+    if data.letterhead_source_id:
+        if data.template_id:
+            fail(422, 'O timbre do Word só pode ser importado em uma nova cópia editável.')
+        letterhead = _source_letterhead(db, school.id, data.letterhead_source_id).content
+    if data.template_id:
+        template = scoped(db, m.DocumentTemplate, data.template_id, school.id)
+        if template.letterhead_file_id:
+            file = scoped(db, m.FileRecord, template.letterhead_file_id, school.id)
+            letterhead = read_bytes(file)
+            if file.file_kind != 'letterhead' or hashlib.sha256(letterhead).hexdigest() != file.sha256:
+                fail(409, 'Não foi possível verificar o timbre deste modelo.')
+    return _word_response(export_editor(data, letterhead))
 
 
 @router.post('/document-sources/preview.pdf')
@@ -1393,11 +1572,29 @@ def template_pdf(db,school,obj,preview):
         original=source_bytes(db,school.id,obj.source_docx_file_id)
         rendered = pdf(fill(mapped(original,obj.docx_mapping),preview['variables']))
     else:
-        rendered = _pdf(db,school,obj.name,preview)
+        from .contract_presentation import financial_notes
+        try:
+            positions = markers(obj.header, obj.body, obj.footer, native_contract=_is_contract_kind(obj.kind))
+            if markers(preview['header'], preview['content'], preview['footer'],
+                       native_contract=_is_contract_kind(obj.kind)) != positions:
+                fail(422, 'O preenchimento alterou a posição das assinaturas. Revise o modelo.')
+        except ValueError as exc:
+            fail(422, str(exc))
+        if positions:
+            company = db.get(m.Company, school.company_id)
+            layout = SignatureLayout(*positions, company.name if company else school.name,
+                                     (company.document or '') if company else '')
+            if not layout.needs_sheet:
+                layout.notes = financial_notes(preview.get('financial_disclosure'),
+                                               preview.get('supplemental_financial_values'))
+            preview['signature_layout'] = layout
+            rendered = _pdf(db, school, obj.name, layout.content(preview))
+        else:
+            rendered = _pdf(db, school, obj.name, preview)
     # Enforce the same invariant on the actual artifact, including DOCX headers/tables.
     from pypdf import PdfReader
     text = '\n'.join(page.extract_text() or '' for page in PdfReader(io.BytesIO(rendered)).pages)
-    if '{{' in text or '}}' in text:
+    if '{{' in text or '}}' in text or SIGNATURE_PREFIX in text:
         fail(422, 'O PDF contém marcadores não resolvidos. Revise os parâmetros do modelo.')
     return rendered
 

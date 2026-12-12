@@ -22,7 +22,7 @@ from pyhanko.pdf_utils.reader import PdfFileReader
 from pyhanko.sign import signers
 from pyhanko.sign.fields import SigSeedSubFilter
 
-from .pdf_signing import InvalidPdfSignature, inspect_signatures
+from .pdf_signing import InvalidPdfSignature, inspect_signatures, signature_style
 
 
 class GovBRSigningError(ValueError):
@@ -194,6 +194,7 @@ async def sign_pdf_with_govbr(source: bytes, client: GovBRSigningClient,
                                          subfilter=SigSeedSubFilter.PADES, certify=False,
                                          reason='Assinatura de contrato escolar'),
             signer=placeholder,
+            stamp_style=signature_style('Assinado digitalmente via GOV.BR\n%(signer)s\n%(ts)s'),
         )
         prepared, _, stream = await signer.async_digest_doc_for_signing(
             IncrementalPdfFileWriter(io.BytesIO(source)), bytes_reserved=128 * 1024,

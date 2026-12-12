@@ -1,0 +1,123 @@
+/* Mesmos componentes de busca, filtros e listas das fichas cadastrais do Gestor. */
+:is(.workshop-manager, .finance-manager) .collection-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+.workshop-manager .tabs { margin-bottom: 16px; }
+.workshop-manager .tabs button { padding-block: 12px; }
+.workshop-manager .collection-bar { margin-bottom: 14px; }
+.workshop-manager .collection-bar .actions { margin-left: auto; }
+.workshop-manager .collection-bar .search-field { flex: 1 1 260px; min-width: 0; }
+.workshop-manager .empty-state {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 30px 16px;
+}
+.workshop-manager .empty-state h4 { margin: 0; color: var(--ink); }
+.workshop-manager .empty-state p { margin-block: 6px; }
+.workshop-manager .empty-state .btn { margin-top: 10px; }
+.workshop-manager .badge.complete { background: #eaf6ef; color: #216145; }
+.finance-manager .finance-scope { margin-right: auto; }
+.finance-manager .operation-actions .collection-bar { flex: 1 1 340px; }
+:is(.workshop-manager, .finance-manager) .collection-bar .registry-filter-toggle { margin: 0; }
+:is(.workshop-manager, .finance-manager) .collection-filters {
+  min-width: 0;
+  align-items: end;
+  gap: 12px;
+  margin: 0;
+}
+.workshop-manager .collection-filters { margin-bottom: 16px; }
+:is(.workshop-manager, .finance-manager) .collection-filters .field {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 310px;
+}
+:is(.workshop-manager, .finance-manager) .collection-filters :is(select, input) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.collection-more { min-width: 0; }
+.collection-more summary {
+  display: list-item;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 42px;
+  color: var(--primary);
+  cursor: pointer;
+}
+.collection-more[open] { flex: 1 0 100%; border-top: 1px solid var(--border); }
+.collection-extra { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.finance-manager .finance-report .field { flex-basis: 145px; }
+.finance-manager .operation-exports { gap: 10px; }
+.finance-manager .operation-exports [role="status"] { margin-right: auto; }
+.finance-manager .record-list :is(td,th) { overflow-wrap: anywhere; }
+.finance-manager .record-list [data-label="Ações"] .actions { justify-content: start; flex-wrap: wrap; }
+.finance-manager .operation-heading { margin-top: 4px; }
+.finance-manager .finance-policy dl { margin: 0; }
+.finance-policy dl > div, .operation-dialog .finance-policy-fields label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.finance-policy dl > div:last-child, .operation-dialog .finance-policy-fields label:last-child { border-bottom: 0; }
+.finance-policy dt { font-size: 14px; font-weight: 600; }
+.finance-policy dd { margin: 0; }
+.finance-policy .muted, .finance-policy-fields small {
+  grid-column: 1;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  max-width: 80ch;
+}
+.finance-policy dd:has(.badge), .operation-dialog .finance-policy-fields input {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.operation-dialog .finance-policy-fields label { padding: 14px 0; cursor: pointer; }
+.operation-dialog .finance-policy-fields label:first-child { padding-top: 0; }
+.operation-dialog .finance-policy-fields input[type="checkbox"] {
+  height: 20px;
+  min-height: 20px;
+  width: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.operation-dialog .finance-policy-fields input[type="number"] { width: 86px; }
+@media (min-width: 601px) and (max-width: 1200px) {
+  :is(.workshop-manager, .finance-manager) .record-list :is(th,td) { padding-inline: 10px; }
+  .finance-manager .operation-actions .collection-bar { flex-basis: 100%; }
+}
+.finance-manager .statement-mobile-account { display: none; }
+@media (max-width: 800px) {
+  .finance-manager .statement-mobile-account { display: inline; overflow-wrap: anywhere; }
+  :is(.workshop-manager, .finance-manager) .collection-filters .field { flex: 1 1 155px; max-width: 100%; }
+  :is(.workshop-manager, .finance-manager) .collection-bar .link-button, .collection-more summary { min-height: 44px; }
+  .finance-manager .finance-scope { flex-basis: 100%; }
+  .finance-manager .operation-exports [role="status"] { flex-basis: 100%; }
+  .finance-manager .operation-exports .btn { flex: 1 1 auto; }
+  .finance-manager .finance-policy dl > div { padding: 14px 16px; }
+  .finance-manager .finance-policy .muted { grid-column: 1 / -1; }
+  .finance-manager .finance-policy dd:has(.badge) { grid-row: 1; }
+}
+@media (max-width: 600px) {
+  .workspace :is(.workshop-manager, .finance-manager) .collection-bar .search-field { flex-basis: 100%; max-width: none; }
+  .workspace :is(.workshop-manager, .finance-manager) .collection-bar .actions { flex: 1 1 auto; justify-content: end; }
+  .workspace :is(.workshop-manager, .finance-manager) .collection-bar .actions .btn { flex: 1 1 auto; }
+  .workspace :is(.workshop-manager, .finance-manager) .collection-filters { padding: 12px; }
+  .workspace :is(.workshop-manager, .finance-manager) .collection-filters .field:has(select) { flex-basis: 100%; }
+  .workspace :is(.workshop-manager, .finance-manager) .collection-bar input { text-overflow: ellipsis; }
+  .workspace :is(.workshop-manager, .finance-manager) .collection-filters .btn { flex: 1 1 auto; }
+  .workshop-manager .pagination { background: var(--surface); }
+  .workshop-manager .record-list td[data-label="Chamada"] { flex-wrap: wrap; gap: 4px; }
+  .workshop-manager .record-list td[data-label="Chamada"] small { flex-basis: 100%; }
+}

@@ -15,6 +15,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'backend'))
 
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -24,7 +25,7 @@ def inspect_page(page,theme,width,slug,output):
     page.locator('img').evaluate_all("images=>Promise.all(images.map(image=>{image.loading='eager';return image.decode()}))")
     name=f'{theme}-{slug+"-" if slug else ""}{width}'
     page.screenshot(path=str(output/(name+'.png')),full_page=True)
-    assert page.locator('.demonstration-banner').is_visible()
+    assert page.locator('.demonstration-banner').count()==0
     assert page.locator('.composition-v2').count()==1
     assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),name+': horizontal overflow'
     assert page.locator('.items-grid .items-grid').count()==0,name+': nested content grid'
@@ -69,6 +70,9 @@ def inspect_page(page,theme,width,slug,output):
         assert page.locator('.is-internal').count()==1
         assert page.locator('.hero-gallery').count()==0,name+': repeated home mosaic'
     else:
+        if theme == 'asas':
+            position = page.locator('.asas-cover .hero-photo').evaluate('(img) => getComputedStyle(img).objectPosition')
+            assert position == ('76% 50%' if width <= 700 else '64% 44%' if width <= 920 else '69% 45%')
         count = page.locator('.content-section').count()
         if theme in {'asas','patio','farol','travessia','almanaque','mosaico'}:
             assert count == (5 if theme=='asas' else 4), name
@@ -77,6 +81,40 @@ def inspect_page(page,theme,width,slug,output):
             assert count<=2,name+': home is not a summary'
     return {'theme':theme,'route':'/'+slug,'width':width,'images':page.locator('img').count(),
             'height':page.evaluate('document.documentElement.scrollHeight'),'footer_height':footer['height'],'geometry':geometry,'secondary_text':secondary_text}
+
+def check_photo_focus(page, theme):
+    """Confere a posição efetiva no Chromium, inclusive quando uma URL ocupa mais de uma posição."""
+    from app.website_models import ASSET_ROOT, current_model
+    from app.website_render import render
+
+    website = current_model(theme)['website']
+    design = website['design']
+    photos = [design['hero_image'], *design['hero_gallery']]
+    for section in design['sections']:
+        photos.extend(item['image'] for item in section.get('items', []) if item.get('image'))
+    expected = {}
+    for index, photo in enumerate(photos):
+        x, y = index * 13, 100 - index * 11
+        if theme == 'asas' and index == 0:
+            # Mesmo nome de arquivo e mesmo foco do exemplo, mas fotografia externa da escola.
+            photo['url'] = 'https://fotos.example.test/aviao.jpg'
+            x, y = 69, 45
+        photo.update(alt=f'Foto {index}', focal_x=x, focal_y=y)
+        expected[photo['alt']] = f'{x}% {y}%'
+    # A fotografia externa é simulada com um arquivo local em todos os enquadramentos.
+    page.route('**/*', lambda route: route.fulfill(path=ASSET_ROOT / 'garden.jpg')
+               if route.request.resource_type == 'image' else route.abort())
+    page.set_content(render(dict(school={'name': 'Escola Horizonte'}, website=website, identity={}, posts=[])))
+    for width in (320, 390, 768, 1440):
+        page.set_viewport_size({'width': width, 'height': 900})
+        results = page.locator('img.photo').evaluate_all("""images => images.map(i =>
+          [i.alt, getComputedStyle(i).objectPosition, getComputedStyle(i).objectFit])""")
+        actual = {label: pos for label, pos, _ in results if label}
+        assert actual == expected, (theme, width, actual, expected)
+        assert all(fit == 'cover' for _, _, fit in results), (theme, width, results)
+        if theme == 'travessia':
+            assert [pos for label, pos, _ in results if not label] == list(expected.values())[:3]
+
 
 def capture_thumbnail(browser, base, target):
     page = browser.new_page(viewport={'width': 1280, 'height': 800}, device_scale_factor=1)
@@ -163,6 +201,8 @@ def main():
                                     page.wait_for_url(base+'/')
                                     assert ' '.join(page.locator('h1').text_content().split())==model['routes'][0]['title']
                                     assert page.locator(f'{nav} a[aria-current="page"]').get_attribute('href')=='/'
+                            if width == 1440:
+                                check_photo_focus(page, theme)
                             assert not errors,errors
                             page.close()
                     finally:server.shutdown();server.server_close();thread.join()

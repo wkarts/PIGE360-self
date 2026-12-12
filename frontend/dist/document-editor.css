@@ -276,3 +276,110 @@ body:has(.document-editor.de-full) > button.argws-launcher {display:none!importa
 }
 /* Medição síncrona, sem desmontar a seleção nativa de texto. */
 .de-page.de-measuring .de-inline-break{display:none!important}
+
+/* A área útil mantém a altura da folha ao abrir o inspetor. */
+.document-editor .de-workarea{position:relative;display:flex;min-width:0;min-height:0}
+.document-editor.de-full .de-workarea,.de-paginated .de-workarea{flex:1}
+.document-editor .de-workarea>.de-canvas{flex:1;min-width:0}
+.document-editor .de-inspector{
+  order:2;display:flex;flex-direction:column;width:clamp(242px,24cqw,308px);flex:none;
+  background:#fff;border-left:1px solid var(--de-border);padding:0 13px 10px;gap:10px;
+  font-size:13px;overflow:auto;overscroll-behavior:contain;z-index:6
+}
+.de-inspector :is(.de-inspector-head,.de-row,.de-choices){display:flex;align-items:center;justify-content:space-between;gap:6px}
+.de-inspector .de-inspector-head{padding:6px 0 5px;border-bottom:1px solid #e2e9ee;position:sticky;top:0;z-index:1;background:#fff}
+.de-inspector .de-inspector-head strong{font-size:14px;color:var(--primary-dark)}
+.de-inspector :is(.de-tool,.de-search-controls){display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.de-inspector small{font-size:12px;color:#50647a;line-height:1.45}
+.de-inspector .de-choices{font-size:12px;flex-wrap:wrap}
+.de-inspector .de-choices label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.document-editor .de-inspector input:not([type=color]),.de-inspector select{width:100%;min-width:0;cursor:auto;accent-color:var(--primary)}
+.document-editor .de-inspector input[type=checkbox]{width:15px;min-height:15px;height:15px;cursor:pointer}
+.document-editor .de-inspector input[type=number]{width:88px}
+.document-editor .de-inspector input[type=range]{padding:0}
+.document-editor .de-inspector .de-list{display:flex;flex-direction:column;overflow:auto;min-height:102px;overscroll-behavior:contain;gap:0;padding:0 4px 0 0}
+.de-inspector .de-tool button,.de-inspector .de-list button,.de-inspector .de-region-switch button{
+  border:1px solid var(--de-border);min-width:0;white-space:normal
+}
+.document-editor .de-inspector .de-list button{
+  flex:none;background:white;border:0;border-bottom:1px solid #e6ecf0;border-radius:0;padding:8px 7px;overflow-wrap:anywhere
+}
+.document-editor .de-inspector .de-list button:hover{background:var(--teal-soft)}
+.de-inspector .de-list button:focus-visible{outline-offset:-2px}
+.de-inspector .de-region-switch{display:grid;gap:4px;padding:0 0 10px;flex:none}
+.de-inspector .de-region-switch button{justify-content:flex-start;font-size:13px;text-align:left;gap:8px}
+.de-inspector .de-region-switch small{display:block;margin:4px 0}
+.de-inspector .de-tool .de-choice{flex-direction:column;text-align:left;align-items:start;gap:2px;padding:8px}
+.de-inspector .de-tool .de-choice small{font-size:11px}
+.de-inspector .de-file,.de-inspector .de-tool .de-apply{
+  display:block;position:relative;cursor:pointer;border-radius:6px;background:var(--teal-soft);text-align:center;
+  color:var(--primary-dark);font-size:13px;font-weight:600;padding:9px;overflow:hidden
+}
+.de-inspector .de-file input[type=file]{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+.de-inspector .de-file:focus-within{outline:2px solid var(--primary)}
+.de-inspector .invalid{padding:8px;line-height:1.35}
+.document-editor.de-paginated button.de-insert{font-size:12px;padding-inline:6px}
+.de-paginated .de-title>strong{flex:0 1 auto}
+.de-paginated .de-title{flex-wrap:nowrap;min-height:fit-content}
+.de-paginated .de-title .de-actions{flex:none;flex-wrap:nowrap}
+.de-paginated .de-status .de-lock span{font-size:12px}
+.de-paginated .de-status .de-page-controls{position:relative}
+.de-page-controls output{position:absolute;bottom:110%;right:0;white-space:nowrap;color:white;background:#233548;border-radius:4px;padding:4px 8px}
+.document-editor .de-ruler-v{bottom:auto;height:var(--de-sheet);z-index:2;left:-22px}
+.document-editor button.de-handle{
+  position:absolute;z-index:3;min-width:0;min-height:0;display:block;pointer-events:auto;touch-action:none;
+  margin:0;padding:0;top:-2px;transform:translateX(-50%);width:18px;height:17px;cursor:ew-resize;background:none;border:0
+}
+.document-editor button.de-handle::after{content:"";position:absolute;inset:2px 5px;background:var(--primary-dark);border:1px solid white;box-shadow:0 0 0 1px #778a94;border-radius:2px}
+.de-ruler .de-handle:nth-of-type(2){transform:translateX(50%)}
+.document-editor .de-ruler-v button.de-handle{top:auto;height:18px;width:21px;left:-4px;transform:translateY(-50%);cursor:ns-resize}
+.document-editor .de-ruler-v button.de-handle:nth-of-type(2){transform:translateY(50%)}
+.document-editor .de-ruler-v button.de-handle::after{inset:5px 2px}
+.document-editor .de-workarea:has(.de-handle) .de-indent{bottom:-6px}
+.document-editor .de-workarea:has(.de-handle) .de-ruler-v{display:block}
+.document-editor .de-workarea:has(.de-handle) .de-canvas{padding-inline:30px}
+.de-paginated .de-sheet>img.de-watermark{
+  position:absolute;top:50%;left:50%;margin:0;transform:translate(-50%,-50%);height:auto;max-height:90%;max-width:90%;object-fit:contain
+}
+.document-editor .de-page .ProseMirror .de-object{cursor:pointer;line-height:0;user-select:none}
+.de-object img,.de-sheet :is(.de-repeat-head,.de-repeat-foot) img{
+  position:static;vertical-align:middle;max-width:100%;height:auto;max-height:400pt;object-fit:contain
+}
+.de-page :is(.de-repeat-head,.de-header) img{max-height:42pt}
+.de-page :is(.de-repeat-foot,.de-footer) img{max-height:30pt}
+.de-page .de-object.ProseMirror-selectednode{outline:2px solid var(--primary);outline-offset:1px}
+.de-page .de-object span,.de-page .de-foot-stamp{
+  display:inline-flex;justify-content:center;align-items:center;font:500 10pt/1.3 Arial,sans-serif;border:1px dashed #95abba;
+  width:min(360pt,100%);height:72pt;border-radius:3px;background:#f5f9fb;color:#415569
+}
+.de-page .de-placement span{height:auto;min-height:20px;padding:3px;background:var(--teal-soft)}
+.de-page .de-foot-stamp{position:absolute;left:var(--de-left);bottom:var(--de-bottom);width:calc(100% - var(--de-left) - var(--de-right));height:57pt}
+@container writer (max-width:965px){
+  .document-editor.de-paginated .de-title .de-insert span,.de-paginated .de-title .de-break-command span{display:none}
+  .document-editor.de-paginated .de-title .de-insert{min-height:36px;padding-inline:4px}
+}
+@container writer (max-width:790px){
+  .document-editor .de-inspector{position:absolute;inset:0 0 0 auto;box-shadow:-4px 0 15px #182d4118;width:min(274px,88%);padding:0 10px 10px}
+  .document-editor .de-inspector.de-regions-only{width:min(180px,48%);bottom:auto;max-height:100%;border-bottom-left-radius:9px}
+  .document-editor .de-inspector .de-region-switch button{font-size:12px;padding:5px;min-height:33px}
+  .document-editor .de-inspector .de-region-switch small{display:none}
+  .document-editor .de-title .de-insert{min-width:32px}
+  .de-paginated .de-status .de-lock span{display:none}
+}
+@container writer (max-width:620px){
+  .document-editor.de-paginated .de-title .de-margins-toggle span,.document-editor.de-paginated .de-title .de-fields span{display:none}
+  .document-editor.de-paginated .de-title :is(.de-fields,.de-margins-toggle) svg{display:block}
+  .document-editor.de-paginated .de-title .de-margins-toggle{min-width:32px;min-height:36px}
+  .document-editor.de-paginated .de-title{gap:2px;padding-inline:5px}
+  .document-editor.de-paginated .de-title .de-actions{gap:2px}
+  .document-editor.de-paginated .de-title .de-actions button{font-size:11px;min-width:31px;padding-inline:5px}
+  .document-editor.de-paginated.de-full .de-title .de-actions{flex:none;width:auto}
+  .document-editor.de-paginated .de-status .de-paragraph-mobile{min-width:0;flex:1;width:64px;max-width:105px}
+  .document-editor.de-paginated .de-status .de-page-controls button{flex:none;min-width:26px}
+}
+@container writer (max-width:398px){
+  .document-editor.de-paginated.de-full .de-title .de-actions button{padding-inline:2px;min-width:26px;letter-spacing:-.2px}
+  .document-editor.de-paginated.de-full .de-title :is(.de-break-command,.de-insert,.de-margins-toggle){padding-inline:2px;min-width:27px}
+  .document-editor.de-paginated .de-status .de-page-controls select{width:88px}
+  .de-paginated .de-status>select:last-child{width:58px}
+}

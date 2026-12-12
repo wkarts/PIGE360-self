@@ -13,17 +13,19 @@ var PigeDocumentEditor;
     PigeDocumentEditor.runStyle = runStyle;
     PigeDocumentEditor.component = {
         props: { id: String, text: String, richText: Object, label: String, placeholder: String, variables: Array, disabled: Boolean,
-            withMargins: Boolean, letterheadUrl: String, header: String, footer: String, headerRichText: Object, footerRichText: Object,
+            withMargins: Boolean, allowSignatures: Boolean, letterheadUrl: String, header: String, footer: String, headerRichText: Object, footerRichText: Object,
             hasSaveAction: Boolean, canPreview: Boolean, canSave: Boolean, documentTitle: String, maxLength: Number, error: String, notice: String },
         emits: ['change', 'preview', 'save', 'change-header', 'change-footer'], render: PigeRenders.documentEditor,
         setup(props, context) {
             const uid = 'writer-' + Vue.useId();
             const findEl = (suffix) => document.getElementById(uid + suffix);
-            const ui = Vue.reactive({ panel: '', query: '', term: '', replace: '', hit: -1, zoom: 100, full: false, active: 'body', regionsOpen: false,
+            const ui = Vue.reactive({ panel: '', query: '', group: '', pinned: false, requiredOnly: false, problem: '', locked: true, dragEdge: '', dragCM: 0, edgeInput: {}, term: '', replace: '', hit: -1, zoom: 100, full: false, active: 'body', regionsOpen: false,
                 mark: { bold: false, italic: false, underline: false, size: 0, font: '', color: '#182b3f', align: 'left', undo: false, redo: false, selected: false } });
             const fields = Vue.computed(() => {
                 const terms = normalize(ui.query).split(/\s+/);
                 return (props.variables || []).filter(f => {
+                    if ((ui.group && f.group !== ui.group) || (ui.requiredOnly && !f.required))
+                        return false;
                     const text = normalize([f.label, f.group, f.token].join(' '));
                     return terms.every(term => text.includes(term));
                 });
@@ -38,17 +40,216 @@ var PigeDocumentEditor;
                 return { words: value.match(/\S+/g)?.length || 0, chars: value.length, limit: ui.active === 'body' ? props.maxLength : 500 };
             });
             const views = new Map();
+            const clipboard = {};
             const last = new Map();
             const marks = new Map();
             const engine = () => views.get(ui.active);
-            const save = () => { if (!props.disabled && props.canSave)
-                context.emit('save'); };
+            const save = () => { if (!props.disabled && props.canSave) {
+                ui.locked = true;
+                if (ui.panel === 'margins')
+                    close();
+                context.emit('save');
+            } };
             const focus = () => engine()?.focus();
             const insertText = (s) => engine()?.insert(s);
             const selectRange = (a, b) => engine()?.selectRange(a, b);
             // A largura útil do canvas define a escala de ajuste. O zoom amplia a folha inteira,
             // inclusive as réguas, sem transformar uma única folha em várias páginas.
             const paper = Vue.reactive({ width: 794, height: 1123, top: 162, bottom: 121, left: 83, right: 83, gap: 20, fit: 1, count: 1, current: 1, ruler: true });
+            const groups = Vue.computed(() => Array.from(new Set((props.variables || []).map(f => f.group).filter(Boolean))));
+            const panelTitle = { fields: 'Inserir campo', find: 'Localizar e substituir', image: 'Inserir imagem',
+                watermark: 'Marca d’água', margins: 'Margens da página', sign: 'Assinaturas' };
+            const edges = ['top', 'bottom', 'left', 'right'];
+            const horizontal = ['left', 'right'], vertical = ['top', 'bottom'];
+            const edgeName = { top: 'Superior', bottom: 'Inferior', left: 'Esquerda', right: 'Direita' };
+            const minEdge = { top: 1.1, bottom: 1.1, left: .8, right: .8 };
+            const maxEdge = { top: 10.5, bottom: 5.6, left: 4.9, right: 4.9 };
+            const twips = (cm) => Math.round(cm * 1440 / 2.54);
+            const defaults = { top: twips(4.3), bottom: twips(3.2), left: twips(2.2), right: twips(2.2) };
+            const margins = Vue.computed(() => {
+                const saved = props.richText?.page_margins;
+                if (saved)
+                    return saved;
+                const current = props.richText?.paragraphs[0]?.word_layout;
+                const value = { ...defaults };
+                for (const k of edges)
+                    if (current?.[k])
+                        value[k] = current[k];
+                return value;
+            });
+            const limit = (edge, cm) => Math.max(minEdge[edge], Math.min(maxEdge[edge], Math.round(cm * 10) / 10));
+            const cmValue = (edge) => ui.dragEdge === edge ? ui.dragCM : Math.round(margins.value[edge] * 25.4 / 1440) / 10;
+            const edgeTitle = (edge) => 'Margem ' + edgeName[edge].toLowerCase();
+            const edgePosition = (edge) => ({ [edge]: cmValue(edge) * 100 / (horizontal.includes(edge) ? 21 : 29.7) + '%' });
+            function configure(key, value) {
+                if (props.disabled)
+                    return;
+                if (ui.active !== 'body')
+                    selectRegion('body', false);
+                views.get('body')?.configure(key, value);
+            }
+            function setEdge(edge, cm) {
+                if (props.disabled || ui.locked || !Number.isFinite(cm))
+                    return;
+                configure('page_margins', { ...margins.value, [edge]: twips(limit(edge, cm)) });
+            }
+            function changeEdge(edge, input) {
+                const cm = input.valueAsNumber;
+                delete ui.edgeInput[edge];
+                if (Number.isFinite(cm))
+                    setEdge(edge, cm);
+                input.value = String(Number.isFinite(cm) ? limit(edge, cm) : cmValue(edge));
+            }
+            function moveEdge(edge, e) {
+                const dir = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0;
+                if (!dir || ui.locked)
+                    return;
+                e.preventDefault();
+                const physical = edge === 'right' || edge === 'bottom' ? -dir : dir;
+                setEdge(edge, cmValue(edge) + physical * (e.shiftKey ? .5 : .1));
+            }
+            function startEdge(edge, e) {
+                if (ui.locked || props.disabled || e.button !== 0 || ui.dragEdge)
+                    return;
+                const el = e.currentTarget;
+                const box = el.parentElement.getBoundingClientRect();
+                const axis = horizontal.includes(edge) ? 'clientX' : 'clientY';
+                const ratio = (horizontal.includes(edge) ? 21 / box.width : 29.7 / box.height) * (edge === 'right' || edge === 'bottom' ? -1 : 1);
+                const start = cmValue(edge);
+                ui.dragCM = start;
+                ui.dragEdge = edge;
+                el.setPointerCapture(e.pointerId);
+                const move = (ev) => { if (ev.pointerId === e.pointerId)
+                    ui.dragCM = limit(edge, start + (ev[axis] - e[axis]) * ratio); };
+                const end = (ev) => {
+                    if (ev.pointerId !== e.pointerId)
+                        return;
+                    el.removeEventListener('pointermove', move);
+                    el.removeEventListener('pointerup', end);
+                    el.removeEventListener('lostpointercapture', end);
+                    if (ev.type === 'pointerup' && ui.dragEdge === edge) {
+                        move(ev);
+                        setEdge(edge, ui.dragCM);
+                    }
+                    ui.dragEdge = '';
+                };
+                el.addEventListener('pointermove', move);
+                el.addEventListener('pointerup', end);
+                el.addEventListener('lostpointercapture', end);
+            }
+            function toggleLock() {
+                if (props.disabled)
+                    return;
+                ui.locked = !ui.locked;
+                if (ui.locked) {
+                    if (ui.panel === 'margins')
+                        close();
+                    return;
+                }
+                paper.ruler = true;
+                panel('margins');
+            }
+            function resetEdges() {
+                if (!ui.locked)
+                    configure('page_margins', null);
+            }
+            const stamps = [
+                { key: 'escola', title: 'No cursor', hint: 'Assinatura A1 da escola no corpo do contrato' },
+                { key: 'escola_todas', title: 'Todas as páginas', hint: 'No rodapé de cada página' },
+                { key: 'escola_ultima', title: 'Última página', hint: 'Somente no rodapé final' },
+                { key: 'manual', title: 'Assinatura manual', hint: 'Linha para assinatura em papel' },
+                { key: 'govbr', title: 'Assinatura gov.br', hint: 'Espaço para assinatura eletrônica' }
+            ];
+            const stampPlacement = Vue.computed(() => [props.text, props.footer].join('\n').match(/\[\[assinatura\.(escola(?:_todas|_ultima)?)\]\]/)?.[1] || '');
+            function insertStamp(kind) {
+                if (props.disabled || !props.allowSignatures || ui.active !== 'body')
+                    return;
+                if (kind.startsWith('escola') && stampPlacement.value) {
+                    ui.problem = 'Remova o carimbo atual para escolher outra posição.';
+                    return;
+                }
+                if (!kind.startsWith('escola') && (props.text.match(/\[\[assinatura\.(manual|govbr)\]\]/g) || []).length >= 8) {
+                    ui.problem = 'O modelo permite até oito espaços de responsáveis.';
+                    return;
+                }
+                engine()?.insertBlock('[[assinatura.' + kind + ']]');
+                close();
+            }
+            function watermarkSetting(key, n) {
+                if (props.richText?.watermark && Number.isFinite(n))
+                    configure('watermark', { ...props.richText.watermark, [key]: n });
+            }
+            const mediaLimit = 'Use até dez imagens, com no máximo 2 MB no total.';
+            function mediaFits(sections, fileBytes = 0, replaceMark = false) {
+                const images = sections.flatMap(section => section?.paragraphs.flatMap(p => p.image ? [p.image] : []) || []);
+                if (!replaceMark)
+                    for (const section of sections)
+                        if (section?.watermark)
+                            images.push(section.watermark);
+                return images.length + (fileBytes ? 1 : 0) <= 10 &&
+                    images.reduce((n, image) => n + Math.floor(image.src.split(',')[1].replace(/=+$/, '').length * .75), fileBytes) <= 2 * 1024 * 1024;
+            }
+            function allowPaste(target, next) {
+                // Conferir o documento após a substituição. Mover um carimbo ou substituir
+                // uma imagem já selecionada não deve contar o mesmo objeto duas vezes.
+                const reject = (tool, message) => {
+                    ui.panel = tool;
+                    ui.problem = message;
+                    return false;
+                };
+                const content = regions.map(key => key === target ? next.text : regionText(key)).join('\n');
+                if (next.text.includes('[[assinatura.') && (!props.allowSignatures || target !== 'body'))
+                    return reject('sign', 'Cole os carimbos no corpo do contrato.');
+                if ((content.match(/\[\[assinatura\.escola(?:_todas|_ultima)?\]\]/g) || []).length > 1)
+                    return reject('sign', 'O modelo já tem um carimbo A1. Recorte o atual para movê-lo.');
+                if ((content.match(/\[\[assinatura\.(manual|govbr)\]\]/g) || []).length > 8)
+                    return reject('sign', 'O modelo permite até oito espaços de responsáveis.');
+                if (!mediaFits(regions.map(key => key === target ? next.rich_text : regionRich(key))))
+                    return reject('image', mediaLimit);
+                const paragraphs = next.rich_text.paragraphs;
+                if (next.text.length > (target === 'body' ? props.maxLength || 100000 : 500) || paragraphs.length > 10000 ||
+                    paragraphs.reduce((n, p) => n + p.runs.length, 0) > 20000)
+                    return reject('image', 'A colagem excede o limite desta área do documento.');
+                ui.problem = '';
+                return true;
+            }
+            async function addImage(input, background) {
+                const file = input.files?.[0];
+                input.value = '';
+                ui.problem = '';
+                if (!file || props.disabled)
+                    return;
+                const target = ui.active, view = engine(), before = regionRich(target), text = regionText(target);
+                try {
+                    if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 512 * 1024)
+                        throw new Error('Escolha um PNG ou JPEG de até 512 KB.');
+                    if (!mediaFits(regions.map(regionRich), file.size, background))
+                        throw new Error(mediaLimit);
+                    const src = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result));
+                        reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
+                        reader.readAsDataURL(file);
+                    });
+                    const image = new Image();
+                    image.src = src;
+                    await image.decode().catch(() => { throw new Error('Arquivo de imagem inválido.'); });
+                    if (image.naturalHeight * image.naturalWidth > 4000000)
+                        throw new Error('Reduza a imagem para até 4 milhões de pixels.');
+                    if (!view || view !== engine() || props.disabled || before !== regionRich(target) || text !== regionText(target))
+                        throw new Error('O documento mudou. Selecione o arquivo novamente.');
+                    if (background) {
+                        configure('watermark', { src, width: 280, opacity: 15 });
+                    }
+                    else {
+                        view.insertBlock('[[imagem]]', { src, width: Math.min(target === 'body' ? 240 : 130, Math.max(12, Math.round(image.naturalWidth * .75))) });
+                        close();
+                    }
+                }
+                catch (err) {
+                    ui.problem = err instanceof Error ? err.message : String(err);
+                }
+            }
             const stride = () => paper.height + paper.gap;
             const zoomFactor = () => paper.fit * (ui.zoom || 100) / 100;
             const indentCM = () => Math.min(4, Math.round((ui.mark.indent || 0) * 254 / 14400) / 10);
@@ -69,9 +270,9 @@ var PigeDocumentEditor;
                 const available = Math.min(794, pane.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight));
                 if (available < 100)
                     return;
-                const layout = props.richText?.paragraphs[0]?.word_layout;
+                const layout = margins.value;
                 // A cópia do Word usa tamanhos em pontos. Ajuste a folha inteira para preservar as seções.
-                const width = layout?.top != null || !ui.zoom ? 794 : available;
+                const width = props.richText?.page_margins || props.richText?.paragraphs[0]?.word_layout?.top || !ui.zoom || pane.clientWidth > 600 ? 794 : available;
                 paper.fit = available / width;
                 const scale = width / 794;
                 const inset = (value, mm) => Math.round((value == null ? mm * 794 / 210 : value / 15) * scale);
@@ -79,12 +280,12 @@ var PigeDocumentEditor;
                 paper.height = Math.round(width * 297 / 210);
                 paper.left = inset(layout?.left, 22);
                 paper.right = inset(layout?.right, 22);
-                paper.top = Math.max(inset(layout?.top, 43), 55);
-                paper.bottom = Math.max(inset(layout?.bottom, 32), 50);
+                paper.top = inset(layout.top, 43);
+                paper.bottom = inset(layout.bottom, 32);
                 Vue.nextTick(() => { views.get('body')?.repaginate(); paperScroll(); });
             }
             const pageStyle = () => props.withMargins ? {
-                '--de-sheet': paper.height + 'px', '--de-top': paper.top + 'px', '--de-bottom': paper.bottom + 'px', '--de-gap': paper.gap + 'px',
+                '--de-sheet': paper.height + 'px', '--de-top': paper.top + 'px', '--de-bottom': paper.bottom + 'px', '--de-sign': (stampPlacement.value.includes('_') ? 80 : 0) + 'px', '--de-gap': paper.gap + 'px',
                 '--de-left': paper.left + 'px', '--de-right': paper.right + 'px', '--de-width': paper.width + 'px',
                 '--de-length': (stride() * paper.count - paper.gap) + 'px', zoom: zoomFactor()
             } : { zoom: ui.zoom / 100 };
@@ -108,7 +309,7 @@ var PigeDocumentEditor;
             }
             let observer;
             Vue.watch(() => ui.zoom, () => Vue.nextTick(() => { measurePaper(); goPage(paper.current); }));
-            Vue.watch(() => props.richText?.paragraphs[0]?.word_layout, () => measurePaper());
+            Vue.watch(() => [!!props.richText?.page_margins, !!props.richText?.paragraphs[0]?.word_layout?.top, ...edges.map(k => margins.value[k]), stampPlacement.value].join('|'), measurePaper);
             function syncEditable() {
                 for (const [key, view] of views)
                     view.setDisabled(props.disabled || key !== ui.active);
@@ -120,7 +321,8 @@ var PigeDocumentEditor;
                 if (region !== 'body')
                     ui.regionsOpen = true;
                 ui.hit = -1;
-                ui.panel = '';
+                if (!['fields', 'image', 'margins', 'watermark'].includes(ui.panel))
+                    ui.panel = '';
                 syncEditable();
                 const selection = marks.get(region);
                 if (selection)
@@ -157,7 +359,7 @@ var PigeDocumentEditor;
                 if (key !== ui.active)
                     selectRegion(key, false);
             }
-            const close = () => { ui.panel = ''; focus(); };
+            const close = () => { ui.panel = ''; ui.problem = ''; focus(); };
             const panel = (name) => {
                 if (name === ui.panel) {
                     close();
@@ -166,6 +368,9 @@ var PigeDocumentEditor;
                 ui.panel = name;
                 ui.hit = -1;
                 ui.query = '';
+                ui.problem = '';
+                ui.group = '';
+                ui.requiredOnly = false;
                 Vue.nextTick(() => findEl('-filter')?.focus());
             };
             const matches = Vue.computed(() => { void regionText(ui.active); return engine()?.matches(ui.term) || []; });
@@ -184,7 +389,13 @@ var PigeDocumentEditor;
                 insertText(ui.replace);
                 ui.hit = -1;
             }
-            const insertField = (field) => { ui.panel = ''; insertText(field.token); };
+            const insertField = (field) => {
+                if (props.disabled)
+                    return;
+                if (!ui.pinned)
+                    ui.panel = '';
+                insertText(field.token);
+            };
             const command = (name, value) => engine()?.command(name, value);
             function expand() {
                 const elem = findEl('-editor');
@@ -213,7 +424,12 @@ var PigeDocumentEditor;
                 context.emit('preview');
             }
             function handleKeys(e) {
-                if (e.key === 'Escape' && (ui.panel || ui.regionsOpen || ui.full)) {
+                if (e.key === 'Escape' && ui.dragEdge) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    ui.dragEdge = '';
+                }
+                else if (e.key === 'Escape' && (ui.panel || ui.regionsOpen || ui.full)) {
                     e.preventDefault();
                     e.stopPropagation();
                     if (ui.panel)
@@ -257,6 +473,7 @@ var PigeDocumentEditor;
                         continue;
                     const id = props.id || uid + '-content';
                     const view = PigeEngine.create(host, {
+                        clipboard: props.withMargins ? clipboard : undefined, allowPaste: next => allowPaste(key, next),
                         paginated: props.withMargins && key === 'body',
                         onPages: count => { paper.count = count; Vue.nextTick(paperScroll); },
                         id: key === 'body' ? id : id + '-' + key, label: key === 'body' ? props.label || 'Editar documento' : names[key],
@@ -271,11 +488,16 @@ var PigeDocumentEditor;
                     views.set(key, view);
                 }
             });
-            Vue.watch(() => props.disabled, syncEditable);
+            Vue.watch(() => props.disabled, () => { syncEditable(); if (props.disabled) {
+                ui.locked = true;
+                if (ui.panel === 'margins')
+                    ui.panel = '';
+            } });
             for (const key of regions)
                 Vue.watch(() => [regionText(key), regionRich(key)], () => refresh(key));
             Vue.onBeforeUnmount(() => { observer?.disconnect(); views.forEach(view => view.destroy()); views.clear(); });
-            return { ui, uid, paper, regionRich, runStyle, indentCM, setIndent, zoomFactor, pageStyle, goPage, paperScroll, stride, fields, stats, regions, names, regionText, selectRegion, toggleRegions, activateRegion, command, expand, requestPreview, close, panel, insertField, save, seek, replaceHit, matches, handleKeys,
+            return { ui, uid, paper, groups, panelTitle, edges, horizontal, vertical, edgeName, minEdge, maxEdge, cmValue, edgeTitle, edgePosition,
+                startEdge, moveEdge, changeEdge, toggleLock, resetEdges, stamps, stampPlacement, insertStamp, addImage, watermarkSetting, configure, regionRich, runStyle, indentCM, setIndent, zoomFactor, pageStyle, goPage, paperScroll, stride, fields, stats, regions, names, regionText, selectRegion, toggleRegions, activateRegion, command, expand, requestPreview, close, panel, insertField, save, seek, replaceHit, matches, handleKeys,
                 focus, insertText, selectRange, focusAt: (offset) => selectRange(offset, offset),
                 sizes: Array.from({ length: 29 }, (_, i) => i + 8),
                 alignments: [['left', 'Alinhar à esquerda'], ['center', 'Centralizar'], ['right', 'Alinhar à direita'], ['justify', 'Justificar']] };
@@ -402,7 +624,9 @@ var PigeWorkshops;
                 page: 1,
                 step: 0,
                 catalogQuery: '',
-                catalogFacet: '', recordQuery: '', agendaQuery: '', appliedFilters: false,
+                catalogFacet: '', catalogDate: '', filtersOpen: false,
+                recordQuery: '', agendaQuery: '', attendanceFilter: '',
+                appliedFilters: '', appliedPeriod: '',
                 returnKind: '',
                 items: [],
                 instructors: [],
@@ -659,7 +883,10 @@ var PigeWorkshops;
                 const map = state.kind === 'offers' ? offerFormats : state.kind === 'campaigns' ? campaignStates : {};
                 return Object.entries(map).map(([id, name]) => ({ id, name }));
             });
-            function resetCatalogSearch() { state.catalogQuery = ''; state.catalogFacet = ''; }
+            const hasPeriod = Vue.computed(() => ['groups', 'offers', 'campaigns'].includes(state.kind));
+            function resetCatalogSearch() {
+                state.catalogQuery = state.catalogFacet = state.catalogDate = '';
+            }
             function groupActivity(groupId) {
                 const group = byId.value.get(groupId);
                 return byId.value.get(group?.config.activity_id)?.name || '';
@@ -669,6 +896,8 @@ var PigeWorkshops;
                 return list(state.kind).filter(row => {
                     const facet = row.kind === 'activities' ? row.config.type_id : row.kind === 'groups' ? row.config.activity_id : row.kind === 'offers' ? row.config.kind : row.state;
                     return (!state.catalogFacet || facet === state.catalogFacet) &&
+                        (!hasPeriod.value || !state.catalogDate ||
+                            (row.config.starts <= state.catalogDate && row.config.ends >= state.catalogDate)) &&
                         (!q || [row.name, ...catalogCells(row), ...(instructorLabels.value.get(row.id) || [])].some(v => normalize(v).includes(q)));
                 });
             });
@@ -699,18 +928,25 @@ var PigeWorkshops;
                 state.crm = data.crm || '';
                 state.offers = list('offers').map((x) => x.offer);
             }
+            const recordQuery = () => new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v)).toString();
+            const periodQuery = () => new URLSearchParams({ first: state.first, last: state.last }).toString();
             async function records() {
-                const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
+                const query = recordQuery();
                 state.regs = await call(base + '/registrations?' + query);
-                state.appliedFilters = query.size > 0;
+                state.appliedFilters = query;
             }
             async function schedule(preserveLesson = false) {
                 if (!preserveLesson) {
                     state.roster = [];
                     state.lesson = null;
                 }
-                state.agenda = await call(base + '/agenda?first=' + state.first + '&last=' + state.last);
+                const query = periodQuery();
+                state.agenda = await call(base + '/agenda?' + query);
+                state.appliedPeriod = query;
             }
+            // A busca textual é imediata. Datas e filtros da API só valem depois de uma resposta.
+            const pendingSearch = Vue.computed(() => !state.busy && !state.error && (state.tab === 'records' ? state.appliedFilters !== recordQuery() :
+                state.tab === 'agenda' && state.appliedPeriod !== periodQuery()));
             async function loadFamily() {
                 if (!guest && props.studentId) {
                     const own = await call(family);
@@ -797,6 +1033,7 @@ var PigeWorkshops;
                     return;
                 state.returnKind = '';
                 state.kind = kind;
+                state.filtersOpen = false;
                 resetCatalogSearch();
                 state.error = state.notice = '';
                 state.form = null;
@@ -1028,16 +1265,31 @@ var PigeWorkshops;
                 const q = normalize(state.recordQuery);
                 return state.regs.filter(r => (!state.pendingOnly || pendingCount(r) > 0) && matches(q, [r.student, r.protocol, r.name, ...r.selected, ...r.groups.map(groupActivity)]));
             });
+            function attendanceState(lesson) {
+                if (!lesson.confirmed)
+                    return 'empty';
+                return lesson.marked < lesson.confirmed ? 'pending' : 'complete';
+            }
             const visibleAgenda = Vue.computed(() => {
-                const q = admin ? normalize(state.agendaQuery) : '';
-                return state.agenda.filter(a => matches(q, [a.name, groupActivity(a.group_id), a.location, ...a.instructors]));
+                if (!admin)
+                    return state.agenda;
+                const q = normalize(state.agendaQuery);
+                return state.agenda.filter(a => (!state.attendanceFilter || attendanceState(a) === state.attendanceFilter) &&
+                    matches(q, [a.name, groupActivity(a.group_id), a.location, ...a.instructors]));
+            });
+            const filterCount = Vue.computed(() => {
+                if (state.tab === 'records')
+                    return Object.values(state.filter).filter(Boolean).length + Number(state.pendingOnly);
+                if (state.tab === 'agenda')
+                    return Number(Boolean(state.attendanceFilter));
+                return [state.catalogFacet, state.catalogDate].filter(Boolean).length;
             });
             const rosterRows = Vue.computed(() => state.roster.filter(r => matches(normalize(state.rosterQuery), [r.name])));
             const resultRows = Vue.computed(() => state.tab === 'records' ? filteredRegs.value : state.tab === 'agenda' ? visibleAgenda.value : visibleRows.value);
             const pageSize = 30;
             const pages = Vue.computed(() => Math.max(1, Math.ceil(resultRows.value.length / pageSize)));
             const pageRows = Vue.computed(() => resultRows.value.slice((state.page - 1) * pageSize, state.page * pageSize));
-            Vue.watch(() => JSON.stringify([state.kind, state.catalogQuery, state.catalogFacet, state.recordQuery, state.pendingOnly, state.agendaQuery]), () => { state.page = 1; });
+            Vue.watch(() => JSON.stringify([state.kind, state.catalogQuery, state.catalogFacet, state.catalogDate, state.recordQuery, state.pendingOnly, state.agendaQuery, state.attendanceFilter]), () => { state.page = 1; });
             Vue.watch(() => pages.value, (count) => { state.page = Math.min(state.page, count); });
             const hasFilters = Vue.computed(() => state.recordQuery || state.pendingOnly || state.appliedFilters || Object.values(state.filter).some(Boolean));
             const previewRow = Vue.computed(() => byId.value.get(state.preview?.id));
@@ -1178,7 +1430,8 @@ var PigeWorkshops;
                 guest,
                 dialogTarget, dialogTitle, dialogDirty, closeDialog, submitDialog,
                 steps, changeStep, closeOnlyFooter, previewRow, rosterRows, markDirty, choiceTaken,
-                pageRows, pages, resultRows, hasFilters, groupActivity,
+                pageRows, pages, resultRows, hasFilters, groupActivity, hasPeriod, filterCount, pendingSearch, attendanceState,
+                refreshCatalog: () => run(catalog),
                 uploadPoster,
                 kinds,
                 statuses,
@@ -2471,7 +2724,7 @@ var PigeExpansion;
     const defaultPrivacyNotice = "A instituição é responsável pelo tratamento dos dados pessoais informados neste processo de inscrição e matrícula.\n\nOs dados do aluno e de seus responsáveis serão utilizados para receber e analisar a inscrição, conferir documentos, manter contato com a família, organizar o atendimento escolar, preparar e efetivar a matrícula quando aprovada, cumprir obrigações legais e regulatórias e proteger a segurança do processo.\n\nPoderão ser tratados dados de identificação, contato, endereço, informações acadêmicas e documentos necessários à inscrição. Dados pessoais sensíveis somente deverão ser solicitados e utilizados quando forem necessários ao atendimento educacional, à segurança, à acessibilidade, ao cumprimento de obrigação legal ou à proteção dos direitos do aluno, sempre considerando o seu melhor interesse.\n\nA instituição poderá utilizar prestadores indispensáveis à operação do serviço, como hospedagem, armazenamento, comunicação, meios de pagamento e suporte técnico, observando medidas de segurança e confidencialidade. Dados também poderão ser fornecidos a autoridades públicas quando houver obrigação legal ou determinação válida. Os dados não serão comercializados.\n\nAs informações serão mantidas pelo período necessário à análise da inscrição, à execução da relação escolar, ao cumprimento de obrigações legais e à preservação de direitos. Registros que não precisem mais ser mantidos deverão seguir a política de retenção da instituição.\n\nO responsável poderá solicitar à instituição informações sobre o tratamento, correção de dados inexatos e o exercício dos demais direitos aplicáveis previstos na legislação de proteção de dados, pelos canais oficiais de atendimento da escola.\n\nA instituição adota medidas técnicas e administrativas para proteger os dados contra acessos não autorizados, perda, alteração ou divulgação indevida. O envio de dados pela internet, entretanto, exige também que o responsável proteja suas credenciais de acesso e utilize dispositivos confiáveis.\n\nAutorizações opcionais, como o recebimento de comunicações por WhatsApp, devem ser apresentadas separadamente e podem ser alteradas conforme as opções disponibilizadas pela instituição.\n\nAo prosseguir, o responsável declara que leu este aviso e que as informações fornecidas são verdadeiras, sem que essa ciência substitua bases legais específicas exigidas para cada atividade de tratamento.";
     const emptyCampaign = () => ({ fee_enabled: false, fee_amount: '', fee_billing_type: 'PIX', fee_connection_id: '', fee_due_days: 3, academic_year_id: '', id: '', version: 1, slug: '', title: '', instructions: defaultGuardianInstructions, privacy_notice: defaultPrivacyNotice, terms_version: '1', class_group_ids: [], opens_on: new Date().toISOString().slice(0, 10), closes_on: '', active: false, show_student_portal_button: true, require_verified_contact: true, require_documents: false, require_payment_before_enrollment: false, payment_reservation_hours: null, contract_template_id: '' });
     const connectConfig = () => ({ base_url: '', instance: '', send_text_path: '', connection_state_path: '', api_key_header: 'apikey', auth_scheme: '', number_field: 'number', text_field: 'text', message_id_path: 'key.id', contract_confirmed: false });
-    PigeExpansion.component = { get components() { return { 'asaas-panel': PigeAsaas.component, 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'page', 'permissions', 'role'], emits: ['view-student', 'workshop-campaigns'], render: PigeRenders.expansion, setup(props, context) {
+    PigeExpansion.component = { get components() { return { 'asaas-panel': PigeAsaas.component, 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'movementYear', 'page', 'permissions', 'role'], emits: ['view-student', 'workshop-campaigns'], render: PigeRenders.expansion, setup(props, context) {
             const s = Vue.reactive({
                 bankApplied: '', bankFiltersOpen: false,
                 bankTab: props.permissions.includes('banking.read') ? 'charges' : props.permissions.includes('asaas.reports.read') ? 'reports' : 'monitor', identificationFooter: false, confirmFrozenWithoutValues: false, bridgeConfig: { enabled: false, base_url: '', issuer_id: '', account_id: '', environment: 'sandbox' }, bridgeSecret: '', bridgeMessage: '', bridgeCharge: '', bridgeClient: '', bridgeInvoice: '', bridgePayer: '', bridgeBilling: 'PIX', bridgeProvider: 'asaas', bridgeBB: { payer_address: '', payer_district: '', payer_zip: '', payer_city: '', payer_state: '', species: '', acceptance: '' }, bridgeRecovery: {}, bridgeExternal: [], bridgeRequests: [], readiness: null, busy: false, error: '', notice: '', q: '', status: '', page: 1, total: 0, tab: 'queue', rows: [], selected: null, campaigns: [], campaignForm: emptyCampaign(), feeAccounts: [], feeAccountsError: false, editingCampaign: false, groups: [], campaignYears: [], campaignUnits: [], admissionStage: 'documents', contractDraftKey: '', contractDraftVersion: 0, contractDraftIssueRevision: 1, contractDraftDirty: false, finalReadiness: null, contractTargetId: '', contractChangeReason: '', admissionReopenReason: '', contractReopenReason: '', contractTemplates: [], contractFields: [], contractPreview: null, contractValues: {}, contractPreviewStale: false, counts: {}, reason: '', action: 'review', identity: false, existingStudent: '', existingGuardian: '', financialPerson: '', eligiblePayers: [], matchQ: '', studentMatchQ: '', guardianMatchQ: '', matchWarnings: [], matchNotice: '', matchError: '', matchTruncated: false, reviewPreset: '', studentMatches: [], guardianMatches: [], message: '', internal: false, charges: [], bankSummary: [], bankDueFrom: '', bankDueTo: '', bankingStatus: null, webhookEmail: '', showBankOperations: false, selectedCharge: null, bankEvents: [], receiptForm: { amount: '', paid_on: '', payment_method: 'cash', reference: '', client_key: PigeOnline.newId() }, bankReason: '', chargeOpen: false, chargeInitial: '', chargeForm: { admission_id: '', enrollment_id: '', amount: '', due_on: '', description: '', collection_mode: 'manual', billing_type: 'MANUAL', client_key: PigeOnline.newId(), installment_count: 1, use_recurring_card: false, required_for_enrollment: false }, enrollmentQ: '', enrollmentMatches: [], connections: [], jobs: [], jobTotal: 0, jobPage: 1, jobStatus: '', provider: 'asaas', connectionForm: { version: undefined, enabled: false, environment: 'sandbox', api_key: '', webhook_token: '', config: connectConfig() }, editingConnection: false, connect: { configured: false, base_url: '', api_key_configured: false, instance_prefix: 'PG360', host_policy: 'base_url', effective_host: '' }, connectInstances: [], connectTab: 'instances', connectInstanceOpen: '', connectRemote: [], connectInventoryLoaded: false, connectAdoptName: '', connectLegacyReview: false, connectLegacyReason: '', connectUnits: [], connectJobs: [], connectJobTotal: 0, connectJobPage: 1, connectJobStatus: '', connectLabel: '', connectPrimary: false, connectCreatePhone: '', connectPhoneDrafts: {}, connectOperation: { instanceId: '', kind: '' }, connectQr: { instanceId: '', base64: '', code: '', pairingCode: '', pending: false, connected: false, kind: '' }
@@ -2750,7 +3003,8 @@ var PigeExpansion;
             }
             const emptyFilters = () => ({ q: '', status: '', campaign_id: '', academic_year_id: '', unit_id: '' });
             const admissions = Vue.reactive({
-                filter: emptyFilters(), applied: emptyFilters(), loaded: false, summaryLoaded: false, pageSize: 30,
+                filter: { ...emptyFilters(), academic_year_id: props.movementYear || '' },
+                applied: { ...emptyFilters(), academic_year_id: props.movementYear || '' }, loaded: false, summaryLoaded: false, pageSize: 30,
                 groupSearch: '', groupError: '', campaignSearch: '', feeLoading: false
             });
             const queueShortcuts = [
@@ -2771,7 +3025,8 @@ var PigeExpansion;
                 }
                 const [first, summary] = await Promise.all([
                     requestPage(page),
-                    PigeAPI.request(base() + '/admissions-summary').catch(() => null)
+                    PigeAPI.request(base() + '/admissions-summary' +
+                        (query.academic_year_id ? '?academic_year_id=' + encodeURIComponent(query.academic_year_id) : '')).catch(() => null)
                 ]);
                 // A última inscrição da página pode ter saído da fila após análise.
                 const lastPage = Math.max(1, Math.ceil(first.total / (first.page_size || 30)));
@@ -2787,6 +3042,22 @@ var PigeExpansion;
                 admissions.summaryLoaded = Boolean(summary);
                 s.counts = summary?.counts || {};
             }
+            let queueYear = props.movementYear || '';
+            if (props.page === 'online')
+                Vue.watch(() => s.busy || s.selected || s.editingCampaign ? null : props.movementYear || '', year => {
+                    if (year === null || year === queueYear)
+                        return;
+                    queueYear = year;
+                    const scope = { academic_year_id: year, campaign_id: '' };
+                    Object.assign(admissions.filter, scope);
+                    Object.assign(admissions.applied, scope);
+                    admissions.loaded = false;
+                    admissions.summaryLoaded = false;
+                    s.rows = [];
+                    s.total = 0;
+                    s.page = 1;
+                    void run(() => queue(1));
+                });
             async function searchAdmissions(changes = {}) {
                 await run(async () => {
                     const filters = { ...admissions.filter, ...changes };
@@ -2799,7 +3070,7 @@ var PigeExpansion;
                 return searchAdmissions({ status: admissions.applied.status === status ? '' : status });
             }
             async function campaignQueue(id) {
-                await searchAdmissions({ ...emptyFilters(), campaign_id: id });
+                await searchAdmissions({ ...emptyFilters(), academic_year_id: props.movementYear && props.movementYear === admissions.applied.academic_year_id ? props.movementYear : '', campaign_id: id });
                 if (s.tab === 'queue')
                     revealAdmissions('.admissions-tabs button[aria-pressed=true]');
             }
@@ -3095,9 +3366,15 @@ var PigeExpansion;
             function normalized(value) {
                 return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
             }
+            function campaignsForYear(year) {
+                if (!year)
+                    return s.campaigns;
+                return s.campaigns.filter(c => c.academic_year_id === year || (!c.academic_year_id &&
+                    s.groups.some(g => g.academic_year_id === year && c.class_group_ids.includes(g.id))));
+            }
             function matchingCampaigns() {
                 const query = normalized(admissions.campaignSearch);
-                return s.campaigns.filter(c => normalized(c.title + ' ' + c.slug).includes(query));
+                return campaignsForYear(admissions.applied.academic_year_id).filter(c => normalized(c.title + ' ' + c.slug).includes(query));
             }
             function campaignGroups() {
                 const year = campaignYearId();
@@ -3203,6 +3480,9 @@ var PigeExpansion;
                 if (!can('admissions.manage') || s.editingCampaign)
                     return;
                 s.campaignForm = emptyCampaign();
+                const year = admissions.applied.academic_year_id;
+                if (year && s.campaignYears.some(y => y.id === year && y.status === 'active'))
+                    s.campaignForm.academic_year_id = year;
                 if (s.readiness?.server_date)
                     s.campaignForm.opens_on = s.readiness.server_date;
                 beginCampaign();
@@ -3441,7 +3721,7 @@ var PigeExpansion;
             Vue.onMounted(() => { void run(load); });
             Vue.onUnmounted(() => { active = false; if (PigeExpansion.hasUnsavedChanges === draftDirty)
                 PigeExpansion.hasUnsavedChanges = () => false; });
-            return { admissions, selectAdmissionsTab, queueShortcuts, searchAdmissions, emptyFilters, filterPending, filterActive, filterStatus, campaignQueue, queuePage, availability,
+            return { admissions, campaignsForYear, selectAdmissionsTab, queueShortcuts, searchAdmissions, emptyFilters, filterPending, filterActive, filterStatus, campaignQueue, queuePage, availability,
                 matchingCampaigns, visibleGroups, unavailableGroupIds, removeUnavailableGroups, chooseVisibleGroups, templateMismatch, termsMismatch, publicationHint,
                 bankTabs, clearBankFilters, bankFilterChanged, showConnectJobs, closeConnection, refreshBankAccount,
                 campaignDirty, closeCampaign, loadFeeAccounts, profileRows: PigeOnline.profileRows, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', s, props, canReopenAdmission, canReopenAdmissionContract, reopenAdmission, closeAdmission, reloadContractRegistry, openStudentRegistry, contractFieldGroups: PigeContractFields.groups, contractFieldMeta, contractGroupKeys, setContractFieldValue, saveContractDraft, showReadinessStage, refreshAdmissionStatus, reviewPresets, useReviewPreset, saveBridge, testBridge, queueBridge, retryBridge, statusBridge, loadBridge, issueExternal, externalCommand, campaignSlug, campaignGroupLabel, campaignGroups, admissionActions, bankCards, bankPeriod, reconcileBank, bankError, bankOperation, activateBankWebhook, identity: PigeInstitution.state, changeCollectionMode, chargeMethod, chargeStatus, receiptMethods, receiptDate, receiveManualCharge, receiptPdf, closeCharge, chargeTotal, can, str, run, load, search, paginate, paginateJobs, newCampaign, editCampaign, saveCampaign, campaignYearId, changeCampaignYear, eligibleContractTemplates, templateName, selectedContractVersion, canChangeContract, admissionContractTemplates, contractChoiceChanged, reloadContractTemplates, applyContractChoice, downloadContractHistory, contractHistoryPolicy, loadContractHistoryPolicy, setContractHistoryPolicy, removeContractHistory, contractStatus, contractPreviewKeys, contractFieldLabel, contractValue, contractAutomatic, setContractValue, previewFrozenContract, previewFrozenPdf, issueFrozenContract, notifyFrozenContract, downloadSignedContract, view, action, match, approve, loadEligiblePayers, finalize, reviseContract, renewReservation, reviewDoc, message, whatsapp, download, newCharge, findEnrollments, createCharge, inspectCharge, chargeAction, configure, saveConnection, testConnection, retry, copy, connectionFor, jobs, connectTabs, connectStatus, connectTabKeys, connectLoad, connectJobs, connectInventory, connectAdopt, connectAdoptNamed, connectReleaseLegacy, connectPrefer, connectPreferUnit, connectRestart, connectCreate, connectSync, connectQr, connectPairingCode, connectSavePhone, connectLogout, connectDelete, connectTest, connectRetry, clearConnectQr, label: PigeOnline.label, date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, publicURL: PigeOnline.publicURL, safeLink: PigeOnline.safeLink, origin: location.origin, statuses: PigeOnline.statuses };
@@ -4867,9 +5147,12 @@ var PigeDiary;
         history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
     PigeDiary.clearPilotContext = clearPilotContext;
-    PigeDiary.component = { props: ['schoolId', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, emits: ['busy-change'], setup(props, { emit }) {
+    PigeDiary.component = { props: ['schoolId', 'movementYear', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, emits: ['busy-change'], setup(props, { emit }) {
             const state = Vue.reactive({
                 busy: false, error: '', notice: '', tab: 'diaries', page: 'diaries', diaryFilter: '', lessonPeriod: '', dirty: false,
+                setupSection: 'new-diary', lessonSection: 'diaries', assessmentSection: 'assessments',
+                componentQuery: '', occurrenceQuery: '', occurrenceStatus: '', messageQuery: '', messageRead: '',
+                writingOccurrence: false, editingOccurrence: null, writingMessage: false, loadingGuardians: false, recipientError: '',
                 diaries: [], selected: null, academicYears: [], periods: [], components: [], groups: [], assignments: [], plans: [],
                 calendarIds: [], periodForm: { academic_year_id: '', class_group_id: '', name: '', starts_on: '', ends_on: '', order_index: 1, active: true },
                 fields: { version: 0, fields: [], standard_columns: {} }, configFields: [], configVersion: 0, newFieldLabel: '', restoreFieldId: '', newFieldScope: 'lesson',
@@ -4956,10 +5239,41 @@ var PigeDiary;
             const materialsAllowed = () => !props.teacherPortal || props.allowMaterials !== false;
             const navigation = Vue.computed(() => groups.map(group => ({ ...group, pages: group.pages.filter(page => (page.id !== 'bulletins' || props.teacherPortal === true) && (page.id !== 'materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id !== 'catalog' || props.catalogEnabled === true)) })).filter(group => group.pages.length));
             const activeGroup = Vue.computed(() => navigation.value.find(group => group.pages.some(page => page.id === state.page)));
+            const tabOptions = Vue.computed(() => [
+                ['dashboard', 'Pendências'], ['diaries', 'Diários'], ['planning', 'Planejamento'],
+                ['assessments', 'Avaliações'], ['opinions', 'Pareceres'], ['records', 'Registros pedagógicos'],
+                ['occurrences', 'Ocorrências'], ...(materialsAllowed() ? [['materials', 'Materiais da turma']] : []),
+                ...(props.teacherPortal && can('diary.reports') ? [['bulletins', 'Boletins da turma']] : []),
+                ...(can('communications.send') ? [['communications', 'Comunicações']] : []),
+                ...(can('diary.configure') ? [['setup', 'Configuração']] : [])
+            ]);
+            const searchText = (values) => values.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+            const inYear = (row) => !props.movementYear || row.academic_year_id === props.movementYear;
             const filteredDiaries = Vue.computed(() => {
-                const term = state.diaryFilter.trim().toLocaleLowerCase('pt-BR');
-                return state.diaries.filter(d => [d.year_name, d.class_name, d.component_name, d.teacher_name].join(' ').toLocaleLowerCase('pt-BR').includes(term));
+                const term = searchText([state.diaryFilter]);
+                return state.diaries.filter(d => inYear(d) && searchText([d.year_name, d.class_name, d.component_name, d.teacher_name]).includes(term));
             });
+            const dashboard = Vue.computed(() => {
+                if (!props.movementYear)
+                    return state.dashboard;
+                const items = state.dashboard.items.filter(inYear);
+                const totals = { diaries: items.length };
+                for (const item of items) {
+                    for (const [key, value] of Object.entries(item.pending || {}))
+                        totals[key] = (totals[key] || 0) + Number(value);
+                }
+                return { items, totals };
+            });
+            const groupsForYear = Vue.computed(() => state.groups.filter(g => inYear(g) || g.id === state.diaryForm.class_group_id));
+            const selectedYear = Vue.computed(() => state.academicYears.find(y => y.id === state.periodForm.academic_year_id));
+            const yearPeriods = Vue.computed(() => state.periods.filter(p => p.academic_year_id === state.periodForm.academic_year_id));
+            const matchingComponents = Vue.computed(() => state.components.filter(c => searchText([c.name, c.code]).includes(searchText([state.componentQuery]))));
+            const rosterNames = Vue.computed(() => new Map(state.selected?.roster?.map(r => [r.enrollment_id, r.name])));
+            const studentName = (row) => rosterNames.value.get(String(row.enrollment_id)) || 'Aluno';
+            const matchingOccurrences = Vue.computed(() => state.occurrences.filter(o => (!state.occurrenceStatus || o.status === state.occurrenceStatus) &&
+                searchText([studentName(o), o.title, label(o.kind)]).includes(searchText([state.occurrenceQuery]))));
+            const matchingMessages = Vue.computed(() => state.communications.filter(m => (!state.messageRead || Boolean(m.read_at) === (state.messageRead === 'read')) &&
+                searchText([m.student_name, m.guardian_name, m.title]).includes(searchText([state.messageQuery]))));
             const lessons = Vue.computed(() => (state.selected?.lessons || []).filter(lesson => !pilot || !state.lessonPeriod || lesson.academic_period_id === state.lessonPeriod));
             async function filterPeriod(event) {
                 const select = event.target;
@@ -5014,14 +5328,29 @@ var PigeDiary;
                         void run(catalogList);
                 }
             }
-            function show(...pages) { return !pilot || pages.includes(state.page); }
+            function show(...pages) {
+                if (pilot)
+                    return pages.includes(state.page);
+                if (state.tab === 'setup')
+                    return pages.includes(state.setupSection);
+                if (!props.teacherPortal && state.tab === 'diaries')
+                    return pages.includes(state.lessonSection);
+                if (!props.teacherPortal && state.tab === 'assessments')
+                    return pages.includes(state.assessmentSection);
+                return true;
+            }
             const draftPages = new Set();
             const tracksDrafts = pilot || props.teacherPortal === true;
-            const draftSection = () => pilot ? state.page : state.tab;
+            const draftSection = () => pilot ? state.page : state.tab === 'setup' ? state.setupSection : state.tab;
+            function discardDraft() {
+                draftPages.delete(draftSection());
+                state.dirty = draftPages.size > 0;
+            }
             async function save(action) {
                 if (state.busy)
                     return;
                 const page = draftSection();
+                state.notice = '';
                 await action();
                 if (!state.error && state.notice) {
                     draftPages.delete(page);
@@ -5029,7 +5358,10 @@ var PigeDiary;
                 }
             }
             function markDraft(event) {
-                if (tracksDrafts && event.target.closest('form,.x-form,td')) {
+                const field = event.target;
+                if (field.closest('[data-workspace-filter]'))
+                    return;
+                if ((tracksDrafts || ['occurrences', 'communications', 'setup'].includes(state.tab)) && field.closest('form,.x-form,td')) {
                     draftPages.add(draftSection());
                     state.dirty = true;
                 }
@@ -5042,6 +5374,9 @@ var PigeDiary;
                 state.lessonPeriod = '';
                 state.selected = null;
                 state.selectedLesson = null;
+                state.attendance = [];
+                state.selectedAssessment = null;
+                state.assessmentRoster = [];
                 syncLink();
             }
             if (pilot && !navigatePage(initial.get('guia') || 'dashboard'))
@@ -5084,8 +5419,9 @@ var PigeDiary;
                 else
                     setComposition(current);
                 if (!state.periodForm.academic_year_id && state.academicYears.length) {
-                    const year = state.academicYears.find(x => x.status === 'active' || x.active) || state.academicYears[0];
-                    state.periodForm.academic_year_id = str(year.id);
+                    const year = state.academicYears.find(x => x.id === props.movementYear) ||
+                        state.academicYears.find(x => x.status === 'active' || x.active) || state.academicYears[0];
+                    state.periodForm.academic_year_id = year.id;
                 }
             }
             async function load() { await run(loadBase); }
@@ -5120,6 +5456,12 @@ var PigeDiary;
                 state.periodResults = [];
                 state.materials = materials;
                 if (changed) {
+                    state.lessonSection = 'diaries';
+                    state.assessmentSection = 'assessments';
+                    state.occurrenceQuery = '';
+                    state.occurrenceStatus = '';
+                    state.messageQuery = '';
+                    state.messageRead = '';
                     state.materialForm = { client_key: PigeOnline.newId(), kind: 'Atividade', title: '', body: '', enrollment_id: '' };
                     resetPlan();
                     resetLesson();
@@ -5130,11 +5472,12 @@ var PigeDiary;
                     state.reportEnrollment = '';
                     state.closePeriod = '';
                 }
-                state.occurrenceForm = { academic_period_id: '', enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' };
+                if (changed) {
+                    resetOccurrence();
+                    resetCommunication();
+                }
                 const firstPeriod = periodsFor(d)[0];
                 selectRulePeriod(firstPeriod ? str(firstPeriod.id) : '');
-                state.communicationRecipients = [];
-                state.communicationForm = { enrollment_id: '', academic_period_id: '', occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() };
             }
             async function selectDiary(d, discardApproved = false) {
                 if (state.selected?.id !== d.id && discardApproved !== true && workspaceDirty.value && !await confirmLeave())
@@ -5154,17 +5497,123 @@ var PigeDiary;
                 return; await run(async () => { const r = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/periods/' + state.assessmentRuleForm.period_id + '/results'); state.periodResults = r.items; }); }
             async function consolidatePeriod() { if (!state.selected || !state.assessmentRuleForm.period_id)
                 return; await run(async () => { const r = await PigeAPI.post(base() + '/diaries/' + state.selected.id + '/periods/' + state.assessmentRuleForm.period_id + '/consolidate', { version: state.selected.version }); state.periodResults = r.results; state.notice = 'Período consolidado. ' + r.pending + ' resultado(s) pendente(s).'; await loadBase(); }); }
-            async function saveOccurrence() { if (!state.selected)
-                return; await run(async () => { const f = state.occurrenceForm; await PigeAPI.post(base() + '/diaries/' + state.selected.id + '/occurrences', { ...f, academic_period_id: f.academic_period_id || null }); state.occurrences = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/occurrences'); state.occurrenceForm = { academic_period_id: f.academic_period_id, enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' }; state.notice = 'Ocorrência registrada no Diário.'; }); }
-            async function loadCommunicationRecipients() { if (!state.selected || !state.communicationForm.enrollment_id) {
+            function resetOccurrence() {
+                state.writingOccurrence = false;
+                state.editingOccurrence = null;
+                state.occurrenceForm = { academic_period_id: '', enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' };
+            }
+            function writeOccurrence(row) {
+                if (!can('diary.write') || state.selected?.status !== 'open' || (row && row.status !== 'draft'))
+                    return;
+                resetOccurrence();
+                if (row) {
+                    state.editingOccurrence = row;
+                    state.occurrenceForm = { academic_period_id: str(row.academic_period_id), enrollment_id: str(row.enrollment_id),
+                        occurrence_date: str(row.occurrence_date), kind: str(row.kind), title: str(row.title), description: str(row.description), status: 'draft' };
+                }
+                state.writingOccurrence = true;
+                focusHeading('occurrence-heading');
+            }
+            async function saveOccurrence() {
+                const diary = state.selected;
+                if (!diary || diary.status !== 'open' || !can('diary.write'))
+                    return;
+                const f = state.occurrenceForm, row = state.editingOccurrence;
+                const reviewed = f.status === 'reviewed';
+                if (reviewed && (!can('diary.review') || !await PigeDialogs.confirm('Após a revisão, esta ocorrência não poderá ser editada. A família não receberá uma mensagem automaticamente.', { title: 'Finalizar a revisão?', confirmLabel: 'Finalizar revisão', cancelLabel: 'Continuar editando' })))
+                    return;
+                if (!active || diary !== state.selected || f !== state.occurrenceForm)
+                    return;
+                await run(async () => {
+                    const path = base() + '/diaries/' + diary.id + '/occurrences';
+                    const data = { ...f, academic_period_id: f.academic_period_id || null };
+                    const saved = row
+                        ? await PigeAPI.request(path + '/' + row.id, { method: 'PATCH', body: JSON.stringify({ ...data, version: row.version }) })
+                        : await PigeAPI.post(path, data);
+                    state.occurrences = [saved, ...state.occurrences.filter(item => item.id !== saved.id)];
+                    resetOccurrence();
+                    discardDraft();
+                    state.occurrenceQuery = '';
+                    state.occurrenceStatus = '';
+                    state.notice = reviewed ? 'Revisão concluída.' : 'Ocorrência registrada e aguardando revisão.';
+                    state.dashboard = await PigeAPI.request(base() + '/diary-dashboard');
+                });
+            }
+            let recipientRequest = 0;
+            function resetCommunication() {
+                recipientRequest++;
+                state.loadingGuardians = false;
+                state.recipientError = '';
+                state.writingMessage = false;
                 state.communicationRecipients = [];
-                state.communicationForm.recipient_guardian_link_ids = [];
-                return;
-            } const query = '?enrollment_id=' + encodeURIComponent(state.communicationForm.enrollment_id); state.communicationRecipients = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/communication-recipients' + query); state.communicationForm.recipient_guardian_link_ids = []; }
-            function communicationOccurrenceChanged() { const occurrence = state.occurrences.find(x => x.id === state.communicationForm.occurrence_id); if (occurrence?.academic_period_id)
-                state.communicationForm.academic_period_id = str(occurrence.academic_period_id); }
-            async function sendCommunication() { if (!state.selected)
-                return; await run(async () => { const f = state.communicationForm; const result = await PigeAPI.post(base() + '/diaries/' + state.selected.id + '/communications', { ...f, academic_period_id: f.academic_period_id || null, occurrence_id: f.occurrence_id || null }); state.communications = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/communications'); state.communicationForm = { ...f, occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() }; state.communicationRecipients = []; state.notice = result.created ? 'Comunicado disponibilizado no portal para ' + result.created + ' conta(s).' : 'Esta operação já havia sido processada; nenhum comunicado duplicado foi criado.'; }); }
+                state.communicationForm = { enrollment_id: '', academic_period_id: '', occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() };
+            }
+            async function loadCommunicationRecipients() {
+                const request = ++recipientRequest;
+                const form = state.communicationForm, diary = state.selected;
+                const enrollment = form.enrollment_id;
+                state.communicationRecipients = [];
+                form.recipient_guardian_link_ids = [];
+                form.occurrence_id = '';
+                state.recipientError = '';
+                state.loadingGuardians = false;
+                if (!diary || !enrollment)
+                    return;
+                const current = () => active && request === recipientRequest && diary.id === state.selected?.id && form === state.communicationForm && enrollment === form.enrollment_id;
+                state.loadingGuardians = true;
+                try {
+                    const result = await PigeAPI.request(base() + '/diaries/' + diary.id + '/communication-recipients?enrollment_id=' + encodeURIComponent(enrollment));
+                    if (current())
+                        state.communicationRecipients = result;
+                }
+                catch (error) {
+                    if (current())
+                        state.recipientError = error instanceof Error ? error.message : 'Não foi possível consultar os responsáveis.';
+                }
+                finally {
+                    if (current())
+                        state.loadingGuardians = false;
+                }
+            }
+            async function prepareCommunication(occurrence) {
+                if (occurrence.status !== 'reviewed' || !can('communications.send') || state.writingMessage)
+                    return;
+                if (pilot) {
+                    await go('communications');
+                    if (state.page !== 'communications')
+                        return;
+                }
+                else
+                    state.tab = 'communications';
+                state.writingMessage = true;
+                state.communicationForm.enrollment_id = str(occurrence.enrollment_id);
+                const request = loadCommunicationRecipients();
+                state.communicationForm.occurrence_id = occurrence.id;
+                communicationOccurrenceChanged();
+                await request;
+            }
+            function communicationOccurrenceChanged() {
+                const occurrence = state.occurrences.find(x => x.id === state.communicationForm.occurrence_id);
+                if (occurrence?.academic_period_id)
+                    state.communicationForm.academic_period_id = str(occurrence.academic_period_id);
+            }
+            async function sendCommunication() {
+                if (!state.selected || state.loadingGuardians || !can('communications.send'))
+                    return;
+                await run(async () => {
+                    const f = state.communicationForm;
+                    if (!f.recipient_guardian_link_ids.length || f.recipient_guardian_link_ids.some(id => !state.communicationRecipients.some(r => r.guardian_link_id === id)))
+                        throw new Error('Selecione um responsável autorizado para o estudante.');
+                    const path = base() + '/diaries/' + state.selected.id + '/communications';
+                    const result = await PigeAPI.post(path, { ...f, academic_period_id: f.academic_period_id || null, occurrence_id: f.occurrence_id || null });
+                    resetCommunication();
+                    discardDraft();
+                    state.messageQuery = '';
+                    state.messageRead = '';
+                    state.notice = result.created ? 'Comunicado disponibilizado no portal para ' + result.created + ' conta(s).' : 'Este comunicado já estava disponível no portal.';
+                    state.communications = await PigeAPI.request(path);
+                });
+            }
             function periodsFor(d) {
                 const group = state.groups.find(g => g.id === d.class_group_id);
                 const ids = group?.academic_period_ids || d.academic_period_ids;
@@ -5287,8 +5736,10 @@ var PigeDiary;
                     if (state.page !== 'new-diary')
                         return;
                 }
-                else
+                else {
                     state.tab = 'setup';
+                    state.setupSection = 'new-diary';
+                }
                 state.diaryForm.class_group_id = d.class_group_id;
                 state.diaryForm.component_id = d.component_id;
                 syncDiaryAssignment();
@@ -5400,6 +5851,7 @@ var PigeDiary;
             }
             function resetLesson() { state.lessonEditing = null; state.lessonValues = {}; state.lessonForm = emptyLesson(); }
             async function editLesson(row) {
+                state.lessonSection = 'diaries';
                 if (pilot && state.page !== 'diaries') {
                     await go('diaries');
                     if (state.page !== 'diaries')
@@ -5528,6 +5980,37 @@ var PigeDiary;
             }
             const workspaceDirty = Vue.computed(() => state.dirty || compositionDirty.value || changedAttendance.value.length > 0 ||
                 Boolean(state.selectedAssessment && gradeValues() !== state.assessmentBaseline));
+            function applyMovement() {
+                if (state.busy || workspaceDirty.value)
+                    return;
+                if (state.selected && !inYear(state.selected)) {
+                    state.selected = null;
+                    state.selectedLesson = null;
+                    state.selectedAssessment = null;
+                    state.lessonPeriod = '';
+                    syncLink();
+                }
+                if (props.movementYear && state.academicYears.some(y => y.id === props.movementYear)) {
+                    state.periodForm.academic_year_id = props.movementYear;
+                    state.periodForm.class_group_id = '';
+                    state.calendarIds = [];
+                }
+                if (!state.groups.some(g => g.id === state.diaryForm.class_group_id && inYear(g))) {
+                    state.diaryForm.class_group_id = '';
+                    syncDiaryAssignment();
+                }
+            }
+            let movementPending = false;
+            Vue.watch(() => props.movementYear, () => {
+                movementPending = state.busy;
+                applyMovement();
+            });
+            Vue.watch(() => state.busy, busy => {
+                if (movementPending && !busy) {
+                    movementPending = false;
+                    applyMovement();
+                }
+            });
             async function openAssessment(a) {
                 if (!state.selected)
                     return;
@@ -5656,7 +6139,7 @@ var PigeDiary;
                     return;
                 }
                 if (pilot && (!props.teacherPortal || location.hash === '#diario')) {
-                    const diary = state.diaries.find(item => item.id === initial.get('diario'));
+                    const diary = state.diaries.find(item => item.id === initial.get('diario') && inYear(item));
                     if (diary) {
                         await selectDiary(diary);
                         const period = initial.get('periodo');
@@ -5670,7 +6153,7 @@ var PigeDiary;
                 }
             });
             Vue.onUnmounted(() => { active = false; emit('busy-change', false); });
-            return { props, state, readBulletin, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
+            return { props, state, inYear, tabOptions, matchingComponents, selectedYear, yearPeriods, groupsForYear, dashboard, matchingOccurrences, matchingMessages, studentName, writeOccurrence, resetOccurrence, prepareCommunication, resetCommunication, discardDraft, readBulletin, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
         } };
 })(PigeDiary || (PigeDiary = {}));
 var PigeEducacenso;
@@ -6002,7 +6485,7 @@ var PigeContracts;
         return template.valid_until ? 'Até ' + date(template.valid_until) : 'Sem limite de datas';
     }
     let editorSequence = 0;
-    PigeContracts.component = { get components() { return { 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'permissions', 'role', 'enrollmentId', 'issuedId'], render: PigeRenders.contracts, setup(props) {
+    PigeContracts.component = { get components() { return { 'contract-value-field': PigeContractFields.component, 'signing-panel': PigeSigning.component }; }, props: ['schoolId', 'permissions', 'role', 'enrollmentId', 'issuedId', 'movementYear'], render: PigeRenders.contracts, setup(props) {
             const editorId = 'contract-editor-' + (++editorSequence);
             let pendingFocus = '';
             function reveal(section) {
@@ -6030,7 +6513,7 @@ var PigeContracts;
             const state = Vue.reactive({
                 busy: false, loading: false, error: '', notice: '', tab: props.issuedId ? 'signatures' : 'templates',
                 templates: [], applicable: [], years: [], fields: [],
-                librarySearch: '', libraryStatus: '', libraryYear: '', preferredId: '', searchedEnrollment: '',
+                librarySearch: '', libraryStatus: '', libraryYear: props.movementYear || '', preferredId: '', searchedEnrollment: '',
                 selected: null, editing: false, draft: emptyDraft(), savedDraft: '', editorPane: 'edit', editableCopy: false,
                 proofLoading: false, proofPages: [], proofError: '', showOriginal: false, proofPage: 1, proofZoom: 100,
                 reviewFilter: '', pendingOnly: false, copyLetterhead: '',
@@ -6040,6 +6523,7 @@ var PigeContracts;
                 templateId: '', values: {}, preview: null, identificationFooter: false, previewStale: false,
                 draftVersion: 0, issueRevision: 1, templateVersion: 0, correctionMode: false, contractRecords: [], preparations: [], contractsError: '', reopenTarget: null, reopenReason: '', draftDirty: false, previewVisible: false, confirmWithoutValues: false, issued: null
             });
+            Vue.watch(() => props.movementYear, id => { state.libraryYear = id || ''; });
             const identity = PigeInstitution.state;
             let originalWord = null;
             let letterheadFile = null;
@@ -6444,6 +6928,17 @@ var PigeContracts;
                     }
                 }
             }
+            async function exportWord() {
+                if (!can('academic.write'))
+                    return;
+                await run(async () => {
+                    if (state.draft.source_docx_file_id && !state.docxPrepared)
+                        await prepareSource();
+                    const { resource, payload } = proofInput(false);
+                    const name = state.draft.name.replace(/[^a-z0-9À-ÿ _-]+/gi, '').trim() || 'Modelo';
+                    await PigeAPI.downloadPost(base() + resource + '/export.docx', { ...payload, field_options: modelData().field_options }, name + '.docx');
+                });
+            }
             async function downloadProof() {
                 if (!can('academic.write') || state.proofLoading)
                     return;
@@ -6599,9 +7094,12 @@ var PigeContracts;
                     clearWordCopy();
                     clearLetterhead();
                     resetPanels();
-                    state.draft = { ...state.draft, ...margins(), rich_text: null, body: prepared.body, header: prepared.header || '', footer: prepared.footer || '', name: state.draft.name || source.name, source_docx_file_id: source.source_file_id, docx_mapping: source.suggestions, docx_reviewed: false, active: false };
+                    state.draft = { ...state.draft, ...margins(), rich_text: null,
+                        body: prepared.source_body ?? prepared.body, header: prepared.source_header ?? prepared.header ?? '', footer: prepared.source_footer ?? prepared.footer ?? '',
+                        field_options: { ...prepared.field_options }, name: state.draft.name || source.name, source_docx_file_id: source.source_file_id, docx_mapping: source.suggestions, docx_reviewed: false, active: false };
                     mappingChanged();
                     state.docxPrepared = true;
+                    state.importWarnings = prepared.warnings || [];
                     state.importFileName = file.name;
                     void showProof();
                 });
@@ -6630,7 +7128,9 @@ var PigeContracts;
                         state.letterheadUrl = prepared.letterhead_url;
                         state.copyLetterhead = originalWord.draft.source_docx_file_id || '';
                     }
-                    state.notice = (state.copyLetterhead ? 'Timbre preservado. ' : '') + (prepared.rich_text ? 'Tabelas viram texto. ' : 'Cópia em texto simples. ') + 'Confira as páginas na prévia.';
+                    state.importWarnings = prepared.warnings || [];
+                    const parts = [prepared.header && 'cabeçalho', prepared.footer && 'rodapé', state.copyLetterhead && 'timbre', prepared.rich_text?.watermark && 'marca d’água'].filter(Boolean);
+                    state.notice = (prepared.rich_text ? 'Cópia editável' : 'Cópia em texto simples') + (parts.length ? ' com ' + parts.join(', ') : '') + '. Confira a prévia.';
                     reveal('body');
                 });
             }
@@ -6664,7 +7164,14 @@ var PigeContracts;
                     reveal('mapping-' + next.id);
             }
             const sourcePayload = () => ({ source_file_id: state.draft.source_docx_file_id, mapping: state.draft.docx_mapping });
-            async function prepareSource() { const result = await PigeAPI.post(base() + '/document-sources/prepare', sourcePayload()); state.draft.body = result.body; state.draft.header = result.header || ''; state.draft.footer = result.footer || ''; state.docxPrepared = true; }
+            async function prepareSource() {
+                const result = await PigeAPI.post(base() + '/document-sources/prepare', sourcePayload());
+                state.draft.body = result.source_body ?? result.body;
+                state.draft.header = result.source_header ?? result.header ?? '';
+                state.draft.footer = result.source_footer ?? result.footer ?? '';
+                state.importWarnings = result.warnings || [];
+                state.docxPrepared = true;
+            }
             async function downloadOriginal() { await run(() => PigeAPI.download(base() + '/files/' + state.draft.source_docx_file_id + '/download', 'original.docx')); }
             async function importJson(event) {
                 const input = event.target;
@@ -6723,9 +7230,21 @@ var PigeContracts;
                 ].filter(block => block.text);
             }
             const category = (key) => key.startsWith('aluno.') ? 'Aluno' : key.startsWith('contratante') || key.startsWith('responsavel.') ? 'Responsáveis' : key.startsWith('financeiro.') ? 'Financeiro' : key.startsWith('escola.') ? 'Escola' : key.startsWith('matricula.') ? 'Matrícula' : key.startsWith('assinatura.') || key.startsWith('testemunha') ? 'Assinaturas' : 'Outros';
-            const variableList = Vue.computed(() => state.fields.map(field => ({ label: field.label, token: '{{' + field.key + '}}', group: category(field.key) })));
+            const variableList = Vue.computed(() => state.fields.map(field => ({ label: field.label, token: '{{' + field.key + '}}', group: category(field.key), required: !!state.draft.field_options[field.key]?.required })));
             const documentVariables = () => variableList.value;
-            function placeholders() { const matches = (state.draft.header + '\n' + state.draft.body + '\n' + state.draft.footer).matchAll(/\{\{\s*([a-z][a-z0-9_.]*)\s*\}\}/gi); return Array.from(new Set(Array.from(matches, m => m[1]))); }
+            function placeholders() {
+                const { header, body, footer, source_docx_file_id, docx_mapping } = state.draft;
+                const matches = [header, body, footer].join('\n').matchAll(/\{\{\s*([a-z][a-z0-9_.]*)\s*\}\}/gi);
+                const fields = new Set(Array.from(matches, m => m[1]));
+                // O resumo do Word não contém todos os cabeçalhos e rodapés alternativos.
+                if (source_docx_file_id)
+                    for (const item of docx_mapping) {
+                        if (item.accepted && item.field)
+                            fields.add(item.field);
+                    }
+                return Array.from(fields);
+            }
+            const requiredKeys = () => placeholders().filter(key => state.draft.field_options[key]?.required);
             function fieldLabel(key) { return state.fields.find(field => field.key === key)?.label || key; }
             function clearSearchResults() { state.enrollmentChoices = []; state.searchedEnrollment = ''; }
             async function searchEnrollments() {
@@ -6965,7 +7484,7 @@ var PigeContracts;
             const hasDocumentContext = () => Boolean(state.documentEnrollmentId || state.documentIssuedId);
             return { editorId, initialEnrollment: Boolean(props.enrollmentId), reveal, pageTemplates, resetFilters, preferredTemplate, templateChanged, kindLabel, enrollmentLabel, validity, startIssue,
                 changeMappingField, pendingMappings, firstMapping, missingValues, firstMissing, previewBlocked, needsFinancialConfirmation, canNotify, clearSearchResults,
-                hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, showProof, downloadProof, proofScroll, goToPage, resizeProof, panes, openPane, switchPane, reviewItems, keepRemaining, remaining, downloadOriginal, mappingChanged, importJson, changeMargin, previewBlocks, documentVariables, runStyle: PigeDocumentEditor.runStyle, changeDocument, previewModel, makeEditableCopy, restoreWord, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
+                hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, showProof, exportWord, downloadProof, proofScroll, goToPage, resizeProof, panes, openPane, switchPane, reviewItems, keepRemaining, remaining, downloadOriginal, mappingChanged, importJson, changeMargin, previewBlocks, documentVariables, runStyle: PigeDocumentEditor.runStyle, changeDocument, previewModel, makeEditableCopy, restoreWord, yearName, contractKind, syncContractSignature, editorDirty, placeholders, requiredKeys, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
         } };
 })(PigeContracts || (PigeContracts = {}));
 var PigeSigning;
@@ -6975,12 +7494,12 @@ var PigeSigning;
     const statuses = { unsigned: 'Sem assinatura', company_signed: 'Assinado pela escola', pending_validation: 'Assinatura do responsável em revisão', verified: 'Conferido pela Direção', rejected: 'Devolvido para correção' };
     const kinds = { enrollment: 'Comprovante de matrícula', declaration: 'Declaração escolar', student_record: 'Ficha do aluno', template: 'Documento personalizado' };
     const areas = { certificate: 'Certificados A1', 'pending-signatures': 'Assinaturas pendentes', 'signature-review': 'Conferência de assinaturas', document: 'Documentos da matrícula' };
-    PigeSigning.component = { props: ['schoolId', 'permissions', 'role', 'mode', 'enrollmentId', 'issuedId'], render: PigeRenders.signing, setup(props) {
+    PigeSigning.component = { props: ['schoolId', 'movementYear', 'permissions', 'role', 'mode', 'enrollmentId', 'issuedId'], render: PigeRenders.signing, setup(props) {
             const scopeSchoolId = props.schoolId, mode = props.mode || 'document';
             const enrollmentId = props.enrollmentId || '', issuedId = props.issuedId || '';
             let alive = true;
             const state = Vue.reactive({
-                busy: false, loading: false, error: '', notice: '',
+                busy: false, loading: false, error: '', notice: '', query: '', appliedQuery: '',
                 alerts: { email_enabled: false, whatsapp_enabled: false, email: '', phone_available: false },
                 configured: false, certificate: null, certificateName: '', certificatePassword: '',
                 pending: [], pendingTotal: 0, offset: 0, limit: 30, unsigned: [], unsignedTotal: 0, unsignedOffset: 0,
@@ -7027,25 +7546,80 @@ var PigeSigning;
                 state.configured = result.configured;
                 state.certificate = result.certificate;
             }
-            async function loadPending() {
-                if (!isMode('signature-review') || !can('documents.validate'))
+            const inQueue = () => isMode('pending-signatures') && can('documents.read') || isMode('signature-review') && can('documents.validate');
+            const queueItems = () => isMode('pending-signatures') ? state.unsigned : state.pending;
+            const queueOffset = () => isMode('pending-signatures') ? state.unsignedOffset : state.offset;
+            const queueTotal = () => isMode('pending-signatures') ? state.unsignedTotal : state.pendingTotal;
+            let queueSerial = 0;
+            async function fetchQueue(offset = queueOffset(), term = state.appliedQuery) {
+                if (!inQueue())
                     return;
-                const result = await request(`/issued-documents/signatures/pending?limit=${state.limit}&offset=${state.offset}`);
-                state.pending = result.items;
-                state.pendingTotal = result.total;
-            }
-            async function loadUnsigned() {
-                if (!isMode('pending-signatures') || !can('documents.read'))
+                const serial = ++queueSerial;
+                const unsigned = isMode('pending-signatures');
+                const params = new URLSearchParams({ limit: String(state.limit), offset: String(offset) });
+                if (term)
+                    params.set('q', term);
+                if (props.movementYear)
+                    params.set('academic_year_id', props.movementYear);
+                const url = '/issued-documents/signatures/' + (unsigned ? 'unsigned' : 'pending') + '?' + params;
+                const result = await request(url);
+                if (serial !== queueSerial)
                     return;
-                const result = await request(`/issued-documents/signatures/unsigned?limit=${state.limit}&offset=${state.unsignedOffset}`);
-                state.unsigned = result.items;
-                state.unsignedTotal = result.total;
+                if (offset > 0 && offset >= result.total) {
+                    return fetchQueue(Math.max(0, Math.ceil(result.total / state.limit) - 1) * state.limit, term);
+                }
+                state.appliedQuery = term;
+                if (unsigned) {
+                    state.unsigned = result.items;
+                    state.unsignedTotal = result.total;
+                    state.unsignedOffset = offset;
+                }
+                else {
+                    state.pending = result.items;
+                    state.pendingTotal = result.total;
+                    state.offset = offset;
+                }
             }
-            async function unsignedPage(delta) { const next = state.unsignedOffset + delta * state.limit; if (next < 0 || next >= state.unsignedTotal)
-                return; state.unsignedOffset = next; await run(loadUnsigned); }
+            async function loadPending() { if (isMode('signature-review'))
+                await fetchQueue(); }
+            async function loadUnsigned() { if (isMode('pending-signatures'))
+                await fetchQueue(); }
+            async function page(delta) {
+                const offset = queueOffset() + delta * state.limit;
+                if (offset < 0 || offset >= queueTotal())
+                    return;
+                await run(() => fetchQueue(offset));
+            }
+            async function searchQueue(clear = false) {
+                if (clear)
+                    state.query = '';
+                await run(() => fetchQueue(0, state.query.trim()));
+            }
+            Vue.watch(() => props.movementYear, () => {
+                if (!inQueue())
+                    return;
+                state.unsigned = [];
+                state.pending = [];
+                state.unsignedTotal = state.pendingTotal = 0;
+                state.unsignedOffset = state.offset = 0;
+                void fetchQueue(0).catch(error => { if (isCurrent())
+                    state.error = String(error); });
+            });
+            function closeReview() {
+                state.review = null;
+                clearReviewInput();
+                void Vue.nextTick(() => document.getElementById?.('signature-queue-search')?.focus());
+            }
+            Vue.watch(() => state.review?.document_id, id => {
+                if (id && inQueue())
+                    void Vue.nextTick(() => document.getElementById?.('signature-review-heading')?.focus());
+            });
             async function signDocument(id) {
                 if (!canSign() || !state.configured || certificateExpired())
                     return;
+                const item = state.unsigned.find(row => row.document_id === id);
+                if (item)
+                    state.reviewTitle = item.student_name + ' · ' + (item.template_name || kindLabel(item.kind));
                 await run(async () => { await request('/issued-documents/' + id + '/sign/a1', { method: 'POST' }); await Promise.all([loadUnsigned(), loadEnrollmentIssued()]); await loadReview(id); state.notice = 'Documento assinado pela escola. O PDF original foi preservado.'; });
             }
             async function loadEnrollmentIssued() {
@@ -7090,7 +7664,10 @@ var PigeSigning;
                 clearReviewInput();
                 const item = state.pending.find(row => row.document_id === id) || state.unsigned.find(row => row.document_id === id);
                 const document = state.enrollmentIssued.find(row => row.id === id);
-                state.reviewTitle = item ? item.student_name + ' · ' + kindLabel(item.kind) : str(document?.template_name) || kindLabel(document?.kind);
+                if (item)
+                    state.reviewTitle = item.student_name + ' · ' + (item.template_name || kindLabel(item.kind));
+                else if (document || !inQueue())
+                    state.reviewTitle = str(document?.template_name) || kindLabel(document?.kind);
                 state.review = await request('/issued-documents/' + id + '/signatures');
             }
             async function openReview(id) { await run(() => loadReview(id)); }
@@ -7134,8 +7711,6 @@ var PigeSigning;
                     state.notice = 'Certificado A1 desativado. Cadastre um certificado válido para realizar novas assinaturas.';
                 });
             }
-            async function page(delta) { const next = state.offset + delta * state.limit; if (next < 0 || next >= state.pendingTotal)
-                return; state.offset = next; await run(loadPending); }
             async function download(fileId, name = 'documento-assinado.pdf') { await run(() => PigeAPI.download(base() + '/files/' + fileId + '/download', name)); }
             function reportChanged(event) { reportFile = event.target.files?.[0] || null; state.reportName = reportFile?.name || ''; }
             async function validate() {
@@ -7185,14 +7760,14 @@ var PigeSigning;
                 return; await run(async () => { state.alerts = await request('/signing-certificate/alert-preferences', { method: 'PUT', body: JSON.stringify({ email_enabled: state.alerts.email_enabled, whatsapp_enabled: state.alerts.whatsapp_enabled }) }); state.notice = 'Preferências de aviso atualizadas.'; }); }
             Vue.onMounted(() => { void load(); });
             Vue.onUnmounted(() => { alive = false; clearCertificateInput(); clearReviewInput(); state.certificate = null; state.pending = []; state.unsigned = []; state.enrollmentIssued = []; state.review = null; });
-            return { state, isCurrent, isMode, areaLabel, saveAlertPreferences, can, canManageA1, canSign, canDecide, certificateExpired, str, date, label, kindLabel, load, loadPending, openReview, loadUnsigned, unsignedPage, signDocument, certificateChanged, saveCertificate, removeCertificate, page, download, reportChanged, validate, reject };
+            return { state, isCurrent, isMode, areaLabel, saveAlertPreferences, can, canManageA1, canSign, canDecide, certificateExpired, str, date, label, kindLabel, load, loadPending, openReview, loadUnsigned, searchQueue, queueItems, queueTotal, queueOffset, inQueue, closeReview, signDocument, certificateChanged, saveCertificate, removeCertificate, page, download, reportChanged, validate, reject };
         } };
 })(PigeSigning || (PigeSigning = {}));
 var PigeReports;
 (function (PigeReports) {
-    PigeReports.component = { props: ['schoolId', 'catalogs', 'identity', 'canConfigure', 'canIssue', 'canSign'], render: PigeRenders.reports, setup(props) {
+    PigeReports.component = { props: ['schoolId', 'movementYear', 'catalogs', 'identity', 'canConfigure', 'canIssue', 'canSign'], render: PigeRenders.reports, setup(props) {
             const state = Vue.reactive({ busy: false, generating: false, catalogSearch: '', area: '', error: '', reportLogo: '', catalog: [], kind: 'enrollments', dateFrom: '', dateTo: '', preset: 'last-three', academicYear: '', classGroup: '', unit: '', status: '', q: '', page: 1, result: null, appliedQuery: '' });
-            const kit = Vue.reactive({ active: false, prefs: null, year: '', grade: '', group: '', offset: 0, more: false,
+            const kit = Vue.reactive({ active: false, prefs: null, year: props.movementYear || '', grade: '', group: '', offset: 0, more: false,
                 recipients: [], notice: '' });
             const settingsPath = () => '/schools/' + props.schoolId + '/report-preferences';
             const models = {
@@ -7475,7 +8050,26 @@ var PigeReports;
                 return q.toString();
             }
             function changed() { return Boolean(state.result) && state.appliedQuery !== state.kind + '?' + query(); }
-            function changeKind() { state.q = ''; state.status = ''; state.academicYear = ''; state.classGroup = ''; state.unit = ''; state.result = null; state.page = 1; state.error = ''; }
+            function syncMovementYear() {
+                if (!filterAllowed('academic_year_id'))
+                    return;
+                state.academicYear = props.movementYear || '';
+                state.classGroup = '';
+                state.page = 1;
+                state.result = null;
+                state.appliedQuery = '';
+            }
+            function changeKind() {
+                state.q = '';
+                state.status = '';
+                state.academicYear = '';
+                state.classGroup = '';
+                state.unit = '';
+                state.result = null;
+                state.page = 1;
+                state.error = '';
+                syncMovementYear();
+            }
             async function run(action) { if (state.busy)
                 return; state.busy = true; state.error = ''; try {
                 await action();
@@ -7530,8 +8124,23 @@ var PigeReports;
                     state.reportLogo = c.report_logo;
                     if (!c.items.some(i => i.id === state.kind))
                         state.kind = c.items[0]?.id || '';
+                    if (props.movementYear)
+                        syncMovementYear();
                 });
             }
+            let currentMovement = props.movementYear || '';
+            Vue.watch(() => state.busy ? null : props.movementYear || '', year => {
+                if (year === null || year === currentMovement)
+                    return;
+                currentMovement = year;
+                syncMovementYear();
+                // Uma seleção de boletins em conferência só muda por ação expressa nesta guia.
+                if (!selectedRecipients().length) {
+                    kit.year = year;
+                    kit.group = '';
+                    resetRecipients();
+                }
+            });
             Vue.onMounted(() => { period(); void loadCatalog(); });
             return { state, permissions: props, kit, openKit, openReports, loadCatalog, clearFilters, extraCount,
                 get matches() { return matches.value; }, showCatalog, chooseReport, clearCatalog, eligible, selectedRecipients, selectPage, designer, models, openDesigner, closeDesigner, currentBlock, updateBlock,
@@ -7798,6 +8407,168 @@ var PigeLearning;
             return { props, state, student, enrollment, selectStudent, model, modelNames, fonts, facts, periodGroups, visibleGroups, tables, tableKinds, titles, uniformStatus, opinions, percent, load, download };
         } };
 })(PigeLearning || (PigeLearning = {}));
+var PigeCommunity;
+(function (PigeCommunity) {
+    /** Identify a placement, never an asset URL. Several cells may share the same photo. */
+    function previewImage(design, slug, path) {
+        const page = slug ? design.pages.find(p => p.slug === slug) : null;
+        if (slug && !page)
+            return;
+        if (path === 'image')
+            return page?.image;
+        if (!page && path === 'hero_image')
+            return design.hero_image;
+        const gallery = /^hero_gallery\.(\d+)$/.exec(path);
+        if (!page && gallery)
+            return design.hero_gallery?.[Number(gallery[1])];
+        const section = /^sections\.(\d+)(?:\.items\.(\d+))?\.image$/.exec(path);
+        if (!section)
+            return;
+        const block = (page || design).sections[Number(section[1])];
+        return section[2] === undefined ? block?.image : block?.items?.[Number(section[2])]?.image;
+    }
+    PigeCommunity.previewImage = previewImage;
+    // A private preview of an inactive tab or carousel item must reveal that image.
+    function revealPreviewPhoto(doc, design, slug, target) {
+        const images = Array.from(doc.querySelectorAll('img[data-photo-slot]'));
+        const img = images.find(i => !i.closest('label') && previewImage(design, slug, i.dataset.photoSlot) === target);
+        if (!img)
+            return;
+        const radio = Array.from(doc.querySelectorAll('input[type=radio]')).find(input => {
+            const id = input.getAttribute('aria-controls');
+            return id ? doc.getElementById(id)?.contains(img) : input.nextElementSibling?.contains(img);
+        });
+        if (radio)
+            radio.checked = true;
+    }
+    PigeCommunity.revealPreviewPhoto = revealPreviewPhoto;
+    // Only the authenticated editor can add controls to the private same-origin preview.
+    // Keep the iframe sandboxed and prevent the controls from changing the printed layout.
+    function bindPhotoPreview(frame, doc, choose) {
+        const toggle = frame.closest?.('.website-preview')?.querySelector('[data-photo-edit-mode]');
+        if (!toggle)
+            return;
+        const images = Array.from(doc.querySelectorAll('img[data-photo-slot]'));
+        toggle.hidden = !images.length;
+        toggle.textContent = 'Editar imagens na prévia';
+        toggle.setAttribute('aria-pressed', 'false');
+        toggle.onclick = null;
+        if (!images.length)
+            return;
+        let scheduled = false;
+        let enabled = false;
+        const controls = images.map(img => {
+            const slot = img.dataset.photoSlot;
+            const btn = doc.createElement('button');
+            btn.type = 'button';
+            btn.textContent = 'Editar foto';
+            btn.dataset.editPhoto = slot;
+            btn.setAttribute('aria-label', 'Editar foto' + (img.alt ? ' · ' + img.alt : ''));
+            btn.style.cssText = 'position:fixed;display:none;z-index:10000;background:#123448;color:white;border:2px solid #fff;border-radius:22px;padding:8px 12px;font:600 13px/18px system-ui;box-shadow:0 2px 8px #0004;cursor:pointer;transform:translate(-50%,-50%)';
+            btn.onclick = event => { event.preventDefault(); event.stopPropagation(); choose(event, slot); };
+            return { img, btn };
+        });
+        function layout() {
+            scheduled = false;
+            if (!enabled)
+                return;
+            const width = doc.documentElement.clientWidth;
+            const height = doc.documentElement.clientHeight;
+            for (const { img, btn } of controls) {
+                const rect = img.getBoundingClientRect();
+                const x = rect.left + rect.width * (rect.width > width * .8 ? .72 : .5);
+                const y = rect.top + rect.height * .5;
+                const visible = rect.width > 92 && rect.height > 44 && x >= 48 && x <= width - 48 && y >= 20 && y <= height - 20 &&
+                    (!img.checkVisibility || img.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
+                btn.style.display = visible ? 'block' : 'none';
+                if (visible) {
+                    btn.style.left = x + 'px';
+                    btn.style.top = y + 'px';
+                }
+            }
+        }
+        function schedule() {
+            if (enabled && !scheduled) {
+                scheduled = true;
+                requestAnimationFrame(layout);
+            }
+        }
+        toggle.onclick = () => {
+            enabled = !enabled;
+            toggle.setAttribute('aria-pressed', String(enabled));
+            toggle.textContent = enabled ? 'Encerrar edição na prévia' : 'Editar imagens na prévia';
+            for (const { btn } of controls)
+                enabled ? doc.body.append(btn) : btn.remove();
+            schedule();
+        };
+        doc.addEventListener('scroll', schedule, true);
+        doc.addEventListener('load', schedule, true);
+        doc.addEventListener('change', schedule);
+        doc.addEventListener('transitionend', schedule);
+        doc.defaultView?.addEventListener('resize', schedule);
+    }
+    PigeCommunity.bindPhotoPreview = bindPhotoPreview;
+})(PigeCommunity || (PigeCommunity = {}));
+/** Each occurrence owns its own description and crop, even when two URLs match. */
+var PigeCommunity;
+(function (PigeCommunity) {
+    function photoPositions(design) {
+        if (!design)
+            return [];
+        const home = { page: 'Página inicial', slug: '', group: 'Capa', anchor: '' };
+        const positions = [{ ...home, key: 'hero', image: design.hero_image, owner: design,
+                title: 'Imagem da capa', write: (d, v) => { d.hero_image = v; } }];
+        design.hero_gallery?.forEach((image, index) => positions.push({
+            ...home, key: 'gallery-' + index, title: 'Foto complementar ' + (index + 1), image, owner: image,
+            write: (d, v) => { if (v)
+                d.hero_gallery[index] = v;
+            else
+                d.hero_gallery.splice(index, 1); }
+        }));
+        function blocks(sections, pageIndex) {
+            const page = design?.pages[pageIndex];
+            const where = { page: page?.title || home.page, slug: page?.slug || '' };
+            sections.forEach((section, index) => {
+                const at = (d) => (page ? d.pages[pageIndex].sections : d.sections)[index];
+                const group = [section.eyebrow, section.title].filter(Boolean).join(' · ') || 'Seção ' + (index + 1);
+                const base = { ...where, group, anchor: section.id };
+                const key = pageIndex + '-' + index;
+                positions.push({ ...base, key, title: 'Imagem da seção', image: section.image, owner: section,
+                    write: (d, v) => { at(d).image = v; } });
+                section.items?.forEach((item, n) => positions.push({
+                    ...base, key: key + '-' + n, title: [item.eyebrow, item.title].filter(Boolean).join(' · ') || 'Item ' + (n + 1),
+                    image: item.image, owner: item,
+                    write: (d, v) => { at(d).items[n].image = v; }
+                }));
+            });
+        }
+        blocks(design.sections || [], -1);
+        design.pages?.forEach((page, index) => {
+            positions.push({ page: page.title, slug: page.slug, anchor: '', key: 'page-' + index, group: 'Página interna',
+                title: 'Capa da página', owner: page, image: page.image, write: (d, v) => { d.pages[index].image = v; } });
+            blocks(page.sections || [], index);
+        });
+        return positions;
+    }
+    PigeCommunity.photoPositions = photoPositions;
+    function photoPosition(image) {
+        return (image.focal_x ?? 50) + '% ' + (image.focal_y ?? 50) + '%';
+    }
+    PigeCommunity.photoPosition = photoPosition;
+    // Approximate crop at 1440 and 390 px. The private preview uses the actual layout.
+    const coverRatio = {
+        asas: [2.02, 1.01], patio: [.84, .94], farol: [2.06, 1.5], travessia: [1.74, .51],
+        almanaque: [1.04, 1.35], mosaico: [1.71, 1.65]
+    };
+    function photoFrame(position, image, direction, mobile) {
+        const cover = position.key === 'hero';
+        const ratio = cover ? coverRatio[direction] : position.anchor === 'vida' ? [1.45, 1.6] : [1.5, 1.5];
+        const special = cover && direction === 'asas' && mobile && image.url === '/api/v1/public/website-model-assets/aviao.jpg' && image.focal_x === 69 && image.focal_y === 45;
+        return { aspectRatio: String((ratio || [1.8, 1.2])[Number(mobile)]),
+            objectPosition: special ? '76% 50%' : photoPosition(image) };
+    }
+    PigeCommunity.photoFrame = photoFrame;
+})(PigeCommunity || (PigeCommunity = {}));
 /** Agenda operacional. Os horários e as solicitações não fazem parte do rascunho do site. */
 var PigeWebsiteVisits;
 (function (PigeWebsiteVisits) {
@@ -7932,7 +8703,93 @@ var PigeWebsiteVisits;
     }
     PigeWebsiteVisits.agenda = agenda;
 })(PigeWebsiteVisits || (PigeWebsiteVisits = {}));
+/** Somente identificadores públicos. A ativação de scripts pertence ao site publicado. */
+var PigeWebsiteMarketing;
+(function (PigeWebsiteMarketing) {
+    PigeWebsiteMarketing.blank = () => ({
+        google_analytics_id: '', google_ads_id: '', google_ads_conversion_label: '',
+        google_tag_manager_id: '', meta_pixel_id: '', privacy_url: '',
+        google_site_verification: '', meta_domain_verification: ''
+    });
+    const token = /^[A-Za-z0-9_-]{1,128}$/;
+    PigeWebsiteMarketing.sections = [
+        { title: 'Métricas e campanhas', description: 'As tags só funcionam no domínio público separado do Gestor e dos portais, após o aceite do visitante. A prévia não registra acessos.',
+            fields: [
+                { key: 'google_analytics_id', label: 'Google Analytics 4', sample: 'G-ABC1234567', format: /^G-[A-Z0-9]{4,20}$/,
+                    help: 'Copie o ID de medição do fluxo de dados da Web.' },
+                { key: 'google_ads_id', label: 'Google Ads', sample: 'AW-123456789', format: /^AW-[0-9]{5,20}$/,
+                    help: 'Use o ID de conversão da tag da escola, incluindo AW-.' },
+                { key: 'google_ads_conversion_label', label: 'Rótulo da conversão de visita', sample: 'Abc_123-Xyz', format: token,
+                    help: 'Em Google Ads, copie o rótulo para contar pedidos de visita enviados com sucesso.' },
+                { key: 'google_tag_manager_id', label: 'Google Tag Manager', sample: 'GTM-ABC1234', format: /^GTM-[A-Z0-9]{4,20}$/,
+                    help: 'Use o ID de um contêiner Web da escola. Evite repetir tags configuradas aqui.' },
+                { key: 'meta_pixel_id', label: 'Pixel da Meta', sample: '123456789012345', format: /^[0-9]{5,20}$/, input: 'numeric',
+                    help: 'Copie apenas o número do pixel no Gerenciador de Eventos.' },
+                { key: 'privacy_url', label: 'Política de privacidade', sample: 'https://escola.com.br/privacidade', input: 'url',
+                    help: 'Link público em HTTPS para consultar a política no aviso de consentimento.' }
+            ] },
+        { title: 'Verificação do domínio', description: 'Estes códigos confirmam a propriedade do site sem ativar rastreamento.',
+            fields: [
+                { key: 'google_site_verification', label: 'Google Search Console', sample: 'Código de verificação do Google', format: token,
+                    help: 'Em Tag HTML, copie só o valor de content da meta google-site-verification.' },
+                { key: 'meta_domain_verification', label: 'Domínio da Meta', sample: 'Código de verificação da Meta', format: token,
+                    help: 'Em Domínios, copie só o valor de content da meta facebook-domain-verification.' }
+            ] }
+    ];
+    function issue(field, data) {
+        const value = data[field.key];
+        if (!value)
+            return '';
+        if (field.key === 'google_ads_conversion_label' && !data.google_ads_id)
+            return 'Informe também o ID do Google Ads.';
+        if (field.format && !field.format.test(value)) {
+            if (field.format === token)
+                return 'Use até 128 letras, números, hífens ou sublinhados. Cole apenas o código.';
+            if (field.input === 'numeric')
+                return 'Use de 5 a 20 dígitos.';
+            return 'Confira o formato, por exemplo ' + field.sample + '.';
+        }
+        if (field.key === 'privacy_url') {
+            const error = 'Use uma URL HTTPS sem espaços, usuário ou senha, com até 500 caracteres.';
+            if (value.length > 500 || !/^https:\/\/[^/]/i.test(value) || /[\s<>"\\]/.test(value))
+                return error;
+            try {
+                const url = new URL(value);
+                if (!url.hostname || url.username || url.password || url.port === '0' || value.split('/')[2].includes('@'))
+                    return error;
+                let decoded = value;
+                for (let i = 0; i < 3; i++) {
+                    decoded = decodeURIComponent(decoded.replace(/%(?![a-f\d]{2})/gi, '%25'));
+                    if (/[<>"\\\p{Cc}]/u.test(decoded))
+                        return error;
+                }
+            }
+            catch {
+                return error;
+            }
+        }
+        return '';
+    }
+    PigeWebsiteMarketing.issue = issue;
+    function firstInvalid(data) {
+        return PigeWebsiteMarketing.sections.flatMap(group => group.fields).find(field => issue(field, data));
+    }
+    PigeWebsiteMarketing.firstInvalid = firstInvalid;
+    function usesTags(data) {
+        return Boolean(data.google_tag_manager_id || data.google_analytics_id || data.meta_pixel_id || data.google_ads_id);
+    }
+    PigeWebsiteMarketing.usesTags = usesTags;
+    function combined(data) {
+        return Boolean(data.google_tag_manager_id && (data.google_analytics_id || data.meta_pixel_id || data.google_ads_id));
+    }
+    PigeWebsiteMarketing.combined = combined;
+    function filled(data) { return Object.values(data).some(Boolean); }
+    PigeWebsiteMarketing.filled = filled;
+})(PigeWebsiteMarketing || (PigeWebsiteMarketing = {}));
+/// <reference path="./websitePreviewPhotos.ts" />
+/// <reference path="./websitePhotos.ts" />
 /// <reference path="./websiteVisits.ts" />
+/// <reference path="./websiteMarketing.ts" />
 /** Notícias e agenda com transporte compartilhável entre gestão, portal e página pública. */
 var PigeCommunity;
 (function (PigeCommunity) {
@@ -7957,7 +8814,7 @@ var PigeCommunity;
     const newImage = () => ({ url: '', alt: '', focal_x: 50, focal_y: 50 });
     const newLink = () => ({ label: '', url: '' });
     const newItem = () => ({ title: '', text: '', image: null, action: null });
-    const newDesign = () => ({ pages: [], configured: false, header_sticky: false, mobile_actions: false, show_cnpj: false, eyebrow: '', hero_image: null, hero_gallery: [], primary_action: null, secondary_action: null, menu: [], footer_text: '', sections: [] });
+    const newDesign = () => ({ marketing: PigeWebsiteMarketing.blank(), pages: [], configured: false, header_sticky: false, mobile_actions: false, show_cnpj: false, eyebrow: '', hero_image: null, hero_gallery: [], primary_action: null, secondary_action: null, menu: [], footer_text: '', sections: [] });
     const sectionLabels = { cards: 'Etapas e cartões', split: 'Texto e fotografia', gallery: 'Galeria de imagens', steps: 'Jornada e passos', cta: 'Convite e botão', news: 'Notícias publicadas', agenda: 'Agenda publicada', text: 'Texto de conteúdo' };
     const emptyFooter = () => ({ address: '', cnpj: '', map_url: '' });
     // Apenas para identificar conteúdo salvo, inclusive quando a API já não oferece o modelo.
@@ -7973,16 +8830,17 @@ var PigeCommunity;
                 { id: 'publish', number: '3', label: 'Publicação', description: 'Escolha o período, destaque e situação da publicação antes de salvar.' },
             ];
             const missingThumbnails = Vue.reactive(new Set());
-            const s = Vue.reactive({ siteGuide: 'models', publishedModel: '', models: [], modelChoice: '', resolvedModel: null, modelPreviewInput: '', modelPreviewPage: '', modelPreviewActive: false, hasModelCheckpoint: false, demoConfirmed: false, sitePageIndex: -1, assets: [], admissionReadiness: null, websiteInitial: '', sectionKind: 'cards', previewHtml: '', previewWidth: '100%', publishedVersion: 0, publishedUrl: '', published: false, hasDraft: false, website: { design: { ...newDesign(), direction: 'asas' }, enabled: false, theme: 'horizon', headline: '', introduction: '', about: '', public_url: '', portal_url: '', notice: '', admission_url: '', brand: { display_name: '', primary_color: '', secondary_color: '', font_family: '' } }, websiteOpen: false, busy: false, error: '', notice: '', items: [], page: 1, total: 0, q: '', kind: '', status: '', upcoming: false, selected: null, editing: false, savedPostStatus: '', editorStep: 'content', initial: '', form: empty() });
+            const s = Vue.reactive({ siteGuide: 'models', publishedModel: '', models: [], modelChoice: '', resolvedModel: null, modelPreviewInput: '', modelPreviewPage: '', modelPreviewActive: false, hasModelCheckpoint: false, sitePageIndex: -1, assets: [], admissionReadiness: null, websiteInitial: '', sectionKind: 'cards', previewHtml: '', previewWidth: '100%', publishedVersion: 0, publishedUrl: '', published: false, hasDraft: false, website: { design: { ...newDesign(), direction: 'asas' }, enabled: false, theme: 'horizon', headline: '', introduction: '', about: '', public_url: '', portal_url: '', notice: '', admission_url: '', brand: { display_name: '', primary_color: '', secondary_color: '', font_family: '' } }, websiteOpen: false, busy: false, error: '', notice: '', items: [], page: 1, total: 0, q: '', kind: '', status: '', upcoming: false, selected: null, editing: false, savedPostStatus: '', editorStep: 'content', initial: '', form: empty() });
             const manage = () => !props.publicMode && !props.portalMode && Boolean(props.permissions?.includes('schools.manage'));
             const endpoint = () => props.portalMode ? '/portal/community-feed' : props.publicMode ? '/public/schools/' + props.schoolId + '/community-feed' : '/schools/' + props.schoolId + (manage() ? '/community-posts' : '/community-feed');
             const transport = (path, options) => (props.request || request)(path, options);
+            function reportError(message) { s.notice = ''; s.error = message; }
             async function run(action) { if (s.busy)
                 return; s.busy = true; s.error = ''; s.notice = ''; try {
                 await action();
             }
             catch (error) {
-                s.error = error instanceof Error ? error.message : String(error);
+                reportError(error instanceof Error ? error.message : String(error));
             }
             finally {
                 s.busy = false;
@@ -8016,7 +8874,7 @@ var PigeCommunity;
                 }
                 catch (error) {
                     if (current() && !controller.signal.aborted)
-                        s.error = error instanceof Error ? error.message : String(error);
+                        reportError(error instanceof Error ? error.message : String(error));
                 }
                 finally {
                     if (current()) {
@@ -8046,8 +8904,20 @@ var PigeCommunity;
                 if (!footer.address || !/^https:\/\//i.test(footer.map_url))
                     footer.map_url = '';
                 const c = data.configuration;
+                photo.publicView = false;
+                photo.published = null;
+                photo.page = '*';
                 if (!c)
                     return;
+                if (c.enabled && c.design) {
+                    // Only the visible part of the published snapshot belongs in this read-only gallery.
+                    const live = JSON.parse(JSON.stringify(c.design));
+                    live.sections = (live.sections || []).filter(section => section.visible !== false);
+                    live.pages = (live.pages || []).filter(page => page.published);
+                    for (const page of live.pages)
+                        page.sections = (page.sections || []).filter(section => section.visible !== false);
+                    photo.published = live;
+                }
                 s.published = c.enabled;
                 s.publishedModel = c.enabled ? currentModelId(c) : '';
                 s.publishedVersion = c.published_version || 0;
@@ -8055,7 +8925,8 @@ var PigeCommunity;
                 s.hasDraft = Boolean(c.draft);
                 s.website = { ...s.website, ...c, design: c.design || newDesign(), ...(c.draft || {}), version: c.version };
                 s.website.brand = { display_name: '', primary_color: '', secondary_color: '', font_family: '', ...s.website.brand };
-                s.website.design = { ...newDesign(), ...s.website.design };
+                s.website.design = { ...newDesign(), ...s.website.design,
+                    marketing: { ...PigeWebsiteMarketing.blank(), ...s.website.design?.marketing } };
                 s.hasModelCheckpoint = Boolean(c.has_checkpoint);
                 s.websiteInitial = JSON.stringify(websitePayload());
             }
@@ -8070,24 +8941,233 @@ var PigeCommunity;
                 if (scope.some((item, index) => item !== previous[index])) {
                     visits.reset();
                     Object.assign(footer, emptyFooter());
+                    photo.active = null;
+                    photo.publicView = false;
+                    photo.published = null;
+                    photo.full = null;
+                    photo.assetsLoaded = false;
+                    photo.source = '';
+                    photo.expanded = '';
+                    photo.page = '*';
+                    s.assets = [];
                     if (s.siteGuide === 'visits')
                         s.siteGuide = 'models';
                 }
             });
             function hasUnsavedChanges() {
-                return (s.editing && JSON.stringify(s.form) !== s.initial) ||
+                return Boolean(photo.active && JSON.stringify(photo.value) !== JSON.stringify({ ...newImage(), ...photo.active.image })) || (s.editing && JSON.stringify(s.form) !== s.initial) ||
                     Boolean(s.websiteInitial && JSON.stringify(websitePayload()) !== s.websiteInitial);
             }
             async function confirmWebsite(message, confirmLabel, destructive = false) {
                 if (disposed || s.busy || !manage())
                     return false;
                 const current = () => JSON.stringify([props.schoolId, websitePayload(), s.sitePageIndex, s.modelChoice,
-                    s.demoConfirmed, s.websiteOpen, s.modelPreviewInput, s.hasModelCheckpoint]);
+                    s.websiteOpen, s.modelPreviewInput, s.hasModelCheckpoint]);
                 const expected = current();
                 const accepted = await PigeDialogs.confirm(message, { title: 'Site institucional', confirmLabel, cancelLabel: 'Voltar', destructive });
                 return accepted && !disposed && !s.busy && manage() && current() === expected;
             }
-            async function loadSiteAssets() { await run(async () => { const data = await transport('/schools/' + props.schoolId + '/website/assets'); s.assets = data.items; }); }
+            const photo = Vue.reactive({ active: null, value: newImage(), page: '*', previous: 'photos',
+                expanded: '', source: '', error: '', assetsLoaded: false, publicView: false, published: null,
+                full: null, fullTitle: '', fullPublic: false });
+            const allPhotos = Vue.computed(() => PigeCommunity.photoPositions(s.website.design));
+            const livePhotos = Vue.computed(() => PigeCommunity.photoPositions(photo.published || undefined));
+            function visiblePhotos() {
+                const positions = photo.publicView ? livePhotos.value : allPhotos.value;
+                return positions.filter(p => (photo.publicView ? p.image?.url : p.key === 'hero' || p.image) && (photo.page === '*' || p.slug === photo.page));
+            }
+            async function showFullPhoto(event, image, title, published = false) {
+                const panel = event.currentTarget.closest('.community-site-panel');
+                if (!manage() || !image?.url || !panel)
+                    return;
+                photo.full = image;
+                photo.fullTitle = title;
+                photo.fullPublic = published;
+                await Vue.nextTick();
+                panel.querySelector('.site-photo-full')?.showModal();
+            }
+            function coverLines() {
+                const headline = (s.website.headline || '').trim();
+                if (s.website.design?.direction !== 'asas')
+                    return [headline];
+                if (headline.replace(/\s+/g, ' ') === 'Aprender é ganhar asas.')
+                    return ['Aprender é', 'ganhar asas.'];
+                const [title, ...lines] = headline.split('\n');
+                return [title, lines.join(' ').trim()];
+            }
+            function menuPhotos(destination) {
+                const match = /^\/?([a-z][a-z0-9-]{0,59})?(?:#([a-zA-Z0-9_-]+))?$/.exec(destination);
+                if (!destination || !match || (!destination.startsWith('/') && !destination.startsWith('#')))
+                    return [];
+                const [, slug = '', anchor = ''] = match;
+                return allPhotos.value.filter(p => p.image?.url && p.slug === slug && (!anchor || p.anchor === anchor)).slice(0, 4);
+            }
+            const libraryChoices = Vue.computed(() => {
+                const images = new Map();
+                const add = (image) => { if (image?.url && !images.has(image.url))
+                    images.set(image.url, image); };
+                allPhotos.value.forEach(p => add(p.image));
+                for (const asset of s.assets)
+                    add({ ...newImage(), url: asset.url });
+                for (const model of s.models)
+                    PigeCommunity.photoPositions(model.website?.design).forEach(p => add(p.image));
+                return Array.from(images.values());
+            });
+            function photoChoices() { return libraryChoices.value; }
+            function photoSource(image, published = false) {
+                const url = image?.url || '';
+                if (!url)
+                    return '';
+                if (published && url.startsWith('/api/v1/public/schools/' + props.schoolId + '/website-assets/'))
+                    return url;
+                if (photo.source === url && photo.expanded)
+                    return photo.expanded;
+                if (url.startsWith('/api/v1/public/schools/' + props.schoolId + '/website-assets/'))
+                    return s.assets.find(a => a.url === url)?.thumbnail || '';
+                if (/^\/api\/v1\/public\/website-model-assets\/[a-z]+\.jpg$/.test(url))
+                    return url;
+                if (/^https:\/\//i.test(url)) {
+                    try {
+                        const target = new URL(url);
+                        if (!target.username && !target.password)
+                            return target.href;
+                    }
+                    catch { }
+                }
+                return '';
+            }
+            async function loadSiteAssets() {
+                const school = props.schoolId;
+                await run(async () => {
+                    const data = await transport('/schools/' + school + '/website/assets');
+                    if (disposed || school !== props.schoolId || !manage())
+                        return;
+                    s.assets = data.items;
+                    photo.assetsLoaded = true;
+                });
+            }
+            async function loadPhotoDetail(cover = false) {
+                const url = cover ? s.website.design?.hero_image?.url : photo.value.url;
+                const asset = s.assets.find(item => item.url === url);
+                if ((!photo.active && !cover) || !asset)
+                    return;
+                const target = photo.active, school = props.schoolId;
+                try {
+                    const result = await transport('/schools/' + school + '/website/assets/' + asset.id + '/preview');
+                    if (disposed || school !== props.schoolId || !manage() || photo.active !== target)
+                        return;
+                    if ((cover ? s.website.design?.hero_image?.url : photo.value.url) !== asset.url)
+                        return;
+                    photo.source = asset.url;
+                    photo.expanded = result.preview;
+                }
+                catch { /* Keep the private thumbnail while a larger preview is unavailable. */ }
+            }
+            function replacePhoto(image) {
+                photo.value = { ...newImage(), ...image };
+                photo.expanded = '';
+                photo.source = '';
+                photo.error = '';
+                closePreview();
+                void loadPhotoDetail();
+            }
+            async function uploadPhoto(event) {
+                const target = photo.active;
+                if (!target)
+                    return;
+                const image = newImage();
+                await uploadSiteImage(event, image);
+                if (!image.url || target !== photo.active)
+                    return;
+                await loadSiteAssets();
+                if (target === photo.active)
+                    replacePhoto(image);
+            }
+            function focusPhoto(editor) {
+                void Vue.nextTick(() => {
+                    const panel = editor?.querySelector(photo.active ? '.site-photo-editor' : '.site-photo-gallery');
+                    panel?.focus({ preventScroll: true });
+                    panel?.scrollIntoView({ block: 'start' });
+                });
+            }
+            async function openPhoto(event, target, origin) {
+                if (!manage() || s.busy || photo.active || !s.websiteOpen)
+                    return;
+                const editor = (origin || event.currentTarget)?.closest('.community-page');
+                const slot = allPhotos.value.find(row => row.owner === target || row.image === target);
+                if (!slot) {
+                    reportError('Atualize a prévia para selecionar a imagem novamente.');
+                    return;
+                }
+                if (!validateMarketing())
+                    return;
+                closePreview();
+                photo.publicView = false;
+                photo.previous = s.siteGuide;
+                photo.active = slot;
+                photo.value = { ...newImage(), ...slot.image };
+                photo.error = '';
+                s.error = '';
+                s.notice = '';
+                s.siteGuide = 'photos';
+                focusPhoto(editor);
+                if (!photo.assetsLoaded)
+                    await loadSiteAssets();
+                await loadPhotoDetail();
+            }
+            function finishPhoto(event, apply) {
+                const slot = photo.active, design = s.website.design;
+                if (!slot || !design || s.busy || !manage())
+                    return;
+                if (apply) {
+                    if (!photoSource(photo.value)) {
+                        photo.error = 'Selecione uma imagem da biblioteca, envie um arquivo ou confira o endereço HTTPS.';
+                        return;
+                    }
+                    const current = allPhotos.value.find(item => item.key === slot.key);
+                    if (!current || current.owner !== slot.owner || current.image !== slot.image) {
+                        photo.error = 'A posição mudou. Cancele e selecione a imagem novamente.';
+                        return;
+                    }
+                    slot.write(design, { ...photo.value });
+                }
+                const editor = event.currentTarget.closest('.community-page');
+                closePreview();
+                photo.active = null;
+                photo.value = newImage();
+                photo.source = '';
+                photo.expanded = '';
+                photo.error = '';
+                s.error = '';
+                s.notice = apply ? 'Imagem aplicada nesta posição. Salve o rascunho para manter a alteração.' : '';
+                s.siteGuide = photo.previous;
+                if (s.siteGuide === 'photos')
+                    focusPhoto(editor);
+            }
+            function photoPreviewPayload() {
+                const website = websitePayload();
+                if (!photo.active)
+                    return website;
+                const copy = JSON.parse(JSON.stringify(website));
+                if (copy.design)
+                    photo.active.write(copy.design, { ...photo.value });
+                return copy;
+            }
+            async function previewPhoto(event) {
+                const editor = event.currentTarget.closest('.community-page');
+                if (!photo.active)
+                    return;
+                previewAnchor = photo.active.anchor;
+                await previewPage(photo.active.slug, false);
+                if (s.error || !s.previewHtml)
+                    return;
+                await Vue.nextTick();
+                editor?.querySelector('.website-preview')?.focus();
+            }
+            function backToPhoto(event) {
+                closePreview();
+                focusPhoto(event.currentTarget.closest('.community-page'));
+            }
             async function loadAdmissionReadiness() { if (!manage() || !props.permissions?.includes('admissions.read'))
                 return; await run(async () => { s.admissionReadiness = await transport('/schools/' + props.schoolId + '/admission-readiness'); s.notice = 'Situação da matrícula atualizada. O CTA continua apontando para o endereço configurado, sem criar outro processo.'; }); }
             async function removeSiteAsset(asset) { if (!await confirmWebsite('Excluir esta fotografia da biblioteca? Somente fotos sem uso em rascunhos, sites ou publicações podem ser excluídas.', 'Excluir fotografia', true))
@@ -8097,13 +9177,42 @@ var PigeCommunity;
                 return; await run(async () => { if (file.size > 3 * 1024 * 1024)
                 throw new Error('Escolha uma imagem de até 3 MB.'); if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
                 throw new Error('Use uma fotografia JPEG, PNG ou WebP.'); const body = new FormData(); body.append('image', file); const asset = await transport('/schools/' + props.schoolId + '/website/assets', { method: 'POST', body }); target.url = asset.url; s.previewHtml = ''; s.notice = 'Fotografia enviada. Ela só ficará pública quando estiver em um site ou uma publicação pública.'; }); input.value = ''; }
-            const siteGuides = [{ id: 'models', label: 'Modelos' }, { id: 'identity', label: 'Identidade e textos' }, { id: 'navigation', label: 'Menu e capa' }, { id: 'pages', label: 'Páginas e seções' }, { id: 'photos', label: 'Fotografias' }, { id: 'visits', label: 'Visitas' }];
+            const siteGuides = [{ id: 'models', label: 'Modelos' }, { id: 'identity', label: 'Identidade e textos' }, { id: 'navigation', label: 'Menu e capa' }, { id: 'pages', label: 'Páginas e seções' }, { id: 'photos', label: 'Fotografias' }, { id: 'visits', label: 'Visitas' }, { id: 'marketing', label: 'Marketing e métricas' }];
+            function validateMarketing() {
+                const data = s.website.design?.marketing;
+                const invalid = data && PigeWebsiteMarketing.firstInvalid(data);
+                if (!invalid || !data)
+                    return true;
+                s.siteGuide = 'marketing';
+                s.notice = '';
+                void Vue.nextTick(() => document.getElementById('marketing-' + props.schoolId + '-' + invalid.key)?.focus());
+                return false;
+            }
+            async function clearMarketing() {
+                if (!s.website.design || !await confirmWebsite('Limpar os identificadores, os códigos de verificação e o link de privacidade? O site atual só muda quando você publicar.', 'Limpar configuração', true))
+                    return;
+                s.website.design.marketing = PigeWebsiteMarketing.blank();
+                clearModelPreview();
+                s.error = '';
+                s.notice = 'Configuração limpa. Publique o rascunho para remover os dados do site.';
+            }
             async function chooseSiteGuide(id) {
-                if (!s.websiteOpen || !manage() || s.busy || visits.state.busy)
+                if (!s.websiteOpen || !manage() || s.busy || visits.state.busy || photo.active)
                     return;
                 if (s.siteGuide === 'visits' && id !== 'visits')
                     visits.reset();
                 s.siteGuide = id;
+                if (id === 'photos') {
+                    closePreview();
+                    photo.publicView = false;
+                    photo.page = '*';
+                    if (!photo.assetsLoaded)
+                        await loadSiteAssets();
+                }
+                if ((id === 'identity' || id === 'pages' || id === 'navigation') && !photo.assetsLoaded && allPhotos.value.some(slot => slot.image?.url?.includes('/website-assets/')))
+                    await loadSiteAssets();
+                if (id === 'identity' && s.website.design?.hero_image?.url)
+                    void loadPhotoDetail(true);
                 if (id === 'visits') {
                     closePreview();
                     s.error = '';
@@ -8129,6 +9238,28 @@ var PigeCommunity;
                 const label = design.primary_action?.label || '';
                 design.primary_action = { label: /visita/i.test(label) ? label : 'Agende uma visita', url: '/site/agendar-visita' };
                 s.previewHtml = '';
+            }
+            async function editCover(event) {
+                if (s.busy || visits.state.busy || !s.websiteOpen || !manage())
+                    return;
+                const editor = event.currentTarget.closest('.community-page');
+                await chooseSiteGuide('identity');
+                if (s.siteGuide !== 'identity')
+                    return;
+                closePreview();
+                await Vue.nextTick();
+                const field = editor?.querySelector('[data-cover-title]');
+                field?.focus({ preventScroll: true });
+                field?.scrollIntoView({ block: 'center' });
+            }
+            async function previewCover(event) {
+                const editor = event.currentTarget.closest('.community-page');
+                previewAnchor = '';
+                await previewPage('', false);
+                if (!s.previewHtml || s.error || s.modelPreviewActive)
+                    return;
+                await Vue.nextTick();
+                editor?.querySelector('.website-preview')?.focus();
             }
             async function openModelPreview(event) {
                 const editor = event.currentTarget.closest('.community-page');
@@ -8212,19 +9343,22 @@ var PigeCommunity;
             function clearModelPreview() { previewAnchor = ''; s.resolvedModel = null; s.modelPreviewInput = ''; s.modelPreviewPage = ''; s.modelPreviewActive = false; s.previewHtml = ''; }
             function modelNewPages() { const existing = new Set(s.website.design?.pages.map(page => page.slug) || []); return s.resolvedModel?.design?.pages.filter(page => !existing.has(page.slug)) || []; }
             function modelRenames() { const proposed = selectedModel()?.website.design?.menu || []; const resolved = s.resolvedModel?.design?.menu || []; return proposed.flatMap((link, index) => resolved[index] && link.url !== resolved[index].url ? [link.url + ' → ' + resolved[index].url] : []); }
-            async function previewModel() { if (!selectedModel()) {
-                s.error = 'Carregue e escolha um modelo completo.';
+            async function previewModel() { if (!validateMarketing())
+                return; if (!selectedModel()) {
+                reportError('Carregue e escolha um modelo completo.');
                 return;
             } await runPreview(async (signal, current) => { clearModelPreview(); const input = modelInput(); const result = await transport('/schools/' + props.schoolId + '/website/preview-model', { method: 'POST', signal, body: input }); if (!current())
                 return; s.resolvedModel = result.website; s.modelPreviewInput = input; s.modelPreviewActive = true; s.previewHtml = result.html; s.notice = 'Confira a capa, as páginas e o menu. Seu rascunho permanece inalterado.'; }); }
             async function previewPage(slug, model) {
+                if (!validateMarketing())
+                    return;
                 if (model && !modelReady()) {
-                    s.error = 'Gere novamente a prévia do modelo após editar o rascunho.';
+                    reportError('Gere novamente a prévia do modelo após editar o rascunho.');
                     return;
                 }
                 await runPreview(async (signal, current) => {
                     editorialCheck();
-                    const website = model ? s.resolvedModel : websitePayload();
+                    const website = model ? s.resolvedModel : photoPreviewPayload();
                     const path = '/schools/' + props.schoolId + '/website/preview' + (slug ? '?page=' + encodeURIComponent(slug) : '');
                     const result = await transport(path, { method: 'POST', signal, body: JSON.stringify(website) });
                     if (!current())
@@ -8248,6 +9382,24 @@ var PigeCommunity;
                 }
                 if (!frameDoc)
                     return;
+                const frame = event.currentTarget;
+                const page = s.modelPreviewPage;
+                if (!photo.active && !s.modelPreviewActive)
+                    PigeCommunity.bindPhotoPreview(frame, frameDoc, (click, slot) => {
+                        const design = s.website.design;
+                        if (s.busy || !design || s.modelPreviewActive || photo.active || page !== s.modelPreviewPage)
+                            return;
+                        const image = PigeCommunity.previewImage(design, page, slot);
+                        if (image)
+                            void openPhoto(click, image, frame);
+                        else
+                            reportError('A imagem mudou de posição. Abra a prévia novamente.');
+                    });
+                if (photo.active && page === photo.active.slug && s.website.design) {
+                    const original = photo.active.image;
+                    if (original)
+                        PigeCommunity.revealPreviewPhoto(frameDoc, s.website.design, page, original);
+                }
                 if (previewAnchor) {
                     frameDoc.getElementById(previewAnchor)?.scrollIntoView();
                     previewAnchor = '';
@@ -8294,14 +9446,9 @@ var PigeCommunity;
                     s.notice = 'Confira o mapa e as páginas na prévia. Depois clique novamente em Aplicar para confirmar o rascunho.';
                 return;
             } const added = modelNewPages(); const renamed = modelRenames(); if (!await confirmWebsite('Aplicar ao rascunho a página inicial, ' + added.length + ' novas páginas completas e o novo menu? Todas as páginas atuais, identidade e endereços serão preservados.' + (renamed.length ? ' Endereços ajustados para evitar colisões: ' + renamed.join(', ') + '.' : '') + ' O site publicado NÃO muda. As páginas marcadas para inclusão só entrarão no ar após a ação Publicar site. A cópia original antes de testar modelos ficará salva na plataforma, inclusive após sair desta tela.', 'Aplicar modelo'))
-                return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/apply-model', { method: 'POST', body: modelInput() }); await loadWebsite(); s.sitePageIndex = -1; s.demoConfirmed = false; clearModelPreview(); s.notice = 'Página inicial, novas páginas e menu salvos somente em rascunho. Páginas anteriores preservadas; cópia original durável disponível. Nada foi publicado.'; }); }
+                return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/apply-model', { method: 'POST', body: modelInput() }); await loadWebsite(); s.sitePageIndex = -1; clearModelPreview(); s.notice = 'Página inicial, novas páginas e menu salvos somente em rascunho. Páginas anteriores preservadas; cópia original durável disponível. Nada foi publicado.'; }); }
             async function restoreModelCheckpoint() { if (!s.hasModelCheckpoint || !await confirmWebsite('Restaurar a cópia original antes de testar modelos no rascunho? O site publicado não muda.', 'Restaurar rascunho', true))
-                return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/restore-model', { method: 'POST', body: JSON.stringify({ version: s.website.version }) }); await loadWebsite(); clearModelPreview(); s.sitePageIndex = -1; s.demoConfirmed = false; s.notice = 'Cópia original restaurada e salva no rascunho.'; }); }
-            async function markDemoReplaced() { if (!s.website.design || !await confirmWebsite('Você revisou todos os textos e substituiu as fotografias demonstrativas? A publicação ainda exigirá a ação Publicar site.', 'Concluir revisão'))
-                return; const hasDemoAssets = JSON.stringify(s.website.design).includes('/public/website-model-assets/'); if (hasDemoAssets) {
-                s.error = 'Ainda há imagens demonstrativas. Substitua-as antes de concluir a revisão.';
-                return;
-            } s.website.design.demonstration = false; s.demoConfirmed = false; s.previewHtml = ''; }
+                return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/restore-model', { method: 'POST', body: JSON.stringify({ version: s.website.version }) }); await loadWebsite(); clearModelPreview(); s.sitePageIndex = -1; s.notice = 'Cópia original restaurada e salva no rascunho.'; }); }
             function editingPage() { return s.website.design?.pages[s.sitePageIndex] || null; }
             function contentSections() { return editingPage()?.sections || s.website.design?.sections || []; }
             function selectSitePage() { s.previewHtml = ''; }
@@ -8314,7 +9461,7 @@ var PigeCommunity;
                 return; d.pages.splice(s.sitePageIndex, 1); d.menu = d.menu.filter(link => link.url.split(/[?#]/)[0] !== '/' + p.slug); s.sitePageIndex = -1; s.previewHtml = ''; }
             function addPageToMenu() { const d = s.website.design, p = editingPage(); if (!d || !p || d.menu.length >= 8)
                 return; if (!p.published) {
-                s.error = 'Marque a página para publicação antes de adicioná-la ao menu.';
+                reportError('Marque a página para publicação antes de adicioná-la ao menu.');
                 return;
             } if (!d.menu.some(link => link.url === '/' + p.slug))
                 d.menu.push({ label: p.title.slice(0, 80), url: '/' + p.slug }); s.previewHtml = ''; }
@@ -8325,24 +9472,22 @@ var PigeCommunity;
             async function inheritBrand() { if (!await confirmWebsite('Restaurar a identidade herdada do PIGE neste rascunho?', 'Restaurar identidade'))
                 return; s.website.brand = { display_name: '', primary_color: '', secondary_color: '', font_family: '' }; s.previewHtml = ''; }
             function editorialCheck() { if (/^(https?:\/\/|www\.)/i.test(s.website.headline.trim()))
-                throw new Error('Use um título na chamada principal. Informe a URL no endereço do botão.'); }
+                throw new Error('Use um título no slogan da capa. Informe a URL no endereço do botão.'); }
             function admissionReasonLabel(reason) { return { not_published: 'não publicado', not_started: 'abertura futura', closed: 'prazo encerrado', no_active_groups: 'sem turma ativa', inactive_school: 'unidade inativa' }[reason] || reason; }
-            async function saveWebsite() { await run(async () => { await transport('/schools/' + props.schoolId + '/website/draft', { method: 'PUT', body: JSON.stringify(websitePayload()) }); await loadWebsite(); s.notice = 'Rascunho salvo. A versão pública permanece a mesma até você publicar.'; }); }
+            async function saveWebsite() { if (photo.active || (s.siteGuide === 'photos' && photo.publicView) || !validateMarketing())
+                return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/draft', { method: 'PUT', body: JSON.stringify(websitePayload()) }); await loadWebsite(); s.notice = 'Rascunho salvo. A versão pública permanece a mesma até você publicar.'; }); }
             async function publishWebsite() {
-                if (s.website.design?.demonstration && !s.demoConfirmed) {
-                    s.error = 'Confirme explicitamente a publicação de conteúdo demonstrativo ou substitua e revise os exemplos.';
+                if (photo.active || (s.siteGuide === 'photos' && photo.publicView) || !validateMarketing())
                     return;
-                }
-                if (!await confirmWebsite(s.website.design?.demonstration ? 'Publicar exemplos demonstrativos com identificação visível?' : 'Publicar este conteúdo no site da escola?', 'Publicar site'))
+                if (!await confirmWebsite('Publicar este conteúdo no site da escola? Confira os textos, as datas e os links antes de confirmar.', 'Publicar site'))
                     return;
                 const schoolId = props.schoolId, path = '/schools/' + schoolId + '/website';
-                const confirmDemonstration = s.demoConfirmed;
                 await run(async () => {
                     editorialCheck();
                     const saved = await transport(path + '/draft', { method: 'PUT', body: JSON.stringify(websitePayload()) });
                     if (disposed || props.schoolId !== schoolId || !manage())
                         return;
-                    await transport(path + '/publish', { method: 'POST', body: JSON.stringify({ version: saved.version, confirm_demonstration: confirmDemonstration }) });
+                    await transport(path + '/publish', { method: 'POST', body: JSON.stringify({ version: saved.version }) });
                     await loadWebsite();
                     s.notice = 'Site publicado com sucesso.';
                 });
@@ -8462,7 +9607,7 @@ var PigeCommunity;
             Vue.watch(() => s.busy, openRequestedSite);
             Vue.onMounted(() => { void run(async () => { if (!props.siteOnly)
                 await load(); await loadWebsite(); }).then(openRequestedSite); });
-            return { coverPhotoLimit, footer, visits, visitUrl, configureVisitLink, chooseSiteGuide, selectModel, missingThumbnails, currentModelId, modelName, hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, previewPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, markDemoReplaced, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, clearFilters, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
+            return { coverLines, menuPhotos, photo, showFullPhoto, photoSource, photoPosition: PigeCommunity.photoPosition, photoFrame: PigeCommunity.photoFrame, photoChoices, visiblePhotos, openPhoto, replacePhoto, uploadPhoto, finishPhoto, previewPhoto, backToPhoto, marketing: PigeWebsiteMarketing, clearMarketing, coverPhotoLimit, footer, visits, visitUrl, configureVisitLink, chooseSiteGuide, selectModel, missingThumbnails, currentModelId, modelName, hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, previewPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, editCover, previewCover, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, clearFilters, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
         } };
 })(PigeCommunity || (PigeCommunity = {}));
 var PigeMailcow;
@@ -8576,16 +9721,16 @@ var PigeAudit;
                 void Vue.nextTick(() => {
                     const heading = document.getElementById(listId);
                     heading?.focus({ preventScroll: true });
-                    heading?.scrollIntoView({ block: 'start' });
+                    heading?.scrollIntoView({ block: 'nearest' });
                 });
             }
-            const state = Vue.reactive({ filtersOpen: window.innerWidth > 600, busy: false, error: '', notice: '', rows: [], total: 0, page: 1, action: '', entity: '', entityId: '', actor: '', reference: '', since: '', until: '', selected: null, choices: { actions: [], entities: [], actors: [] } });
+            const state = Vue.reactive({ filtersOpen: false, applied: '', busy: false, error: '', notice: '', rows: [], total: 0, page: 1, action: '', entity: '', entityId: '', actor: '', reference: '', since: '', until: '', selected: null, choices: { actions: [], entities: [], actors: [] } });
             const base = () => '/schools/' + props.schoolId + '/audit';
             function query() { const q = new URLSearchParams(); for (const [k, v] of Object.entries({ action: state.action, entity_type: state.entity, entity_id: state.entityId.trim(), actor_id: state.actor, request_id: state.reference.trim(), since: state.since ? new Date(state.since).toISOString() : '', until: state.until ? new Date(state.until).toISOString() : '' }))
                 if (v)
                     q.set(k, v); return q.toString(); }
             async function run(fn) { if (state.busy)
-                return; state.busy = true; state.error = ''; try {
+                return; state.busy = true; state.error = ''; state.notice = ''; try {
                 await fn();
             }
             catch (e) {
@@ -8594,13 +9739,51 @@ var PigeAudit;
             finally {
                 state.busy = false;
             } }
-            async function rows() { const r = await PigeAPI.request(base() + '?' + query() + '&page=' + state.page); state.selected = null; state.rows = r.items; state.total = r.total; }
-            async function load() { await run(async () => { state.choices = await PigeAPI.request(base() + '/options'); await rows(); }); }
-            async function search() { state.page = 1; state.selected = null; await load(); showResults(); }
-            async function page(delta) { const previous = state.page; state.page = Math.max(1, state.page + delta); await run(rows); if (state.error)
-                state.page = previous;
-            else
-                showResults(); }
+            async function rows(page, filters) {
+                const r = await PigeAPI.request(base() + '?' + filters + '&page=' + page);
+                state.applied = filters;
+                state.page = page;
+                state.selected = null;
+                state.rows = r.items;
+                state.total = r.total;
+            }
+            async function load() {
+                await run(async () => {
+                    state.choices = await PigeAPI.request(base() + '/options');
+                    await rows(1, query());
+                });
+            }
+            async function search() {
+                await run(() => rows(1, query()));
+                if (!state.error)
+                    state.filtersOpen = false;
+                showResults();
+            }
+            async function page(delta) {
+                await run(() => rows(Math.max(1, state.page + delta), state.applied));
+                showResults();
+            }
+            function recent(days) {
+                const start = new Date();
+                start.setDate(start.getDate() - days + 1);
+                const two = (n) => String(n).padStart(2, '0');
+                state.since = start.getFullYear() + '-' + two(start.getMonth() + 1) + '-' + two(start.getDate()) + 'T00:00';
+                state.until = '';
+            }
+            const pendingFilters = Vue.computed(() => state.applied !== query());
+            const summary = Vue.computed(() => {
+                const params = new URLSearchParams(state.applied);
+                const actor = params.get('actor_id'), action = params.get('action');
+                const labels = [
+                    actor && (state.choices.actors.find(r => r.id === actor)?.name || actor),
+                    action && actionName(action),
+                    entityName(params.get('entity_type') || ''),
+                    params.get('entity_id'), params.get('request_id'),
+                    params.has('since') && 'De ' + date(params.get('since')),
+                    params.has('until') && 'Até ' + date(params.get('until'))
+                ];
+                return labels.filter(Boolean).join(' · ');
+            });
             function reset() { Object.assign(state, { action: '', entity: '', entityId: '', actor: '', reference: '', since: '', until: '' }); }
             async function clear() { reset(); await search(); }
             async function related(item, kind) { reset(); if (kind === 'record') {
@@ -8609,8 +9792,8 @@ var PigeAudit;
             }
             else {
                 state.reference = item.request_id;
-            } state.filtersOpen = true; await search(); }
-            async function download(format) { await run(async () => { await PigeAPI.download(base() + '/export?format=' + format + '&' + query(), 'auditoria-' + new Date().toISOString().replace(/[:.]/g, '-') + '.' + format); state.notice = 'Arquivo de auditoria gerado com os filtros selecionados.'; }); }
+            } await search(); }
+            async function download(format) { await run(async () => { await PigeAPI.download(base() + '/export?format=' + format + '&' + state.applied, 'auditoria-' + new Date().toISOString().replace(/[:.]/g, '-') + '.' + format); state.notice = 'Arquivo de auditoria gerado com os filtros selecionados.'; }); }
             function investigate(item) { if (/^[a-f0-9]{24}$/.test(item.request_id)) {
                 sessionStorage.setItem('pige-diagnostic-reference', item.request_id);
                 location.hash = '#/diagnostics';
@@ -8618,12 +9801,12 @@ var PigeAudit;
             const date = (v) => v ? new Date(v).toLocaleString('pt-BR') : '—';
             const pretty = (v) => JSON.stringify(v, null, 2);
             const actionName = (v) => { const parts = v.split('.'); const suffix = parts.pop() || v; const labels = { created: 'Criado', updated: 'Alterado', deleted: 'Excluído', delete: 'Excluído', archived: 'Arquivado', archive: 'Arquivado', restored: 'Restaurado', restore: 'Restaurado', exported: 'Exportado', login: 'Acesso', logout: 'Saída', viewed: 'Consulta', logs_viewed: 'Consulta de eventos', cli_exported: 'Exportado pelo terminal', applied: 'Aplicado', previewed: 'Prévia', configured: 'Configurado', signed: 'Assinado', activated: 'Ativado', cancelled: 'Cancelado', password_changed: 'Senha alterada', connection_test: 'Teste de conexão', mailbox_queued: 'Caixa solicitada', mailbox_retried: 'Nova tentativa', mailbox_credentials_viewed: 'Acesso à caixa consultado', saved: 'Salvo' }; return labels[suffix] || suffix.replace(/_/g, ' '); };
-            const entityName = (v) => ({ school: 'Instituição', company: 'Mantenedora', institution: 'Instituição', auth: 'Acesso', audit: 'Auditoria', diagnostics: 'Diagnóstico', legacy_import: 'Portabilidade', mailcow: 'E-mail institucional', persons: 'Pessoa', students: 'Aluno', enrollments: 'Matrícula', schools: 'Instituição', users: 'Usuário', class_groups: 'Turma', academic_years: 'Ano letivo', grades: 'Série', units: 'Unidade', protocols: 'Protocolo', files: 'Arquivo', issued_documents: 'Documento emitido', school_mailboxes: 'Caixa de e-mail', mailcow_configs: 'Serviço de e-mail', connect_configs: 'Comunicação', companies: 'Mantenedora' }[v] || v.replace(/_/g, ' '));
+            const entityName = (v) => ({ document_templates: 'Modelo de documento', workshop_activities: 'Atividade', school_diaries: 'Diário escolar', diary_occurrences: 'Ocorrência', teachers: 'Professor', admissions: 'Inscrição', school: 'Instituição', company: 'Mantenedora', institution: 'Instituição', auth: 'Acesso', audit: 'Auditoria', diagnostics: 'Diagnóstico', legacy_import: 'Portabilidade', mailcow: 'E-mail institucional', persons: 'Pessoa', students: 'Aluno', enrollments: 'Matrícula', schools: 'Instituição', users: 'Usuário', class_groups: 'Turma', academic_years: 'Ano letivo', grades: 'Série', shifts: 'Turno', academic_periods: 'Período letivo', curriculum_components: 'Componente curricular', teacher_assignments: 'Atribuição docente', units: 'Unidade', protocols: 'Protocolo', files: 'Arquivo', issued_documents: 'Documento emitido', school_mailboxes: 'Caixa de e-mail', mailcow_configs: 'Serviço de e-mail', connect_configs: 'Comunicação', companies: 'Mantenedora' }[v] || v.replace(/_/g, ' '));
             function changes(item) { const before = item.details.before, after = item.details.after; if (!before || !after || typeof before !== 'object' || typeof after !== 'object' || Array.isArray(before) || Array.isArray(after))
                 return []; const a = before, b = after; return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(field => ({ field, before: a[field] ?? '—', after: b[field] ?? '—' })); }
             const value = (v) => typeof v === 'object' ? JSON.stringify(v) : String(v ?? '—');
             Vue.onMounted(() => { void load(); });
-            return { state, listId, showResults, load, search, page, clear, related, download, date, pretty, actionName, entityName, changes, value, investigate };
+            return { state, listId, showResults, load, search, page, clear, recent, summary, pendingFilters, related, download, date, pretty, actionName, entityName, changes, value, investigate };
         } };
 })(PigeAudit || (PigeAudit = {}));
 /** Caixa institucional: o conteúdo recebido é sempre apresentado como texto. */
@@ -9201,7 +10384,7 @@ var PigeNotificationEmail;
 })(PigeNotificationEmail || (PigeNotificationEmail = {}));
 var PigeEnrollmentWorkflow;
 (function (PigeEnrollmentWorkflow) {
-    PigeEnrollmentWorkflow.component = { props: ['schoolId', 'permissions', 'role'], emits: ['new-student', 'new-person', 'view-enrollment', 'changed'], components: { 'contracts-panel': PigeContracts.component }, render: PigeRenders.enrollmentWorkflow, setup(props, { emit }) {
+    PigeEnrollmentWorkflow.component = { props: ['schoolId', 'movementYear', 'permissions', 'role'], emits: ['new-student', 'new-person', 'view-enrollment', 'changed'], components: { 'contracts-panel': PigeContracts.component }, render: PigeRenders.enrollmentWorkflow, setup(props, { emit }) {
             const batchLimit = 100;
             const emptyFinance = () => ({ amount: '', installments: 1, due: '', description: '', required: false });
             const emptyLink = () => ({ person_id: '', relationship: '', legal: true, financial: true, active: true });
@@ -9293,6 +10476,8 @@ var PigeEnrollmentWorkflow;
                     s.years = years;
                     s.groups = groups;
                     s.grades = grades;
+                    if (props.movementYear && years.some(year => year.id === props.movementYear && year.status === 'active'))
+                        s.year = props.movementYear;
                     await search();
                 });
             }
@@ -10089,11 +11274,15 @@ var PigeOperations;
             ]),
         ],
         finSettings: [
-            action('Alterar política', 'finance-policy', 'finance.configure', [
-                f('approval', 'Exigir aprovação de despesa', 'check'),
-                f('native_issue', 'Permitir emissão pelo Asaas já integrado', 'check'),
-                f('auto_match', 'Conciliar automaticamente apenas referência inequívoca', 'check'),
-                f('window', 'Janela de datas (dias)', 'integer', true, 5),
+            action('Editar configurações', 'finance-policy', 'finance.configure', [
+                { ...f('approval', 'Exigir aprovação de despesas', 'check'),
+                    help: 'Quando ativada, exige aprovação antes de efetivar a despesa e gerar títulos a pagar.' },
+                { ...f('native_issue', 'Permitir Pix e boleto pelo Asaas', 'check'),
+                    help: 'Utiliza a integração bancária já configurada. Esta opção por si só não emite cobranças.' },
+                { ...f('auto_match', 'Conciliar automaticamente', 'check'),
+                    help: 'Ao importar o extrato, vincula uma baixa somente se houver uma única correspondência, com valor e referência iguais.' },
+                { ...f('window', 'Tolerância de datas (dias)', 'integer', true, 5),
+                    help: 'A busca considera de 0 a 90 dias antes e depois da data do extrato. Use 0 para buscar apenas no mesmo dia.' },
             ]),
         ],
     };
@@ -10292,11 +11481,12 @@ var PigeOperations;
                 edit: '',
                 section: 0,
                 resumeWarning: false,
-                filtersOpen: false,
+                filtersOpen: props.page === 'finMatch',
                 productPage: 1,
                 moreProducts: false,
                 productQuery: '',
                 financeFilter: '',
+                financeFrom: '', financeUntil: '',
                 appliedReportQuery: '',
                 appliedReportKind: '',
                 context: null,
@@ -10345,6 +11535,8 @@ var PigeOperations;
                     return 'Ver prévia';
                 if (path === 'products')
                     return 'Salvar produto';
+                if (path === 'finance-policy')
+                    return 'Salvar configurações';
                 if (path === 'instruments')
                     return 'Solicitar emissão';
                 if (path === 'sale-eligibility')
@@ -10489,6 +11681,7 @@ var PigeOperations;
                 service: s.service,
                 status: s.status,
             }).filter(([, v]) => v))).toString();
+            const reportDirty = Vue.computed(() => s.appliedReportQuery !== reportQuery() || s.kind !== s.appliedReportKind);
             const stockQuery = () => new URLSearchParams(Object.fromEntries(Object.entries({
                 product_id: s.product,
                 location_id: s.place,
@@ -10512,6 +11705,8 @@ var PigeOperations;
                     s.values.items.push({ product_id: r.id, quantity: 1, unit: '', due: '', optional: false });
             }
             async function getReport() {
+                if (s.start && s.end && s.start > s.end)
+                    throw Error('A data final deve ser igual ou posterior à inicial.');
                 const kind = s.kind, query = reportQuery();
                 s.report = await call('/report/' + encodeURIComponent(kind) + '?' + query);
                 s.appliedReportQuery = query;
@@ -10555,8 +11750,7 @@ var PigeOperations;
                 }
                 void guarded(async () => {
                     s.account = select.value;
-                    s.financeQuery = '';
-                    s.financeFilter = '';
+                    clearFinanceSearch();
                     await reload();
                 });
             }
@@ -10664,6 +11858,9 @@ var PigeOperations;
                     field = 'title_id';
                     preset = { amount: row.balance / 100 };
                 }
+                else if (path.startsWith('recurrence-actions/')) {
+                    preset = { due: row.data.next };
+                }
                 else if (path.startsWith('statement-')) {
                     if (row.state === 'matched' || !s.account || row.account_id !== s.account)
                         return;
@@ -10683,8 +11880,11 @@ var PigeOperations;
                 const form = s.form;
                 if (!form)
                     return [];
-                if (s.context)
-                    return form.fields.filter(f => f.name !== s.context.field);
+                if (s.context) {
+                    // Pausar e retomar têm efeito imediato. A API ainda recebe a data do próximo ciclo.
+                    const immediate = ['recurrence-actions/pausar', 'recurrence-actions/retomar'].includes(form.path);
+                    return form.fields.filter(f => f.name !== s.context.field && !(immediate && f.name === 'due'));
+                }
                 if (form.path !== 'lists')
                     return form.fields;
                 return form.fields.filter(f => !Object.values(targets).includes(f.name) || targets[s.values.audience] === f.name);
@@ -10885,10 +12085,11 @@ var PigeOperations;
                             ? 'Fatura enviada à ponte. Após a confirmação do CRM, use o mesmo título para emitir.'
                             : res.eligible
                                 ? 'Seleção disponível para venda.'
-                                : form.path === 'products' ? 'Produto salvo.'
-                                    : form.path === 'lists' ? 'Lista salva.'
-                                        : form.path === 'deliveries' ? 'Conferência registrada.'
-                                            : 'Operação registrada.';
+                                : form.path === 'finance-policy' ? 'Configurações financeiras salvas.'
+                                    : form.path === 'products' ? 'Produto salvo.'
+                                        : form.path === 'lists' ? 'Lista salva.'
+                                            : form.path === 'deliveries' ? 'Conferência registrada.'
+                                                : 'Operação registrada.';
                     if (form.path === 'deliveries')
                         s.student = body.student_id;
                     s.form = null;
@@ -10946,15 +12147,24 @@ var PigeOperations;
             const financeDay = (value) => value?.match(/^\d{4}-\d{2}-\d{2}/) ? value.slice(0, 10).split('-').reverse().join('/') : value || '—';
             const financeAmount = (value) => value == null ? '—' : money(value);
             const accountName = (id) => (s.data.accounts || []).find((a) => a.id === id)?.name || '—';
-            function financeCells(r) {
-                const label = readable(r) || '—';
+            function financeDate(r) {
                 switch (props.page) {
                     case 'finReceive':
-                    case 'finPay': return [label, financeDay(r.due), financeAmount(r.amount), financeAmount(r.balance), resultLabel(r) || '—'];
-                    case 'finInvoices': return [label, financeDay(r.data?.competence), financeAmount(r.data?.total), String(r.data?.installments ?? '—'), resultLabel(r) || '—'];
-                    case 'finRules': return [label, financeDay(r.data?.next), r.data?.interval ? r.data.interval + ' mês(es)' : '—', resultLabel(r) || '—'];
-                    case 'finCash': return [label, financeDay(r.day), accountName(r.account_id), financeAmount(r.amount)];
-                    case 'finMatch': return [label, financeDay(r.day), financeAmount(r.amount), (r.suggestions || []).map((v) => v.ref + ' ' + money(v.amount)).join(' · ') || '—', resultLabel(r) || '—'];
+                    case 'finPay': return r.due || '';
+                    case 'finInvoices': return r.data?.competence || '';
+                    case 'finRules': return r.data?.next || '';
+                    default: return r.day || '';
+                }
+            }
+            function financeCells(r) {
+                const label = readable(r) || '—', date = financeDay(financeDate(r));
+                switch (props.page) {
+                    case 'finReceive':
+                    case 'finPay': return [label, date, financeAmount(r.amount), financeAmount(r.balance), resultLabel(r) || '—'];
+                    case 'finInvoices': return [label, date, financeAmount(r.data?.total), String(r.data?.installments ?? '—'), resultLabel(r) || '—'];
+                    case 'finRules': return [label, date, r.data?.interval ? r.data.interval + (r.data.interval === 1 ? ' mês' : ' meses') : '—', resultLabel(r) || '—'];
+                    case 'finCash': return [label, date, accountName(r.account_id), financeAmount(r.amount)];
+                    case 'finMatch': return [label, date, financeAmount(r.amount), (r.suggestions || []).map((v) => v.ref + ' ' + money(v.amount)).join(' · ') || '—', resultLabel(r) || '—'];
                     default: return [];
                 }
             }
@@ -11080,13 +12290,46 @@ var PigeOperations;
                     return guarded(reload);
                 }
             }
-            const financeOptions = Vue.computed(() => Array.from(new Set(records().map(resultLabel).filter(Boolean))).sort());
+            const financeList = Vue.computed(() => records());
+            const financeFilterId = Vue.useId() + '-finance-filters';
+            const financeOptions = Vue.computed(() => {
+                const statuses = new Set(financeList.value.map(resultLabel).filter(Boolean));
+                // Depois de uma ação, o último registro da situação selecionada pode ter saído da lista.
+                if (s.financeFilter)
+                    statuses.add(s.financeFilter);
+                return Array.from(statuses).sort();
+            });
+            const financeFilterCount = Vue.computed(() => [s.financeFilter, s.financeFrom, s.financeUntil].filter(Boolean).length);
+            const financeSearch = {
+                finReceive: 'Buscar recebível, vencimento ou valor',
+                finPay: 'Buscar título, vencimento ou valor',
+                finInvoices: 'Buscar fatura, competência ou valor',
+                finRules: 'Buscar recorrência ou próximo ciclo',
+                finCash: 'Buscar movimento, conta ou valor',
+                finMatch: 'Buscar histórico, data ou valor',
+            };
+            const financePeriod = Vue.computed(() => financeColumns[props.page]?.[1]);
+            function clearFinanceSearch() {
+                s.financeQuery = s.financeFilter = s.financeFrom = s.financeUntil = '';
+            }
             const financeRows = Vue.computed(() => {
                 const query = listSearch(s.financeQuery);
-                return records().filter(r => (!s.financeFilter || (props.page === 'finCash' ? r.account_id : resultLabel(r)) === s.financeFilter) &&
-                    (!query || listSearch(financeCells(r).join(' ')).includes(query)));
+                return financeList.value.filter(r => {
+                    const date = financeDate(r).slice(0, 10);
+                    return (!s.financeFilter || (props.page === 'finCash' ? r.account_id : resultLabel(r)) === s.financeFilter) &&
+                        (!s.financeFrom || date >= s.financeFrom) && (!s.financeUntil || (date && date <= s.financeUntil)) &&
+                        (!query || listSearch(financeCells(r).join(' ')).includes(query));
+                });
             });
-            Vue.watch(() => [s.filter, s.financeQuery, s.financeFilter, s.category, s.saleFilter, s.activeFilter,
+            function policyStatus(name) {
+                const value = s.data.policy[name];
+                if (name === 'window')
+                    return value === 0 ? 'Mesmo dia' : value + (value === 1 ? ' dia' : ' dias');
+                if (name === 'approval')
+                    return value ? 'Obrigatória' : 'Opcional';
+                return value ? 'Ativado' : 'Desativado';
+            }
+            Vue.watch(() => [s.filter, s.financeQuery, s.financeFilter, s.financeFrom, s.financeUntil, s.category, s.saleFilter, s.activeFilter,
                 s.materialQuery, s.audienceFilter, s.studentQuery], () => { s.notice = ''; });
             const dashboardTotals = () => {
                 const titles = (s.data.titles || []);
@@ -11124,6 +12367,8 @@ var PigeOperations;
                 publishList,
                 lookup: filterChoices,
                 materialPages, available, materialCells, materialGroups, materialTotal, checklistResults, quantity, materialForm, resetMaterialFilters, searchReceptionStudent, switchReceptionStudent,
+                reportDirty, financeList, financeSearch, financeFilterId, financeFilterCount, financePeriod, clearFinanceSearch,
+                policyFields: actions.finSettings[0].fields, policyStatus,
                 records, financeColumns, financeCells, financeRows, financeDay, financeAmount, accountName, dashboardTotals,
                 readable,
                 resultLabel,
@@ -11462,6 +12707,23 @@ var PigeUI;
     });
     let assistantStatusRequest = 0;
     const desks = new Map();
+    // A escolha dura somente na sessão aberta. Cada instituição mantém o seu próprio período.
+    const movementYears = new Map();
+    function movementShortcut(event) {
+        if (event.key !== 'F8' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat ||
+            event.defaultPrevented || event.isComposing || document.querySelector('dialog[open],[aria-modal="true"],.modal-backdrop'))
+            return;
+        const field = document.querySelector('.topbar .movement-year select');
+        if (!field || field.disabled || !field.getClientRects().length)
+            return;
+        event.preventDefault();
+        field.focus({ preventScroll: true });
+        // Em navegadores sem showPicker ou em iframe de outra origem o seletor fica com foco.
+        try {
+            field.showPicker?.();
+        }
+        catch { /* Acesso pelo teclado continua disponível. */ }
+    }
     const shell = document.querySelector('#app');
     let parking;
     let primaryDesk;
@@ -11694,7 +12956,7 @@ var PigeUI;
             embeddingProbe: { busy: false, message: '', frame_policy: '', x_frame_options: '' },
             portalTarget: null, websiteRequest: 0, workshopCampaignRequest: 0, assistSource: '', institutionTab: 'general', adminMenuOpen: false, archiveFilter: 'active', schoolLoading: false, documentsOpen: true, workshopsOpen: false, configurationOpen: false, financeOpen: false, materialsOpen: false, stockOpen: false, publicityOpen: false,
             lifecycleTarget: null,
-            academicFilter: { year: '', unit: '', grade: '', shift: '' },
+            movementYear: '', academicFilter: { year: '', unit: '', grade: '', shift: '' },
             listFiltersOpen: false,
             menuQuery: '', menuMatches: [],
             emailAvailable: false, certificateAlerts: [],
@@ -11753,6 +13015,52 @@ var PigeUI;
         }
         function clearMenu() { state.menuQuery = ''; state.menuMatches = []; }
         function resetFilters() { state.listFiltersOpen = false; state.filters = { status: '', academic_year_id: '', class_group_id: '', document_type_id: '', document_status: '', overdue: false, source: '', category: '' }; }
+        function movementKey() { return state.user?.id + '|' + state.schoolId; }
+        function movementLabel() {
+            if (!state.movementYear)
+                return 'Todos os anos';
+            const name = getName('academic-years', state.movementYear);
+            return name.replace(/^ano letivo\s+(?=\d{4}$)/i, '');
+        }
+        function applyMovementFilter() {
+            if (state.page === 'academic' && state.catalog === 'class-groups') {
+                state.academicFilter.year = state.movementYear;
+            }
+            else if (state.page === 'enrollments' || state.page === 'documents') {
+                state.filters.academic_year_id = state.movementYear;
+                state.filters.class_group_id = '';
+                state.pageNumber = 1;
+            }
+        }
+        async function updateMovementList() {
+            applyMovementFilter();
+            if (state.page === 'academic') {
+                applyAcademicFilters();
+            }
+            else if (['dashboard', 'enrollments', 'documents'].includes(state.page)) {
+                if (state.page === 'dashboard')
+                    state.dashboard = {};
+                await safe(loadPage);
+            }
+        }
+        async function selectMovementYear(event) {
+            const field = event.target;
+            const year = field.value;
+            if (state.schoolLoading || !can('academic.read') || (year && !state.catalogs['academic-years']?.some(y => y.id === year))) {
+                field.value = state.movementYear;
+                return;
+            }
+            if (state.movementYear === year)
+                return;
+            state.movementYear = year;
+            if (year)
+                movementYears.set(movementKey(), year);
+            else
+                movementYears.delete(movementKey());
+            // Atualizar apenas consultas. Não recriar guias, formulários ou editores em andamento.
+            const contexts = shell ? [...desks.values()].map(d => d.context.updateMovementList()) : [updateMovementList()];
+            await Promise.all(contexts);
+        }
         function filteredClasses() { return options('class-groups').filter(o => !state.filters.academic_year_id || state.catalogs['class-groups']?.find(c => c.id === o.value)?.academic_year_id === state.filters.academic_year_id); }
         function filterQuery() {
             const query = new URLSearchParams();
@@ -12313,6 +13621,7 @@ var PigeUI;
             state.studentSearchBusy = false;
             state.personSearchBusy = false;
             state.pendencySummary = { truncated: false, total_documents: 0, scanned_students: 0, total_students: 0 };
+            state.movementYear = '';
             clearMenu();
             archiveRows = [];
             state.academicFilter = { year: '', unit: '', grade: '', shift: '' };
@@ -12344,7 +13653,19 @@ var PigeUI;
                 await refreshAccess();
                 if (epoch !== schoolSequence)
                     return;
-                if (!isProfileRole() && state.page !== 'academic')
+                const savedYear = movementYears.get(movementKey());
+                if (savedYear && !isProfileRole() && can('academic.read')) {
+                    await loadCatalogs();
+                    if (epoch !== schoolSequence)
+                        return;
+                    if (state.catalogs['academic-years']?.some(y => y.id === savedYear))
+                        state.movementYear = savedYear;
+                    else
+                        movementYears.delete(movementKey());
+                    applyMovementFilter();
+                    await loadPage();
+                }
+                else if (!isProfileRole() && state.page !== 'academic')
                     await Promise.all([loadCatalogs(), loadPage()]);
                 else
                     await loadPage();
@@ -12366,8 +13687,19 @@ var PigeUI;
         async function loadCatalogs() {
             const sid = state.schoolId;
             const entries = await Promise.all(Object.keys(catalogLabels).filter(key => can(key === 'document-types' ? 'documents.read' : 'academic.read')).map(async (key) => [key, await PigeAPI.request(`/schools/${sid}/${key}`)]));
-            if (state.schoolId === sid)
-                state.catalogs = Object.fromEntries(entries);
+            if (state.schoolId !== sid)
+                return;
+            state.catalogs = Object.fromEntries(entries);
+            if (state.movementYear && !state.catalogs['academic-years']?.some(y => y.id === state.movementYear)) {
+                movementYears.delete(movementKey());
+                state.movementYear = '';
+                if (shell)
+                    for (const desk of desks.values()) {
+                        if (desk.context.state !== state)
+                            void desk.context.updateMovementList();
+                    }
+                applyMovementFilter();
+            }
         }
         async function loadSupportHub() {
             const sid = state.schoolId;
@@ -12463,6 +13795,7 @@ var PigeUI;
                 state.contractEnrollmentId = '';
                 state.contractReviewIssuedId = '';
             }
+            applyMovementFilter();
             history.replaceState({}, '', `#/${page}`);
             await safe(loadPage);
         }
@@ -12519,7 +13852,8 @@ var PigeUI;
                             state.profileContext = data;
                     }
                     else {
-                        const data = await PigeAPI.request(base() + '/dashboard');
+                        const filter = state.movementYear ? '?academic_year_id=' + encodeURIComponent(state.movementYear) : '';
+                        const data = await PigeAPI.request(base() + '/dashboard' + filter);
                         if (current === sequence)
                             state.dashboard = data;
                     }
@@ -12716,6 +14050,7 @@ var PigeUI;
             state.catalog = kind;
             state.q = '';
             state.academicFilter = { year: '', unit: '', grade: '', shift: '' };
+            applyMovementFilter();
             await safe(loadPage);
         }
         async function search() { state.pageNumber = 1; await safe(loadPage); }
@@ -14204,6 +15539,8 @@ var PigeUI;
                     return primaryDesk.context.logout();
                 resetDesks();
             }
+            movementYears.clear();
+            state.movementYear = '';
             ++assistantStatusRequest;
             assistantStatus.school = '';
             assistantStatus.user = '';
@@ -14332,12 +15669,13 @@ var PigeUI;
         }
         function assistantScope() {
             const academic = state.page === 'academic', group = (state.catalogs['class-groups'] || []).find(row => row.id === state.filters.class_group_id);
-            const period = text(academic ? state.academicFilter.year : state.filters.academic_year_id || group?.academic_year_id) || 'all';
+            const period = text(academic ? state.academicFilter.year : ['enrollments', 'documents'].includes(state.page) ?
+                state.filters.academic_year_id || group?.academic_year_id : state.movementYear) || 'all';
             const unit = text(academic ? state.academicFilter.unit : group?.unit_id) || 'all';
             return { period, unit, periodLabel: period === 'all' ? 'Todos os anos letivos' : getName('academic-years', period),
                 unitLabel: unit === 'all' ? 'Todas as unidades' : getName('units', unit), label: 'Gestor · ' + (school()?.name || 'Instituição ativa') };
         }
-        return { pageGroup, materialPages, stockPages, searchMenu, clearMenu, clearAcademicFilters, applyAcademicFilters, missingCatalogs, enrollmentDetailsError: PigeDossier.enrollmentDetailsError, enrollmentDetailsSummary: PigeDossier.enrollmentDetailsSummary, disabilityChoices: PigeDossier.disabilityChoices, learningDisorderChoices: PigeDossier.learningDisorderChoices, operator, tabIcon, rail, assistantScope, assistantTransport: PigeAPI.request, assistantDownload: PigeAPI.download, assistantStatus, assistantVisible, updateAssistantStatus, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openWorkshopCampaigns, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, workshopPages, workshopViews: PigeWorkshops.managerViews, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, financeNav, financePages, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, emailTab, emailTabs, currentEmailTab, emailTabKeys, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
+        return { movementLabel, selectMovementYear, applyMovementFilter, updateMovementList, pageGroup, materialPages, stockPages, searchMenu, clearMenu, clearAcademicFilters, applyAcademicFilters, missingCatalogs, enrollmentDetailsError: PigeDossier.enrollmentDetailsError, enrollmentDetailsSummary: PigeDossier.enrollmentDetailsSummary, disabilityChoices: PigeDossier.disabilityChoices, learningDisorderChoices: PigeDossier.learningDisorderChoices, operator, tabIcon, rail, assistantScope, assistantTransport: PigeAPI.request, assistantDownload: PigeAPI.download, assistantStatus, assistantVisible, updateAssistantStatus, portalRole, openPortalAccess, printStaff, editorPhoto, personPhotoChange, hasSidebarPhoto, canEditSidebarPhoto, personPhotoExists, removeSidebarPhoto, openPhotoViewer, closePhotoViewer, viewPersonRecord, recordKind, recordTabs, recordDetails, editRecord, closePersonRecord, moreRecordFamily, openWorkshopCampaigns, openSiteEditor, studentList, studentSection, selectSchool, taskState, openDesk, closeDesk, closeOtherDesks, selectWorkspaceTab, toggleMenuGroup, toggleSidebar, sidebarRail, resumeForm, keyTabs, scrollTabs, pageAllowed, loadShell, landingPage, safe, initialize, setupPWA, dispose, afterMFA, dialogHost, academicPrepared, importedDataChanged, openCamera, photoCaptured, workshopPages, workshopViews: PigeWorkshops.managerViews, documentPages, configurationPages, supportAreas, supportAreaLabels, refreshAccess, isEnrollmentForm, enrollmentStudent, enrollmentClass, administrationPages, institutionTabs, catalogDescriptions, adminTool, manageRecord, lifecycleCompleted, request: PigeAPI.request, download: PigeAPI.download, state, base, familyAssistFields, assistRequest, assistFields, assistEligible, assistCompany, setupCompany, setupCompanyFields, companyExtra, setupLookup, readStudentDocument, readResponsibleDocument, editIntake, mfa: PigeMFA, dossier, selectedPersonTypes, availablePersonTypes, togglePersonType, lockedPersonType, familyRelevant, manageMFA, editMFAPolicy, editEmbedding, probeEmbedding, editMyProfile, myPhotoChange, profilePassword, registryPages, integrationPages, businessTypes, isBusiness, newBusiness, reusePerson, personDocument, modalSections, modalTab, visibleSection, modalFieldLabel, modalFieldRelevant, advancedPersonField, isPersonModal, personTypeOptions, personTypeLabel, modalDirty, contractDirty, identity: PigeInstitution.state, supportStatus: PigeSupport.status, editIdentity, identityFileChange, manageUnits, editMaintainer, text, can, isProfileRole, school, label, enrollmentLabel, date, cpf, initials, photoSrc, getName, options, pageLabels, financeNav, financePages, catalogLabels, configure, login, logout, requestLogout, navigate, changeSchool, setCatalog, search, page, loadPage, openSogoWebmail, webmailFrameLoaded, saveWebmailPreference, saveWebmailDefault, emailTab, emailTabs, currentEmailTab, emailTabKeys, legacyImportFileChange, previewLegacyImport, applyLegacyImport, populatedImportTables, downloadLegacyArchive, viewStudent, newPerson, newStudent, editStudent, newGuardian, newTeacher, editTeacher, newEmployee, editEmployee, editPerson, newCatalog, newEnrollment, viewEnrollment, contractsForEnrollment, startMovement, reenroll, newLink, enrollmentLinkStudentId, linkFromEnrollment, editLink, uploadDocument, fileChange, reviewDocument, waiveDocument, issueDocument, downloadFile, newProtocol, newCompany, newSchool, editSupportHub, password, archiveStudent, closeModal, saveModal, loadReport, exportStudents, exportClass, searchStudents, searchPersons, filteredClasses, clearFilters, yearChanged, editDraft, viewProtocol, protocolNote, timestamp, protocolReceipt, replyProtocol, startPortalProtocol, protocolLabels, protocolQueryChanged, searchProtocolRequesters, chooseProtocolRequester, eligibleProtocolStudents, syncProtocolStudent, protocolNoticeLabel, protocolEvents, protocolAttachment, exportPendencies, install, updateApp };
     }
     const components = { 'assistant-operator': PigeOperator.component, 'assistant-core-panel': PigeAssistant.component, 'workshop-panel': PigeWorkshops.component, 'operations-panel': PigeOperations.component, 'educacenso-panel': PigeEducacenso.component, 'contract-value-field': PigeContractFields.component, 'enrollment-workflow': PigeEnrollmentWorkflow.component, 'academic-preparation': PigeAcademicPreparation.component, 'notification-email': PigeNotificationEmail.component, 'camera-capture': PigeCamera.component, 'users-panel': PigeUsers.component, 'institutional-email': PigeEmail.component, 'audit-panel': PigeAudit.component, 'lifecycle-panel': PigeLifecycle.component, 'mailcow-panel': PigeMailcow.component, 'school-community': PigeCommunity.component, 'learning-panel': PigeLearning.component, 'reports-panel': PigeReports.component, 'legacy-import-panel': PigeLegacyImport.component, 'diagnostics-panel': PigeDiagnostics.component, 'expansion-panel': PigeExpansion.component, 'diary-panel': PigeDiary.component, 'contracts-panel': PigeContracts.component, 'signing-panel': PigeSigning.component, 'assist-panel': PigeAssist.component };
     function mountDesk(page, shared, portalTarget) {
@@ -14347,11 +15685,12 @@ var PigeUI;
         if (portalTarget)
             context.state.portalTarget = portalTarget;
         if (shared) {
-            for (const key of ['user', 'schoolId', 'schools', 'catalogs', 'configured', 'online', 'userPhotoUrl', 'canInstall', 'updateAvailable', 'emailAvailable', 'certificateAlerts', 'webmailDefault', 'webmailOverride', 'cadastresOpen', 'documentsOpen', 'workshopsOpen', 'configurationOpen', 'financeOpen', 'materialsOpen', 'stockOpen', 'publicityOpen', 'adminMenuOpen', 'integrationsOpen']) {
+            for (const key of ['user', 'schoolId', 'schools', 'catalogs', 'movementYear', 'configured', 'online', 'userPhotoUrl', 'canInstall', 'updateAvailable', 'emailAvailable', 'certificateAlerts', 'webmailDefault', 'webmailOverride', 'cadastresOpen', 'documentsOpen', 'workshopsOpen', 'configurationOpen', 'financeOpen', 'materialsOpen', 'stockOpen', 'publicityOpen', 'adminMenuOpen', 'integrationsOpen']) {
                 Object.defineProperty(context.state, key, { configurable: true, get: () => shared.state[key], set: value => Reflect.set(shared.state, key, value) });
             }
             context.state.ready = true;
             context.state.page = page;
+            context.applyMovementFilter();
         }
         const app = Vue.createApp({ components, render: PigeRenders.app, setup() {
                 if (layer)
@@ -14368,6 +15707,8 @@ var PigeUI;
                 if (!shared) {
                     Vue.onUnmounted(rail.dispose);
                     Vue.onMounted(rail.mount);
+                    Vue.onMounted(() => window.addEventListener('keydown', movementShortcut));
+                    Vue.onUnmounted(() => window.removeEventListener('keydown', movementShortcut));
                 }
                 if (!shared)
                     Vue.onMounted(() => { PigeMFA.init(PigeAPI.request, context.afterMFA, context.logout); PigeDialogs.install(); context.setupPWA(); void context.initialize(); });

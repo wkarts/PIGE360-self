@@ -25,7 +25,7 @@ WORD_LIMITS = {
     'line': (20, 1800), 'before': (0, 2400), 'after': (0, 2400), 'indent': (0, 4000),
     'size': (160, 720),
 }
-_PARAGRAPH_KEYS = {'align', 'runs', 'page_break_before', 'word_layout'}
+_PARAGRAPH_KEYS = {'align', 'runs', 'page_break_before', 'word_layout', 'image'}
 
 
 def paragraph_text(paragraph: dict) -> str:
@@ -36,11 +36,26 @@ def plain_text(value: dict) -> str:
     return '\n'.join(paragraph_text(p) for p in value['paragraphs'])
 
 
-def _check(value, *, rendered=False, allow_page_breaks=False):
-    """Nenhum atributo recebido como HTML, CSS, caminho, imagem ou URL."""
-    if (not isinstance(value, dict) or value.keys() != {'version', 'paragraphs'}
+def _check(value, *, rendered=False, allow_page_breaks=False, allow_images=False, media_budget=None):
+    """Sem HTML, estilos livres ou URLs externas. Apenas contratos admitem imagens validadas."""
+    root = {'version', 'paragraphs'}
+    allowed = root | ({'page_margins'} if allow_page_breaks else set())
+    if allow_images and allow_page_breaks:
+        allowed.add('watermark')
+    if (not isinstance(value, dict) or not root <= value.keys() <= allowed
             or type(value['version']) is not int or value['version'] != 1):
         raise ValueError('Formato de documento inválido. Use a versão 1 do editor.')
+    if 'page_margins' in value:
+        margins = value['page_margins']
+        if (not isinstance(margins, dict) or margins.keys() != {'top', 'right', 'bottom', 'left'}
+                or any(type(v) is not int or not WORD_LIMITS[k][0] <= v <= WORD_LIMITS[k][1]
+                       for k, v in margins.items())):
+            raise ValueError('Confira as quatro margens da página.')
+    if allow_images:
+        from .contract_media import MediaBudget
+        budget = media_budget or MediaBudget()
+        if 'watermark' in value:
+            budget.add(value['watermark'], watermark=True, rendered=rendered)
     paragraphs = value['paragraphs']
     if not isinstance(paragraphs, list) or (not rendered and len(paragraphs) > 10_000):
         raise ValueError('Informe uma lista de até 10.000 parágrafos.')
@@ -76,6 +91,10 @@ def _check(value, *, rendered=False, allow_page_breaks=False):
                 raise ValueError('O tamanho da fonte deve ser inteiro, de 8 a 36 pontos.')
             if 'color' in run and (not isinstance(run['color'], str) or not _COLOR.fullmatch(run['color'])):
                 raise ValueError('A cor do texto deve seguir o formato #RRGGBB.')
+        if 'image' in p:
+            if not allow_images or paragraph_text(p) != '[[imagem]]':
+                raise ValueError('Insira cada imagem em um parágrafo próprio do contrato.')
+            budget.add(p['image'], rendered=rendered)
 
 
 def apply_edits(paragraph: dict, edits) -> dict:
@@ -129,11 +148,12 @@ def apply_edits(paragraph: dict, edits) -> dict:
     return {**paragraph, 'runs': output}
 
 
-def validate_rich_text(value: dict | None, plain_text: str, *, allow_page_breaks=False) -> dict | None:
+def validate_rich_text(value: dict | None, plain_text: str, *, allow_page_breaks=False,
+                       allow_images=False, media_budget=None) -> dict | None:
     """Recusa qualquer divergência do texto oficial, exceto o trim já feito pelo formulário."""
     if value is None:
         return None
-    _check(value, allow_page_breaks=allow_page_breaks)
+    _check(value, allow_page_breaks=allow_page_breaks, allow_images=allow_images, media_budget=media_budget)
     raw = '\n'.join(paragraph_text(p) for p in value['paragraphs'])
     if raw == plain_text:
         return value
@@ -148,7 +168,7 @@ def trim_document(value: dict) -> dict:
     lines = [paragraph_text(p) for p in paragraphs]
     indexes = [i for i, line in enumerate(lines) if line.strip()]
     if not indexes:
-        return {'version': 1, 'paragraphs': []}
+        return {**value, 'paragraphs': []}
     first, last = indexes[0], indexes[-1]
     kept = paragraphs[first:last+1]
     leading = len(lines[first]) - len(lines[first].lstrip())
@@ -157,7 +177,7 @@ def trim_document(value: dict) -> dict:
     tail = paragraph_text(kept[-1])
     if tail.rstrip() != tail:
         kept[-1] = apply_edits(kept[-1], [(len(tail.rstrip()), len(tail), '')])
-    return {'version': 1, 'paragraphs': kept}
+    return {**value, 'paragraphs': kept}
 
 
 def _word_face(family, bold, italic):
@@ -213,7 +233,7 @@ def _fragment(run, style, word=False):
 
 
 def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None, *,
-                    allow_page_breaks=False, word_margins=None) -> list:
+                    allow_page_breaks=False, word_margins=None, image_height=None, special_block=None) -> list:
     """Produz elementos pagináveis a partir de texto validado ou já preenchido.
 
     O callback opcional recebe cada marcador completo. Modelos com regras de
@@ -221,7 +241,7 @@ def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None, 
     """
     if value is None:
         return []
-    _check(value, rendered=True, allow_page_breaks=allow_page_breaks)
+    _check(value, rendered=True, allow_page_breaks=allow_page_breaks, allow_images=image_height is not None)
     flow = []
     pending_break = has_content = False
     for paragraph in value['paragraphs']:
@@ -245,11 +265,18 @@ def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None, 
         if not runs:
             flow.append(Spacer(1, layout.get('line', style.leading * 20) / 20))
             continue
-        if layout and word_margins and starts_page:
+        if layout and word_margins and starts_page and not value.get('page_margins'):
             offset = layout.get('top', 0) / 20 - word_margins['top']
             if offset > 0:
                 flow.append(Spacer(1, offset))
         has_content |= bool(paragraph_text(paragraph).strip())
+        if special_block and (special := special_block(paragraph_text(paragraph), paragraph['align'])):
+            flow.append(special)
+            continue
+        if 'image' in paragraph:
+            from .contract_media import ContractImage
+            flow.append(ContractImage(paragraph['image'], paragraph['align'], image_height))
+            continue
         # O seletor do editor usa inteiros. Conservar os meios pontos do Word
         # até que o operador escolha outro tamanho para o trecho.
         if 'size' in layout:
@@ -267,7 +294,7 @@ def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None, 
                 block.leading = max(layout['line'] / 20, size * 1.15)
             block.spaceBefore = layout.get('before', 0) / 20
             block.spaceAfter = layout.get('after', 0) / 20
-            if word_margins:
+            if word_margins and not value.get('page_margins'):
                 block.leftIndent += max(0, layout.get('left', 0) / 20 - word_margins['left'])
                 block.rightIndent = max(0, layout.get('right', 0) / 20 - word_margins['right'])
         flow.append(Paragraph(''.join(_fragment(run, block, word) for run in runs), block))

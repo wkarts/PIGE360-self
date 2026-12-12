@@ -11,7 +11,7 @@ namespace PigeDiary {
   const emptyPlan=(d?:Diary|null)=>({class_group_id:d?.class_group_id||'',component_id:d?.component_id||'',academic_period_id:'',teacher_assignment_id:d?.teacher_assignment_id||'',objectives:'',thematic_units:'',knowledge_objects:'',bncc_references:'',methodology:'',resources:'',assessment_strategy:'',notes:'',status:'draft'});
   type AssessmentResult={id?:string;version?:number;numeric_score:string|number|null;concept:string;note:string};
   type CommunicationRecipient={guardian_link_id:string;name:string;relationship:string;portal_account_count:number};
-  type Props={schoolId:string;schoolName?:string;catalogEnabled?:boolean;permissions:string[];teacherPortal?:boolean;allowMaterials?:boolean;requestedDiary?:{id:string;tab?:string;discardApproved?:boolean}};
+  type Props={schoolId:string;movementYear?:string;schoolName?:string;catalogEnabled?:boolean;permissions:string[];teacherPortal?:boolean;allowMaterials?:boolean;requestedDiary?:{id:string;tab?:string;discardApproved?:boolean}};
   const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   interface DiaryPage {id:string; label:string; tab:string; permission?:string}
   interface DiaryGroup {label:string; pages:DiaryPage[]}
@@ -47,9 +47,12 @@ namespace PigeDiary {
     if(url.hash==='#diario')url.hash='';
     history.replaceState(history.state,'',url.pathname+url.search+url.hash);
   }
-  export const component={props:['schoolId','schoolName','catalogEnabled','permissions','teacherPortal','allowMaterials','requestedDiary'],render:PigeRenders.diary,emits:['busy-change'],setup(props:Props,{emit}:{emit:(event:'busy-change',busy:boolean)=>void}){
+  export const component={props:['schoolId','movementYear','schoolName','catalogEnabled','permissions','teacherPortal','allowMaterials','requestedDiary'],render:PigeRenders.diary,emits:['busy-change'],setup(props:Props,{emit}:{emit:(event:'busy-change',busy:boolean)=>void}){
     const state=Vue.reactive({
       busy:false,error:'',notice:'',tab:'diaries',page:'diaries',diaryFilter:'',lessonPeriod:'',dirty:false,
+      setupSection:'new-diary',lessonSection:'diaries',assessmentSection:'assessments',
+      componentQuery:'',occurrenceQuery:'',occurrenceStatus:'',messageQuery:'',messageRead:'',
+      writingOccurrence:false,editingOccurrence:null as Row|null,writingMessage:false,loadingGuardians:false,recipientError:'',
       diaries:[] as Diary[],selected:null as Diary|null,academicYears:[] as Row[],periods:[] as Row[],components:[] as Row[],groups:[] as Row[],assignments:[] as Row[],plans:[] as Row[],
       calendarIds:[] as string[],periodForm:{academic_year_id:'',class_group_id:'',name:'',starts_on:'',ends_on:'',order_index:1,active:true},
       fields:{version:0,fields:[],standard_columns:{}} as EntrySettings,configFields:[] as EntryField[],configVersion:0,newFieldLabel:'',restoreFieldId:'',newFieldScope:'lesson' as EntryScope,
@@ -123,10 +126,42 @@ namespace PigeDiary {
       page=>(page.id!=='bulletins' || props.teacherPortal===true) && (page.id!=='materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id!=='catalog' || props.catalogEnabled===true)
     )})).filter(group=>group.pages.length));
     const activeGroup=Vue.computed(()=>navigation.value.find(group=>group.pages.some(page=>page.id===state.page)));
+    const tabOptions=Vue.computed(()=>[
+      ['dashboard','Pendências'],['diaries','Diários'],['planning','Planejamento'],
+      ['assessments','Avaliações'],['opinions','Pareceres'],['records','Registros pedagógicos'],
+      ['occurrences','Ocorrências'],...(materialsAllowed()?[['materials','Materiais da turma']]:[]),
+      ...(props.teacherPortal && can('diary.reports')?[['bulletins','Boletins da turma']]:[]),
+      ...(can('communications.send')?[['communications','Comunicações']]:[]),
+      ...(can('diary.configure')?[['setup','Configuração']]:[])
+    ]);
+    const searchText=(values:unknown[])=>values.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+    const inYear=(row:Row)=>!props.movementYear || row.academic_year_id===props.movementYear;
     const filteredDiaries=Vue.computed(()=>{
-      const term=state.diaryFilter.trim().toLocaleLowerCase('pt-BR');
-      return state.diaries.filter(d=>[d.year_name,d.class_name,d.component_name,d.teacher_name].join(' ').toLocaleLowerCase('pt-BR').includes(term));
+      const term=searchText([state.diaryFilter]);
+      return state.diaries.filter(d=>inYear(d)&&searchText([d.year_name,d.class_name,d.component_name,d.teacher_name]).includes(term));
     });
+    const dashboard=Vue.computed(()=>{
+      if(!props.movementYear)return state.dashboard;
+      const items=state.dashboard.items.filter(inYear);
+      const totals:Record<string,number>={diaries:items.length};
+      for(const item of items){
+        for(const [key,value] of Object.entries(item.pending||{}))totals[key]=(totals[key]||0)+Number(value);
+      }
+      return {items,totals};
+    });
+    const groupsForYear=Vue.computed(()=>state.groups.filter(g=>inYear(g)||g.id===state.diaryForm.class_group_id));
+    const selectedYear=Vue.computed(()=>state.academicYears.find(y=>y.id===state.periodForm.academic_year_id));
+    const yearPeriods=Vue.computed(()=>state.periods.filter(p=>p.academic_year_id===state.periodForm.academic_year_id));
+    const matchingComponents=Vue.computed(()=>state.components.filter(c=>
+      searchText([c.name,c.code]).includes(searchText([state.componentQuery]))));
+    const rosterNames=Vue.computed(()=>new Map(state.selected?.roster?.map(r=>[r.enrollment_id,r.name])));
+    const studentName=(row:Row)=>rosterNames.value.get(String(row.enrollment_id))||'Aluno';
+    const matchingOccurrences=Vue.computed(()=>state.occurrences.filter(o=>
+      (!state.occurrenceStatus||o.status===state.occurrenceStatus)&&
+      searchText([studentName(o),o.title,label(o.kind)]).includes(searchText([state.occurrenceQuery]))));
+    const matchingMessages=Vue.computed(()=>state.communications.filter(m=>
+      (!state.messageRead||Boolean(m.read_at)===(state.messageRead==='read'))&&
+      searchText([m.student_name,m.guardian_name,m.title]).includes(searchText([state.messageQuery]))));
     const lessons=Vue.computed(()=>(state.selected?.lessons||[]).filter(
       lesson=>!pilot || !state.lessonPeriod || lesson.academic_period_id===state.lessonPeriod));
     async function filterPeriod(event:Event){
@@ -170,24 +205,38 @@ namespace PigeDiary {
         syncLink();if(id==='catalog')void run(catalogList);
       }
     }
-    function show(...pages:string[]){return !pilot || pages.includes(state.page);}
+    function show(...pages:string[]){
+      if(pilot)return pages.includes(state.page);
+      if(state.tab==='setup')return pages.includes(state.setupSection);
+      if(!props.teacherPortal&&state.tab==='diaries')return pages.includes(state.lessonSection);
+      if(!props.teacherPortal&&state.tab==='assessments')return pages.includes(state.assessmentSection);
+      return true;
+    }
     const draftPages=new Set<string>();
     const tracksDrafts=pilot || props.teacherPortal===true;
-    const draftSection=()=>pilot?state.page:state.tab;
+    const draftSection=()=>pilot?state.page:state.tab==='setup'?state.setupSection:state.tab;
+    function discardDraft(){
+      draftPages.delete(draftSection());
+      state.dirty=draftPages.size>0;
+    }
     async function save(action:()=>Promise<void>){
       if(state.busy)return;
       const page=draftSection();
+      state.notice='';
       await action();
       if(!state.error && state.notice){draftPages.delete(page);state.dirty=draftPages.size>0;}
     }
     function markDraft(event:Event){
-      if(tracksDrafts && (event.target as Element).closest('form,.x-form,td')){
+      const field=event.target as Element;
+      if(field.closest('[data-workspace-filter]'))return;
+      if((tracksDrafts || ['occurrences','communications','setup'].includes(state.tab)) && field.closest('form,.x-form,td')){
         draftPages.add(draftSection());state.dirty=true;
       }
     }
     async function chooseAnother(){
       if(workspaceDirty.value && !await confirmLeave())return;
-      draftPages.clear();state.dirty=false;state.lessonPeriod='';state.selected=null;state.selectedLesson=null;syncLink();
+      draftPages.clear();state.dirty=false;state.lessonPeriod='';state.selected=null;state.selectedLesson=null;
+      state.attendance=[];state.selectedAssessment=null;state.assessmentRoster=[];syncLink();
     }
     if(pilot && !navigatePage(initial.get('guia')||'dashboard'))navigatePage('dashboard');
     const str=(v:unknown)=>v==null?'':String(v);
@@ -207,7 +256,11 @@ namespace PigeDiary {
     ]);state.diaries=results[0] as Diary[];state.periods=results[1] as Row[];state.components=results[2] as Row[];state.academicYears=results[3] as Row[];state.groups=results[4] as Row[];state.assignments=results[5] as Row[];state.dashboard=results[6] as {items:Row[];totals:Row};
       const current=results[7] as EntrySettings;
       if(compositionDirty.value)state.fields=current;else setComposition(current);
-      if(!state.periodForm.academic_year_id&&state.academicYears.length){const year=state.academicYears.find(x=>x.status==='active'||x.active)||state.academicYears[0];state.periodForm.academic_year_id=str(year.id);}
+      if(!state.periodForm.academic_year_id&&state.academicYears.length){
+        const year=state.academicYears.find(x=>x.id===props.movementYear)||
+          state.academicYears.find(x=>x.status==='active'||x.active)||state.academicYears[0];
+        state.periodForm.academic_year_id=year.id;
+      }
     }
     async function load(){await run(loadBase);}
     async function loadDiary(d:Diary){
@@ -228,6 +281,8 @@ namespace PigeDiary {
       state.selectedLesson=null;state.attendance=[];state.assessmentEditing=null;state.selectedAssessment=null;state.assessmentRoster=[];state.periodResults=[];
       state.materials=materials;
       if(changed){
+        state.lessonSection='diaries';state.assessmentSection='assessments';
+        state.occurrenceQuery='';state.occurrenceStatus='';state.messageQuery='';state.messageRead='';
         state.materialForm={client_key:PigeOnline.newId(),kind:'Atividade',title:'',body:'',enrollment_id:''};
         resetPlan();resetLesson();
         state.assessmentForm={academic_period_id:'',title:'',kind:'activity',assessment_date:today(),value_type:'numeric',max_score:'10',weight:'1',description:'',skills:'',status:'published'};
@@ -235,11 +290,9 @@ namespace PigeDiary {
         state.pedagogicalForm={enrollment_id:'',record_date:today(),kind:'observation',text:''};
         state.reportPeriod='';state.reportEnrollment='';state.closePeriod='';
       }
-      state.occurrenceForm={academic_period_id:'',enrollment_id:'',occurrence_date:today(),kind:'pedagogical',title:'',description:'',status:'draft'};
+      if(changed){resetOccurrence();resetCommunication();}
       const firstPeriod=periodsFor(d)[0];
       selectRulePeriod(firstPeriod?str(firstPeriod.id):'');
-      state.communicationRecipients=[];
-      state.communicationForm={enrollment_id:'',academic_period_id:'',occurrence_id:'',recipient_guardian_link_ids:[],title:'',message:'',client_key:PigeOnline.newId()};
     }
     async function selectDiary(d:Diary,discardApproved=false){
       if(state.selected?.id!==d.id && discardApproved!==true && workspaceDirty.value && !await confirmLeave())return;
@@ -250,10 +303,95 @@ namespace PigeDiary {
     async function saveAssessmentRule(){if(!state.selected||!state.assessmentRuleForm.period_id)return;await run(async()=>{const f=state.assessmentRuleForm;const body={method:f.method,scale_max:f.scale_max,decimal_places:f.decimal_places,minimum_score:f.minimum_score||null,minimum_attendance_percent:f.minimum_attendance_percent||null,justified_absence_counts_as_present:f.minimum_attendance_percent?(f.justified_absence_counts_as_present==='true'):null,recovery_mode:f.recovery_mode,concept_scale:f.method==='concept'?f.concept_scale.split(/[,;]+/).map(x=>x.trim()).filter(Boolean):[],required_opinion:f.required_opinion,version:f.version};const saved=await PigeAPI.request<Row>(base()+'/diaries/'+state.selected!.id+'/assessment-rules/'+f.period_id,{method:'PUT',body:JSON.stringify(body)});state.assessmentRules=state.assessmentRules.filter(x=>x.academic_period_id!==f.period_id).concat(saved);selectRulePeriod(f.period_id);state.notice='Regra salva. Consolide o período para atualizar os resultados.';});}
     async function loadPeriodResults(){if(!state.selected||!state.assessmentRuleForm.period_id)return;await run(async()=>{const r=await PigeAPI.request<{items:Row[]}>(base()+'/diaries/'+state.selected!.id+'/periods/'+state.assessmentRuleForm.period_id+'/results');state.periodResults=r.items;});}
     async function consolidatePeriod(){if(!state.selected||!state.assessmentRuleForm.period_id)return;await run(async()=>{const r=await PigeAPI.post<{results:Row[];pending:number}>(base()+'/diaries/'+state.selected!.id+'/periods/'+state.assessmentRuleForm.period_id+'/consolidate',{version:state.selected!.version});state.periodResults=r.results;state.notice='Período consolidado. '+r.pending+' resultado(s) pendente(s).';await loadBase();});}
-    async function saveOccurrence(){if(!state.selected)return;await run(async()=>{const f=state.occurrenceForm;await PigeAPI.post(base()+'/diaries/'+state.selected!.id+'/occurrences',{...f,academic_period_id:f.academic_period_id||null});state.occurrences=await PigeAPI.request<Row[]>(base()+'/diaries/'+state.selected!.id+'/occurrences');state.occurrenceForm={academic_period_id:f.academic_period_id,enrollment_id:'',occurrence_date:today(),kind:'pedagogical',title:'',description:'',status:'draft'};state.notice='Ocorrência registrada no Diário.';});}
-    async function loadCommunicationRecipients(){if(!state.selected||!state.communicationForm.enrollment_id){state.communicationRecipients=[];state.communicationForm.recipient_guardian_link_ids=[];return;}const query='?enrollment_id='+encodeURIComponent(state.communicationForm.enrollment_id);state.communicationRecipients=await PigeAPI.request<CommunicationRecipient[]>(base()+'/diaries/'+state.selected.id+'/communication-recipients'+query);state.communicationForm.recipient_guardian_link_ids=[];}
-    function communicationOccurrenceChanged(){const occurrence=state.occurrences.find(x=>x.id===state.communicationForm.occurrence_id);if(occurrence?.academic_period_id)state.communicationForm.academic_period_id=str(occurrence.academic_period_id);}
-    async function sendCommunication(){if(!state.selected)return;await run(async()=>{const f=state.communicationForm;const result=await PigeAPI.post<{created:number;messages:Row[];channel:string}>(base()+'/diaries/'+state.selected!.id+'/communications',{...f,academic_period_id:f.academic_period_id||null,occurrence_id:f.occurrence_id||null});state.communications=await PigeAPI.request<Row[]>(base()+'/diaries/'+state.selected!.id+'/communications');state.communicationForm={...f,occurrence_id:'',recipient_guardian_link_ids:[],title:'',message:'',client_key:PigeOnline.newId()};state.communicationRecipients=[];state.notice=result.created?'Comunicado disponibilizado no portal para '+result.created+' conta(s).':'Esta operação já havia sido processada; nenhum comunicado duplicado foi criado.';});}
+    function resetOccurrence(){
+      state.writingOccurrence=false;state.editingOccurrence=null;
+      state.occurrenceForm={academic_period_id:'',enrollment_id:'',occurrence_date:today(),kind:'pedagogical',title:'',description:'',status:'draft'};
+    }
+    function writeOccurrence(row?:Row){
+      if(!can('diary.write')||state.selected?.status!=='open'||(row&&row.status!=='draft'))return;
+      resetOccurrence();
+      if(row){
+        state.editingOccurrence=row;
+        state.occurrenceForm={academic_period_id:str(row.academic_period_id),enrollment_id:str(row.enrollment_id),
+          occurrence_date:str(row.occurrence_date),kind:str(row.kind),title:str(row.title),description:str(row.description),status:'draft'};
+      }
+      state.writingOccurrence=true;
+      focusHeading('occurrence-heading');
+    }
+    async function saveOccurrence(){
+      const diary=state.selected;
+      if(!diary || diary.status!=='open'||!can('diary.write'))return;
+      const f=state.occurrenceForm, row=state.editingOccurrence;
+      const reviewed=f.status==='reviewed';
+      if(reviewed && (!can('diary.review') || !await PigeDialogs.confirm(
+        'Após a revisão, esta ocorrência não poderá ser editada. A família não receberá uma mensagem automaticamente.',
+        {title:'Finalizar a revisão?',confirmLabel:'Finalizar revisão',cancelLabel:'Continuar editando'}
+      )))return;
+      if(!active||diary!==state.selected||f!==state.occurrenceForm)return;
+      await run(async()=>{
+        const path=base()+'/diaries/'+diary.id+'/occurrences';
+        const data={...f,academic_period_id:f.academic_period_id||null};
+        const saved=row
+          ? await PigeAPI.request<Row>(path+'/'+row.id,{method:'PATCH',body:JSON.stringify({...data,version:row.version})})
+          : await PigeAPI.post<Row>(path,data);
+        state.occurrences=[saved,...state.occurrences.filter(item=>item.id!==saved.id)];
+        resetOccurrence();discardDraft();state.occurrenceQuery='';state.occurrenceStatus='';
+        state.notice=reviewed?'Revisão concluída.':'Ocorrência registrada e aguardando revisão.';
+        state.dashboard=await PigeAPI.request<typeof state.dashboard>(base()+'/diary-dashboard');
+      });
+    }
+    let recipientRequest=0;
+    function resetCommunication(){
+      recipientRequest++;state.loadingGuardians=false;state.recipientError='';state.writingMessage=false;
+      state.communicationRecipients=[];
+      state.communicationForm={enrollment_id:'',academic_period_id:'',occurrence_id:'',recipient_guardian_link_ids:[],title:'',message:'',client_key:PigeOnline.newId()};
+    }
+    async function loadCommunicationRecipients(){
+      const request=++recipientRequest;
+      const form=state.communicationForm,diary=state.selected;
+      const enrollment=form.enrollment_id;
+      state.communicationRecipients=[];form.recipient_guardian_link_ids=[];form.occurrence_id='';
+      state.recipientError='';state.loadingGuardians=false;
+      if(!diary||!enrollment)return;
+      const current=()=>active&&request===recipientRequest&&diary.id===state.selected?.id&&form===state.communicationForm&&enrollment===form.enrollment_id;
+      state.loadingGuardians=true;
+      try{
+        const result=await PigeAPI.request<CommunicationRecipient[]>(base()+'/diaries/'+diary.id+'/communication-recipients?enrollment_id='+encodeURIComponent(enrollment));
+        if(current())state.communicationRecipients=result;
+      }catch(error){
+        if(current())state.recipientError=error instanceof Error?error.message:'Não foi possível consultar os responsáveis.';
+      }finally{
+        if(current())state.loadingGuardians=false;
+      }
+    }
+    async function prepareCommunication(occurrence:Row){
+      if(occurrence.status!=='reviewed'||!can('communications.send')||state.writingMessage)return;
+      if(pilot){await go('communications');if(state.page!=='communications')return;}
+      else state.tab='communications';
+      state.writingMessage=true;
+      state.communicationForm.enrollment_id=str(occurrence.enrollment_id);
+      const request=loadCommunicationRecipients();
+      state.communicationForm.occurrence_id=occurrence.id;
+      communicationOccurrenceChanged();
+      await request;
+    }
+    function communicationOccurrenceChanged(){
+      const occurrence=state.occurrences.find(x=>x.id===state.communicationForm.occurrence_id);
+      if(occurrence?.academic_period_id)state.communicationForm.academic_period_id=str(occurrence.academic_period_id);
+    }
+    async function sendCommunication(){
+      if(!state.selected||state.loadingGuardians||!can('communications.send'))return;
+      await run(async()=>{
+        const f=state.communicationForm;
+        if(!f.recipient_guardian_link_ids.length||f.recipient_guardian_link_ids.some(id=>!state.communicationRecipients.some(r=>r.guardian_link_id===id)))
+          throw new Error('Selecione um responsável autorizado para o estudante.');
+        const path=base()+'/diaries/'+state.selected!.id+'/communications';
+        const result=await PigeAPI.post<{created:number;messages:Row[];channel:string}>(path,{...f,academic_period_id:f.academic_period_id||null,occurrence_id:f.occurrence_id||null});
+        resetCommunication();discardDraft();state.messageQuery='';state.messageRead='';
+        state.notice=result.created?'Comunicado disponibilizado no portal para '+result.created+' conta(s).':'Este comunicado já estava disponível no portal.';
+        state.communications=await PigeAPI.request<Row[]>(path);
+      });
+    }
     function periodsFor(d:Diary){const group=state.groups.find(g=>g.id===d.class_group_id);
       const ids=group?.academic_period_ids||d.academic_period_ids;
       return state.periods.filter(p=>p.academic_year_id===d.academic_year_id && (Array.isArray(ids)&&ids.length?ids.includes(p.id):!p.class_calendar_only));}
@@ -338,7 +476,7 @@ namespace PigeDiary {
       state.teacherSearch='';resetTeacherSearch();
     }
     async function configureTeacher(d:Diary){
-      if(pilot){await go('new-diary');if(state.page!=='new-diary')return;}else state.tab='setup';
+      if(pilot){await go('new-diary');if(state.page!=='new-diary')return;}else {state.tab='setup';state.setupSection='new-diary';}
       state.diaryForm.class_group_id=d.class_group_id;state.diaryForm.component_id=d.component_id;
       syncDiaryAssignment();focusHeading('diary-assignment-heading');
     }
@@ -421,6 +559,7 @@ namespace PigeDiary {
     });}
     function resetLesson(){state.lessonEditing=null;state.lessonValues={};state.lessonForm=emptyLesson();}
     async function editLesson(row:Lesson){
+      state.lessonSection='diaries';
       if(pilot && state.page!=='diaries'){
         await go('diaries');
         if(state.page!=='diaries')return;
@@ -522,6 +661,27 @@ namespace PigeDiary {
     }
     const workspaceDirty=Vue.computed(()=>state.dirty||compositionDirty.value||changedAttendance.value.length>0||
       Boolean(state.selectedAssessment&&gradeValues()!==state.assessmentBaseline));
+    function applyMovement(){
+      if(state.busy||workspaceDirty.value)return;
+      if(state.selected&&!inYear(state.selected)){
+        state.selected=null;state.selectedLesson=null;state.selectedAssessment=null;state.lessonPeriod='';syncLink();
+      }
+      if(props.movementYear && state.academicYears.some(y=>y.id===props.movementYear)){
+        state.periodForm.academic_year_id=props.movementYear;
+        state.periodForm.class_group_id='';state.calendarIds=[];
+      }
+      if(!state.groups.some(g=>g.id===state.diaryForm.class_group_id&&inYear(g))){
+        state.diaryForm.class_group_id='';syncDiaryAssignment();
+      }
+    }
+    let movementPending=false;
+    Vue.watch(()=>props.movementYear,()=>{
+      movementPending=state.busy;
+      applyMovement();
+    });
+    Vue.watch(()=>state.busy,busy=>{
+      if(movementPending&&!busy){movementPending=false;applyMovement();}
+    });
     async function openAssessment(a:Row){
       if(!state.selected)return;
       await run(async()=>{
@@ -605,7 +765,7 @@ namespace PigeDiary {
       if(pilot && state.page==='catalog')await run(catalogList);
       if(props.requestedDiary){openRequestedDiary();return;}
       if(pilot && (!props.teacherPortal || location.hash==='#diario')){
-        const diary=state.diaries.find(item=>item.id===initial.get('diario'));
+        const diary=state.diaries.find(item=>item.id===initial.get('diario') && inYear(item));
         if(diary){
           await selectDiary(diary);
           const period=initial.get('periodo');
@@ -617,6 +777,6 @@ namespace PigeDiary {
       }
     });
     Vue.onUnmounted(()=>{active=false;emit('busy-change',false);});
-    return{props,state,readBulletin,workspaceDirty,existingDiary,matchingAssignments,configureTeacher,syncDiaryAssignment,resetTeacherSearch,searchTeachers,compositionDirty,setComposition,restorableFields,restoreField,addField,moveField,saveFields,editComponent,resetComponent,removeComponent,editLesson,resetLesson,removeLesson,editPlan,resetPlan,storedFields,markPendingPresent,pendingAttendance,changedAttendance,closeAttendance,periodsFor,loadCalendar,saveCalendar,pilot,catalog,catalogImpact,suggest,decide,lessons,filterPeriod,save,navigation,activeGroup,filteredDiaries,pageLink,go,show,chooseAnother,markDraft,publishMaterial,printMaterial,can,str,date,label,load,selectDiary,loadCommunicationRecipients,communicationOccurrenceChanged,sendCommunication,createPeriod,createComponent,createDiary,createPlan,createLesson,openAttendance,saveAttendance,createAssessment,editAssessment,cancelAssessmentEdit,openAssessment,saveAssessmentResults,saveOpinion,createPedagogicalRecord,submitDiary,reviewDiary,closeDiary,resumeDiary,reopenDiary,report,selectRulePeriod,saveAssessmentRule,loadPeriodResults,consolidatePeriod,saveOccurrence};
+    return{props,state,inYear,tabOptions,matchingComponents,selectedYear,yearPeriods,groupsForYear,dashboard,matchingOccurrences,matchingMessages,studentName,writeOccurrence,resetOccurrence,prepareCommunication,resetCommunication,discardDraft,readBulletin,workspaceDirty,existingDiary,matchingAssignments,configureTeacher,syncDiaryAssignment,resetTeacherSearch,searchTeachers,compositionDirty,setComposition,restorableFields,restoreField,addField,moveField,saveFields,editComponent,resetComponent,removeComponent,editLesson,resetLesson,removeLesson,editPlan,resetPlan,storedFields,markPendingPresent,pendingAttendance,changedAttendance,closeAttendance,periodsFor,loadCalendar,saveCalendar,pilot,catalog,catalogImpact,suggest,decide,lessons,filterPeriod,save,navigation,activeGroup,filteredDiaries,pageLink,go,show,chooseAnother,markDraft,publishMaterial,printMaterial,can,str,date,label,load,selectDiary,loadCommunicationRecipients,communicationOccurrenceChanged,sendCommunication,createPeriod,createComponent,createDiary,createPlan,createLesson,openAttendance,saveAttendance,createAssessment,editAssessment,cancelAssessmentEdit,openAssessment,saveAssessmentResults,saveOpinion,createPedagogicalRecord,submitDiary,reviewDiary,closeDiary,resumeDiary,reopenDiary,report,selectRulePeriod,saveAssessmentRule,loadPeriodResults,consolidatePeriod,saveOccurrence};
   }};
 }

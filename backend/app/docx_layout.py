@@ -39,6 +39,8 @@ def archive(data):
                 content=z.read(name)
                 if b'<!DOCTYPE' in content or b'<!ENTITY' in content:raise ValueError()
                 root=ET.fromstring(content,ET.XMLParser(resolve_entities=False,no_network=True))
+                if root.getroottree().docinfo.doctype:
+                    raise ValueError()
                 if name.endswith('.rels'):
                     for rel in root:
                         if any(part in rel.get('Type','').lower() for part in ('vbaproject','activex','oleobject','afchunk')):raise ValueError()
@@ -176,6 +178,7 @@ def mapped(data,mapping):
         if not re.fullmatch(r'[a-z][a-z0-9_.]{0,79}',item.get('field','')):fail(422,'Escolha um campo válido para cada região aceita.')
         by_part.setdefault(item['part'],{}).setdefault(item['paragraph'],[]).append(item)
     output=io.BytesIO()
+    changed = False
     with archive(data) as z,zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as out:
         if not by_part:
             return data
@@ -184,17 +187,26 @@ def mapped(data,mapping):
             content=z.read(member.filename)
             if member.filename in by_part:
                 root=ET.fromstring(content);paragraphs=root.findall('.//w:p',NS)
+                part_changed = False
                 for index,items in by_part[member.filename].items():
                     if not isinstance(index,int) or index<0 or index>=len(paragraphs):fail(422,'Parágrafo inválido.')
                     p=paragraphs[index];text=''.join(n.text or '' for n in p.findall('.//w:t',NS));ranges=[];last=-1
                     for item in sorted(items,key=lambda i:i['start']):
                         start,end=item['start'],item['end']
                         if not isinstance(start,int) or not isinstance(end,int) or start<last or start<0 or end<=start or text[start:end]!=item['original']:fail(409,'Mapeamento desatualizado ou com regiões sobrepostas.')
-                        last=end;ranges.append((start,end,'{{'+item['field']+'}}'))
-                    replace_ranges(p,ranges)
-                content=ET.tostring(root,xml_declaration=True,encoding='UTF-8',standalone=True)
+                        last = end
+                        marker = '{{' + item['field'] + '}}'
+                        # O campo já existe no Word. Não achatá-lo em um único trecho
+                        # nem perder os estilos que o autor editou no documento.
+                        if marker != item['original']:
+                            ranges.append((start, end, marker))
+                    if ranges:
+                        replace_ranges(p, ranges)
+                        part_changed = changed = True
+                if part_changed:
+                    content=ET.tostring(root,xml_declaration=True,encoding='UTF-8',standalone=True)
             out.writestr(member,content)
-    return output.getvalue()
+    return output.getvalue() if changed else data
 
 
 def _carries_layout(element):
@@ -265,10 +277,11 @@ def fill(data,values):
 
 
 def pdf(data):
+    from .docx_letterhead import writer_watermark
     executable=shutil.which('soffice') or shutil.which('libreoffice')
     if not executable:fail(503,'Conversor de documentos indisponível. O original permanece preservado; instale o componente LibreOffice para conferir o layout.')
     with tempfile.TemporaryDirectory(prefix='pige-docx-') as folder:
-        root=Path(folder);source=root/'document.docx';source.write_bytes(data)
+        root=Path(folder);source=root/'document.docx';source.write_bytes(writer_watermark(data))
         profile=root/'profile';profile.mkdir()
         # Perfil isolado, macros proibidas e atualizações externas desabilitadas.
         (profile/'user').mkdir()

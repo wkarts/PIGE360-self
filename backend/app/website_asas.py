@@ -1,4 +1,5 @@
 """Ganhar Asas. All interactive elements work without client-side scripts."""
+from .website_models import ASSET_PREFIX
 
 # The illustration belongs to the sample headline only. The full sentence
 # remains selectable and announced, even when styles or SVG are unavailable.
@@ -44,16 +45,23 @@ _ICONS = (
 
 
 def render_cover(site, design, hero_image, cover_actions, escape, paragraphs, picture):
-    headline = site.get('headline', '')
-    heading = f'<h1>{escape(headline)}</h1>'
-    if headline == 'Aprender é ganhar asas.':
+    headline = str(site.get('headline') or '').strip()
+    first, _, accent = headline.partition('\n')
+    if ' '.join(headline.split()) == 'Aprender é ganhar asas.':
         heading = '<h1>Aprender é<span class="asas-script"> ganhar asas.</span></h1>' + _LETTERING
+    elif accent.strip():
+        style = 'asas-highlight' if len(accent.strip()) <= 48 else 'asas-highlight asas-long'
+        heading = (f'<h1>{escape(first.rstrip())} '
+                   f'<span class="{style}">{escape(accent.strip())}</span></h1>')
+    else:
+        heading = f'<h1>{escape(headline)}</h1>'
     eyebrow = f'<p class="eyebrow">{escape(design["eyebrow"])}</p>' if design.get('eyebrow') else ''
     artwork = ''
     if hero_image:
         artwork = f'<div class="asas-art">{hero_image}</div>'
         photo = design.get('hero_image') or {}
-        if (str(photo.get('url')).endswith('/aviao.jpg')
+        # Só a foto original, no foco inicial, recebe o recorte especial de tablet e celular.
+        if (photo.get('url') == ASSET_PREFIX + 'aviao.jpg'
                 and (photo.get('focal_x'), photo.get('focal_y')) == (69, 45)):
             artwork += _SPARK
     intro = paragraphs(site.get('introduction'), 'lead')

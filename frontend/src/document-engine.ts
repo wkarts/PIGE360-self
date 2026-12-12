@@ -1,6 +1,6 @@
 // Editor local. Persistimos apenas o vocabulário tipado também aceito pelo PDF.
-import {Schema, type Mark, type MarkSpec, type Node as DocNode} from 'prosemirror-model';
-import {EditorState, TextSelection, type Command} from 'prosemirror-state';
+import {Fragment, Schema, Slice, type Mark, type MarkSpec, type Node as DocNode} from 'prosemirror-model';
+import {EditorState, NodeSelection, Selection, TextSelection, type Command} from 'prosemirror-state';
 import {EditorView, Decoration, DecorationSet} from 'prosemirror-view';
 import {pagination} from './engine-pages';
 import {closeHistory, history, undo, redo, undoDepth, redoDepth} from 'prosemirror-history';
@@ -41,9 +41,32 @@ function paragraphStyle(n:DocNode){
   }
   return css;
 }
+const stampLabels:Record<string,string>={
+  '[[assinatura.escola]]':'Escola · Assinatura A1',
+  '[[assinatura.escola_todas]]':'Carimbo A1 · Todas as páginas',
+  '[[assinatura.escola_ultima]]':'Carimbo A1 · Última página',
+  '[[assinatura.manual]]':'Responsável · Assinatura manual',
+  '[[assinatura.govbr]]':'Responsável · Assinatura pelo gov.br'
+};
+const isObject=(node:DocNode)=>node.type.name==='document_object';
+const textOf=(p:DocNode):string=>isObject(p)?p.attrs.marker:p.textContent;
+// Só o editor que copiou o trecho conhece os objetos. Não aceitar imagens,
+// atributos ou dados de assinatura provenientes de HTML ou JSON colado.
+const localCopies=new WeakMap<object,{id:string;slice:Slice}>();
 const schema=new Schema({
   nodes:{
-    doc:{content:'paragraph+'},
+    doc:{content:'block+',attrs:{page_margins:{default:null},watermark:{default:null}}},
+    // Objetos selecionáveis e indivisíveis. O texto gravado continua tendo uma linha por bloco.
+    document_object:{group:'block',atom:true,selectable:true,
+      attrs:{marker:{},image:{default:null},align:{default:'center'},page_break_before:{default:false},word_layout:{default:null}},
+      leafText:textOf,
+      toDOM(node){
+        const {image,marker,align}=node.attrs;
+        const attrs={class:'de-object',style:'text-align:'+alignment(align)};
+        if(image)return ['p',attrs,['img',{src:image.src,alt:'Imagem do contrato',draggable:'false',style:'width:'+Number(image.width)+'pt'}]];
+        const repeating=/escola_(todas|ultima)/.test(marker);
+        return ['p',{...attrs,class:'de-object '+(repeating?'de-placement':'de-stamp')},['span',stampLabels[marker]]];
+      }},
     paragraph:{content:'text*',group:'block',attrs:{align:{default:'left'},page_break_before:{default:false},word_layout:{default:null}},
       parseDOM:['p','div','h1','h2','h3','li'].map(tag=>({tag,getAttrs:(el:HTMLElement)=>({align:alignment(el.style.textAlign||el.getAttribute('align')||'')})})),
       toDOM:n=>['p',{style:paragraphStyle(n)},0]},
@@ -70,32 +93,38 @@ function decode(text:string,rich:Rich|null,paginated:boolean){
   const normalized=text.replace(/\r\n?/g,'\n');
   const lines:Rich['paragraphs']=rich?.version===1 && rich.paragraphs.length && rich.paragraphs.map(p=>p.runs.map(r=>r.text).join('')).join('\n')===normalized?
     rich.paragraphs:normalized.split('\n').map(t=>({align:'left',runs:[{text:t}]}));
-  return schema.node('doc',null,lines.map((p,i)=>schema.node('paragraph',{
-    align:alignment(p.align),word_layout:p.word_layout??null,
-    page_break_before:paginated&&i>0&&p.page_break_before===true},p.runs.filter(r=>r.text).map(r=>schema.text(r.text,marks(r))))));
+  return schema.node('doc',paginated?{page_margins:rich?.page_margins??null,watermark:rich?.watermark??null}:null,
+    lines.map((p,i)=>{
+      const attrs={align:alignment(p.align),word_layout:p.word_layout??null,page_break_before:paginated&&i>0&&p.page_break_before===true};
+      const marker=p.runs.map(r=>r.text).join('');
+      if((p.image&&marker==='[[imagem]]')||Object.hasOwn(stampLabels,marker))
+        return schema.node('document_object',{...attrs,marker,image:p.image??null});
+      return schema.node('paragraph',attrs,p.runs.filter(r=>r.text).map(r=>schema.text(r.text,marks(r))));
+    }));
 }
 function encode(doc:DocNode):PigeDocumentEditor.Change{
   const paragraphs:Rich['paragraphs']=[];
   const lines:string[]=[];
   doc.forEach(p=>{
-    const runs:Run[]=[];
+    const runs:Run[]=isObject(p)?[{text:p.attrs.marker}]:[];
     p.forEach(node=>{
       const run:Run={text:node.text!};
       for(const m of node.marks)Object.assign(run,{[m.type.name]:m.attrs.value??true});
       runs.push(run);
     });
-    paragraphs.push({align:p.attrs.align,runs,
+    paragraphs.push({align:p.attrs.align,runs,...(p.attrs.image?{image:p.attrs.image}:{}),
       ...(paragraphs.length&&p.attrs.page_break_before?{page_break_before:true}:{}),
-      ...(p.attrs.word_layout?{word_layout:p.attrs.word_layout}:{})}); lines.push(p.textContent);
+      ...(p.attrs.word_layout?{word_layout:p.attrs.word_layout}:{})}); lines.push(textOf(p));
   });
-  return {rich_text:{version:1,paragraphs},text:lines.join('\n')};
+  const {watermark,page_margins}=doc.attrs;
+  return {rich_text:{version:1,paragraphs,...(watermark?{watermark}:{}),...(page_margins?{page_margins}:{})},text:lines.join('\n')};
 }
 function indexToPos(doc:DocNode,index:number){
   let pos=1,offset=Math.max(0,index);
   for(let i=0;i<doc.childCount;i++){
-    const len=doc.child(i).content.size;
-    if(offset<=len||i===doc.childCount-1)return pos+Math.min(len,offset);
-    offset-=len+1; pos+=len+2;
+    const block=doc.child(i),len=textOf(block).length;
+    if(offset<=len||i===doc.childCount-1)return isObject(block)?pos-1:pos+Math.min(len,offset);
+    offset-=len+1;pos+=block.nodeSize;
   }
   return 1;
 }
@@ -104,8 +133,9 @@ function commandState(state:EditorState):PigeDocumentEditor.SelectionInfo{
   const set=state.storedMarks||$from.marks();
   const active=(key:string)=>empty?!!schema.marks[key].isInSet(set):state.doc.rangeHasMark(from,to,schema.marks[key]);
   const attr=(key:string)=>schema.marks[key].isInSet(set)?.attrs.value;
-  return {bold:active('bold'),italic:active('italic'),underline:active('underline'),size:attr('size')??0,
-    font:attr('font')??'',color:attr('color')??'#182b3f',align:$from.parent.attrs.align||'left',
+  const selected=state.selection instanceof NodeSelection?state.selection.node:null;
+  return {object:!!selected,image:selected?.attrs.image, bold:active('bold'),italic:active('italic'),underline:active('underline'),size:attr('size')??0,
+    font:attr('font')??'',color:attr('color')??'#182b3f',align:selected?.attrs.align||$from.parent.attrs.align||'left',
     indent:$from.parent.attrs.word_layout?.indent??0,pageBreak:!!$from.parent.attrs.page_break_before,
     undo:undoDepth(state)>0,redo:redoDepth(state)>0,selected:!empty};
 }
@@ -115,8 +145,8 @@ export function create(root:HTMLElement,o:PigeDocumentEditor.Options) {
   for(const flag of flags)toggles[flag]=toggleMark(schema.marks[flag]);
   // Comandos explícitos também funcionam quando o teclado móvel acaba de ganhar foco.
   const edge=(start:boolean):Command=>(state,dispatch)=>{
-    const position=start ? 1 : state.doc.content.size-1;
-    dispatch?.(state.tr.setSelection(TextSelection.create(state.doc,position)).scrollIntoView());
+    const position=start ? Selection.atStart(state.doc) : Selection.atEnd(state.doc);
+    dispatch?.(state.tr.setSelection(position).scrollIntoView());
     return true;
   };
   const pages=o.paginated?pagination(o.onPages):null;
@@ -166,7 +196,55 @@ export function create(root:HTMLElement,o:PigeDocumentEditor.Options) {
     return highlights;
   }
   let preserveScroll=false;
+  function copyObjects(editor:EditorView,event:ClipboardEvent){
+    const cut=event.type==='cut';
+    if(!o.clipboard||editor.state.selection.empty||cut&&disabled)return false;
+    const slice=editor.state.selection.content();
+    if(!slice.content.content.some(isObject))return false;
+    event.preventDefault();
+    const data=event.clipboardData;
+    if(!data)return true; // Não recortar sem conseguir escrever na área de transferência.
+    const id=crypto.getRandomValues(new Uint32Array(4)).join('-');
+    const {dom}=editor.serializeForClipboard(slice);
+    dom.setAttribute('data-pige-clip',id);
+    for(const img of Array.from(dom.querySelectorAll('img')))img.replaceWith('[Imagem do contrato]');
+    const text=slice.content.textBetween(0,slice.content.size,'\n',node=>stampLabels[node.attrs.marker]||'[Imagem do contrato]');
+    data.clearData();
+    data.setData('text/plain',text);
+    data.setData('text/html',dom.outerHTML);
+    localCopies.set(o.clipboard,{id,slice});
+    if(cut){
+      editor.dispatch(closeHistory(editor.state.tr).deleteSelection().setMeta('uiEvent','cut').scrollIntoView());
+      editor.dispatch(closeHistory(editor.state.tr));
+    }
+    return true;
+  }
+  function pasteObjects(editor:EditorView,event:ClipboardEvent){
+    const local=o.clipboard&&localCopies.get(o.clipboard);
+    if(!local||disabled||!event.clipboardData?.getData('text/html').includes('data-pige-clip="'+local.id+'"'))return false;
+    event.preventDefault();
+    let {slice}=local;
+    if(!pages){
+      // O cabeçalho e o rodapé não admitem quebras nem medidas de seção do Word.
+      const nodes=slice.content.content.map(n=>n.type.create({...n.attrs,word_layout:null,page_break_before:false},n.content,n.marks));
+      slice=new Slice(Fragment.fromArray(nodes),slice.openStart,slice.openEnd);
+    }
+    const tr=closeHistory(editor.state.tr).replaceSelection(slice);
+    // Substituir a última linha vazia por um objeto deixa Ctrl+End sobre ele.
+    // O próximo texto ou objeto precisa de uma posição de escrita independente.
+    if(tr.doc.lastChild&&isObject(tr.doc.lastChild)&&tr.selection.to===tr.doc.content.size){
+      const end=tr.doc.content.size;
+      tr.insert(end,schema.node('paragraph'));
+      tr.setSelection(TextSelection.create(tr.doc,end+1));
+    }
+    if(o.allowPaste&&!o.allowPaste(encode(tr.doc)))return true;
+    editor.dispatch(tr.setMeta('paste',true).setMeta('uiEvent','paste').scrollIntoView());
+    // Desfazer a próxima digitação não deve excluir o objeto recém-colado.
+    editor.dispatch(closeHistory(editor.state.tr));
+    return true;
+  }
   const view=new EditorView(root,{state:stateFor(o.text,o.rich),decorations:fields,editable:()=>!disabled,
+    handleDOMEvents:{cut:copyObjects,copy:copyObjects,paste:pasteObjects},
     handleScrollToSelection:()=>preserveScroll,
     attributes:{id:o.id,role:'textbox','aria-label':o.label,'aria-multiline':'true',lang:'pt-BR',spellcheck:'true'},
     // O esquema descarta tags e atributos não suportados. Remover imagens antes de interpretar colagem do Word.
@@ -184,13 +262,24 @@ export function create(root:HTMLElement,o:PigeDocumentEditor.Options) {
   const focus=()=>view.focus();
   function selectRange(start:number,end:number){
     const {doc,tr}=view.state;
-    view.dispatch(tr.setSelection(TextSelection.create(doc,indexToPos(doc,start),indexToPos(doc,end))).scrollIntoView());
+    const a=indexToPos(doc,start),b=indexToPos(doc,end);
+    const selection=doc.resolve(a).depth===0?NodeSelection.create(doc,a):TextSelection.between(doc.resolve(a),doc.resolve(b));
+    view.dispatch(tr.setSelection(selection).scrollIntoView());
     focus();
   }
   function command(key:string,value=''){
     if(disabled)return;
     const state=view.state,{from,to,empty}=state.selection;
     const tr=state.tr;
+    if(state.selection instanceof NodeSelection&&isObject(state.selection.node)&&!toggles[key]){
+      if(key==='align')view.dispatch(tr.setNodeAttribute(from,'align',alignment(value)));
+      if(key==='removeObject')view.dispatch(closeHistory(tr).deleteSelection().scrollIntoView());
+      if(key==='imageWidth'&&state.selection.node.attrs.image){
+        const image={...state.selection.node.attrs.image,width:Math.max(12,Math.min(480,Math.round(Number(value)||180)))};
+        view.dispatch(tr.setNodeAttribute(from,'image',image));
+      }
+      focus();return;
+    }
     if(!value&&(key==='size'||key==='font')){
       const type=schema.marks[key];
       view.dispatch(empty?tr.removeStoredMark(type):tr.removeMark(from,to,type));
@@ -252,7 +341,23 @@ export function create(root:HTMLElement,o:PigeDocumentEditor.Options) {
     }
     focus();
   }
-  return {command,selectRange,focus,repaginate:()=>pages?.repaginate(),
+  function insertBlock(marker:string,image?:PigeDocumentEditor.Artwork){
+    if(disabled||(!image&&!Object.hasOwn(stampLabels,marker)))return;
+    const block=schema.node('document_object',{marker,image:image??null});
+    const tr=closeHistory(view.state.tr).replaceSelectionWith(block,false);
+    let at=-1;
+    tr.doc.forEach((node,pos)=>{if(node===block)at=pos;});
+    if(at<0)return;
+    if(!tr.doc.nodeAt(at+1)?.isTextblock)tr.insert(at+1,schema.node('paragraph'));
+    tr.setSelection(TextSelection.create(tr.doc,at+2));
+    view.dispatch(tr.scrollIntoView());focus();
+  }
+  function configure(key:'page_margins'|'watermark',value:PigeDocumentEditor.Margins|PigeDocumentEditor.Watermark|null){
+    // Configurar a folha vale para todas as páginas e participa de Desfazer/Refazer.
+    if(!pages||disabled)return;
+    view.dispatch(closeHistory(view.state.tr).setDocAttribute(key,value));
+  }
+  return {command,selectRange,focus,configure,insertBlock,repaginate:()=>pages?.repaginate(),
     caretBounds:()=>view.coordsAtPos(view.state.selection.head),
     insert:(text:string)=>{if(!disabled){view.dispatch(view.state.tr.insertText(text.replace(/[\r\n]+/g,' ')).scrollIntoView());focus();}},
     destroy:()=>view.destroy(),
@@ -265,7 +370,13 @@ export function create(root:HTMLElement,o:PigeDocumentEditor.Options) {
       const out:[number,number][]=[];
       if(term){
         const escaped=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-        for(const match of encode(view.state.doc).text.matchAll(new RegExp(escaped,'giu')))out.push([match.index!,match.index!+match[0].length]);
+        let offset=0;
+        view.state.doc.forEach(block=>{
+          if(!isObject(block)){
+            for(const match of block.textContent.matchAll(new RegExp(escaped,'giu')))out.push([offset+match.index!,offset+match.index!+match[0].length]);
+          }
+          offset+=textOf(block).length+1;
+        });
       }
       return out;
     }

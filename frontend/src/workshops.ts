@@ -135,7 +135,9 @@ namespace PigeWorkshops {
         page: 1,
         step: 0,
         catalogQuery: '',
-        catalogFacet: '', recordQuery: '', agendaQuery: '', appliedFilters: false,
+        catalogFacet: '', catalogDate: '', filtersOpen: false,
+        recordQuery: '', agendaQuery: '', attendanceFilter: '',
+        appliedFilters: '', appliedPeriod: '',
         returnKind: '',
         items: [] as Row[],
         instructors: [] as Row[],
@@ -349,7 +351,10 @@ namespace PigeWorkshops {
         const map=state.kind==='offers'?offerFormats:state.kind==='campaigns'?campaignStates:{};
         return Object.entries(map).map(([id,name])=>({id,name}));
       });
-      function resetCatalogSearch() { state.catalogQuery=''; state.catalogFacet=''; }
+      const hasPeriod = Vue.computed(() => ['groups','offers','campaigns'].includes(state.kind));
+      function resetCatalogSearch() {
+        state.catalogQuery = state.catalogFacet = state.catalogDate = '';
+      }
       function groupActivity(groupId:string):string {
         const group=byId.value.get(groupId);
         return byId.value.get(group?.config.activity_id)?.name || '';
@@ -359,6 +364,8 @@ namespace PigeWorkshops {
         return list(state.kind).filter(row=>{
           const facet=row.kind==='activities'?row.config.type_id:row.kind==='groups'?row.config.activity_id:row.kind==='offers'?row.config.kind:row.state;
           return (!state.catalogFacet || facet===state.catalogFacet) &&
+            (!hasPeriod.value || !state.catalogDate ||
+              (row.config.starts <= state.catalogDate && row.config.ends >= state.catalogDate)) &&
             (!q || [row.name,...catalogCells(row),...(instructorLabels.value.get(row.id)||[])].some(v=>normalize(v).includes(q)));
         });
       });
@@ -385,15 +392,24 @@ namespace PigeWorkshops {
         state.crm = data.crm || '';
         state.offers = list('offers').map((x) => x.offer);
       }
+      const recordQuery = () => new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v)).toString();
+      const periodQuery = () => new URLSearchParams({ first: state.first, last: state.last }).toString();
       async function records() {
-        const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
+        const query = recordQuery();
         state.regs = await call<Row[]>(base + '/registrations?' + query);
-        state.appliedFilters = query.size > 0;
+        state.appliedFilters = query;
       }
       async function schedule(preserveLesson = false) {
         if(!preserveLesson){state.roster = [];state.lesson = null;}
-        state.agenda = await call<Row[]>(base + '/agenda?first=' + state.first + '&last=' + state.last);
+        const query = periodQuery();
+        state.agenda = await call<Row[]>(base + '/agenda?' + query);
+        state.appliedPeriod = query;
       }
+      // A busca textual é imediata. Datas e filtros da API só valem depois de uma resposta.
+      const pendingSearch = Vue.computed(() => !state.busy && !state.error && (
+        state.tab === 'records' ? state.appliedFilters !== recordQuery() :
+        state.tab === 'agenda' && state.appliedPeriod !== periodQuery()
+      ));
       async function loadFamily() {
         if (!guest && props.studentId) {
           const own = await call(family);
@@ -471,6 +487,7 @@ namespace PigeWorkshops {
         if (state.busy || dialogTitle() || !catalogKinds.includes(kind) || kind===state.kind) return;
         state.returnKind = '';
         state.kind = kind;
+        state.filtersOpen = false;
         resetCatalogSearch();
         state.error = state.notice = '';
         state.form = null;
@@ -700,16 +717,29 @@ namespace PigeWorkshops {
         const q=normalize(state.recordQuery);
         return state.regs.filter(r=>(!state.pendingOnly || pendingCount(r)>0) && matches(q,[r.student,r.protocol,r.name,...r.selected,...r.groups.map(groupActivity)]));
       });
+      function attendanceState(lesson: Row) {
+        if (!lesson.confirmed) return 'empty';
+        return lesson.marked < lesson.confirmed ? 'pending' : 'complete';
+      }
       const visibleAgenda=Vue.computed(()=>{
-        const q=admin?normalize(state.agendaQuery):'';
-        return state.agenda.filter(a=>matches(q,[a.name,groupActivity(a.group_id),a.location,...a.instructors]));
+        if (!admin) return state.agenda;
+        const q = normalize(state.agendaQuery);
+        return state.agenda.filter(a =>
+          (!state.attendanceFilter || attendanceState(a) === state.attendanceFilter) &&
+          matches(q,[a.name,groupActivity(a.group_id),a.location,...a.instructors])
+        );
+      });
+      const filterCount = Vue.computed(() => {
+        if (state.tab === 'records') return Object.values(state.filter).filter(Boolean).length + Number(state.pendingOnly);
+        if (state.tab === 'agenda') return Number(Boolean(state.attendanceFilter));
+        return [state.catalogFacet, state.catalogDate].filter(Boolean).length;
       });
       const rosterRows=Vue.computed(()=>state.roster.filter(r=>matches(normalize(state.rosterQuery),[r.name])));
       const resultRows=Vue.computed(()=>state.tab==='records' ? filteredRegs.value : state.tab==='agenda' ? visibleAgenda.value : visibleRows.value);
       const pageSize=30;
       const pages=Vue.computed(()=>Math.max(1,Math.ceil(resultRows.value.length/pageSize)));
       const pageRows=Vue.computed(()=>resultRows.value.slice((state.page-1)*pageSize,state.page*pageSize));
-      Vue.watch(()=>JSON.stringify([state.kind,state.catalogQuery,state.catalogFacet,state.recordQuery,state.pendingOnly,state.agendaQuery]),
+      Vue.watch(()=>JSON.stringify([state.kind,state.catalogQuery,state.catalogFacet,state.catalogDate,state.recordQuery,state.pendingOnly,state.agendaQuery,state.attendanceFilter]),
         ()=>{state.page=1;});
       Vue.watch(()=>pages.value,(count)=>{state.page=Math.min(state.page,count);});
       const hasFilters=Vue.computed(()=>state.recordQuery || state.pendingOnly || state.appliedFilters || Object.values(state.filter).some(Boolean));
@@ -843,7 +873,8 @@ namespace PigeWorkshops {
         guest,
         dialogTarget, dialogTitle, dialogDirty, closeDialog, submitDialog,
         steps, changeStep, closeOnlyFooter, previewRow, rosterRows, markDirty, choiceTaken,
-        pageRows, pages, resultRows, hasFilters, groupActivity,
+        pageRows, pages, resultRows, hasFilters, groupActivity, hasPeriod, filterCount, pendingSearch, attendanceState,
+        refreshCatalog: () => run(catalog),
         uploadPoster,
         kinds,
         statuses,

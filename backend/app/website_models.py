@@ -1,4 +1,4 @@
-"""Versioned demonstration compositions. Reading the catalog never changes a school."""
+"""Versioned school website compositions. Reading the catalog never changes a school."""
 from pathlib import Path
 from copy import deepcopy
 from typing import Literal, get_args
@@ -35,7 +35,7 @@ WEBSITE_MODEL_IDS = get_args(WebsiteModelId)
 
 
 def design(sections, hero, direction, gallery=None):
-    return dict(composition_version=2, direction=direction, demonstration=True, configured=True,
+    return dict(composition_version=2, direction=direction, demonstration=False, configured=True,
                 header_sticky=direction not in ('asas', 'travessia', 'almanaque'), mobile_actions=False, heading_style='inherit',
                 topline='', hero_caption='', footer_text='', eyebrow='', hero_image=image(hero),
                 hero_gallery=gallery or [], sections=sections)
@@ -216,7 +216,6 @@ def current_model(key: WebsiteModelId):
         for slug, title, lead, sections in common_pages
     ]
     return dict(id=key, name=name, description=description,
-                demonstration_notice='Conteúdo ilustrativo. Revise as fotos, os textos e os links antes da publicação.',
                 website=dict(theme='horizon', headline=headline, introduction=intro, about='', notice='', design=layout))
 
 

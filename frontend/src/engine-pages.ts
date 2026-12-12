@@ -94,7 +94,8 @@ export function pagination(onPages?:(count:number)=>void){
         const sheet=length('sheet'),stride=sheet+length('gap');
         const firstTop=length('top'),bottom=length('bottom');
         const scale=sheet/1123;
-        const available=sheet-firstTop-bottom;
+        const reserved=length('sign')||0;
+        const available=sheet-firstTop-bottom-reserved;
         if(!(available>45&&stride>=available))return;
         const zoom=parseFloat(style.zoom)||1;
         const current=key.getState(view.state)!;
@@ -105,10 +106,10 @@ export function pagination(onPages?:(count:number)=>void){
         let y=0,index=0,start=0,capacity=available,top=firstTop;
         function advance(pos:number,manual:boolean,inside=false,layout?:Record<string,number>){
           // Seções importadas podem começar em alturas diferentes no mesmo timbre.
-          if(manual){
+          if(manual&&!doc.attrs.page_margins){
             top=layout?.top?Math.round(layout.top*scale/15):firstTop;
             const end=layout?.bottom?Math.round(layout.bottom*scale/15):bottom;
-            capacity=sheet-top-end;
+            capacity=sheet-top-end-reserved;
             if(capacity<=45){top=firstTop;capacity=available;}
           }
           start=++index*stride+top-firstTop;
@@ -128,7 +129,7 @@ export function pagination(onPages?:(count:number)=>void){
               advance(pos,!!node.attrs.page_break_before,false,node.attrs.word_layout);
             }
             let offset=0;
-            if(h>capacity+0.1){
+            if(h>capacity+0.1&&node.isTextblock){
               for(const part of lineBreaks(view,pos+1,node.content.size,rect.top,h,zoom,capacity)){
                 y+=part.offset-offset;
                 advance(part.pos,false,true);
@@ -153,6 +154,7 @@ export function pagination(onPages?:(count:number)=>void){
       observer.observe(page);
       observer.observe(view.dom);
       view.dom.addEventListener('compositionend',schedule);
+      view.dom.addEventListener('load',schedule,true);
       document.fonts?.addEventListener('loadingdone',schedule);
       schedule();
       return {
@@ -160,6 +162,7 @@ export function pagination(onPages?:(count:number)=>void){
         destroy(){
           stopped=true;cancelAnimationFrame(frame);observer.disconnect();
           view.dom.removeEventListener('compositionend',schedule);
+          view.dom.removeEventListener('load',schedule,true);
           document.fonts?.removeEventListener('loadingdone',schedule);
         },
       };

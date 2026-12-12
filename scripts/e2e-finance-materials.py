@@ -123,6 +123,13 @@ with sync_playwright() as pw:
     table = pg.get_by_role("table", name="Contas a receber", exact=True)
     expect(table.get_by_role("columnheader", name="Saldo a receber")).to_be_visible()
     expect(table.get_by_text("10/01/2027", exact=True)).to_be_visible()
+    # Os dois limites de vencimento são inclusivos e funcionam junto da pesquisa de texto.
+    inicio = pg.get_by_label("Vencimento de", exact=True)
+    inicio.fill("2027-01-11")
+    expect(pg.get_by_role("heading", name="Nenhum resultado para a busca")).to_be_visible()
+    inicio.fill("2027-01-10")
+    pg.get_by_label("Vencimento até", exact=True).fill("2027-01-10")
+    expect(table.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
     query = pg.get_by_role("searchbox", name="Buscar nesta listagem")
     query.fill("sem correspondência")
     expect(pg.get_by_role("heading", name="Nenhum resultado para a busca")).to_be_visible()
@@ -131,6 +138,12 @@ with sync_playwright() as pw:
     if args.screenshots:
         pg.screenshot(path=args.screenshots / "financeiro-recebiveis.png", animations="disabled")
     pg.set_viewport_size({"width":390,"height":844})
+    expect(inicio).to_be_hidden()
+    pg.get_by_role("button", name="Filtros", exact=True).click()
+    expect(inicio).to_be_visible()
+    expect(inicio).to_have_value("")
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "financeiro-filtros-celular.png", animations="disabled")
     expect(table.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     pg.set_viewport_size({"width":1366,"height":844})
@@ -148,10 +161,46 @@ with sync_playwright() as pw:
     expect(indicators.get_by_text("R$ 75,50", exact=True)).to_be_visible()
     if args.screenshots:
         pg.screenshot(path=args.screenshots / "financeiro-painel.png", animations="disabled")
+    post(api, "recurrences", 201, **bill(api, payer["id"], name="Oficina mensal de teste"))
     for title in ("Faturas", "Recorrências", "Contas a pagar e despesas", "Caixa e contas bancárias",
                   "Conciliação", "Relatórios financeiros", "Configurações financeiras", "Cobranças"):
         menu.get_by_role("link", name=title, exact=True).click()
         expect(pg.get_by_role("heading", name=title, level=1, exact=True)).to_be_visible()
+        if title == "Recorrências":
+            recorrencia = pg.get_by_role("row").filter(has_text="Oficina mensal de teste")
+            expect(recorrencia.get_by_role("button", name="Pausar")).to_be_visible()
+            if args.screenshots:
+                pg.screenshot(path=args.screenshots / "financeiro-recorrencias.png", animations="disabled")
+            situacao = pg.get_by_role("combobox", name="Situação", exact=True)
+            situacao.select_option(label="Ativo")
+            for comando, proximo in (("Pausar", "Retomar"), ("Retomar", "Pausar")):
+                recorrencia.get_by_role("button", name=comando).click()
+                acao = pg.get_by_role("dialog", name=comando+" recorrência")
+                expect(acao.get_by_role("group", name="Registro selecionado")).to_contain_text("Oficina mensal de teste")
+                expect(acao.get_by_label("Vencimento", exact=True)).to_have_count(0)
+                acao.get_by_label("Motivo", exact=True).fill("Conferência da ação contextual")
+                acao.get_by_role("button", name=comando+" recorrência").click()
+                if comando == "Pausar":
+                    expect(pg.get_by_role("heading", name="Nenhum resultado para a busca")).to_be_visible()
+                    expect(situacao).to_have_value("Ativo")
+                    pg.get_by_role("button", name="Limpar busca").click()
+                expect(recorrencia.get_by_role("button", name=proximo)).to_be_visible()
+            assert api.get("/operations/finance")["recurrences"][0]["state"] == "active"
+        if title == "Configurações financeiras":
+            regras = pg.get_by_role("region", name="Parâmetros financeiros")
+            expect(regras.get_by_text("Tolerância de datas (dias)")).to_be_visible()
+            if args.screenshots:
+                pg.screenshot(path=args.screenshots / "financeiro-configuracoes.png", animations="disabled")
+            pg.get_by_role("button", name="Editar configurações").click()
+            dias = pg.get_by_role("spinbutton", name="Tolerância de datas (dias)")
+            dias.fill("91")
+            assert not dias.evaluate("input => input.checkValidity()")
+            dias.fill("0")
+            if args.screenshots:
+                pg.screenshot(path=args.screenshots / "financeiro-editar-configuracoes.png", animations="disabled")
+            pg.get_by_role("dialog").get_by_role("button", name="Salvar configurações").click()
+            expect(pg.get_by_role("dialog")).to_have_count(0)
+            expect(regras.get_by_text("Mesmo dia", exact=True)).to_be_visible()
         if title == "Relatórios financeiros":
             pg.get_by_role("combobox", name="Relatório", exact=True).select_option("receber")
             results = pg.get_by_role("region", name="Resultados do relatório")
@@ -467,6 +516,14 @@ with sync_playwright() as pw:
     invoices = [post(api, "invoices", 201, **bill(api, payer["id"], name=f"Rascunho {i}"))["id"] for i in (1, 2)]
     pg.goto(base + "/#/finInvoices")
     pg.get_by_role("button", name="Atualizar", exact=True).click()
+    rascunho = pg.get_by_role("row").filter(has_text="Rascunho 2")
+    rascunho.get_by_role("button", name="Efetivar", exact=True).click()
+    acao = pg.get_by_role("dialog", name="Efetivar documento")
+    expect(acao.get_by_role("group", name="Registro selecionado")).to_contain_text("Rascunho 2")
+    acao.get_by_role("button", name="Cancelar", exact=True).click()
+    expect(rascunho.get_by_role("button", name="Efetivar", exact=True)).to_be_visible()
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "financeiro-faturas.png", animations="disabled")
     pg.get_by_text("Outras ações", exact=True).click()
     pg.get_by_role("button", name="Efetivar faturas em lote", exact=True).click()
     batch = pg.get_by_role("dialog", name="Efetivar faturas em lote")
