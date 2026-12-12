@@ -159,6 +159,20 @@ class PackageLockTests(unittest.TestCase):
         shutil.copytree(ROOT / trust, root / trust)
         return b''.join((path.relative_to(root).as_posix() + '\0').encode() for path in (root / trust).iterdir())
 
+    @unittest.skipUnless((ROOT/'frontend/node_modules/typescript').is_dir(), 'Requer npm ci no frontend')
+    def test_distribution_resolves_slogan_font_and_license_in_temporary_build(self):
+        # Use the same staging directory as the release, without copying node_modules or a prior build.
+        tracked = subprocess.check_output(
+            ['git', 'ls-files', '-z', 'frontend', 'VERSION', 'backend/app/credits/contact.json'],
+            cwd=ROOT).decode().split('\0')
+        files = {name: (ROOT/name).read_bytes() for name in tracked
+                 if name and not name.startswith('frontend/dist/')}
+        pack.build_distribution_frontend(ROOT, files, '0.0.0-qa')
+        module = ROOT / 'frontend/node_modules/@fontsource/caveat'
+        self.assertEqual(files['frontend/dist/vendor/caveat-bold.woff2'],
+                         (module/'files/caveat-latin-700-normal.woff2').read_bytes())
+        self.assertEqual(files['frontend/dist/vendor/Caveat-OFL.txt'], (module/'LICENSE').read_bytes())
+
     def test_source_checkpoint_excludes_previous_release_image_references(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);(root/'deploy').mkdir();(root/'VERSION').write_text('0.10.0\n')
