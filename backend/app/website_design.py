@@ -153,7 +153,7 @@ class WebsiteDesign(Input):
     composition_version: Literal[1,2] = 1
     # The original compositions remain the default.  Directions are an
     # explicit, opt-in visual variant and do not change the stored theme IDs.
-    direction: Literal['standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista', 'asas', 'patio', 'farol'] = 'standard'
+    direction: Literal['standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista', 'asas', 'patio', 'farol', 'travessia', 'almanaque', 'mosaico'] = 'standard'
     demonstration: bool = False
     heading_style: Literal['inherit','editorial'] = 'inherit'
     topline: str = Field(default='', max_length=180)
@@ -169,6 +169,7 @@ class WebsiteDesign(Input):
     secondary_action: WebsiteLink | None = None
     menu: list[WebsiteLink] = Field(default_factory=list, max_length=8)
     footer_text: str = Field(default='', max_length=500)
+    show_cnpj: bool = Field(default=False, strict=True)
     sections: list[WebsiteSection] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode='after')

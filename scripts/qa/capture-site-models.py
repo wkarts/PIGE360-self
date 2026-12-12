@@ -48,6 +48,9 @@ def inspect_page(page,theme,width,slug,output):
         if theme=='campus' and not slug:
             assert len(secondary_text)>=2,f'{name}: missing secondary story geometry'
         assert all(column['width']>=180 for column in secondary_text),f'{name}: unreadably narrow secondary text {secondary_text}'
+    assert page.locator('.school-footer .footer-location address').inner_text().startswith('Rua das Letras, 120')
+    assert page.locator('.footer-map').get_attribute('href').startswith('https://www.google.com/maps/search/?')
+    assert page.locator('.footer-document').count() == int(theme=='almanaque')
     footer=page.locator('.site-footer').bounding_box()
     assert footer and footer['height']<=350,f'{name}: oversized fixture footer {footer}'
     assert footer['y']+footer['height']>=page.viewport_size['height']-1,f'{name}: blank canvas below footer'
@@ -56,7 +59,7 @@ def inspect_page(page,theme,width,slug,output):
         assert page.locator('.hero-gallery').count()==0,name+': repeated home mosaic'
     else:
         count = page.locator('.content-section').count()
-        if theme in {'asas','patio','farol'}:
+        if theme in {'asas','patio','farol','travessia','almanaque','mosaico'}:
             assert count == (5 if theme=='asas' else 4), name
             assert page.locator('.section-news,.section-agenda,.section-cta').count() == 3
         else:
@@ -67,6 +70,7 @@ def inspect_page(page,theme,width,slug,output):
 def capture_thumbnail(browser, base, target):
     page = browser.new_page(viewport={'width': 1280, 'height': 800}, device_scale_factor=1)
     try:
+        page.emulate_media(reduced_motion='reduce')
         response = page.goto(base, wait_until='load')
         assert response.ok
         page.evaluate('document.fonts.ready')
@@ -114,7 +118,7 @@ def main():
                                     if width<761:page.locator('.mobile-menu summary').click()
                                     nav='.mobile-menu' if width<761 else '.desktop-nav'
                                     link=page.locator(f'{nav} a[href="/{route["slug"]}"]')
-                                    if theme in {'asas','patio','farol'} and not link.count():
+                                    if theme in {'asas','patio','farol','travessia','almanaque','mosaico'} and not link.count():
                                         # Details such as stage pages are reached via their
                                         # section link rather than the primary navigation.
                                         if width<761:page.locator('.mobile-menu summary').click()
@@ -124,6 +128,8 @@ def main():
                                             page.goto(base+'/matriculas/')
                                         else:
                                             assert link.count(),route
+                                            if theme=='travessia':
+                                                link=link.filter(visible=True)
                                             if theme=='asas' and not link.first.is_visible():
                                                 panel=link.first.locator('xpath=ancestor::div[contains(@class,"asas-panel")]')
                                                 page.locator(f'label:has([aria-controls="{panel.get_attribute("id")}"])').click()

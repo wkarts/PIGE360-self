@@ -1,0 +1,302 @@
+/* Travessia — the photograph fills the opening frame, including the chapter strip. */
+.direction-travessia {
+  --forest:color-mix(in srgb,var(--ink) 28%,#081e1c);
+  --pine:color-mix(in srgb,var(--brand) 35%,#0b302e);
+  --parchment:color-mix(in srgb,var(--brand) 7%,#fffef9);
+  --torch:color-mix(in srgb,var(--brand) 19%,#ffd381);
+  --rule:color-mix(in srgb,var(--pine) 20%,transparent);
+  --mast:clamp(82px,6.75vw,104px);
+  --frame:min(89%,1420px);
+  color:var(--forest);
+}
+.direction-travessia .container { width:var(--frame) }
+.direction-travessia :is(h1,h2,h3) { text-wrap:balance; letter-spacing:-.045em; font-weight:600; line-height:1.12 }
+.direction-travessia .eyebrow {
+  color:var(--pine); font-weight:700; font-size:.73rem; letter-spacing:.19em; text-transform:uppercase;
+}
+.direction-travessia .button {
+  max-width:100%; border:1px solid transparent; border-radius:4px; background:var(--forest); color:white;
+  min-height:48px; padding:12px 20px; gap:22px; font-weight:650; font-size:.91rem; line-height:1.35;
+}
+.direction-travessia .button.secondary { background:none; color:var(--forest); border-color:var(--rule) }
+.direction-travessia .button:hover { background:var(--pine); color:white }
+.direction-travessia :is(.text-link,.story-details summary) { color:var(--pine) }
+.direction-travessia .text-link { font-size:.93rem; font-weight:650; max-width:100% }
+.direction-travessia .text-link:hover { text-decoration:underline; text-underline-offset:.3em }
+.direction-travessia .link-arrow { flex:none }
+.direction-travessia :is(.site-header,.travessia-capa,.site-footer,.section-cta,.internal-cover) :focus-visible {
+  outline:2px solid var(--torch); outline-offset:4px;
+}
+
+/* The identity is the school's wordmark and uploaded logo. */
+.direction-travessia .site-header { position:relative; background:var(--forest); color:white; border-bottom:none }
+.direction-travessia:not(.is-internal) .site-header {
+  margin-bottom:calc(-1 * var(--mast)); background:linear-gradient(#06171ab8,transparent);
+}
+.direction-travessia .site-header.is-sticky { position:sticky; background:color-mix(in srgb,var(--forest) 95%,transparent) }
+.direction-travessia .header-inner {
+  min-height:var(--mast); gap:18px; padding-block:10px; justify-content:space-between;
+  border-bottom:1px solid #ffffff4d; flex-wrap:nowrap;
+}
+.direction-travessia .wordmark { max-width:24%; letter-spacing:-.03em; font-weight:700; line-height:1.15 }
+.direction-travessia .wordmark span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.direction-travessia .wordmark .logo { background:white; border-radius:4px; padding:3px; max-width:84px; max-height:58px }
+.direction-travessia .desktop-nav { gap:2px clamp(14px,2.2vw,34px) }
+.direction-travessia .site-header .nav-link { font-weight:550; font-size:.9rem }
+.direction-travessia .site-header .nav-link[aria-current=page] { text-decoration:none; color:var(--torch) }
+.direction-travessia .site-header a:not(.admission-button):hover { color:var(--torch) }
+.direction-travessia .header-action { display:flex; flex-wrap:nowrap; margin-left:auto; gap:20px; align-items:center }
+.direction-travessia .header-action .button { background:none; color:white; min-height:44px; padding:9px 15px; font-size:.87rem; gap:13px }
+.direction-travessia .header-action .button.secondary { border:none; padding-inline:0 }
+.direction-travessia .header-action .secondary .link-arrow { display:none }
+.direction-travessia .header-action .admission-button { border-color:#ffffffa8 }
+.direction-travessia .header-action .admission-button:hover { color:var(--forest); background:white }
+
+/* The chapter control follows its scene in visual order. Native arrow-key
+   navigation stays put because all scenes contribute to the same grid row. */
+.travessia-capa {
+  position:relative; isolation:isolate; background:var(--forest); color:white;
+  --height:clamp(656px,92svh,960px);
+}
+.travessia-capa fieldset {
+  min-width:0; padding:0; margin:0; border:0;
+}
+.travessia-capa legend,.travessia-capitulos input {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+}
+.travessia-capitulos label { display:none }
+.travessia-cena {
+  position:relative; display:grid; align-items:end; justify-items:center; min-width:0;
+  min-height:var(--height); padding:calc(var(--mast) + 5rem) 0 clamp(2.8rem,5vw,5.5rem); text-align:center;
+}
+.travessia-paisagem,.travessia-paisagem:after { position:absolute; inset:0; pointer-events:none }
+.travessia-paisagem .hero-photo { width:100%; height:100%; object-fit:cover }
+.travessia-paisagem:after {
+  content:""; background:linear-gradient(#05181e75,transparent 21%,#03151866 39%,#031519c8 67%,#021619fa);
+}
+.travessia-cena .hero-copy { position:relative; width:min(91%,1120px); z-index:1 }
+.travessia-cena .eyebrow {
+  color:var(--torch); display:flex; justify-content:center; gap:16px; align-items:center;
+  margin:0 auto 20px; font-size:clamp(.68rem,.9vw,.85rem); letter-spacing:.26em;
+}
+.travessia-cena .eyebrow:before,.travessia-cena .eyebrow:after {
+  content:""; height:1px; flex:0 0 48px; background:currentColor;
+}
+.direction-travessia .travessia-cena :is(h1,h2) {
+  max-width:22ch; margin:0 auto .25em; line-height:1.015; letter-spacing:-.06em;
+  font-size:clamp(3.25rem,6.65vw,7.4rem); font-weight:550; text-shadow:0 2px 22px #051a1d5e;
+}
+.travessia-cena .lead {
+  margin:0 auto .35em; max-width:57ch; font-size:clamp(1rem,1.33vw,1.35rem); line-height:1.52;
+  color:white; text-wrap:balance;
+}
+.travessia-cena .actions { justify-content:center; margin-top:clamp(20px,2.2vw,36px); gap:12px }
+.direction-travessia :is(.travessia-capa,.section-cta,.internal-cover) .button {
+  color:var(--forest); background:var(--torch); width:auto; min-height:50px; justify-content:center;
+}
+.direction-travessia :is(.travessia-capa,.internal-cover) .button.secondary {
+  background:transparent; border-color:#ffffff85; color:white;
+}
+.direction-travessia :is(.travessia-capa,.section-cta,.internal-cover) .button:hover { background:white; color:var(--forest) }
+.travessia-cena .travessia-legenda,.travessia-capa .hero-caption {
+  color:#e3eaea; font-size:.875rem; line-height:1.45; margin:1rem auto 0; text-align:center;
+}
+.travessia-capa .hero-caption-wrap { position:relative; padding-bottom:18px }
+@supports selector(label:has(:checked)) {
+  .travessia-capitulos {
+    position:relative; min-height:var(--height); display:grid; padding:0 max(5.5%,(100% - 1240px) / 2) clamp(20px,3.2vw,52px);
+    grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:1fr auto; column-gap:clamp(14px,3vw,56px);
+  }
+  .travessia-capitulos.cenas-2 { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .travessia-capitulos .travessia-cena {
+    grid-area:1/1/2/-1; position:static; min-height:0; padding-bottom:clamp(46px,6.5svh,85px);
+    visibility:hidden;
+  }
+  .travessia-capitulos label:has(:checked) + .travessia-cena { visibility:visible }
+  .travessia-capitulos label {
+    grid-row:2; display:flex; position:relative; align-items:center; gap:clamp(10px,1.25vw,20px);
+    padding:clamp(14px,1.45vw,24px) 0 4px; cursor:pointer; z-index:2; min-width:0; line-height:1.24;
+    color:#e0e6e7; font-weight:550; font-size:clamp(.94rem,1.23vw,1.38rem); overflow-wrap:anywhere;
+  }
+  .travessia-capitulos label:before {
+    position:absolute; content:""; height:2px; inset:0 0 auto; background:#ffffff59;
+  }
+  .travessia-capitulos label:has(:checked):before { background:var(--torch); height:3px }
+  .travessia-capitulos label:has(:checked) { color:white }
+  .travessia-capitulos label:has(:focus-visible) { outline:3px solid var(--torch); outline-offset:5px }
+  .travessia-capitulos .travessia-numero { color:var(--torch); font-size:.85em; font-variant-numeric:tabular-nums }
+  .travessia-capitulos .travessia-miniatura {
+    flex:none; width:clamp(72px,7vw,110px); height:auto; aspect-ratio:1.77; object-fit:cover; border-radius:3px;
+    opacity:.7;
+  }
+  .travessia-capitulos label:is(:hover,:has(:checked)) .travessia-miniatura { opacity:1 }
+  .travessia-capitulos label:hover .travessia-nome { text-decoration:underline; text-underline-offset:4px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .travessia-capitulos label:not(:first-of-type):has(:checked) + .travessia-cena .hero-copy { animation:travessia-entrada .35s ease-out }
+  .travessia-capitulos .travessia-miniatura { transition:opacity .2s }
+  @keyframes travessia-entrada { from { opacity:.35; transform:translateY(10px) } }
+}
+
+/* Number the routes like the chapters, keep posts and dates independent. */
+.direction-travessia .content-section { padding-block:clamp(58px,6.5vw,108px) }
+.direction-travessia .section-heading h2 { font-size:clamp(2rem,3.6vw,4rem) }
+.direction-travessia .section-intro { max-width:72ch; line-height:1.65; color:var(--pine) }
+.direction-travessia :is(.section-cards,.section-gallery,.section-steps) { background:var(--parchment) }
+.direction-travessia .section-cards .items-grid { counter-reset:route; gap:32px clamp(20px,2.7vw,48px) }
+.direction-travessia .section-cards .content-item { position:relative; counter-increment:route }
+.direction-travessia .section-cards .content-item:before {
+  content:counter(route,decimal-leading-zero); display:inline-block; color:white; background:var(--pine);
+  font-weight:600; font-size:.83rem; line-height:1; letter-spacing:.11em; padding:13px;
+}
+.direction-travessia .section-cards .content-item:has(.photo):before { position:absolute; inset:0 auto auto 0 }
+.direction-travessia .section-cards .item-copy { padding-top:24px }
+.direction-travessia .section-cards .item-copy h3 { font-size:clamp(1.4rem,2.14vw,2.35rem) }
+.direction-travessia .section-cards .item-copy p:not(.eyebrow) { font-size:1rem; line-height:1.6 }
+.direction-travessia .section-cards .item-copy .eyebrow { font-size:.75rem; color:var(--pine) }
+.direction-travessia .section-news .news-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:32px;
+}
+.direction-travessia .news-grid>.story { max-width:54rem; border:0; padding:0 }
+.direction-travessia .news-grid>.story>.photo { aspect-ratio:1.95; margin-bottom:22px }
+.direction-travessia .news-grid>.story>h3 { font-size:clamp(1.4rem,2.15vw,2.35rem); max-width:34ch }
+.direction-travessia .story-details summary { font-size:.9rem }
+.direction-travessia .section-agenda { border-top:1px solid var(--rule); background:white }
+.direction-travessia .section-agenda .section-inner { display:grid; grid-template-columns:1fr 1.8fr; gap:1rem 7% }
+.direction-travessia .section-agenda .section-heading { display:block; margin:0 }
+.direction-travessia .section-agenda .text-link { margin-top:24px }
+.direction-travessia .agenda-grid { display:block; grid-column:2; grid-row:1/4 }
+.direction-travessia .agenda-grid:only-child { grid-column:1/-1 }
+.direction-travessia .event {
+  display:grid; grid-template-columns:minmax(84px,17%) 1fr; gap:0 18px;
+  border-top:1px solid var(--rule); border-bottom:0; padding:28px 0;
+}
+.direction-travessia .event:last-of-type { border-bottom:1px solid var(--rule) }
+.direction-travessia .event>:not(time) { grid-column:2 }
+.direction-travessia .event:not(:has(time))>* { grid-column:1/-1 }
+.direction-travessia .event time { grid-row:1/7; margin:0; color:var(--pine); font-size:.95rem; line-height:1.4 }
+.direction-travessia .event time b { display:block; font-size:2.75rem; line-height:1.1; letter-spacing:-.05em; font-weight:500 }
+.direction-travessia .event time span { margin-left:0 }
+.direction-travessia .event .photo { width:min(100%,15rem); aspect-ratio:2; margin-bottom:15px }
+.direction-travessia .event .location { margin-bottom:10px }
+.direction-travessia .event h3 { margin:0 0 4px; font-size:clamp(1.3rem,1.85vw,2rem) }
+.direction-travessia .event .story-details[open] { grid-column:1/-1 }
+.direction-travessia .section-cta {
+  background:repeating-radial-gradient(ellipse 32% 80% at 99% 92%,transparent 0 16px,#fff1 17px,transparent 18px 24px),
+             linear-gradient(115deg,var(--forest),var(--pine));
+  color:white;
+}
+.direction-travessia .section-cta .section-inner { background:none; padding:0; border-radius:0 }
+.direction-travessia .section-cta .section-inner>div { display:grid; grid-template-columns:1fr auto; gap:0 6%; text-align:left }
+.direction-travessia .section-cta .section-heading { margin-bottom:0; display:block }
+.direction-travessia .section-cta .section-heading h2 { margin:0 }
+.direction-travessia .section-cta .eyebrow { color:var(--torch) }
+.direction-travessia .section-cta .section-intro { color:white; margin:12px 0 0; grid-column:1 }
+.direction-travessia .section-cta .button { grid-column:2; grid-row:1/3; align-self:center }
+.direction-travessia .site-footer { background:var(--forest) }
+.direction-travessia .footer-compact:not(.school-footer) :is(.nav-link,.footer-link,.footer-inner p) { font-size:.82rem; color:white }
+
+/* Chapter pages use a compact title band and the same palette. */
+.direction-travessia.is-internal .internal-cover {
+  width:100%; padding-block:clamp(42px,5.8vw,87px); background:linear-gradient(130deg,var(--forest) 45%,var(--pine)); color:white;
+}
+.direction-travessia .internal-cover :is(.page-copy,.page-media) { width:var(--frame); margin-inline:auto; max-width:1420px }
+.direction-travessia .internal-cover .text-link { color:var(--torch); font-size:.85rem; margin-bottom:16px }
+.direction-travessia.is-internal .page-copy h1 { font-size:clamp(2.6rem,5vw,5.45rem); margin:0 }
+.direction-travessia.is-internal .page-copy .lead { color:white; font-size:1.12rem; margin-top:16px }
+.direction-travessia.is-internal .content-section { padding-block:clamp(42px,5.2vw,84px) }
+.direction-travessia.is-internal .section-heading h2 { font-size:clamp(1.85rem,3.1vw,3.45rem) }
+.direction-travessia.is-internal .section-gallery .item-copy h3 { font-size:1.55rem; margin:8px 0 }
+.direction-travessia.is-internal .section-gallery .item-copy p { font-size:.98rem }
+.direction-travessia .section-split { background:white }
+.direction-travessia .section-split .section-intro { font-size:1.09rem }
+.direction-travessia .step-number { color:var(--pine) }
+@media(min-width:901px) {
+  .travessia-cena { justify-items:start; text-align:left }
+  .travessia-cena .hero-copy { width:62%; max-width:770px }
+  .travessia-capa>.travessia-cena .hero-copy { margin-left:max(5.5%, (100% - 1240px) / 2) }
+  .travessia-cena :is(.eyebrow,.actions) { justify-content:flex-start }
+  .travessia-cena .eyebrow:after { display:none }
+  .direction-travessia .travessia-cena :is(h1,h2) {
+    margin-inline:0; font-size:clamp(3.4rem,5.75vw,5.9rem); text-wrap:pretty;
+  }
+  .travessia-cena :is(.lead,.travessia-legenda) { margin-inline:0; text-align:left; text-wrap:pretty; max-width:50ch }
+  .travessia-paisagem:after {
+    background:linear-gradient(#071e2280,transparent 23%,transparent 42%,#021619e8),
+               linear-gradient(90deg,#041d20aa,#02161855 44%,transparent 70%);
+  }
+}
+@media(max-width:1160px) {
+  .direction-travessia { --frame:92%; --mast:78px }
+  .direction-travessia .desktop-nav { display:none }
+  .direction-travessia .wordmark { max-width:48% }
+  .direction-travessia .mobile-menu { display:block; margin-left:0; flex:none }
+  .direction-travessia .header-action:empty { display:none }
+  .direction-travessia .mobile-menu summary { font-size:0; display:grid; place-items:center; min-height:44px; min-width:34px }
+  .direction-travessia .mobile-menu summary span { line-height:1; font-size:1.55rem; margin:0 }
+  .direction-travessia .mobile-menu[open] summary { color:var(--torch) }
+  .direction-travessia .mobile-menu nav {
+    background:var(--forest); position:absolute; inset:100% 0 auto auto; width:min(100%,480px);
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 20px; padding:18px 5%;
+    max-height:64svh; overflow:auto; border:0;
+  }
+  .direction-travessia .mobile-menu .nav-link { border-bottom:1px solid #ffffff36; min-height:44px; max-width:none }
+  .travessia-capa { --height:clamp(610px,88svh,860px) }
+  .travessia-capitulos label { gap:10px }
+}
+@media(max-width:900px) {
+  .travessia-capitulos label { flex-wrap:wrap; align-content:flex-start; justify-content:center; text-align:center }
+  .travessia-capitulos .travessia-nome { flex:0 0 100% }
+  .direction-travessia .section-agenda .section-inner { display:block }
+  .direction-travessia .section-agenda .section-heading { margin:0 0 28px }
+  .direction-travessia .section-agenda .text-link { margin-top:8px }
+}
+@media(max-width:760px) {
+  .direction-travessia { --frame:89%; --mast:70px }
+  .direction-travessia .header-inner { gap:10px; padding-block:8px }
+  .direction-travessia .header-action .secondary { display:none }
+  .direction-travessia .header-action .admission-button { min-height:40px; padding:9px 12px; gap:8px; font-size:.82rem }
+  .direction-travessia .wordmark { max-width:60%; font-size:1rem; gap:8px }
+  .direction-travessia .wordmark .logo { max-height:46px; max-width:52px }
+  .travessia-capa { --height:clamp(590px,91svh,830px) }
+  .travessia-cena { padding-top:calc(var(--mast) + 6rem) }
+  .travessia-capitulos .travessia-cena { padding-bottom:clamp(32px,5svh,52px) }
+  .travessia-cena .hero-copy { width:100% }
+  .travessia-capa>.travessia-cena .hero-copy { width:var(--frame) }
+  .direction-travessia .travessia-cena :is(h1,h2) { font-size:clamp(2.45rem,10.4vw,4.5rem); margin-bottom:16px }
+  .travessia-cena .eyebrow { margin-bottom:16px; font-size:.66rem; letter-spacing:.18em; gap:10px }
+  .travessia-cena .eyebrow:before,.travessia-cena .eyebrow:after { flex-basis:24px }
+  .travessia-cena .lead { font-size:1rem }
+  .travessia-cena .actions { margin-top:22px; gap:10px }
+  .direction-travessia .travessia-capa .button { min-height:46px; padding:10px 13px; gap:10px; font-size:.85rem }
+  .travessia-capitulos label { font-size:.85rem; gap:8px }
+  .travessia-capitulos .travessia-miniatura { width:min(70%,76px) }
+  .direction-travessia .content-section { padding-block:48px }
+  .direction-travessia .section-cards .item-copy { padding-top:18px }
+  .direction-travessia .section-cards .item-copy h3 { font-size:1.65rem }
+  .direction-travessia .event { grid-template-columns:76px 1fr; column-gap:14px; padding:20px 0 }
+  .direction-travessia .event time { font-size:.8rem }
+  .direction-travessia .event time b { font-size:2.15rem }
+  .direction-travessia .section-cta .section-inner>div { display:block }
+  .direction-travessia .section-cta .button { margin-top:22px }
+}
+@media(max-width:500px) {
+  .direction-travessia .header-action .admission-button .link-arrow { display:none }
+  .direction-travessia .travessia-capa .button.secondary { border:none; padding:6px; min-height:42px }
+  .direction-travessia .travessia-capa .button.secondary .link-arrow { display:none }
+}
+@media(max-width:380px) {
+  .direction-travessia .wordmark { font-size:.89rem; gap:5px }
+  .direction-travessia .wordmark .logo { max-width:38px; max-height:40px }
+  .direction-travessia .header-inner { gap:5px }
+  .direction-travessia .header-action .admission-button { padding-inline:8px }
+  .direction-travessia .travessia-capa .button { font-size:.8rem }
+  .direction-travessia .travessia-capa .button .link-arrow { display:none }
+  .travessia-capitulos label { font-size:.8rem; gap:6px }
+}
+@media print {
+  .travessia-capa,.travessia-capitulos,.travessia-cena { display:block; padding:0; min-height:0; color:black; background:white }
+  .travessia-capitulos .travessia-cena { visibility:visible; padding:16px 0 }
+  .travessia-capitulos label,.travessia-paisagem { display:none }
+  .travessia-cena :is(.eyebrow,.lead,.travessia-legenda) { color:black }
+}

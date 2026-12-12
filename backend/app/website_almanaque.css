@@ -1,0 +1,249 @@
+/* Almanaque. A instituição assina o jornal e mantém sua fonte no corpo de leitura. */
+.direction-almanaque {
+  --paper:#faf7ed;
+  --headline:Georgia,"Times New Roman",serif;
+  --type:color-mix(in srgb,var(--ink) 40%,#191818);
+  --print:color-mix(in srgb,var(--brand) 55%,#29251e);
+  --rule:color-mix(in srgb,var(--brand) 44%,#d9d5c9);
+  --gutter:clamp(1.3rem,2.3vw,2.35rem);
+  background:var(--paper); color:var(--type);
+}
+.direction-almanaque .container { width:min(91%,1376px) }
+.direction-almanaque :is(h1,h2,h3) {
+  font-family:var(--headline); line-height:1.04; font-weight:600; letter-spacing:-.035em; text-wrap:balance;
+}
+.direction-almanaque :is(.eyebrow,.item-copy .eyebrow) {
+  font:700 .74rem/1.4 var(--font); letter-spacing:.14em; color:var(--print); margin-bottom:.66rem;
+}
+.direction-almanaque :is(.lead,.section-intro,.story p,.item-copy p,.empty) {
+  color:#383737; line-height:1.55; text-wrap:pretty;
+}
+.direction-almanaque :is(.site-topline,.site-footer:not(.school-footer)) { background:var(--type); color:var(--paper) }
+.direction-almanaque :is(.text-link,.story-details summary) { color:var(--type); font-size:.92rem; gap:.65rem }
+.direction-almanaque :is(a,summary):focus-visible { outline-color:currentColor; outline-offset:3px }
+.direction-almanaque .button {
+  min-height:45px; padding:.7rem 1rem; background:var(--type); color:var(--paper);
+  justify-content:center; font-size:.93rem; gap:.72rem; font-weight:700;
+}
+.direction-almanaque .button.secondary { background:none; border:none; color:var(--type); padding-inline:0 }
+.direction-almanaque .button:not(.secondary):hover { background:var(--print) }
+.direction-almanaque .button:not(.secondary):focus-visible { outline-color:var(--print) }
+.direction-almanaque :is(.button.secondary,.alm-link):hover { text-decoration:underline; text-underline-offset:4px }
+
+/* Título do jornal e índice permanente de seções. */
+.direction-almanaque .site-header { border:none; background:var(--paper); box-shadow:none }
+.direction-almanaque .header-inner {
+  min-height:0; display:grid; grid-template-columns:1fr auto; gap:0 1.4rem;
+  border-bottom:1px solid; padding-block:0;
+}
+.direction-almanaque .wordmark {
+  grid-column:1/-1; max-width:100%; justify-content:center; gap:1.6vw; text-align:center;
+  font:700 clamp(3rem,5.9vw,5.6rem)/1 var(--headline); letter-spacing:-.056em;
+  padding-block:clamp(16px,1.6vw,28px); border-bottom:5px double;
+}
+.direction-almanaque .wordmark .logo { width:auto; max-width:15%; max-height:1.1em; mix-blend-mode:multiply }
+.direction-almanaque .desktop-nav { justify-content:flex-start; gap:0 clamp(1.1rem,2.45vw,2.8rem); margin:0 }
+.direction-almanaque .site-header .nav-link { text-decoration-color:var(--brand); font-size:1rem; font-weight:650; padding-block:14px }
+.direction-almanaque .header-action {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:0 1.65rem; max-width:100%;
+}
+.direction-almanaque .header-action .button { font-size:.93rem; min-height:38px; padding-block:.42rem; margin-block:6px }
+.direction-almanaque .header-action .secondary { padding-inline:0 }
+.direction-almanaque .notice { background:#f2ecdb }
+
+/* Manchete, fotografia e chamadas vinculadas às páginas dos cadernos. */
+.almanaque-cover { padding-top:var(--gutter) }
+.alm-front {
+  display:grid; grid-template-columns:minmax(0,40fr) minmax(0,60fr); gap:var(--gutter);
+}
+.alm-front:has(.alm-photo):has(.alm-side) { grid-template-columns:minmax(0,33fr) minmax(0,44fr) minmax(0,23fr) }
+.alm-front .hero-copy { display:flex; flex-direction:column; justify-content:center; padding-block:1rem }
+.alm-front .hero-copy:only-child { grid-column:1/-1; align-items:center; text-align:center }
+.alm-front .hero-copy:only-child .actions { justify-content:center }
+.alm-front .alm-title .eyebrow { display:flex; align-items:center; gap:.85rem; margin-bottom:1.3rem }
+.alm-title .eyebrow:before { content:""; width:2.7rem; border-top:3px solid var(--brand) }
+.direction-almanaque .alm-title h1 {
+  line-height:.93; letter-spacing:-.047em; margin:0 0 .34em; font-size:clamp(3rem,6.55vw,6.25rem);
+}
+.direction-almanaque .alm-front .alm-long-title h1 { font-size:clamp(2.2rem,4.1vw,4.2rem); line-height:1.04 }
+.alm-title h1 em { color:var(--print); font-weight:400 }
+.alm-front .lead { font-size:clamp(1.03rem,1.32vw,1.27rem); letter-spacing:-.01em; margin:0 }
+.alm-front .lead+.lead { margin-top:.8rem }
+.alm-front .actions { margin-top:1.6rem; gap:.5rem 1.45rem }
+.alm-front figure { margin:0 }
+.alm-photo { display:flex; flex-direction:column }
+.alm-photo>div { position:relative; flex:1; min-height:clamp(350px,35vw,540px) }
+.alm-photo .photo { position:absolute; inset:0 }
+.alm-front figcaption,.direction-almanaque .almanaque-cover .hero-caption {
+  font:italic .98rem/1.3 var(--headline); color:var(--print); margin-top:.6rem;
+}
+.direction-almanaque .almanaque-cover .hero-caption-wrap { width:100% }
+.alm-side { border-left:1px solid var(--rule); padding-left:var(--gutter); display:grid; align-content:center }
+.alm-side article { position:relative }
+.alm-side article+article { border-top:1px solid var(--rule); padding-top:1.3rem; margin-top:1.3rem }
+.alm-side .alm-thumbnail { height:auto; aspect-ratio:1.9 }
+.alm-side :is(.eyebrow,h2) { margin-top:.8rem }
+.direction-almanaque .alm-side .eyebrow { margin-bottom:.35rem; font-size:.7rem }
+.direction-almanaque .alm-side h2 { margin-bottom:0; font-size:clamp(1.35rem,1.85vw,1.82rem); line-height:1.1 }
+.alm-side .eyebrow+h2 { margin-top:0 }
+.alm-link { text-decoration:none }
+.alm-link:after { content:""; position:absolute; inset:0 }
+.alm-link .link-arrow { margin-left:.4em; color:var(--print) }
+.alm-edition { display:flex; gap:1.1rem; align-items:center; margin-top:1.35rem; color:var(--print) }
+.alm-edition span { font:bold italic 1.35rem/1 var(--headline); letter-spacing:-.03em }
+.alm-edition :is(time,small) { font-weight:600; font-size:.86rem; order:1 }
+.alm-edition:after { content:""; flex:1; border-top:1px solid var(--rule) }
+
+/* A mesma pauta tipográfica se estende às notícias e à agenda. */
+.direction-almanaque .content-section { padding:clamp(2.4rem,4.5vw,4.5rem) 0 0 }
+.direction-almanaque .section-heading {
+  margin-bottom:1.5rem; align-items:center; border-top:4px double currentColor;
+  border-bottom:1px solid; padding:.7rem 0; gap:.6rem 1rem;
+}
+.direction-almanaque .section-heading h2 { font-size:clamp(2rem,3.2vw,3.2rem) }
+.direction-almanaque .section-heading .text-link { max-width:40%; min-height:38px }
+.direction-almanaque :is(.section-cards,.section-gallery,.section-news) :is(.items-grid,.news-grid) {
+  gap:2.4rem calc(var(--gutter) * 2); grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.direction-almanaque .story { padding:0; border:0 }
+.direction-almanaque .news-grid .empty { grid-column:1/-1 }
+.direction-almanaque .news-grid>.story:only-child { grid-column:1/-1; max-width:52rem }
+.direction-almanaque .news-grid>.story { display:flex; flex-direction:column }
+.direction-almanaque .news-grid>.story details { margin-top:auto }
+.direction-almanaque :is(.story,.item-copy) h3 {
+  font-size:clamp(1.5rem,2.05vw,2.1rem); line-height:1.11; margin-bottom:.45em;
+}
+.direction-almanaque .story p,.direction-almanaque .item-copy p { margin-bottom:.5em }
+.direction-almanaque .story>.photo { margin-bottom:1.25rem }
+.direction-almanaque .item-copy { padding-top:1.2rem }
+.direction-almanaque :is(.section-cards,.section-gallery,.section-news) :is(.content-item,.story) { position:relative }
+.direction-almanaque :is(.section-cards,.section-gallery,.section-news) :is(.items-grid,.news-grid)>article:not(:nth-child(3n+1)):before {
+  content:""; position:absolute; inset:0 auto 0 calc(-1 * var(--gutter)); border-left:1px solid var(--rule);
+}
+
+/* Cadernos em formato de índice ilustrado, sem repetir as fotos grandes da capa. */
+.direction-almanaque #cadernos.section-cards.layout-default .content-item { display:grid; grid-template-columns:33% minmax(0,1fr); gap:1rem }
+.direction-almanaque #cadernos.section-cards.layout-default .content-item .photo { aspect-ratio:.82; height:auto }
+.direction-almanaque #cadernos.section-cards.layout-default .item-copy { display:flex; flex-direction:column; padding-top:0 }
+.direction-almanaque #cadernos.section-cards.layout-default .item-copy .text-link { margin-top:auto }
+.direction-almanaque #cadernos.section-cards.layout-default .item-copy h3 { font-size:clamp(1.42rem,1.8vw,1.75rem) }
+.direction-almanaque #cadernos.section-cards.layout-default .item-copy:only-child { grid-column:1/-1 }
+@media(min-width:761px) and (max-width:1170px) {
+  .direction-almanaque #cadernos.section-cards.layout-default .items-grid { grid-template-columns:1fr; gap:1.4rem }
+  .direction-almanaque #cadernos.section-cards.layout-default .items-grid>article:before { display:none }
+  .direction-almanaque #cadernos.section-cards.layout-default .content-item { grid-template-columns:24% 1fr; gap:1.4rem }
+  .direction-almanaque #cadernos.section-cards.layout-default .content-item .photo { aspect-ratio:1.45 }
+}
+.direction-almanaque .section-agenda { background:none }
+.direction-almanaque .agenda-grid { display:block }
+.direction-almanaque .event { display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 1.6rem }
+.direction-almanaque .event+.event { margin-top:1.3rem; padding-top:1.3rem; border-top:1px solid var(--rule) }
+.direction-almanaque .event>:not(time) { grid-column:2 }
+.direction-almanaque .event h3 { margin-bottom:0 }
+.direction-almanaque .event time { grid-row:1/6; min-width:6rem; color:var(--print); margin:0; text-align:center; line-height:1.2 }
+.direction-almanaque .event time b { display:block; margin:0 0 .18rem; font:700 2.6rem/1 var(--headline) }
+.direction-almanaque .event time span { margin-left:.25em }
+.direction-almanaque .event .photo { width:min(100%,16rem); max-height:12rem }
+.direction-almanaque .event .location { color:var(--print); letter-spacing:.06em; font-size:.77rem; text-transform:uppercase; font-weight:700 }
+.direction-almanaque .section-cta .section-inner {
+  background:none; border-radius:0; border:5px double var(--print); padding:clamp(1.35rem,3vw,3rem);
+}
+.direction-almanaque .section-cta .section-heading { border:0; padding:0 }
+.direction-almanaque .section-cta .section-intro { margin-bottom:1rem }
+.direction-almanaque .footer-compact { margin-top:clamp(2rem,4vw,4rem) }
+.direction-almanaque .footer-compact:not(.school-footer) { padding-block:2.25rem }
+.direction-almanaque .footer-compact:not(.school-footer) strong { font:700 1.55rem/1.1 var(--headline) }
+.direction-almanaque .footer-compact:not(.school-footer) :is(p,.nav-link,.footer-link) { color:var(--paper); font-size:.9rem }
+
+/* Páginas internas em formato de matéria. */
+.direction-almanaque.is-internal .internal-cover { border:none; padding-block:2.2rem 0 }
+.direction-almanaque.is-internal .page-copy h1 {
+  font-size:clamp(2.75rem,5.6vw,5.7rem); line-height:1; margin-bottom:.3em;
+}
+.direction-almanaque.is-internal .page-copy .lead { font-size:1.18rem; max-width:52ch }
+.direction-almanaque.is-internal .content-section { padding-block:2.5rem 0 }
+.direction-almanaque.is-internal .section-split { background:none }
+.direction-almanaque.is-internal .section-split .captioned-photo>.photo { border-radius:0 }
+.direction-almanaque.is-internal .section-split .section-heading { border-bottom:0; padding-bottom:0; margin-bottom:.9rem }
+.direction-almanaque.is-internal .section-split .section-intro { margin-bottom:.75rem }
+.direction-almanaque.is-internal .section-split .section-intro:first-of-type:first-letter {
+  float:left; font:700 3.8em/.79 var(--headline); padding:.08em .1em 0 0; color:var(--print);
+}
+.direction-almanaque .section-steps { background:none }
+.direction-almanaque .section-steps .content-item { border-color:var(--rule); gap:1rem }
+.direction-almanaque .section-steps .step-number { color:var(--print); font:italic 2.4rem/1 var(--headline) }
+.direction-almanaque .section-steps .item-copy { padding-top:0 }
+
+@media(max-width:1120px) {
+  .direction-almanaque .container { width:93% }
+  .direction-almanaque .desktop-nav { gap:0 1.3rem }
+  .direction-almanaque .site-header .nav-link { font-size:.94rem }
+  .direction-almanaque .header-action { gap:1rem }
+  .direction-almanaque .header-action .button { font-size:.86rem }
+  .alm-front .actions { margin-top:1.1rem; gap:.2rem 1rem }
+  .alm-side .alm-thumbnail { aspect-ratio:1.5 }
+}
+@media(max-width:940px) {
+  .direction-almanaque .header-action { gap:.75rem }
+  .direction-almanaque .header-inner { column-gap:1rem }
+  .direction-almanaque .desktop-nav { column-gap:1rem }
+  .alm-front:has(.alm-photo):has(.alm-side) { grid-template-columns:minmax(0,45fr) minmax(0,55fr) }
+  .alm-front:not(:has(.alm-photo)) { grid-template-columns:minmax(0,1fr) }
+  .direction-almanaque .alm-title h1 { font-size:8.5vw }
+  .alm-side { grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gutter); border:0; padding:0 }
+  .alm-side article { display:grid; grid-template-columns:36% 1fr; column-gap:1rem; align-content:start }
+  .alm-side article+article { padding-top:0; margin-top:0; border-top:0 }
+  .alm-side figure { grid-row:1/3 }
+  .alm-side .alm-thumbnail { aspect-ratio:1.18 }
+  .alm-side :is(h2,.eyebrow) { grid-column:2; margin-top:0 }
+  .alm-side .eyebrow { align-self:end }
+  .direction-almanaque .alm-side h2 { font-size:1.25rem }
+}
+@media(max-width:760px) {
+  .direction-almanaque .container { width:90% }
+  .direction-almanaque .header-action { display:none }
+  .direction-almanaque .header-inner { box-shadow:none; border-bottom:4px double; gap:1rem }
+  .direction-almanaque .wordmark {
+    grid-column:1; justify-content:flex-start; text-align:left; border:none; font-size:clamp(1.65rem,6.8vw,2.9rem);
+    padding-block:1rem; letter-spacing:-.045em; gap:.6rem;
+  }
+  .direction-almanaque .wordmark .logo { max-height:1.7em; max-width:22% }
+  .direction-almanaque .mobile-menu summary { font-size:0; padding-inline:.25rem }
+  .direction-almanaque .mobile-menu summary span { display:block; margin:0; font-size:1.45rem; line-height:1.2 }
+  .direction-almanaque .mobile-menu nav { inset:100% 0 auto; border-block:4px double; background:var(--paper) }
+  .alm-front,.alm-front:has(.alm-photo):has(.alm-side) { grid-template-columns:1fr; gap:1.25rem }
+  .alm-front .hero-copy { display:contents }
+  .alm-front .alm-title .eyebrow { margin-bottom:.78rem }
+  .direction-almanaque .alm-title h1 { font-size:clamp(2.75rem,11.6vw,4.8rem); line-height:.99; margin:0; max-width:none }
+  .alm-photo { grid-row:2 }
+  .alm-photo>div { min-height:0; aspect-ratio:1.35 }
+  .alm-front .actions { margin-top:1rem; align-items:center; gap:.6rem 1.1rem }
+  .alm-front .actions .button { width:auto; font-size:.89rem }
+  .alm-side { padding-top:1.25rem; border-top:1px solid var(--rule) }
+  .alm-edition { gap:.75rem }
+  .alm-edition span { font-size:1.15rem }
+  .alm-edition :is(time,small) { font-size:.8rem }
+  .direction-almanaque .section-heading { display:flex; flex-wrap:wrap; margin-bottom:1.25rem }
+  .direction-almanaque .section-heading .text-link { margin-top:0; max-width:100% }
+  .direction-almanaque :is(.section-cards,.section-gallery,.section-news) :is(.items-grid,.news-grid),
+  .direction-almanaque.is-internal .section-gallery .items-grid { grid-template-columns:minmax(0,1fr); gap:1.5rem }
+  .direction-almanaque :is(.items-grid,.news-grid)>article:before { display:none }
+  .direction-almanaque :is(.section-cards,.section-gallery,.section-news) article+article { border-top:1px solid var(--rule); padding-top:1.5rem }
+  .direction-almanaque .event { column-gap:1rem }
+  .direction-almanaque .event time { min-width:3rem }
+  .direction-almanaque .event time span { display:block; margin:0 }
+  .direction-almanaque .event time b { font-size:2.1rem }
+  .direction-almanaque.is-internal .section-split .section-inner { gap:1rem }
+}
+@media(max-width:575px) {
+  .alm-side { grid-template-columns:1fr }
+  .alm-side .alm-thumbnail { aspect-ratio:1.4 }
+  .alm-side article+article { padding-top:1.25rem; border-top:1px solid var(--rule) }
+  .direction-almanaque .alm-side h2 { font-size:1.36rem }
+}
+@media print {
+  .direction-almanaque { background:white; color:black }
+  .direction-almanaque .site-header { display:block!important; position:static }
+  .direction-almanaque :is(.mobile-menu,.header-action,.desktop-nav) { display:none }
+  .alm-front .hero-copy { display:block }
+}

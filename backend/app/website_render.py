@@ -13,7 +13,11 @@ from zoneinfo import ZoneInfo
 
 
 THEMES = {'horizon', 'editorial', 'culture', 'campus'}
-CURRENT_DIRECTIONS = {'asas', 'patio', 'farol'}
+COVER_MODULES = {
+    'asas': 'website_asas', 'patio': 'website_alternatives', 'farol': 'website_alternatives',
+    'travessia': 'website_travessia', 'almanaque': 'website_almanaque', 'mosaico': 'website_mosaico',
+}
+CURRENT_DIRECTIONS = set(COVER_MODULES)
 DIRECTIONS = {'standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista'} | CURRENT_DIRECTIONS
 SECTION_KINDS = {'cards', 'split', 'gallery', 'steps', 'cta', 'news', 'agenda', 'text'}
 
@@ -201,8 +205,8 @@ def render(data):
         header_actions = action(portal, 'button') or action(secondary_action, 'button')
         cover_actions = action(primary_action, 'button')
     if direction in CURRENT_DIRECTIONS:
-        from . import website_asas, website_alternatives
-        visuals = website_asas if direction == 'asas' else website_alternatives
+        from importlib import import_module
+        visuals = import_module('.' + COVER_MODULES[direction], package=__package__)
         # The label for admissions follows the actual configured URL or the
         # matching page even if applying a preset resolved a slug collision.
         enrollment = next((p for p in home_design.get('pages', [])
@@ -214,6 +218,8 @@ def render(data):
         enrollment_link = {'url': target, 'label': 'Matrículas'}
         header_actions += action(enrollment_link, 'button admission-button')
         cover_actions = actions
+        if direction == 'mosaico' and target not in configured_action_urls:
+            cover_actions += action(enrollment_link, 'button mosaic-admission')
     hero_copy = f'<div class="hero-copy"><p class="eyebrow">{escape(design.get("eyebrow"))}</p><h1>{escape(site.get("headline"))}</h1>{paragraphs(site.get("introduction"), "lead")}<div class="actions">{cover_actions}</div></div>'
     hero_image = picture(design.get('hero_image'), 'hero-photo', eager=True)
     def captioned(image, css='', eager=False):
@@ -336,7 +342,7 @@ def render(data):
             items.append(f'<article class="content-item">{step}{item_body}</article>')
         content_items = ''.join(items)
         if direction == 'asas' and not page and section_id == 'ensino' and kind == 'cards':
-            content = website_asas.render_stages(section, heading, text, items, escape)
+            content = visuals.render_stages(section, heading, text, items, escape)
         elif layout == 'magazine' and kind not in {'news', 'agenda'}:
             lead = f'<div class="composition-lead">{items[0]}</div>' if items else ''
             sides = f'<div class="composition-secondary">{"".join(items[1:3])}</div>' if len(items)>1 else ''
@@ -424,7 +430,6 @@ def render(data):
         notice += magazine_services(design, admission_url, safe_url(site.get('portal_url')))
     contact = ''.join(f'<p>{escape(school.get(key))}</p>' for key in ('address', 'phone', 'email') if school.get(key))
     contact_section = f'<section id="contato" class="contact"><div class="container contact-inner"><div><p class="eyebrow">VAMOS CONVERSAR</p><h2>Conheça a escola de perto.</h2><address>{contact or "Entre em contato com a Secretaria."}</address></div><div class="actions">{actions}</div></div></section>'
-    footer_id = ' id="contato"' if composition_v2 else ''
     show_page_contact = composition_v2 and page is not None and page.get('show_contact_details')
     page_contact = ''
     if show_page_contact:
@@ -438,11 +443,23 @@ def render(data):
             contact_items.append(f'<div><h3>{label}</h3><p>{display}</p></div>')
         channels = '<address class="contact-channels">' + ''.join(contact_items) + '</address>' if contact_items else '<p class="empty">Os canais de atendimento serão disponibilizados em breve.</p>'
         page_contact = f'<section id="contato-institucional" class="content-section page-contact"><div class="container"><h2>Canais de atendimento</h2>{channels}</div></section>'
-    footer_contact = f'<address>{contact}</address>' if composition_v2 and contact and not show_page_contact else ''
-    footer_class = 'site-footer footer-compact' if composition_v2 else 'site-footer'
     top_target = '/' if page is not None else ('#topo' if composition_v2 else '#conteudo')
-    footer = f'<footer{footer_id} class="{footer_class}"><div class="container footer-inner"><div><strong>{escape(name)}</strong>{paragraphs(design.get("footer_text"))}</div><nav aria-label="Navegação do rodapé">{navigation}</nav><div>{footer_contact}{action(secondary_action, "footer-link")}<a class="footer-link" href="{top_target}">Voltar ao início ↑</a></div></div></footer>'
-    if composition_v2:
+    if direction in CURRENT_DIRECTIONS:
+        from .website_footer import render_footer
+        extra = '' if any(item.get('url') == secondary_action.get('url') for item in menu) else action(secondary_action, 'nav-link')
+        footer = render_footer(school, design, name, logo, navigation, extra, top_target)
+    else:
+        # Preserve the layout of sites saved before the new catalog.
+        footer_id = ' id="contato"' if composition_v2 else ''
+        footer_class = 'site-footer footer-compact' if composition_v2 else 'site-footer'
+        footer_contact = f'<address>{contact}</address>' if composition_v2 and contact and not show_page_contact else ''
+        location = safe_url(school.get('map_url'))
+        if school.get('address') and location.startswith('https://www.google.com/maps/search/?'):
+            footer_contact += f'<a class="footer-link" href="{escape(location)}" target="_blank" rel="noopener noreferrer">Ver no mapa{LINK_ARROW}</a>'
+        cnpj = school.get('cnpj') if design.get('show_cnpj') is True else ''
+        document = f'<p>CNPJ {escape(cnpj)}</p>' if cnpj else ''
+        footer = f'<footer{footer_id} class="{footer_class}"><div class="container footer-inner"><div><strong>{escape(name)}</strong>{paragraphs(design.get("footer_text"))}{document}</div><nav aria-label="Navegação do rodapé">{navigation}</nav><div>{footer_contact}{action(secondary_action, "footer-link")}<a class="footer-link" href="{top_target}">Voltar ao início ↑</a></div></div></footer>'
+    if composition_v2 or direction in CURRENT_DIRECTIONS:
         # Complete compositions already contain an editable visit/contact module.
         # Keep authoritative contact details in the footer instead of duplicating a CTA section.
         contact_section = ''
@@ -452,7 +469,8 @@ def render(data):
     title = f'{page.get("title", "")} · {name}' if page is not None else name
     css = Path(__file__).with_name('website.css').read_text()
     if direction in CURRENT_DIRECTIONS:
-        stylesheet = 'website_asas.css' if direction == 'asas' else 'website_alternatives.css'
+        css += '\n' + Path(__file__).with_name('website_footer.css').read_text()
+        stylesheet = COVER_MODULES[direction] + '.css'
         css += '\n' + Path(__file__).with_name(stylesheet).read_text()
         css += '\n:root{--accent:var(--brand);--sun:#ffda40}'
     direction_class = f' direction-{direction}' if direction != 'standard' else ''
