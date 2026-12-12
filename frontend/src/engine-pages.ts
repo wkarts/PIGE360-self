@@ -1,6 +1,6 @@
 // As divisórias pertencem somente à visualização. Não entram no texto, no histórico
 // nem nas posições usadas para pesquisar, editar, copiar ou selecionar o documento.
-import {Plugin, PluginKey} from 'prosemirror-state';
+import {Plugin, PluginKey, TextSelection} from 'prosemirror-state';
 import {Decoration, DecorationSet, type EditorView} from 'prosemirror-view';
 
 type Gap={pos:number;height:number;manual:boolean;inside:boolean};
@@ -12,6 +12,7 @@ function separator(gap:Gap) {
     const el=document.createElement('span');
     el.className='de-page-break';
     el.dataset.manual=String(manual);
+    if(inside)el.classList.add('de-inline-break');
     el.setAttribute('aria-hidden','true');
     el.style.cssText='display:block;height:'+height+'px;pointer-events:none;user-select:none';
     return el;
@@ -73,6 +74,16 @@ export function pagination(onPages?:(count:number)=>void){
       let frame=0,stopped=false,changed=false,lastCount=0;
       const setLayout=(set:DecorationSet,scroll=false)=>{
         const tr=view.state.tr.setMeta(key,set).setMeta('addToHistory',false);
+        // O navegador pode ter ampliado a seleção antes de entregar o evento
+        // selectionchange. Não a substitua pela seleção anterior ao repaginar.
+        const selection=view.dom.ownerDocument.getSelection();
+        if(view.hasFocus()&&selection&&!selection.isCollapsed&&selection.anchorNode&&selection.focusNode&&
+           view.dom.contains(selection.anchorNode)&&view.dom.contains(selection.focusNode)){
+          const a=view.posAtDOM(selection.anchorNode,selection.anchorOffset);
+          const b=view.posAtDOM(selection.focusNode,selection.focusOffset);
+          if(a>=0&&b>=0&&(a!==tr.selection.anchor||b!==tr.selection.head))
+            tr.setSelection(TextSelection.between(tr.doc.resolve(a),tr.doc.resolve(b)));
+        }
         view.dispatch(scroll?tr.scrollIntoView():tr);
       };
       function measure(){
@@ -86,11 +97,7 @@ export function pagination(onPages?:(count:number)=>void){
         const available=sheet-firstTop-bottom;
         if(!(available>45&&stride>=available))return;
         const zoom=parseFloat(style.zoom)||1;
-        let current=key.getState(view.state)!;
-        // As divisórias entre parágrafos não afetam suas alturas. Remova somente
-        // eventuais divisórias internas antes de medir novamente as linhas naturais.
-        const internal=current.find(undefined,undefined,spec=>spec.inside);
-        if(internal.length){current=current.remove(internal);setLayout(current);}
+        const current=key.getState(view.state)!;
         const {doc}=view.state;
         const blocks=view.dom.querySelectorAll<HTMLElement>(':scope > p');
         if(blocks.length!==doc.childCount)return;
@@ -109,22 +116,30 @@ export function pagination(onPages?:(count:number)=>void){
           const height=Math.round((target-y)*zoom*64)/(zoom*64);
           if(height>0){gaps.push({pos,height,manual,inside});y+=height;}
         }
-        doc.forEach((node,pos,i)=>{
-          const rect=blocks[i].getBoundingClientRect();
-          const h=rect.height/zoom;
-          if(i>0&&(node.attrs.page_break_before||y+h>start+capacity+0.1)){
-            advance(pos,!!node.attrs.page_break_before,false,node.attrs.word_layout);
-          }
-          let offset=0;
-          if(h>capacity+0.1){
-            for(const part of lineBreaks(view,pos+1,node.content.size,rect.top,h,zoom,capacity)){
-              y+=part.offset-offset;
-              advance(part.pos,false,true);
-              offset=part.offset;
+        // Medir o fluxo natural sem remover e reinserir os nós de texto
+        // a cada redimensionamento, inclusive com seleção entre duas folhas.
+        const internal=current.find(undefined,undefined,spec=>spec.inside).length>0;
+        if(internal)page.classList.add('de-measuring');
+        try{
+          doc.forEach((node,pos,i)=>{
+            const rect=blocks[i].getBoundingClientRect();
+            const h=rect.height/zoom;
+            if(i>0&&(node.attrs.page_break_before||y+h>start+capacity+0.1)){
+              advance(pos,!!node.attrs.page_break_before,false,node.attrs.word_layout);
             }
-          }
-          y+=h-offset;
-        });
+            let offset=0;
+            if(h>capacity+0.1){
+              for(const part of lineBreaks(view,pos+1,node.content.size,rect.top,h,zoom,capacity)){
+                y+=part.offset-offset;
+                advance(part.pos,false,true);
+                offset=part.offset;
+              }
+            }
+            y+=h-offset;
+          });
+        }finally{
+          if(internal)page.classList.remove('de-measuring');
+        }
         const next=gaps.map(separator),previous=current.find();
         const scroll=changed&&view.hasFocus();
         changed=false;

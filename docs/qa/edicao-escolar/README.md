@@ -4,7 +4,7 @@ Alterações do editor sobre `develop` em `1ded3759fe113f3693d6290d0965e04f6bfbd
 
 ## Modelos e contratos
 
-Abra um modelo em **Editar** ou escolha **+ Novo modelo**. O nome, as guias e **Salvar** ficam no alto. A barra de formatação permanece visível enquanto as folhas rolam. Para ocupar a tela toda, use **Ampliar editor**.
+Abra um modelo em **Editar** ou escolha **+ Novo modelo**. O nome, as guias e **Salvar** ficam no alto. A barra de formatação permanece visível enquanto as folhas rolam. Para ocupar a tela toda, use **Ampliar editor**. Em telas baixas, o editor recolhe a navegação do Gestor para abrir espaço. A seta **Voltar** retorna à lista.
 
 ![Editor na área de trabalho](modelo-1366.png)
 
@@ -25,7 +25,7 @@ Abra um modelo em **Editar** ou escolha **+ Novo modelo**. O nome, as guias e **
 
 [Entre duas páginas](transicao-1366.png) · [Zoom de 150%](zoom-1920.png) · [Tela ampliada](contrato-1366.png) · [Prévia](previa-1366.png) · [PDF de duas páginas](contrato-exemplo.pdf)
 
-[Editor no celular](modelo-360.png) · [Modo ampliado](contrato-360.png) · [Folha ajustada](a4-360.png) · [Prévia no celular](previa-360.png)
+[Celular em paisagem](paisagem-844.png) · [Editor no celular](modelo-360.png) · [Modo ampliado](contrato-360.png) · [Folha ajustada](a4-360.png) · [Prévia no celular](previa-360.png)
 
 ### Campos, cabeçalho e rodapé
 

@@ -274,3 +274,5 @@ body:has(.document-editor.de-full) > button.argws-launcher {display:none!importa
   width:14px;height:11px;background:var(--primary);border:none;border-radius:0;
   clip-path:polygon(50% 0,100% 60%,100% 100%,0 100%,0 60%)
 }
+/* Medição síncrona, sem desmontar a seleção nativa de texto. */
+.de-page.de-measuring .de-inline-break{display:none!important}

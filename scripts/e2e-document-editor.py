@@ -160,6 +160,14 @@ def contract(page, width, output):
     canvas = editor.locator(".de-canvas")
     ruler = editor.locator(".de-ruler")
     expect(ruler).to_be_in_viewport()
+    if width == 360:
+        page.set_viewport_size({"width": 844, "height": 390})
+        expect(editor.locator(".de-status")).to_be_in_viewport(ratio=1)
+        expect(editor.locator(".de-toolbar")).to_be_in_viewport(ratio=1)
+        assert canvas.evaluate("el => el.clientHeight >= 160")
+        ui["layout"](page, "editor-paisagem", output)
+        page.set_viewport_size({"width": 360, "height": 800})
+        expect(ruler).to_be_in_viewport()
     button(editor, "Mostrar régua").click()
     expect(ruler).to_have_count(0)
     button(editor, "Mostrar régua").click()
@@ -176,7 +184,10 @@ def contract(page, width, output):
     page.wait_for_function("() => document.querySelector('.de-canvas').scrollTop < 250")
     body.press("Shift+Control+ArrowRight")
     selected = page.evaluate("getSelection().toString()")
-    assert selected.strip() == "Trecho", (selected[:100],len(selected),page.evaluate("getSelection().anchorOffset"))
+    assert selected.strip() == "Trecho", selected[:100]
+    # A seleção nativa também precisa sobreviver à medição da folha no próximo quadro.
+    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    assert page.evaluate("getSelection().toString()") == selected
     button(editor, "Cabeçalho e rodapé").click()
     select_region(editor, "Rodapé")
     expect(editor.locator(".de-footer")).to_be_in_viewport()
