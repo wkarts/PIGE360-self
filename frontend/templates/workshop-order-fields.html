@@ -1,17 +1,36 @@
+    <template v-if="!admin || !state.confirmReview">
+    <h3 class="wide" v-if="admin">Origem da inscrição</h3>
     <template v-if="admin"><label class="field">Campanha<select aria-label="Campanha" v-model="state.campaignId" @change="state.offerId='';resetOrder()"><option value="">Balcão sem campanha</option><option v-for="c in list('campaigns')" :value="c.id">{{c.name}}</option></select></label></template>
     <label class="field">Oferta<select aria-label="Oferta" required v-model="state.offerId" @change="resetOrder()"><option value="">Selecione</option><option v-for="o in availableOffers()" :value="o.id">{{o.name}}</option></select></label>
     <p v-if="admin && !availableOffers().length" class="wide alert info">{{state.campaignId ? 'Esta campanha ainda não tem ofertas.' : 'Cadastre uma oferta antes de registrar uma inscrição.'}}</p>
     <template v-if="selectedOffer()">
       <p class="wide" v-if="selectedOffer().public_text">{{selectedOffer().public_text}}</p><p v-if="selectedOffer().price!=null">{{money(selectedOffer().price)}} {{selectedOffer().per_activity?'por oficina':''}} · {{selectedOffer().frequency}}</p>
-      <label v-if="admin && selectedOffer().audience==='aberto'"><input type="checkbox" v-model="state.external">Participante externo</label>
+      <h3 class="wide" v-if="admin">Participante</h3>
+      <label v-if="admin && selectedOffer().audience==='aberto'"><input type="checkbox" v-model="state.external" @change="state.accepted=false">Participante externo</label>
       <template v-if="guest||state.external"><label class="field">Nome do participante<input required v-model.trim="state.person.name"></label><label class="field">Nascimento<input required type="date" v-model="state.person.birth_date"></label><label class="field">Responsável<input required v-model.trim="state.person.guardian"></label><label class="field">Contato do responsável<input required v-model.trim="state.person.contact"></label></template>
-      <template v-else-if="admin"><label class="field">Buscar aluno<input v-model="state.studentSearch"></label><button type="button" class="btn btn-secondary" @click="findStudents">Buscar aluno</button>
+      <template v-else-if="admin"><div class="wide workshop-lookup"><label class="field">Buscar aluno<input type="search" v-model="state.studentSearch" @keydown.enter.prevent="findStudents"></label><button type="button" class="btn btn-secondary" @click="findStudents">Buscar aluno</button></div>
         <label class="field">Aluno<select aria-label="Aluno" required v-model="state.studentId" @change="studentChanged"><option value="">Selecione</option><option v-for="a in state.students" :value="a.id">{{a.person.name}} · {{a.number}}</option></select></label>
         <label class="field">Responsável vinculado<select aria-label="Responsável vinculado" required v-model="state.guardianId"><option value="">Selecione</option><option v-for="g in state.guardians" :value="g.person_id">{{g.person.name}}</option></select></label></template>
+      <h3 class="wide" v-if="admin">Turmas e condições</h3>
       <fieldset v-for="g in selectedOffer().groups" class="wide"><legend>{{g.name}} · {{g.minimum===g.options.length?'Incluso':g.minimum+' a '+g.maximum+' escolhas'}}</legend>
         <label class="list-row" v-for="o in g.options"><span><input type="checkbox" v-model="state.selected" :value="o.id" :disabled="g.minimum===g.options.length||state.confirmReview" @change="state.day=''"> {{o.name}}</span><small>{{o.begin.slice(0,5)}} – {{o.finish.slice(0,5)}} · {{o.location}}</small></label></fieldset>
       <label v-if="selectedOffer().kind==='diária'" class="field">Data<select required v-model="state.day"><option value="">Selecione</option><option v-for="d in dates()" :value="d">{{dayLabel(d)}}</option></select></label>
       <p class="wide" v-if="selectedOffer().cancellation_policy">{{selectedOffer().cancellation_policy}}</p>
       <div v-if="selectedOffer().term" class="wide"><p>{{selectedOffer().term}}</p><label><input required type="checkbox" v-model="state.accepted">Li e aceito o termo da oferta.</label></div>
-      <div v-if="state.confirmReview" class="wide"><h4>Resumo do pedido</h4><p v-if="selectedOffer().price!=null">Total {{money(selectedOffer().price*(selectedOffer().per_activity?state.selected.length:1))}} · {{selectedOffer().frequency}}</p><p>{{selectedOffer().name}} · {{selectedGroups().map(g=>g.name).join(', ')}} {{dayLabel(state.day)}}</p><button type="button" class="btn btn-secondary" @click="state.confirmReview=false">Rever escolhas</button></div>
+    </template>
+    </template>
+    <template v-if="selectedOffer() && state.confirmReview">
+      <div class="wide workshop-review">
+        <h4>Resumo do pedido</h4>
+        <template v-if="admin">
+          <p><strong>Participante</strong> {{state.external?state.person.name:state.students.find(s=>s.id===state.studentId)?.person.name}}</p>
+          <p><strong>Responsável</strong> {{state.external?state.person.guardian:state.guardians.find(g=>g.person_id===state.guardianId)?.person.name}}</p>
+          <p><strong>Origem</strong> {{list('campaigns').find(c=>c.id===state.campaignId)?.name || 'Balcão sem campanha'}}</p>
+        </template>
+        <p><strong>Oferta</strong> {{selectedOffer().name}}</p>
+        <p><strong>Turmas</strong> {{selectedGroups().map(g=>g.name).join(', ')}} {{dayLabel(state.day)}}</p>
+        <p v-if="selectedOffer().price!=null">Total {{money(selectedOffer().price*(selectedOffer().per_activity?state.selected.length:1))}} · {{selectedOffer().frequency}}</p>
+        <p v-if="admin && selectedOffer().term && state.accepted">Termo da oferta aceito.</p>
+        <button type="button" class="btn btn-secondary" @click="state.confirmReview=false">Rever escolhas</button>
+      </div>
     </template>

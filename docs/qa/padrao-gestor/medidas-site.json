@@ -1,0 +1,2860 @@
+[
+  {
+    "theme": "horizon",
+    "route": "/",
+    "width": 320,
+    "images": 1,
+    "height": 2209,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/",
+    "width": 390,
+    "images": 1,
+    "height": 2006,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/escola",
+    "width": 390,
+    "images": 1,
+    "height": 1334,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/educacao",
+    "width": 390,
+    "images": 3,
+    "height": 1855,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/espacos",
+    "width": 390,
+    "images": 3,
+    "height": 1757,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/projetos",
+    "width": 390,
+    "images": 3,
+    "height": 1956,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/visita",
+    "width": 390,
+    "images": 0,
+    "height": 1487,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1570,
+    "footer_height": 232.421875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/",
+    "width": 768,
+    "images": 1,
+    "height": 1642,
+    "footer_height": 140.15625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-pillars",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          208,
+          208,
+          208
+        ]
+      },
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          214.65625,
+          214.671875,
+          214.671875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/",
+    "width": 1440,
+    "images": 1,
+    "height": 1566,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-pillars",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          410.65625,
+          410.671875,
+          410.65625
+        ]
+      },
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/escola",
+    "width": 1440,
+    "images": 1,
+    "height": 1063,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/educacao",
+    "width": 1440,
+    "images": 3,
+    "height": 1099,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/espacos",
+    "width": 1440,
+    "images": 3,
+    "height": 1102,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/projetos",
+    "width": 1440,
+    "images": 3,
+    "height": 1154,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/visita",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "horizon",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1245,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/",
+    "width": 320,
+    "images": 3,
+    "height": 2241,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/",
+    "width": 390,
+    "images": 3,
+    "height": 2103,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/proposta",
+    "width": 390,
+    "images": 0,
+    "height": 1304,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/rotina",
+    "width": 390,
+    "images": 1,
+    "height": 1400,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/familias",
+    "width": 390,
+    "images": 1,
+    "height": 1380,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/descobertas",
+    "width": 390,
+    "images": 3,
+    "height": 2012,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/visita",
+    "width": 390,
+    "images": 0,
+    "height": 1402,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1570,
+    "footer_height": 232.421875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/",
+    "width": 768,
+    "images": 3,
+    "height": 1625,
+    "footer_height": 140.15625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          214.65625,
+          214.671875,
+          214.671875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/",
+    "width": 1440,
+    "images": 3,
+    "height": 1866,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/proposta",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/rotina",
+    "width": 1440,
+    "images": 1,
+    "height": 1063,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/familias",
+    "width": 1440,
+    "images": 1,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/descobertas",
+    "width": 1440,
+    "images": 3,
+    "height": 1154,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/visita",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "editorial",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1245,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/",
+    "width": 320,
+    "images": 1,
+    "height": 2567,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/",
+    "width": 390,
+    "images": 1,
+    "height": 2411,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/projetos",
+    "width": 390,
+    "images": 1,
+    "height": 1405,
+    "footer_height": 289.859375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/experiencias",
+    "width": 390,
+    "images": 3,
+    "height": 2146,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/aprendizagem",
+    "width": 390,
+    "images": 0,
+    "height": 1448,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/escola",
+    "width": 390,
+    "images": 1,
+    "height": 1365,
+    "footer_height": 289.859375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/visita",
+    "width": 390,
+    "images": 0,
+    "height": 1502,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1603,
+    "footer_height": 265.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/",
+    "width": 768,
+    "images": 1,
+    "height": 1676,
+    "footer_height": 140.15625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          214.65625,
+          214.671875,
+          214.671875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/",
+    "width": 1440,
+    "images": 1,
+    "height": 1784,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/projetos",
+    "width": 1440,
+    "images": 1,
+    "height": 1039,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/experiencias",
+    "width": 1440,
+    "images": 3,
+    "height": 1193,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/aprendizagem",
+    "width": 1440,
+    "images": 0,
+    "height": 1029,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 621,
+        "available": 1312,
+        "cards": [
+          621,
+          621,
+          621
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/escola",
+    "width": 1440,
+    "images": 1,
+    "height": 1030,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/visita",
+    "width": 1440,
+    "images": 0,
+    "height": 1057,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 621,
+        "available": 1312,
+        "cards": [
+          621,
+          621,
+          621
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "culture",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1212,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/",
+    "width": 320,
+    "images": 3,
+    "height": 2412,
+    "footer_height": 289.859375,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 144,
+        "text": "EsporteO valor de jogar junto, dentro e fora da quadra.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      },
+      {
+        "width": 144,
+        "text": "CulturaQuando a imagina\u00e7\u00e3o ganha o palco.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      }
+    ]
+  },
+  {
+    "theme": "campus",
+    "route": "/",
+    "width": 390,
+    "images": 3,
+    "height": 2161,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 214,
+        "text": "EsporteO valor de jogar junto, dentro e fora da quadra.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      },
+      {
+        "width": 214,
+        "text": "CulturaQuando a imagina\u00e7\u00e3o ganha o palco.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      }
+    ]
+  },
+  {
+    "theme": "campus",
+    "route": "/historias",
+    "width": 390,
+    "images": 3,
+    "height": 1574,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 214,
+        "text": "EsporteO valor de jogar junto, dentro e fora da quadra.Experi\u00eancias que conectam talentos e novas descobertas."
+      },
+      {
+        "width": 214,
+        "text": "CulturaQuando a imagina\u00e7\u00e3o ganha o palco.Experi\u00eancias que conectam talentos e novas descobertas."
+      }
+    ]
+  },
+  {
+    "theme": "campus",
+    "route": "/agenda",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/noticias",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/vivencias",
+    "width": 390,
+    "images": 1,
+    "height": 1277,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/visita",
+    "width": 390,
+    "images": 0,
+    "height": 1487,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1570,
+    "footer_height": 232.421875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/",
+    "width": 768,
+    "images": 3,
+    "height": 2309,
+    "footer_height": 140.15625,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 338,
+        "text": "EsporteO valor de jogar junto, dentro e fora da quadra.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      },
+      {
+        "width": 338,
+        "text": "CulturaQuando a imagina\u00e7\u00e3o ganha o palco.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      }
+    ]
+  },
+  {
+    "theme": "campus",
+    "route": "/",
+    "width": 1440,
+    "images": 3,
+    "height": 1900,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 304.875,
+        "text": "EsporteO valor de jogar junto, dentro e fora da quadra.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      },
+      {
+        "width": 304.875,
+        "text": "CulturaQuando a imagina\u00e7\u00e3o ganha o palco.Experi\u00eancias que conectam talentos e novas descobertas.Leia a hist\u00f3ria"
+      }
+    ]
+  },
+  {
+    "theme": "campus",
+    "route": "/historias",
+    "width": 1440,
+    "images": 3,
+    "height": 1366,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 304.875,
+        "text": "EsporteO valor de jogar junto, dentro e fora da quadra.Experi\u00eancias que conectam talentos e novas descobertas."
+      },
+      {
+        "width": 304.875,
+        "text": "CulturaQuando a imagina\u00e7\u00e3o ganha o palco.Experi\u00eancias que conectam talentos e novas descobertas."
+      }
+    ]
+  },
+  {
+    "theme": "campus",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/vivencias",
+    "width": 1440,
+    "images": 1,
+    "height": 1030,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/visita",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "campus",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1212,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/",
+    "width": 320,
+    "images": 1,
+    "height": 1749,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/",
+    "width": 390,
+    "images": 1,
+    "height": 1723,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/escola",
+    "width": 390,
+    "images": 1,
+    "height": 1117,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/ensino",
+    "width": 390,
+    "images": 0,
+    "height": 1087,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 0,
+    "height": 1174,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/agenda",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/noticias",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 194.984375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/",
+    "width": 768,
+    "images": 1,
+    "height": 1329,
+    "footer_height": 121.15625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          214.65625,
+          214.671875,
+          214.671875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/",
+    "width": 1440,
+    "images": 1,
+    "height": 1307,
+    "footer_height": 102.4375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/escola",
+    "width": 1440,
+    "images": 1,
+    "height": 1018,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/ensino",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "familias",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 76.828125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/",
+    "width": 320,
+    "images": 5,
+    "height": 2998,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/",
+    "width": 390,
+    "images": 5,
+    "height": 3180,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/escola",
+    "width": 390,
+    "images": 1,
+    "height": 1262,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/educacao",
+    "width": 390,
+    "images": 3,
+    "height": 1906,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/espacos",
+    "width": 390,
+    "images": 3,
+    "height": 1774,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/projetos",
+    "width": 390,
+    "images": 3,
+    "height": 1956,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/visita",
+    "width": 390,
+    "images": 0,
+    "height": 1487,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1570,
+    "footer_height": 232.421875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/",
+    "width": 768,
+    "images": 5,
+    "height": 2664,
+    "footer_height": 140.15625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          408.578125,
+          272.390625,
+          272.390625
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/",
+    "width": 1440,
+    "images": 5,
+    "height": 3046,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          761.28125,
+          507.515625,
+          507.515625
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/escola",
+    "width": 1440,
+    "images": 1,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/educacao",
+    "width": 1440,
+    "images": 3,
+    "height": 1126,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/espacos",
+    "width": 1440,
+    "images": 3,
+    "height": 1775,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          761.28125,
+          507.515625,
+          507.515625
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/projetos",
+    "width": 1440,
+    "images": 3,
+    "height": 1154,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/visita",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "atelier",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1245,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/",
+    "width": 320,
+    "images": 2,
+    "height": 3444,
+    "footer_height": 289.859375,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-dates",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/",
+    "width": 390,
+    "images": 2,
+    "height": 3368,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-dates",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/proposta",
+    "width": 390,
+    "images": 0,
+    "height": 1397,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-dates",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/rotina",
+    "width": 390,
+    "images": 1,
+    "height": 1666,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/familias",
+    "width": 390,
+    "images": 0,
+    "height": 1156,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/descobertas",
+    "width": 390,
+    "images": 3,
+    "height": 2012,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/visita",
+    "width": 390,
+    "images": 0,
+    "height": 1402,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1570,
+    "footer_height": 232.421875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/",
+    "width": 768,
+    "images": 2,
+    "height": 2464,
+    "footer_height": 140.15625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-dates",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          214.65625,
+          214.671875,
+          214.671875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/",
+    "width": 1440,
+    "images": 2,
+    "height": 2434,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-dates",
+        "width": 957,
+        "available": 1312,
+        "cards": [
+          299,
+          299,
+          299
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/proposta",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-dates",
+        "width": 957,
+        "available": 1312,
+        "cards": [
+          299,
+          299,
+          299
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/rotina",
+    "width": 1440,
+    "images": 1,
+    "height": 1290,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/familias",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/descobertas",
+    "width": 1440,
+    "images": 3,
+    "height": 1154,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/visita",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "rota",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1245,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/",
+    "width": 320,
+    "images": 1,
+    "height": 1692,
+    "footer_height": 289.859375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/",
+    "width": 390,
+    "images": 1,
+    "height": 1658,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/historias",
+    "width": 390,
+    "images": 3,
+    "height": 1612,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 214,
+        "text": "Projetos que aproximamIdeias que saem da sala e encontram o mundo."
+      },
+      {
+        "width": 214,
+        "text": "Cultura para participarArte, esporte e conviv\u00eancia no cotidiano."
+      }
+    ]
+  },
+  {
+    "theme": "nucleo",
+    "route": "/agenda",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/noticias",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/vivencias",
+    "width": 390,
+    "images": 1,
+    "height": 1320,
+    "footer_height": 257.140625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/visita",
+    "width": 390,
+    "images": 0,
+    "height": 1487,
+    "footer_height": 257.140625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1570,
+    "footer_height": 232.421875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/",
+    "width": 768,
+    "images": 1,
+    "height": 1367,
+    "footer_height": 140.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/",
+    "width": 1440,
+    "images": 1,
+    "height": 1423,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/historias",
+    "width": 1440,
+    "images": 3,
+    "height": 1365,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": [
+      {
+        "width": 277.71875,
+        "text": "Projetos que aproximamIdeias que saem da sala e encontram o mundo."
+      },
+      {
+        "width": 277.71875,
+        "text": "Cultura para participarArte, esporte e conviv\u00eancia no cotidiano."
+      }
+    ]
+  },
+  {
+    "theme": "nucleo",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/vivencias",
+    "width": 1440,
+    "images": 1,
+    "height": 1030,
+    "footer_height": 114.265625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/visita",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "nucleo",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1212,
+    "footer_height": 114.265625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/",
+    "width": 320,
+    "images": 0,
+    "height": 1541,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/",
+    "width": 390,
+    "images": 0,
+    "height": 1448,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/escola",
+    "width": 390,
+    "images": 1,
+    "height": 1117,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/ensino",
+    "width": 390,
+    "images": 0,
+    "height": 1087,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 0,
+    "height": 1174,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/agenda",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/noticias",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 194.984375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/",
+    "width": 768,
+    "images": 0,
+    "height": 1313,
+    "footer_height": 121.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/",
+    "width": 1440,
+    "images": 0,
+    "height": 1356,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/escola",
+    "width": 1440,
+    "images": 1,
+    "height": 1018,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/ensino",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "praca",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 76.828125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/",
+    "width": 320,
+    "images": 2,
+    "height": 1769,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/",
+    "width": 390,
+    "images": 2,
+    "height": 1821,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/escola",
+    "width": 390,
+    "images": 1,
+    "height": 1117,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/projetos",
+    "width": 390,
+    "images": 0,
+    "height": 1190,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 0,
+    "height": 1174,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/agenda",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/noticias",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 194.984375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/",
+    "width": 768,
+    "images": 2,
+    "height": 1451,
+    "footer_height": 121.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/",
+    "width": 1440,
+    "images": 2,
+    "height": 1918,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/escola",
+    "width": 1440,
+    "images": 1,
+    "height": 1018,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/projetos",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 102.4375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "caderno",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 76.828125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/",
+    "width": 320,
+    "images": 1,
+    "height": 1620,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/",
+    "width": 390,
+    "images": 1,
+    "height": 1618,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/escola",
+    "width": 390,
+    "images": 1,
+    "height": 1100,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/ensino",
+    "width": 390,
+    "images": 1,
+    "height": 1249,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 0,
+    "height": 1157,
+    "footer_height": 219.703125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/agenda",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/noticias",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 219.703125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/contato",
+    "width": 390,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 194.984375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/",
+    "width": 768,
+    "images": 1,
+    "height": 1133,
+    "footer_height": 149.875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/",
+    "width": 1440,
+    "images": 1,
+    "height": 1241,
+    "footer_height": 131.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/escola",
+    "width": 1440,
+    "images": 1,
+    "height": 1020,
+    "footer_height": 131.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/ensino",
+    "width": 1440,
+    "images": 1,
+    "height": 1048,
+    "footer_height": 131.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 131.15625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 131.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 131.15625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "revista",
+    "route": "/contato",
+    "width": 1440,
+    "images": 0,
+    "height": 1000,
+    "footer_height": 105.4375,
+    "geometry": [],
+    "secondary_text": []
+  }
+]

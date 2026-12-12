@@ -34,6 +34,23 @@ def main():
         data={'school':{'name':'SUA ESCOLA','address':'Endereço ilustrativo — substitua no PIGE','email':'','phone':''},
               'identity':{'display_name':'SUA ESCOLA','primary_color':'#A68B52','secondary_color':'#17334B','font_family':'system'},
               'website':site,'posts':[]}
+        if model['id'] == 'revista':
+            # Fixture only. The actual catalog never seeds posts, dates or tenant URLs.
+            data['identity'].update(display_name='Escola Horizonte', primary_color='#B87830', secondary_color='#113D42')
+            data['school'].update(name='Escola Horizonte', address='', email='secretaria@horizonte.example.test')
+            site.update(admission_url='https://matricula.example.test/', portal_url='https://familia.example.test/')
+            data['posts'] = [
+                dict(kind='news', title='Clube de leitura abre a biblioteca às famílias', image=models.image('library'),
+                     summary='Toda sexta-feira, as crianças escolhem um livro para ler em casa.',
+                     content='Os empréstimos podem ser feitos com a equipe da biblioteca na saída da aula.'),
+                dict(kind='news', title='Da horta para a merenda', image=models.image('garden'),
+                     summary='A turma do 4º ano colheu as primeiras hortaliças da estação.',
+                     content='Os estudantes acompanharam o crescimento das plantas e registraram as observações no diário da turma.'),
+                dict(kind='event', title='Mostra de robótica', location='Laboratório de ciências',
+                     event_start='2027-03-12T09:00:00-03:00', content='As turmas apresentam os projetos às famílias às 9h.'),
+                dict(kind='event', title='Encontro de famílias', location='Pátio da escola',
+                     event_start='2027-03-20T10:00:00-03:00', content='Roda de conversa sobre as atividades do semestre às 10h.'),
+            ]
         variants=[('',None)]+[(page['slug'],page) for page in site['design']['pages']]
         routes=[]
         for slug,site_page in variants:

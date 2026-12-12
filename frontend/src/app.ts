@@ -28,6 +28,9 @@ namespace PigeUI {
   const statusLabels: Record<string,string> = {legacy_import:'Portabilidade',active:'Ativo', archived:'Arquivado', draft:'Rascunho', suspended:'Suspenso', transferred:'Transferido', cancelled:'Cancelado', completed:'Concluído', pending:'Pendente', received:'Recebido', validated:'Validado', rejected:'Rejeitado', expired:'Vencido', waived:'Dispensado', open:'Aberto', in_progress:'Em atendimento', waiting:'Aguardando', closed:'Fechado', admin:'Administrador', direction:'Direção', coordination:'Coordenação', finance:'Financeiro',secretary:'Secretaria', teacher:'Professor', student:'Aluno', guardian:'Responsável', viewer:'Consulta', leave:'Afastado', inactive:'Inativo', clt:'CLT', public:'Serviço público', temporary:'Temporário', substitute:'Substituto', intern:'Estágio', outsourced:'Terceirizado', other:'Outro'};
   const searchText = (value:unknown) => text(value).trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const menuTerms:Record<string,string>={
+    stockLedger:'kardex cardex movimentações de estoque', supplyDesk:'entrega recebimento materiais aluno',
+    supplyLists:'lista escolar material', banking:'boletos pix cobranças', workshopAgenda:'chamada frequência',
+    email:'parâmetros smtp contas', community:'avisos comunicados', 'community/site':'página inicial modelos',
     academic:'turma turno serie unidade ano letivo', online:'inscricao pre matricula processo campanha',
     enrollments:'matricula rematricula transferencia', contracts:'contrato modelo documento emitir word',
     'pending-signatures':'assinar assinatura', students:'aluno ficha', guardians:'responsavel familiar',
@@ -38,30 +41,37 @@ namespace PigeUI {
   const workshopPages = Object.keys(PigeWorkshops.managerViews) as (keyof typeof PigeWorkshops.managerViews)[];
   const pageLabels: Record<string,string> = {...PigeOperations.pages,assistant:'Assistente · IA',...Object.fromEntries(workshopPages.map(page=>[page,page==='workshops'?'Cadastros de atividades':PigeWorkshops.managerViews[page].label])),educacenso:'Educacenso',diagnostics:'Diagnóstico',online:'Inscrições online',banking:'Cobranças',integrations:'Bancária',connect:'WhatsApp',email:'E-mail',webmail:'E-mail',dashboard:'Visão geral',help:'Guia de uso',people:'Cadastro único',students:'Alunos',teachers:'Professores',employees:'Funcionários',guardians:'Pais e responsáveis',suppliers:'Fornecedores',providers:'Prestadores de serviços',customers:'Clientes',partners:'Sócios',academic:'Estrutura acadêmica',diary:'Diário Escolar',enrollments:'Matrículas',documents:'Pendências documentais',contracts:'Modelos e contratos',protocols:'Protocolos',community:'Notícias e eventos','community/site':'Site da escola',certificate:'Certificados A1','pending-signatures':'Assinaturas pendentes','signature-review':'Conferência de assinaturas',reports:'Relatórios',settings:'Instituição',users:'Usuários e acessos',audit:'Auditoria','legacy-import':'Portabilidade de dados'};
   const financeNav = [
-    {page:'finOverview',icon:'dashboard'}, {page:'finReceive',icon:'billing'},
-    {page:'finInvoices',icon:'documents'}, {page:'finRules',icon:'clock'},
-    {page:'finPay',icon:'records'}, {page:'finCash',icon:'bank'},
-    {page:'finMatch',icon:'audit'}, {page:'finReports',icon:'reports'},
-    {page:'finSettings',icon:'admin'},
+    {page:'finOverview',icon:'balance'}, {page:'banking',icon:'billing'},
+    {page:'finReceive',icon:'pay-in'}, {page:'finInvoices',icon:'invoice'},
+    {page:'finRules',icon:'repeat'}, {page:'finPay',icon:'pay-out'},
+    {page:'finCash',icon:'cash'}, {page:'finMatch',icon:'reconcile'},
+    {page:'finReports',icon:'pie'}, {page:'finSettings',icon:'sliders'},
   ];
   const financePages = financeNav.map(item=>item.page);
-  const submenuIcons: Record<string,string> = {
-    supplyLists:'records', supplyDesk:'audit',
-    stockPlaces:'school', stockRequests:'protocols', stockLedger:'records', stockCount:'audit', stockReports:'reports',
-    workshops:'academic', workshopOffers:'billing', workshopRecords:'enrollment', workshopAgenda:'clock',
-  };
+  const materialPages = ['supplyLists','supplyDesk'];
+  const stockPages = ['stockPlaces','stockRequests','stockLedger','stockCount','stockReports'];
   const tabIconAliases: Record<string, string> = {
-    assistant: 'assistant', webmail: 'email', email: 'email', banking: 'billing', integrations: 'bank', connect: 'whatsapp',
-    ...Object.fromEntries(financeNav.map(({page,icon})=>[page,icon])), ...Object.fromEntries(workshopPages.map(page=>[page,'academic'])),
-    help: 'academic', enrollments: 'enrollment', diary: 'academic', contracts: 'documents',
-    'pending-signatures': 'documents', 'signature-review': 'certificate', community: 'bell', 'community/site':'website',
+    supplyLists:'checklist', supplyDesk:'reception',
+    stockPlaces:'places', stockRequests:'request', stockLedger:'ledger', stockCount:'inventory', stockReports:'stock-summary',
+    workshops:'catalog', workshopOffers:'offer', workshopRecords:'registration', workshopAgenda:'calendar',
+    integrations: 'bank', connect: 'whatsapp',
+    ...Object.fromEntries(financeNav.map(({page,icon})=>[page,icon])),
+    help: 'academic', enrollments: 'enrollment', contracts: 'contract',
+    'pending-signatures': 'clock', 'signature-review': 'signed', community: 'bell', 'community/site':'website',
     settings: 'school', users: 'access', 'legacy-import': 'portability',
   };
-  const tabIcon = (key: string) => submenuIcons[key] || tabIconAliases[key] || (key==='products'?'records':key);
+  const tabIcon = (key: string) => tabIconAliases[key] || key;
   const integrationPages=['connect','email','integrations','educacenso'];
   const administrationPages=['diagnostics','audit','legacy-import','assistant'];
   const documentPages=['documents','contracts','pending-signatures','signature-review'];
   const configurationPages=['certificate'];
+  const navigationGroups: [string[],string][] = [
+    [[...registryPages, 'products'], 'Cadastros'], [materialPages, 'Materiais'], [stockPages, 'Estoque'],
+    [financePages, 'Financeiro'], [integrationPages, 'Integrações'], [administrationPages, 'Administração do sistema'],
+    [configurationPages, 'Configurações'], [workshopPages, 'Secretaria / Atividades'], [documentPages, 'Documentos'],
+    [['settings','users'], 'Instituição'], [['community', 'community/site'], 'Publicidade'],
+  ];
+  const pageGroup = (page:string) => navigationGroups.find(([pages])=>pages.includes(page))?.[1] || 'Secretaria';
   const supportAreas=[{value:'online_enrollment',label:'Matrícula online'},{value:'student_portal',label:'Portal do aluno'},{value:'teacher_portal',label:'Portal do professor'},{value:'guardian_portal',label:'Portal dos responsáveis'},{value:'news',label:'Notícias e eventos'},{value:'login',label:'Tela de login'},{value:'internal',label:'Aplicação interna'}];
   const blankSupport=():Row=>({id:'',school_id:'',enabled:false,enabled_areas:['online_enrollment'],base_url:'',position:'left',widget_type:'expanded_bubble',launcher_title:'Atendimento',launcher_tooltip:'Abrir Conversa',token_configured:false,version:1});
   const institutionTabs=[{id:'general',label:'Dados da escola'},{id:'identity',label:'Identidade visual'},{id:'security',label:'Segurança'},{id:'support',label:'Atendimento'}];
@@ -189,7 +199,15 @@ namespace PigeUI {
   }
   function restoreMenu(desk:Desk):void {
     const menu=desk.node.querySelector<HTMLElement>('.sidebar-scroll[role="region"]');
-    if(menu)menu.scrollTop=menuScroll;
+    if(!menu)return;
+    menu.scrollTop=menuScroll;
+    // No retorno por guia ou pesquisa, preserve os grupos recolhidos e revele o destino.
+    const link=menu.querySelector<HTMLElement>('a[aria-current="page"]');
+    const active=link?.offsetHeight?link:menu.querySelector<HTMLElement>('.nav-group.selected > .nav-group-toggle');
+    if(!active)return;
+    const target=active.getBoundingClientRect(),frame=menu.getBoundingClientRect();
+    if(target.bottom>frame.bottom)menu.scrollTop+=target.bottom-frame.bottom;
+    else if(target.top<frame.top)menu.scrollTop-=frame.top-target.top;
   }
   function activateDesk(desk:Desk):void {
     if(!shell||desk===currentDesk)return;
@@ -1905,7 +1923,7 @@ namespace PigeUI {
     return {period,unit,periodLabel:period==='all'?'Todos os anos letivos':getName('academic-years',period),
       unitLabel:unit==='all'?'Todas as unidades':getName('units',unit),label:'Gestor · '+(school()?.name||'Instituição ativa')};
   }
-  return {searchMenu,clearMenu,clearAcademicFilters,applyAcademicFilters,missingCatalogs,enrollmentDetailsError:PigeDossier.enrollmentDetailsError,enrollmentDetailsSummary:PigeDossier.enrollmentDetailsSummary,disabilityChoices:PigeDossier.disabilityChoices,learningDisorderChoices:PigeDossier.learningDisorderChoices,operator,tabIcon,rail,assistantScope,assistantTransport:PigeAPI.request,assistantDownload:PigeAPI.download,assistantStatus,assistantVisible,updateAssistantStatus,portalRole,openPortalAccess,printStaff,editorPhoto,personPhotoChange,hasSidebarPhoto,canEditSidebarPhoto,personPhotoExists,removeSidebarPhoto,openPhotoViewer,closePhotoViewer,viewPersonRecord,recordKind,recordTabs,recordDetails,editRecord,closePersonRecord,moreRecordFamily,openWorkshopCampaigns,openSiteEditor,studentList,studentSection,selectSchool,taskState,openDesk,closeDesk,closeOtherDesks,selectWorkspaceTab,toggleMenuGroup,toggleSidebar,sidebarRail,resumeForm,keyTabs,scrollTabs,pageAllowed,loadShell,landingPage,safe,initialize,setupPWA,dispose,afterMFA,dialogHost,academicPrepared,importedDataChanged,openCamera,photoCaptured,submenuIcons,workshopPages,workshopViews:PigeWorkshops.managerViews,documentPages,configurationPages,supportAreas,supportAreaLabels,refreshAccess,isEnrollmentForm,enrollmentStudent,enrollmentClass,administrationPages,institutionTabs,catalogDescriptions,adminTool,manageRecord,lifecycleCompleted,request:PigeAPI.request,download:PigeAPI.download,state,base,familyAssistFields,assistRequest,assistFields,assistEligible,assistCompany,setupCompany,setupCompanyFields,companyExtra,setupLookup,readStudentDocument,readResponsibleDocument,editIntake,mfa:PigeMFA,dossier,selectedPersonTypes,availablePersonTypes,togglePersonType,lockedPersonType,familyRelevant,manageMFA,editMFAPolicy,editEmbedding,probeEmbedding,editMyProfile,myPhotoChange,profilePassword,registryPages,integrationPages,businessTypes,isBusiness,newBusiness,reusePerson,personDocument,modalSections,modalTab,visibleSection,modalFieldLabel,modalFieldRelevant,advancedPersonField,isPersonModal,personTypeOptions,personTypeLabel,modalDirty,contractDirty,identity:PigeInstitution.state,supportStatus:PigeSupport.status,editIdentity,identityFileChange,manageUnits,editMaintainer,text,can,isProfileRole,school,label,enrollmentLabel,date,cpf,initials,photoSrc,getName,options,pageLabels,financeNav,financePages,catalogLabels,configure,login,logout,requestLogout,navigate,changeSchool,setCatalog,search,page,loadPage,openSogoWebmail,webmailFrameLoaded,saveWebmailPreference,saveWebmailDefault,emailTab,emailTabs,currentEmailTab,emailTabKeys,legacyImportFileChange,previewLegacyImport,applyLegacyImport,populatedImportTables,downloadLegacyArchive,viewStudent,newPerson,newStudent,editStudent,newGuardian,newTeacher,editTeacher,newEmployee,editEmployee,editPerson,newCatalog,newEnrollment,viewEnrollment,contractsForEnrollment,startMovement,reenroll,newLink,enrollmentLinkStudentId,linkFromEnrollment,editLink,uploadDocument,fileChange,reviewDocument,waiveDocument,issueDocument,downloadFile,newProtocol,newCompany,newSchool,editSupportHub,password,archiveStudent,closeModal,saveModal,loadReport,exportStudents,exportClass,searchStudents,searchPersons,filteredClasses,clearFilters,yearChanged,editDraft,viewProtocol,protocolNote,timestamp,protocolReceipt,replyProtocol,startPortalProtocol,protocolLabels,protocolQueryChanged,searchProtocolRequesters,chooseProtocolRequester,eligibleProtocolStudents,syncProtocolStudent,protocolNoticeLabel,protocolEvents,protocolAttachment,exportPendencies,install,updateApp};
+  return {pageGroup,materialPages,stockPages,searchMenu,clearMenu,clearAcademicFilters,applyAcademicFilters,missingCatalogs,enrollmentDetailsError:PigeDossier.enrollmentDetailsError,enrollmentDetailsSummary:PigeDossier.enrollmentDetailsSummary,disabilityChoices:PigeDossier.disabilityChoices,learningDisorderChoices:PigeDossier.learningDisorderChoices,operator,tabIcon,rail,assistantScope,assistantTransport:PigeAPI.request,assistantDownload:PigeAPI.download,assistantStatus,assistantVisible,updateAssistantStatus,portalRole,openPortalAccess,printStaff,editorPhoto,personPhotoChange,hasSidebarPhoto,canEditSidebarPhoto,personPhotoExists,removeSidebarPhoto,openPhotoViewer,closePhotoViewer,viewPersonRecord,recordKind,recordTabs,recordDetails,editRecord,closePersonRecord,moreRecordFamily,openWorkshopCampaigns,openSiteEditor,studentList,studentSection,selectSchool,taskState,openDesk,closeDesk,closeOtherDesks,selectWorkspaceTab,toggleMenuGroup,toggleSidebar,sidebarRail,resumeForm,keyTabs,scrollTabs,pageAllowed,loadShell,landingPage,safe,initialize,setupPWA,dispose,afterMFA,dialogHost,academicPrepared,importedDataChanged,openCamera,photoCaptured,workshopPages,workshopViews:PigeWorkshops.managerViews,documentPages,configurationPages,supportAreas,supportAreaLabels,refreshAccess,isEnrollmentForm,enrollmentStudent,enrollmentClass,administrationPages,institutionTabs,catalogDescriptions,adminTool,manageRecord,lifecycleCompleted,request:PigeAPI.request,download:PigeAPI.download,state,base,familyAssistFields,assistRequest,assistFields,assistEligible,assistCompany,setupCompany,setupCompanyFields,companyExtra,setupLookup,readStudentDocument,readResponsibleDocument,editIntake,mfa:PigeMFA,dossier,selectedPersonTypes,availablePersonTypes,togglePersonType,lockedPersonType,familyRelevant,manageMFA,editMFAPolicy,editEmbedding,probeEmbedding,editMyProfile,myPhotoChange,profilePassword,registryPages,integrationPages,businessTypes,isBusiness,newBusiness,reusePerson,personDocument,modalSections,modalTab,visibleSection,modalFieldLabel,modalFieldRelevant,advancedPersonField,isPersonModal,personTypeOptions,personTypeLabel,modalDirty,contractDirty,identity:PigeInstitution.state,supportStatus:PigeSupport.status,editIdentity,identityFileChange,manageUnits,editMaintainer,text,can,isProfileRole,school,label,enrollmentLabel,date,cpf,initials,photoSrc,getName,options,pageLabels,financeNav,financePages,catalogLabels,configure,login,logout,requestLogout,navigate,changeSchool,setCatalog,search,page,loadPage,openSogoWebmail,webmailFrameLoaded,saveWebmailPreference,saveWebmailDefault,emailTab,emailTabs,currentEmailTab,emailTabKeys,legacyImportFileChange,previewLegacyImport,applyLegacyImport,populatedImportTables,downloadLegacyArchive,viewStudent,newPerson,newStudent,editStudent,newGuardian,newTeacher,editTeacher,newEmployee,editEmployee,editPerson,newCatalog,newEnrollment,viewEnrollment,contractsForEnrollment,startMovement,reenroll,newLink,enrollmentLinkStudentId,linkFromEnrollment,editLink,uploadDocument,fileChange,reviewDocument,waiveDocument,issueDocument,downloadFile,newProtocol,newCompany,newSchool,editSupportHub,password,archiveStudent,closeModal,saveModal,loadReport,exportStudents,exportClass,searchStudents,searchPersons,filteredClasses,clearFilters,yearChanged,editDraft,viewProtocol,protocolNote,timestamp,protocolReceipt,replyProtocol,startPortalProtocol,protocolLabels,protocolQueryChanged,searchProtocolRequesters,chooseProtocolRequester,eligibleProtocolStudents,syncProtocolStudent,protocolNoticeLabel,protocolEvents,protocolAttachment,exportPendencies,install,updateApp};
   }
   const components={'assistant-operator':PigeOperator.component,'assistant-core-panel':PigeAssistant.component,'workshop-panel':PigeWorkshops.component,'operations-panel':PigeOperations.component,'educacenso-panel':PigeEducacenso.component,'contract-value-field':PigeContractFields.component,'enrollment-workflow':PigeEnrollmentWorkflow.component,'academic-preparation':PigeAcademicPreparation.component,'notification-email':PigeNotificationEmail.component,'camera-capture':PigeCamera.component,'users-panel':PigeUsers.component,'institutional-email':PigeEmail.component,'audit-panel':PigeAudit.component,'lifecycle-panel':PigeLifecycle.component,'mailcow-panel':PigeMailcow.component,'school-community':PigeCommunity.component,'learning-panel':PigeLearning.component,'reports-panel':PigeReports.component,'legacy-import-panel':PigeLegacyImport.component,'diagnostics-panel':PigeDiagnostics.component,'expansion-panel':PigeExpansion.component,'diary-panel':PigeDiary.component,'contracts-panel':PigeContracts.component,'signing-panel':PigeSigning.component,'assist-panel':PigeAssist.component};
   function mountDesk(page:string,shared?:DeskContext,portalTarget?:PigeUsers.PortalTarget):Desk {

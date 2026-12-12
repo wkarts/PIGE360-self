@@ -481,7 +481,7 @@ def website_output(row):
 
 
 class ApplyModelInput(Input):
-    model_id:Literal['horizon','editorial','culture','campus','familias','atelier','rota','nucleo','praca','caderno']
+    model_id:Literal['horizon','editorial','culture','campus','familias','atelier','rota','nucleo','praca','caderno','revista']
     website:WebsiteInput
 
 

@@ -5,6 +5,7 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e.py
     python scripts/e2e-assistant-embedded.py
     python scripts/e2e-management.py
+    python scripts/e2e-settings-panels.py --evidencias ci-evidence/settings
     python scripts/e2e-community.py
     python scripts/e2e-cadastres.py
     PIGE_ASSISTANT_EVIDENCE=ci-evidence/assistant-core python scripts/e2e-assistant-core.py
@@ -20,6 +21,7 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-finance-materials.py
     python scripts/e2e-enrollment-workspace.py
     python scripts/e2e-usability.py --evidencias ci-evidence/usability
+    python scripts/e2e-navigation-protocols.py --evidencias ci-evidence/navigation
     PIGE_EVIDENCE_DIR=ci-evidence/contract-reopening python scripts/e2e-contract-reopening.py
     python scripts/e2e-workshops.py
     python scripts/e2e-fiscal-signing.py

@@ -151,7 +151,16 @@ process_one()
             assert client.get(base+'/persons?guardians_only=true',headers=headers).json()['total']==0
             checks.append('Importa somente o aluno escolhido, sem responsáveis, instituição ou unidade extra.')
             page.locator('aside').get_by_role('link',name='Relatórios',exact=True).click()
-            page.get_by_label('Relatório',exact=True).select_option('students')
+            catalog=page.get_by_role('region',name='Catálogo de relatórios',exact=True)
+            catalog.get_by_label('Área do catálogo').select_option(label='Cadastros')
+            search=catalog.get_by_role('searchbox',name='Buscar relatório no catálogo',exact=True)
+            search.fill('sem correspondência')
+            expect(catalog.get_by_text('Nenhum relatório encontrado',exact=True)).to_be_visible()
+            search.fill('cadastrados alunos')
+            expect(catalog.locator('tbody tr')).to_have_count(1)
+            catalog.get_by_role('button',name='Selecionar Alunos cadastrados',exact=True).click()
+            expect(page.get_by_label('Relatório',exact=True)).to_have_value('students')
+            checks.append('Catálogo filtra por área e palavras em qualquer ordem e aplica a escolha à consulta.')
             page.get_by_label('Período',exact=True).select_option('month')
             page.get_by_role('button',name='Gerar relatório',exact=True).click()
             expect(page.locator('.report-result').get_by_text('Aluno Selecionado',exact=True)).to_be_visible()
@@ -168,17 +177,24 @@ process_one()
             csv=Path(download.value.path()).read_text(encoding='utf-8-sig')
             assert 'Aluno Selecionado' in csv and 'Aluno Excluído' not in csv
             checks.append('Relatório mensal consultado e exportado em PDF/CSV, com a escola e o recorte corretos.')
+            page.get_by_label('Período',exact=True).select_option('year')
+            for download in ('Baixar PDF','Exportar CSV'):
+                expect(page.get_by_role('button',name=download,exact=True)).to_be_disabled()
+            page.get_by_label('Período',exact=True).select_option('month')
+            for download in ('Baixar PDF','Exportar CSV'):
+                expect(page.get_by_role('button',name=download,exact=True)).to_be_enabled()
+            checks.append('Trocar o período bloqueia as exportações até restaurar os filtros ou gerar a nova consulta.')
             page.set_viewport_size({'width':390,'height':844})
             page.screenshot(path=str(OUT/'03-relatorios-mobile.png'),full_page=True)
             assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
-            for width in (320, 390, 700):
+            for width in (320, 390, 700, 768):
                 page.set_viewport_size({'width':width,'height':844})
                 records = page.locator('.report-records')
                 assert records.evaluate('el=>el.scrollWidth <= el.clientWidth+1')
                 name = records.locator('td[data-label="Aluno"]').first
                 expect(name).to_have_text('Aluno Selecionado')
                 assert name.evaluate("el=>getComputedStyle(el, '::before').content") == '"Aluno"'
-            checks.append('Colunas com rótulos de leitura em 320, 390 e 700 px, sem rolagem lateral na listagem.')
+            checks.append('Colunas com rótulos de leitura em 320, 390, 700 e 768 px, sem rolagem lateral na listagem.')
             assert not errors,errors
             browser.close()
     (OUT/'result.json').write_text(json.dumps({'status':'passed','checks':checks,'page_errors':errors},ensure_ascii=False,indent=2))

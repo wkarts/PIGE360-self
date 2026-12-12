@@ -67,7 +67,7 @@ with sync_playwright() as pw:
         )
 
     def session(browser, path, email, mobile=False):
-        page = browser.new_page(viewport=dict(width=390 if mobile else 1366, height=844))
+        page = browser.new_page(viewport=dict(width=390 if mobile else 1366, height=844), locale="pt-BR")
         page.on("pageerror", lambda e: print("pageerror", e, flush=True))
         page.on(
             "response",
@@ -107,12 +107,18 @@ with sync_playwright() as pw:
     pg.get_by_role("combobox", name="Aluno", exact=True).select_option(child["id"])
     pg.get_by_label("Vencimento", exact=True).fill("2027-01-10")
     pg.get_by_label("Competência", exact=True).fill("2027-01-01")
+    # A validação leva à seção do primeiro campo inválido sem apagar os valores.
+    pg.get_by_role("dialog").get_by_role("button", name="Registrar título").click()
+    expect(pg.get_by_label("Descrição do item", exact=True)).to_be_focused()
+    expect(pg.get_by_role("dialog").get_by_role("button", name="Itens e valores", exact=True)).to_have_attribute("aria-current", "step")
     pg.get_by_label("Descrição do item", exact=True).fill("Serviço escolar")
     pg.get_by_label("Preço unitário (R$)", exact=True).fill("75.50")
     if args.screenshots:
+        pg.get_by_role("dialog").get_by_role("button", name="Lançamento", exact=True).click()
         pg.get_by_role("dialog", name="Novo recebível").get_by_label("Descrição", exact=True).focus()
         pg.screenshot(path=args.screenshots / "recebivel-modal.png", animations="disabled")
     pg.get_by_role("dialog", name="Novo recebível").get_by_role("button", name="Registrar título").click()
+    expect(pg.get_by_role("dialog")).to_have_count(0)
     expect(pg.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
     table = pg.get_by_role("table", name="Contas a receber", exact=True)
     expect(table.get_by_role("columnheader", name="Saldo a receber")).to_be_visible()
@@ -146,6 +152,25 @@ with sync_playwright() as pw:
                   "Conciliação", "Relatórios financeiros", "Configurações financeiras", "Cobranças"):
         menu.get_by_role("link", name=title, exact=True).click()
         expect(pg.get_by_role("heading", name=title, level=1, exact=True)).to_be_visible()
+        if title == "Relatórios financeiros":
+            pg.get_by_role("combobox", name="Relatório", exact=True).select_option("receber")
+            results = pg.get_by_role("region", name="Resultados do relatório")
+            expect(results.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+            expect(results.get_by_text("10/01/2027", exact=True)).to_be_visible()
+            expect(results.get_by_text("Total geral", exact=True)).to_be_visible()
+            expect(results.get_by_role("status")).to_contain_text("1 registro · Página 1 de 1")
+            expect(results.get_by_text("R$ 75,50", exact=True).first).to_be_visible()
+            export = pg.get_by_role("button", name="Exportar CSV", exact=True)
+            expect(export).to_be_enabled()
+            pg.get_by_label("De", exact=True).fill("2027-02-01")
+            expect(export).to_be_disabled()
+            pg.get_by_role("button", name="Aplicar filtros").click()
+            expect(results).to_have_count(0)
+            pg.get_by_role("button", name="Limpar filtros").click()
+            expect(export).to_be_enabled()
+            expect(results.get_by_text("Mensalidade do navegador", exact=True)).to_be_visible()
+            if args.screenshots:
+                pg.screenshot(path=args.screenshots / "financeiro-relatorio.png", animations="disabled")
     expect(pg.get_by_role("heading", name="Cobranças e recebimentos")).to_be_visible()
     # A deferred statement must not let an older account populate the table or form options.
     account_a = account(api, "Conta fictícia A")
@@ -255,14 +280,15 @@ with sync_playwright() as pw:
     pg.get_by_role("button", name="Montar lista", exact=True).click()
     pg.get_by_label("Descrição", exact=True).fill("Lista de conferência fictícia")
     pg.get_by_role("combobox", name="Ano letivo", exact=True).select_option(catalog["year"]["id"])
-    pg.get_by_label("Lista por", exact=True).select_option("Aluno")
+    pg.get_by_role("dialog").get_by_label("Lista por", exact=True).select_option("Aluno")
     expect(pg.get_by_role("combobox", name="Turma", exact=True)).to_have_count(0)
     pg.get_by_role("combobox", name="Aluno", exact=True).select_option(child["id"])
     pg.get_by_label("Período", exact=True).fill("Primeiro período")
+    pg.get_by_role("dialog").get_by_role("button", name="Materiais", exact=True).click()
     pg.get_by_role("combobox", name="Produto", exact=True).select_option(label="Caderno escolar do navegador")
     pg.get_by_label("Quantidade", exact=True).fill("5")
     pg.get_by_role("dialog", name="Montar lista").get_by_role("button", name="Montar lista").click()
-    expect(pg.get_by_text("Lista de conferência fictícia", exact=True)).to_be_visible()
+    expect(pg.get_by_role("table",name="Listas escolares").get_by_text("Lista de conferência fictícia", exact=True)).to_be_visible()
     ident = api.get("/operations/lists")[0]["id"]
     pg.get_by_role("button", name="Ver itens", exact=True).click()
     details = pg.get_by_role("dialog", name="Itens da lista")
@@ -337,6 +363,10 @@ with sync_playwright() as pw:
             if route=="stockReports":
                 # As guias do Gestor preservam o relatório selecionado ao alternar.
                 pg.get_by_role("combobox",name="Relatório",exact=True).select_option("saldos")
+            if route=="stockPlaces":
+                with pg.expect_download() as movement:
+                    pg.get_by_role("button", name="Exportar kardex · CSV", exact=True).click()
+                assert b"Lote did" in Path(movement.value.path()).read_bytes()
             table=pg.get_by_role("table",name=title,exact=True)
             expect(table.get_by_text(witness,exact=True).first).to_be_visible()
             q=pg.get_by_role("searchbox",name="Buscar registros",exact=True)
@@ -371,11 +401,43 @@ with sync_playwright() as pw:
                 sel.select_option("kardex")
                 expect(pg.get_by_role("table",name="Histórico do Kardex")).to_be_visible()
             assert pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), (route,width)
-            if args.screenshots and route in ("stockCount","supplyDesk"):
+            if args.screenshots:
                 pg.screenshot(path=args.screenshots/f"{route}-{width}.png",animations="disabled")
     final_stock=api.get("/operations/stock")
     assert len(final_stock["movements"])==2 and final_stock["balances"][0]["available"]==7000
     print("OK: 8 destinos em desktop e celular, origem individual preservada, contagem e atendimento sem baixa implícita.")
+    # A paginação consulta o servidor, volta à primeira página ao filtrar e preserva edições.
+    post(api, "product-import", items=[{"description": f"Material escolar {i:02d}"} for i in range(1, 33)])
+    pg.goto(base + "/#/products")
+    catalog_table = pg.get_by_role("table", name="Produtos e materiais", exact=True)
+    query = pg.get_by_role("searchbox", name="Buscar registros", exact=True)
+    query.fill("Material escolar")
+    query.press("Enter")
+    expect(catalog_table.locator("tbody tr")).to_have_count(30)
+    with pg.expect_request("**/products?offset=30&**"):
+        pg.get_by_role("button", name="Próxima", exact=True).click()
+    expect(catalog_table.locator("tbody tr")).to_have_count(2)
+    expect(catalog_table.get_by_text("Material escolar 32", exact=True)).to_be_visible()
+    expect(pg.get_by_role("button", name="Próxima", exact=True)).to_be_disabled()
+    query.fill("Caderno")
+    query.press("Enter")
+    expect(catalog_table.get_by_text("Caderno escolar do navegador", exact=True)).to_be_visible()
+    expect(pg.get_by_role("button", name="Anterior", exact=True)).to_be_disabled()
+    catalog_table.get_by_role("button", name="Editar", exact=True).click()
+    editor = pg.get_by_role("dialog", name="Editar produto")
+    expect(editor.get_by_role("navigation", name="Seções do cadastro")).to_be_visible()
+    if args.screenshots:
+        pg.screenshot(path=args.screenshots / "produto-modal-390.png", animations="disabled")
+    editor.get_by_label("Código interno").fill("CAD-001")
+    editor.get_by_role("button", name="Preços e venda", exact=True).click()
+    editor.get_by_label("Preço de venda (R$)").fill("9.95")
+    editor.get_by_role("button", name="Identificação", exact=True).click()
+    expect(editor.get_by_label("Código interno")).to_have_value("CAD-001")
+    editor.get_by_role("button", name="Salvar produto").click()
+    expect(editor).to_have_count(0)
+    expect(catalog_table.get_by_text("CAD-001", exact=True)).to_be_visible()
+    assert api.get("/operations/products?q=CAD-001")[0]["specs"]["price"] == 995
+    print("OK: página remota de 30 itens, filtros, validação entre seções, edição móvel e consulta financeira.")
     fam.close()
     mgr.close()
 server.should_exit = True

@@ -1,0 +1,233 @@
+/* Usar a área disponível entre a navegação e a borda da aba de trabalho. */
+:is(.settings-panel, .integration-assistant, [id^="email-panel-"]) {
+  min-width: 0;
+  container: settings / inline-size;
+  overflow-wrap: anywhere;
+}
+:is(.settings-panel, .integration-assistant, [id^="email-panel-"]) :is(.x-card, .admin-card, .censo-panel, .censo-header),
+.integration-assistant.panel {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  min-width: 0;
+}
+:is(.settings-panel, .integration-assistant, [id^="email-panel-"]) :is(.x-heading, .admin-heading, .actions, .censo-heading) {
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+:is(.settings-panel, .integration-assistant, [id^="email-panel-"]) .x-heading { margin-bottom: 10px }
+:is(.settings-panel, [id^="email-panel-"]) .x-heading > div:first-child { flex: 1 1 18rem }
+:is(.settings-panel, .integration-assistant, [id^="email-panel-"]) h2 { margin: 0; font-size: 1.08rem; line-height: 1.35 }
+:is(.settings-panel, .integration-assistant, [id^="email-panel-"]) h3 { margin: 0; font-size: .98rem; line-height: 1.4 }
+:is(.settings-panel, .integration-assistant, [id^="email-panel-"]) :is(p, .empty-state) { font-size: .85rem; line-height: 1.5; margin-block: 6px }
+:is(.settings-panel, [id^="email-panel-"]) .empty-state { padding: 16px }
+:is(.settings-panel, [id^="email-panel-"]) :is(.x-grid, .x-form, .asaas-fields, .censo-fields) { gap: 12px; min-width: 0 }
+:is(.settings-panel, [id^="email-panel-"]) :is(.x-form, .x-grid, .asaas-fields, .censo-fields, .contract-certificate-form) label {
+  font-size: .84rem;
+  gap: 5px;
+  min-width: 0;
+}
+:is(.settings-panel, [id^="email-panel-"]) :is(input, select, textarea) { min-width: 0; max-width: 100% }
+:is(.settings-panel, [id^="email-panel-"]) :is(input[type="file"], select) { width: 100% }
+:is(.settings-panel, [id^="email-panel-"]) :is(input[type="checkbox"], input[type="radio"]) { flex-shrink: 0 }
+:is(.settings-panel, [id^="email-panel-"]) .x-card details { padding: 0 10px; margin-block: 8px }
+:is(.settings-panel, [id^="email-panel-"]) .x-card details:last-child { margin-bottom: 0 }
+:is(.settings-panel, [id^="email-panel-"]) .x-card details[open] { padding-bottom: 10px }
+:is(.settings-panel, [id^="email-panel-"]) .x-card details[open] > summary { margin-bottom: 6px }
+:is(.settings-panel, [id^="email-panel-"]) summary { cursor: pointer; padding-block: 8px; font-size: .85rem; min-height: 36px; font-weight: 600 }
+:is(.settings-panel, [id^="email-panel-"]) details[open] > summary { color: var(--primary) }
+@media (pointer: fine) and (min-width: 761px) {
+  :is(.settings-panel, [id^="email-panel-"]) :is(.btn, .censo-tabs button, .censo-segment button) { min-height: 36px; padding: 7px 12px; font-size: .83rem }
+  :is(.settings-panel, [id^="email-panel-"]) :is(select, input:not([type="checkbox"]):not([type="radio"])) {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: .85rem;
+  }
+  .settings-panel .x-card input[type="file"] { padding: 4px; line-height: 1.25 }
+  .settings-panel .x-card input[type="file"]::file-selector-button { padding: 4px 8px; min-height: 28px }
+}
+
+/* Consulta de operações e eventos */
+.admin-console fieldset, .admin-console :is(.admin-grid, .admin-metrics), .educacenso-controls { gap: 12px }
+.admin-console .admin-heading p { margin-bottom: 0 }
+.admin-console .admin-health { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px }
+.admin-console .admin-metrics article { padding: 12px 14px; gap: 3px }
+.admin-console .admin-metrics strong { font-size: 1rem }
+.admin-console .admin-service-list { margin: 4px 0 }
+.admin-console .admin-service-list li { padding: 8px 0; gap: 8px; min-width: 0 }
+.admin-console .admin-service-list small { margin-top: 2px }
+.admin-console .admin-service-list .admin-badge { flex: none; max-width: 46% }
+.admin-console .admin-filter-panel.panel { padding-block: 8px }
+.admin-console .admin-filter { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px 14px; margin: 8px 0 }
+.admin-console .admin-filter label { gap: 4px; font-size: .82rem }
+.admin-console .admin-filter-extra { grid-column: 1 / -2 }
+.admin-console .admin-filter-extra .admin-filter { grid-template-columns: repeat(2,minmax(0,1fr)) }
+.admin-console .admin-filter-submit { grid-column: -2 / -1; align-self: end; gap: 6px }
+.admin-console .admin-filter-submit .btn { flex: 1 1 auto; padding-inline: 8px }
+.admin-console .admin-result-summary { margin: 10px 0; padding: 10px 0; gap: 6px 18px }
+.admin-console .admin-result-summary span:first-child { font-weight: 600 }
+.admin-console h3[tabindex="-1"] { scroll-margin-top: 18px }
+.admin-console .admin-empty { padding: 18px 8px }
+.admin-console .pagination { margin-top: 10px; padding-block: 4px }
+.admin-console .admin-help { margin-top: 0 }
+.admin-console .admin-event-detail { padding: 12px }
+:is(.admin-console, [id^="email-panel-"]) table.admin-records {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+  font-size: .84rem;
+}
+.admin-records :is(th,td) { padding: 10px; white-space: normal; overflow-wrap: anywhere; text-align: start; vertical-align: middle }
+.admin-records th { background: var(--surface-subtle, #f5f7f9); color: var(--muted); font-size: .78rem }
+.admin-records th:last-child { width: 28%; text-align: end }
+.admin-events-table th:first-child { width: 30% }
+.admin-events-table th:nth-child(2) { width: 15% }
+.admin-events-table th:nth-child(3) { width: 13% }
+.admin-events-table th:last-child { width: 23% }
+.admin-records small { display: block; margin-top: 3px; color: var(--muted) }
+.admin-records td { border-bottom: 1px solid var(--border) }
+.admin-records .actions { justify-content: flex-end; white-space: normal }
+.admin-records tr.admin-expanded td { background: var(--surface-subtle, #f5f7f9); border-bottom: none }
+.admin-records .admin-details-row td { padding: 0 }
+.admin-records time { font-variant-numeric: tabular-nums }
+.notification-settings .admin-records th:last-child { text-align: start }
+@container settings (max-width: 980px) {
+  .admin-console .admin-filter { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .admin-console .admin-filter-extra { grid-column: 1/-1 }
+  .admin-console .admin-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+@container settings (max-width: 780px) {
+  .admin-console .admin-grid { grid-template-columns: minmax(0,1fr) }
+  .admin-records, .admin-records tbody, .admin-records tr { display: block }
+  .admin-records thead { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+  .admin-records tbody { border-block-start: 1px solid var(--border); padding: 8px 0 }
+  .admin-records td[data-label] { display: grid; grid-template-columns: minmax(78px, 30%) minmax(0,1fr); border: 0; gap: 3px 8px; padding: 4px 0; justify-items: start }
+  .admin-records td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .79rem; grid-row: 1 / span 4 }
+  .admin-records td[data-label] br { display: none }
+  .admin-records td[data-label="Ações"], .admin-records td[colspan] { display: block }
+  .admin-records td[data-label="Ações"]::before { content: none }
+  .admin-records td .actions { justify-content: start }
+  .admin-records td .actions .btn { flex: 1 1 auto; white-space: normal }
+  .admin-records td .badge { white-space: normal }
+}
+@container settings (max-width: 530px) {
+  .admin-console :is(.admin-filter, .admin-filter-extra .admin-filter, .admin-detail-grid) { grid-template-columns: minmax(0,1fr) }
+  .admin-console .admin-heading > .actions { width: 100% }
+  .admin-console .admin-heading > .actions > * { flex: 1 1 auto }
+  .admin-console .admin-heading .health-auto { flex-basis: 100% }
+}
+
+/* Etapas da importação e manutenção global separadas por finalidade */
+.import-workspace, .import-pair, .certificate-settings, .asaas-settings {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0,1fr);
+}
+.import-pair, .certificate-settings, .asaas-settings {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,25rem),1fr));
+  align-items: start;
+}
+.import-workspace .import-grants p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 8px; gap: 6px }
+.import-workspace .import-steps { margin: 0; gap: 8px }
+.import-workspace .import-steps li { padding: 6px 0 }
+.import-workspace .import-destination { margin: 0; padding: 8px 12px; gap: 2px; min-width: 0 }
+.import-workspace .import-destination strong { font-size: .9rem }
+.import-workspace .report-generate-row { margin-top: 12px; padding-top: 12px; gap: 8px }
+.import-workspace .x-charge { margin: 10px 0 0; padding: 10px; overflow-wrap: anywhere }
+.import-workspace .import-category .import-check { padding: 12px }
+.import-workspace .import-pair .x-form { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px }
+.import-workspace .import-pair :is(label, input, select) { display: block; width: 100% }
+.import-workspace .import-pair :is(input, select) { margin-top: 4px }
+.import-workspace .import-pair .x-line { flex-wrap: wrap; gap: 8px }
+.import-workspace .import-pair .mono { white-space: normal }
+.import-workspace .import-pair .btn { max-width: 100%; white-space: normal }
+
+/* Credenciais e avisos */
+.certificate-settings .contract-certificate-form, .certificate-settings .contract-certificate-metadata {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.certificate-settings .contract-certificate-form { align-items: end }
+.certificate-settings .contract-certificate-metadata details { grid-column: 1/-1 }
+.certificate-settings .contract-certificate-form .actions { padding-top: 8px }
+.certificate-settings .certificate-alerts .contract-certificate-form { grid-template-columns: minmax(0,1fr) }
+.certificate-settings .certificate-alerts .checkbox-field { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0 }
+.certificate-settings .certificate-alerts .btn { margin-top: 8px }
+
+/* Preferências de e-mail e assistente */
+.integration-settings [id^="email-panel-"], .integration-settings .mailcow-page { gap: 12px }
+.integration-settings .notification-settings .x-form { background: var(--surface-subtle,#f5f7f9); border-radius: 10px; padding: 14px; margin: 12px 0 }
+.integration-settings .notification-settings .portal-fieldset { display: grid; gap: 10px }
+.integration-settings .notification-settings legend { font-weight: 600; margin-bottom: 8px }
+.integration-settings .notification-settings .x-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); align-items: end }
+.integration-settings .notification-settings .x-check { min-height: 38px; align-items: center }
+@container settings (min-width: 840px) {
+  .integration-settings .notification-settings .x-grid { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
+@media (pointer: coarse) {
+  .integration-assistant.panel .argws-settings :is(button,input:not([type="checkbox"]),select),
+  :is(.settings-panel, [id^="email-panel-"]) summary { min-height: 44px }
+}
+.integration-settings .notification-settings .portal-fieldset > label { max-width: 33rem }
+.integration-settings :is(.notification-settings, .mailcow-page) .table-wrap { overflow: auto; min-width: 0; border: 0; margin: 0 }
+.integration-settings #email-panel-webmail { grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); align-items: start }
+.integration-settings .webmail-default .actions { align-items: end }
+.integration-settings .webmail-default .actions label { flex: 1 1 14rem; min-width: 0 }
+.integration-settings :is(.webmail-default, .webmail-preferences) label { display: grid; gap: 5px; min-width: 0 }
+.integration-assistant.panel { gap: 8px }
+.integration-assistant.panel .x-heading { margin-bottom: 0 }
+.integration-assistant.panel .x-heading .eyebrow { margin-top: 0 }
+.integration-assistant.panel .argws-settings { gap: 10px 16px; border-top: 1px solid var(--border); padding-top: 12px; font-size: .87rem }
+.integration-assistant.panel .argws-settings .argws-check { grid-column: auto; gap: 8px }
+@container settings (max-width: 759px) {
+  .integration-assistant.panel .argws-settings .argws-check:has([name="enabled"]) { grid-column: 1/-1 }
+}
+.integration-assistant.panel .argws-settings .argws-model-catalog {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: end;
+  gap: 8px;
+  background: var(--surface-subtle, #f5f7f9);
+  border-radius: 10px;
+  margin: 0;
+}
+.integration-assistant.panel .argws-settings :is(input:not([type="checkbox"]),select) { min-width: 0; padding: 8px 10px; min-height: 38px }
+.integration-assistant.panel .argws-settings .argws-note { font-size: .8rem }
+.integration-assistant.panel .argws-settings button { min-height: 38px }
+@container settings (min-width: 760px) {
+  .integration-assistant.panel .argws-settings { grid-template-columns: repeat(6,minmax(0,1fr)); align-items: center }
+  .integration-assistant.panel .argws-settings > label,
+  .integration-assistant.panel .argws-settings > label.argws-check:has(input) { grid-column: span 2 }
+  .integration-assistant.panel .argws-settings > label:has(select) { grid-column: span 3 }
+}
+.integration-assistant.panel .argws-settings .btn-primary { background: var(--primary); color: white; border-color: var(--primary) }
+.integration-assistant.panel .integration-assistant-actions { padding-top: 10px; border-top: 1px solid var(--border) }
+.asaas-settings .x-form { margin-top: 12px }
+.asaas-settings .x-form details { padding: 0; border-bottom: 1px solid var(--border) }
+.asaas-settings .asaas-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); margin-block: 8px }
+.asaas-settings .asaas-fields label.x-check { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px }
+.educacenso-workspace .censo-selection > .censo-actions { justify-content: flex-end; margin-bottom: 0; border-top: 1px solid var(--border); padding-top: 12px }
+.educacenso-workspace .censo-students > li { padding: 12px }
+.educacenso-workspace .censo-students .censo-data { margin-block: 8px; font-size: .86rem }
+.educacenso-workspace .censo-records li { gap: 8px; flex-wrap: wrap }
+@container settings (max-width: 560px) {
+  :is(.settings-panel, [id^="email-panel-"]) :is(.x-card, .admin-card, .censo-panel, .censo-header) { padding: 12px }
+  :is(.settings-panel, [id^="email-panel-"]) :is(.x-grid, .import-selection),
+  .integration-assistant.panel .argws-settings, .integration-assistant.panel .argws-settings .argws-model-catalog { grid-template-columns: minmax(0,1fr) }
+  :is(.settings-panel, [id^="email-panel-"]) .btn { max-width: 100%; white-space: normal }
+  :is(.settings-panel, [id^="email-panel-"]) .x-heading > .actions { flex: 1 1 100% }
+  .import-workspace .import-steps { gap: 4px }
+  .import-workspace .import-steps li { flex-basis: 100%; padding: 4px 0 }
+  .import-workspace .report-generate-row { flex-direction: column; align-items: stretch }
+  .educacenso-workspace .censo-header { flex-direction: column; align-items: stretch }
+  .educacenso-workspace .censo-header > label { flex: auto }
+  .educacenso-workspace .censo-selection > .censo-actions .btn { flex: 1 }
+}

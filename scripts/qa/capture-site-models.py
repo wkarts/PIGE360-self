@@ -5,6 +5,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from io import BytesIO
 import json
+import os
 from PIL import Image
 from pathlib import Path
 import subprocess
@@ -82,7 +83,7 @@ def main():
         subprocess.run([sys.executable,str(ROOT/'scripts/qa/render-site-models.py'),str(fixtures)],check=True)
         manifest=json.loads((fixtures/'manifest.json').read_text())
         with sync_playwright() as pw:
-            browser=pw.chromium.launch()
+            browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
             try:
                 for model in manifest:
                     theme=model['theme'];server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(fixtures/theme)))
@@ -119,6 +120,11 @@ def main():
                                             assert page.request.get(base+href.split('#')[0]).status==200,(theme,route['slug'],href)
                                         elif href.startswith('#'):
                                             assert page.locator('[id="'+href[1:]+'"]').count()==1,(theme,route['slug'],href)
+                                    if width<761:page.locator('.mobile-menu summary').click()
+                                    page.locator(f'{nav} a[href="/"]').click()
+                                    page.wait_for_url(base+'/')
+                                    assert page.locator('h1').inner_text()==model['routes'][0]['title']
+                                    assert page.locator(f'{nav} a[aria-current="page"]').get_attribute('href')=='/'
                             assert not errors,errors
                             page.close()
                     finally:server.shutdown();server.server_close();thread.join()

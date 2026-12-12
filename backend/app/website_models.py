@@ -103,6 +103,34 @@ def special_model(key):
     return entry
 
 
+def magazine_model():
+    """An editable cover story, school services and two live publication columns."""
+    entry = family_services_model()
+    entry.update(id='revista', name='Revista escolar',
+                 description='Capa fotográfica, campanha de matrícula, serviços, notícias e agenda.')
+    site = entry['website']
+    site.update(headline='A primeira volta do robô',
+                introduction='Da ideia ao primeiro movimento, uma turma descobre como dar vida a um carrinho com motores, fios e algumas linhas de código.',
+                notice='Quer conhecer a escola? Agende uma visita com a secretaria.')
+    layout = site['design']
+    layout.update(direction='revista', eyebrow='Projeto em destaque', hero_image=image('lab'),
+                  primary_action=link('Conheça o projeto', '/ensino'),
+                  secondary_action=link('Agendar uma visita', '/contato'),
+                  sections=[
+                      section('noticias', 'news', 'Notícias da escola', action=link('Todas as notícias', '/noticias')),
+                      section('agenda', 'agenda', 'Agenda', action=link('Ver agenda', '/agenda'))])
+    for page in layout['pages']:
+        page['model_origin'] = 'revista:' + page['slug']
+        if page['slug'] == 'ensino':
+            page.update(title='Robótica em sala de aula',
+                        introduction='Como fazer um carrinho dar a volta na pista? A pergunta reuniu matemática, programação e trabalho em equipe.',
+                        sections=[section('oficina', 'split', 'Do desenho à pista',
+                                          'Em pequenos grupos, a turma desenhou o percurso e montou o circuito. Para fazer cada curva, foi preciso ajustar a velocidade das rodas e testar de novo.',
+                                          photo='lab', action=link('Conheça a escola', '/escola'))])
+    layout['menu'][1] = link('Projetos', '/ensino')
+    return entry
+
+
 def catalog():
     visit=section('visita','cta','Venha sentir a nossa escola.','Conheça os espaços, a equipe e nosso jeito de aprender.',eyebrow='O próximo passo pode ser uma conversa',action=link('Agendar visita','#contato'))
     horizon=[section('pilares','cards','',layout='pillars',items=[item('Aprendizagem com sentido','Projetos conectados ao mundo.',label=''),item('Olhar para cada estudante','Acompanhamento próximo e humano.',label=''),item('Família presente','Diálogo que fortalece a jornada.',label='')]),
@@ -164,7 +192,7 @@ def catalog():
                 'website':{'theme':theme,'headline':headline,'introduction':intro,'about':'','notice':'','design':design(theme,sections,hero,gallery,direction=key)}}
         preset['website']=multipage_website(preset['website'])
         result['items'].append(preset)
-    result['items'].extend([special_model('praca'), special_model('caderno')])
+    result['items'].extend([special_model('praca'), special_model('caderno'), magazine_model()])
     return result
 
 

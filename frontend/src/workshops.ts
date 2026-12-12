@@ -29,6 +29,13 @@ namespace PigeWorkshops {
     workshopAgenda: {label:'Agenda e presença', tab:'agenda', kinds:[]},
   };
   type ManagerView = keyof typeof managerViews;
+  // As guias são montadas separadamente. Um atalho é entregue apenas à guia ativa da mesma escola.
+  const catalogShortcut = Vue.reactive({schoolId:'', kind:'', serial:0});
+  const formSteps: Record<string,string[]> = {
+    groups: ['Dados da turma','Horários e dias','Exceções e vagas'],
+    offers: ['Dados da oferta','Turmas e escolhas','Participantes','Valores e cobrança','Reserva e termo'],
+    campaigns: ['Dados da campanha','Ofertas','Divulgação'],
+  };
   const offerFormats: Record<string,string> = {oficina:'Oficina avulsa',combo:'Combo de turmas',adicional:'Atividade adicional',diária:'Diária'};
   interface CatalogSection { create:string; guidance:string; empty:string; columns:[string,string]; requires?:string }
   const sections: Record<string,CatalogSection> = {
@@ -125,6 +132,8 @@ namespace PigeWorkshops {
       const state = Vue.reactive({
         tab: admin ? view.tab : teacher ? 'agenda' : 'family',
         kind: catalogKinds[0] || 'activities',
+        page: 1,
+        step: 0,
         catalogQuery: '',
         catalogFacet: '', recordQuery: '', agendaQuery: '', appliedFilters: false,
         returnKind: '',
@@ -135,6 +144,8 @@ namespace PigeWorkshops {
         request: null as Row | null,
         agenda: [] as Row[],
         roster: [] as Row[],
+        rosterQuery: '',
+        savedMarks: {} as Record<string,string>,
         permissions: [] as string[],
         crm: '',
         busy: false,
@@ -191,12 +202,18 @@ namespace PigeWorkshops {
       const names: Record<string,string> = {activities:'atividade',types:'tipo de atividade',programs:'programa',spaces:'espaço',groups:'turma',offers:'oferta',campaigns:'campanha'};
       const operations: Record<string,string> = {detail:'Detalhes da inscrição',decline:'Indeferir solicitação',history:'Histórico da inscrição',decision:'Analisar inscrição',transfer:'Trocar turma',invoice:'Faturar pelo CRM',condition:'Condição especial',settlement:'Registrar acerto financeiro','approve-billing':'Autorizar cobrança posterior'};
       function dialogTitle(): string {
+        if(admin && state.lesson)return 'Chamada · '+state.lesson.name+' · '+dayLabel(state.lesson.day);
+        if(state.preview)return 'Prévia · '+state.preview.name;
         if(state.orderOpen)return 'Nova inscrição';
         if(state.form)return (state.editId?'Editar ':'Cadastrar ')+names[state.kind];
         if(state.instructorGroup)return 'Instrutores · '+(list('groups').find(row=>row.id===state.instructorGroup)?.name || 'Turma');
         return operations[state.action] || '';
       }
       let initialDialog = '';
+      const steps = Vue.computed(() => state.form ? formSteps[state.kind] || [] : []);
+      const closeOnlyFooter = Vue.computed(() => !!state.preview || !!state.lesson || ['detail','history'].includes(state.action));
+      const markValue = (row:Row) => JSON.stringify([row.mark,row.arrived,row.departed,row.note]);
+      const markDirty = (row:Row) => markValue(row)!==state.savedMarks[row.registration_id];
       function dialogValues(): string {
         if(state.orderOpen)return JSON.stringify([state.campaignId,state.offerId,state.external,state.studentId,state.guardianId,state.studentSearch,state.person,state.selected,state.day,state.accepted]);
         if(state.form)return JSON.stringify([state.form, state.priceText]);
@@ -206,6 +223,8 @@ namespace PigeWorkshops {
           state.condition,state.conditionFrom,state.conditionUntil,state.conditionAmount,state.settlementRef]);
       }
       function dialogDirty(): boolean {
+        if(state.preview)return false;
+        if(state.lesson)return admin && state.roster.some(markDirty);
         return admin && Boolean(dialogTitle()) && dialogValues()!==initialDialog;
       }
       async function closeDialog(): Promise<void> {
@@ -213,24 +232,38 @@ namespace PigeWorkshops {
         if(dialogDirty() && !await PigeDialogs.confirmDiscard())return;
         if(ctrl.signal.aborted || state.busy)return;
         state.orderOpen=false;
+        state.lesson=null;
+        state.roster=[];
+        state.savedMarks={};
+        state.preview=null;
         state.form=null;
         returnToCatalog();
         state.instructorGroup='';
         state.action='';
         state.error=state.notice='';
       }
+      function changeStep(step:number,event:Event):void {
+        state.step=step;
+        const nav=event.currentTarget as HTMLElement;
+        nav.closest('.modal-workspace')?.querySelector('.modal-body')?.scrollTo(0,0);
+        nav.scrollIntoView({block:'nearest',inline:'nearest'});
+      }
       function revealInvalid(event:Event):void {
-        // A required field in a collapsed optional section must still be reachable on submit.
-        if(event.target instanceof HTMLElement) {
-          const section = event.target.closest('details.workshops-options');
-          if(section instanceof HTMLDetailsElement)section.open = true;
-        }
+        // As demais seções continuam no formulário para participar da validação nativa.
+        const field=event.target;
+        if(!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement))return;
+        if(field.form?.querySelector('input:invalid,select:invalid,textarea:invalid')!==field)return;
+        const section=field.closest<HTMLElement>('[data-workshop-step]');
+        if(!section || Number(section.dataset.workshopStep)===state.step)return;
+        state.step=Number(section.dataset.workshopStep);
+        void Vue.nextTick(()=>{ if(field.isConnected)field.reportValidity(); });
       }
       async function submitDialog(): Promise<void> {
+        if(closeOnlyFooter.value)return;
         if(state.orderOpen){ if(state.confirmReview) await submit(); else review(); }
         else if(state.form)await save();
         else if(state.instructorGroup)await saveAssignment();
-        else if(state.action && state.action!=='history')await execute();
+        else if(state.action)await execute();
       }
       const ctrl = new AbortController();
       Vue.onUnmounted(() => ctrl.abort());
@@ -246,10 +279,27 @@ namespace PigeWorkshops {
         return k && !list(k).length ? k : '';
       }
       async function visitCatalog(kind:string) {
-        if (state.busy || !sections[kind]) return;
+        if (state.busy || dialogTitle() || !sections[kind]) return;
         if(catalogKinds.includes(kind)) selectKind(kind);
-        else await props.navigate?.(managerViews.workshopOffers.kinds.some(key=>key===kind) ? 'workshopOffers' : 'workshops');
+        else if(props.navigate){
+          await props.navigate(managerViews.workshopOffers.kinds.includes(kind) ? 'workshopOffers' : 'workshops');
+          await Vue.nextTick();
+          catalogShortcut.schoolId=props.schoolId;
+          catalogShortcut.kind=kind;
+          catalogShortcut.serial++;
+        }
       }
+      let requestedKind='';
+      Vue.watch(()=>[catalogShortcut.serial,props.managerActive,state.busy] as const,([request,active,busy],[previous])=>{
+        if(!admin || !active || dialogTitle()){ requestedKind=''; return; }
+        if(request!==previous && catalogShortcut.schoolId===props.schoolId && catalogKinds.includes(catalogShortcut.kind))
+          requestedKind=catalogShortcut.kind;
+        if(requestedKind && !busy){
+          selectKind(requestedKind);
+          resetCatalogSearch();
+          requestedKind='';
+        }
+      });
       function newPrerequisite() {
         const next = prerequisite();
         if (state.busy || !can('workshops.manage') || !next) return;
@@ -372,14 +422,9 @@ namespace PigeWorkshops {
         choices[target]?.focus();
       }
       async function loadAdmin() {
-        if(state.tab==='agenda') {
-          if(!state.permissions.length)await catalog();
-          await schedule(true);
-        }
-        else {
-          await catalog();
-          if(state.tab==='records') await records();
-        }
+        await catalog();
+        if(state.tab==='agenda')await schedule(true);
+        else if(state.tab==='records')await records();
       }
       Vue.onMounted(() => {
         void run(async () => {
@@ -407,6 +452,7 @@ namespace PigeWorkshops {
       });
       function edit(row?: Row) {
         state.error=state.notice='';
+        state.step=0;
         state.extraDate=state.exceptDate=state.limitDate='';
         state.limit=0;
         state.instructorGroup = '';
@@ -431,14 +477,24 @@ namespace PigeWorkshops {
         state.preview = null;
         state.instructorGroup = '';
       }
+      const dateAllowed=(day:string)=>!!day && day>=state.form!.starts && day<=state.form!.ends;
       function dateAdd(key: 'extra' | 'excluded') {
         const d = key === 'extra' ? state.extraDate : state.exceptDate;
         if (d && !state.form![key].includes(d)) state.form![key].push(d);
+        if(key==='extra')state.extraDate='';
+        else state.exceptDate='';
       }
+      const assignedGroups=Vue.computed(()=>new Set((state.form?.groups || []).flatMap((group:Row)=>group.groups)));
+      const choiceTaken=(id:string,current:Row)=>assignedGroups.value.has(id) && !current.groups.includes(id);
       async function save() {
         await run(async () => {
           const f = { ...state.form };
           if (state.kind === 'offers') {
+            const empty=f.groups.findIndex((choice:Row)=>!choice.groups.length);
+            if(empty!==-1){
+              state.step=1;
+              throw new Error('Selecione pelo menos uma turma no grupo de escolha '+(empty+1)+'.');
+            }
             f.price = state.priceText === '' ? null : Math.round(Number(state.priceText) * 100);
             if (f.kind === 'diária') f.frequency = 'por data';
             for (const key of ['age_min', 'age_max', 'age_date', 'hold_minutes'])
@@ -491,6 +547,8 @@ namespace PigeWorkshops {
               encodeURIComponent(state.personSearch),
           );
           state.people = r.items;
+          if(!state.people.some(p=>p.id===state.assignment.person_id))state.assignment.person_id='';
+          if(!state.people.length)state.notice='Nenhuma pessoa encontrada. Confira o nome e tente novamente.';
         });
       }
       async function saveAssignment() {
@@ -542,6 +600,11 @@ namespace PigeWorkshops {
             school + '/students?status=active&q=' + encodeURIComponent(state.studentSearch),
           );
           state.students = data.items;
+          if(!state.students.some(s=>s.id===state.studentId)){
+            state.studentId=state.guardianId='';
+            state.guardians=[];
+          }
+          if(!state.students.length)state.notice='Nenhum aluno ativo encontrado. Confira a busca.';
         });
       }
       async function studentChanged() {
@@ -641,8 +704,18 @@ namespace PigeWorkshops {
         const q=admin?normalize(state.agendaQuery):'';
         return state.agenda.filter(a=>matches(q,[a.name,groupActivity(a.group_id),a.location,...a.instructors]));
       });
+      const rosterRows=Vue.computed(()=>state.roster.filter(r=>matches(normalize(state.rosterQuery),[r.name])));
+      const resultRows=Vue.computed(()=>state.tab==='records' ? filteredRegs.value : state.tab==='agenda' ? visibleAgenda.value : visibleRows.value);
+      const pageSize=30;
+      const pages=Vue.computed(()=>Math.max(1,Math.ceil(resultRows.value.length/pageSize)));
+      const pageRows=Vue.computed(()=>resultRows.value.slice((state.page-1)*pageSize,state.page*pageSize));
+      Vue.watch(()=>JSON.stringify([state.kind,state.catalogQuery,state.catalogFacet,state.recordQuery,state.pendingOnly,state.agendaQuery]),
+        ()=>{state.page=1;});
+      Vue.watch(()=>pages.value,(count)=>{state.page=Math.min(state.page,count);});
+      const hasFilters=Vue.computed(()=>state.recordQuery || state.pendingOnly || state.appliedFilters || Object.values(state.filter).some(Boolean));
+      const previewRow=Vue.computed(()=>byId.value.get(state.preview?.id));
       async function clearRecords() {
-        state.recordQuery='';state.pendingOnly=false;
+        state.recordQuery='';state.pendingOnly=false;state.page=1;
         for(const key of Object.keys(state.filter) as (keyof typeof state.filter)[])state.filter[key]='';
         await run(records);
       }
@@ -708,16 +781,32 @@ namespace PigeWorkshops {
       async function openLesson(lesson: Row) {
         await run(async () => {
           state.roster = await call<Row[]>(base + '/lessons/' + lesson.id);
+          state.savedMarks=Object.fromEntries(state.roster.map(r=>[r.registration_id,markValue(r)]));
+          state.rosterQuery='';
           state.lesson = lesson;
         });
       }
       async function saveMark(row: Row) {
+        if(!row.editable || !row.mark || (!teacher && !can('workshops.enroll')))return;
         await run(async () => {
           const { name, history, editable, ...input } = row;
-          const saved = await call(base + '/lessons/' + state.lesson!.id, 'PUT', input);
+          const lesson=state.lesson!;
+          const path=base+'/lessons/'+lesson.id;
+          const saved = await call(path, 'PUT', input);
+          if(!row.version && admin)lesson.marked++;
           row.version = saved.version;
-          state.roster = await call<Row[]>(base + '/lessons/' + state.lesson!.id);
+          state.savedMarks[row.registration_id]=markValue(row);
           state.notice = 'Chamada de ' + name + ' registrada.';
+          // Atualizar somente a linha salva mantém as edições em andamento dos demais alunos.
+          try {
+            const updated=(await call<Row[]>(path)).find(r=>r.registration_id===row.registration_id);
+            if(updated){
+              Object.assign(row,updated);
+              state.savedMarks[row.registration_id]=markValue(row);
+            }
+          } catch {
+            state.notice+=' Reabra a chamada para consultar o histórico atualizado.';
+          }
         });
       }
       async function uploadPoster(event: Event) {
@@ -753,6 +842,8 @@ namespace PigeWorkshops {
         teacher,
         guest,
         dialogTarget, dialogTitle, dialogDirty, closeDialog, submitDialog,
+        steps, changeStep, closeOnlyFooter, previewRow, rosterRows, markDirty, choiceTaken,
+        pageRows, pages, resultRows, hasFilters, groupActivity,
         uploadPoster,
         kinds,
         statuses,
@@ -763,7 +854,7 @@ namespace PigeWorkshops {
         workshopId, catalogKinds, workshopKeys,
         edit,
         sections, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
-        dateAdd,
+        dateAdd, dateAllowed,
         save,
         choice,
         publication,
@@ -785,8 +876,8 @@ namespace PigeWorkshops {
         saveMark,
         qr,
         receipt,
-        refreshRecords: () => run(records),
-        refreshAgenda: () => run(schedule),
+        refreshRecords: () => {state.page=1;return run(records);},
+        refreshAgenda: () => {state.page=1;return run(schedule);},
       };
     },
   };

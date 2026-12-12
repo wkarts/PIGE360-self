@@ -141,7 +141,7 @@ class CompleteModelRendererTests(unittest.TestCase):
                 self.assertIn('href="/a-escola"',doc)
                 self.assertIn('href="/contato"',doc)
                 self.assertIn('class="site-footer footer-compact"',doc)
-                self.assertIn('href="#topo">Voltar ao início',doc)
+                self.assertIn('href="/">Voltar ao início',doc)
 
     def test_contact_page_uses_institution_data_once_and_honest_empty_state(self):
         payload=data(composition_version=2)
