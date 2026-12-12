@@ -94,6 +94,14 @@ class AssetProxyTests(unittest.TestCase):
             with self.assertRaises(ValueError):website.fetch('/manifest.webmanifest')
         self.assertEqual(upstream.read_limit,2*1024*1024+1)
 
+    def test_canonical_routes_keep_campaign_query_and_resolve_root_or_page(self):
+        with patch.object(website, 'fetch', return_value=(b'{"html":"<h1>Site</h1>"}', 'application/json')) as fetch:
+            for initial, target in [('/index.html', '/'), ('/a-escola/', '/a-escola')]:
+                with urlopen(self.base + initial + '?origem=campanha') as response:
+                    self.assertEqual(response.geturl(), self.base + target + '?origem=campanha')
+                    self.assertEqual(response.status, 200)
+            self.assertTrue(fetch.call_args.args[0].endswith('page=a-escola'))
+
     def test_real_page_route_preserves_host_and_never_falls_back_after_page_404(self):
         calls=[]
         def fetch(path,limit=2*1024*1024,host=''):

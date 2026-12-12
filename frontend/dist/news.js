@@ -474,7 +474,7 @@ var PigeCommunity;
                 return; if (!await confirmWebsite('Remover este item do rascunho? A publicação atual não será alterada até você publicar.', 'Remover item', true))
                 return; if (items[index] !== target)
                 return; items.splice(index, 1); s.previewHtml = ''; }
-            async function loadSiteModels() { await run(async () => { const result = await transport('/schools/' + props.schoolId + '/website/models'); s.models = result.items; if (!selectedModel())
+            async function loadSiteModels() { await run(async () => { const result = await transport('/schools/' + props.schoolId + '/website/models'); s.models = [...result.items].sort((a, b) => Number(b.id === 'revista') - Number(a.id === 'revista')); if (!selectedModel())
                 s.modelChoice = ''; }); }
             function selectedModel() { return s.models.find(model => model.id === s.modelChoice); }
             function modelInput() { return JSON.stringify({ model_id: s.modelChoice, website: websitePayload() }); }
@@ -486,7 +486,7 @@ var PigeCommunity;
                 s.error = 'Carregue e escolha um modelo completo.';
                 return;
             } await runPreview(async (signal, current) => { clearModelPreview(); const input = modelInput(); const result = await transport('/schools/' + props.schoolId + '/website/preview-model', { method: 'POST', signal, body: input }); if (!current())
-                return; s.resolvedModel = result.website; s.modelPreviewInput = input; s.modelPreviewActive = true; s.previewHtml = result.html; s.notice = 'Prévia sem gravação: confira a página inicial curta, cada página interna e o mapa do menu antes de aplicar. Nenhum campo do seu rascunho foi alterado.'; }); }
+                return; s.resolvedModel = result.website; s.modelPreviewInput = input; s.modelPreviewActive = true; s.previewHtml = result.html; s.notice = 'Confira a capa, as páginas e o menu. Seu rascunho permanece inalterado.'; }); }
             async function previewPage(slug, model) {
                 if (model && !modelReady()) {
                     s.error = 'Gere novamente a prévia do modelo após editar o rascunho.';
@@ -531,6 +531,7 @@ var PigeCommunity;
                     click.preventDefault();
                     if (s.busy)
                         return;
+                    frameDoc.querySelector('details.mobile-menu[open]')?.removeAttribute('open');
                     if (href.startsWith('#')) {
                         frameDoc.getElementById(href.slice(1))?.scrollIntoView();
                         return;
@@ -542,8 +543,11 @@ var PigeCommunity;
                         return;
                     }
                     previewAnchor = match[2] || '';
-                    if ((match[1] || '') === s.modelPreviewPage && previewAnchor) {
-                        frameDoc.getElementById(previewAnchor)?.scrollIntoView();
+                    if ((match[1] || '') === s.modelPreviewPage) {
+                        if (previewAnchor)
+                            frameDoc.getElementById(previewAnchor)?.scrollIntoView();
+                        else
+                            frameDoc.defaultView?.scrollTo(0, 0);
                         previewAnchor = '';
                         return;
                     }
@@ -612,7 +616,17 @@ var PigeCommunity;
             function previewWebsite() { previewAnchor = ''; return previewPage(editingPage()?.slug || '', false); }
             async function unpublishWebsite() { if (!await confirmWebsite('Retirar o site do ar? O conteúdo será preservado em rascunho.', 'Retirar do ar', true))
                 return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/unpublish', { method: 'POST', body: JSON.stringify(websitePayload()) }); await loadWebsite(); s.notice = 'Site retirado da publicação. Rascunho preservado.'; }); }
-            async function search() { s.page = 1; await run(load); }
+            async function search() { if (s.busy)
+                return; s.page = 1; await run(load); }
+            async function clearFilters() {
+                if (s.busy)
+                    return;
+                s.q = '';
+                s.kind = '';
+                s.status = '';
+                s.upcoming = false;
+                await search();
+            }
             async function page(delta) { s.page += delta; await run(load); }
             function open(post) { s.selected = post; s.error = ''; }
             function editorStepSummary() { return editorSteps.find(step => step.id === s.editorStep)?.description || ''; }
@@ -714,7 +728,7 @@ var PigeCommunity;
             Vue.watch(() => s.busy, openRequestedSite);
             Vue.onMounted(() => { void run(async () => { if (!props.siteOnly)
                 await load(); await loadWebsite(); }).then(openRequestedSite); });
-            return { hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, markDemoReplaced, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
+            return { hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, previewPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, markDemoReplaced, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, clearFilters, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
         } };
 })(PigeCommunity || (PigeCommunity = {}));
 var PigeDialogs;

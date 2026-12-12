@@ -23,6 +23,7 @@ def options(
     q: str = "",
     year_id: str | None = None,
     limit: int = Query(50, ge=1, le=200),
+    selected_id: list[str] | None = Query(default=None, max_length=100),
 ):
     perms = permissions_for(user, db, school.id)
     if kind == "usuarios":
@@ -74,6 +75,11 @@ def options(
         fail(403, "Acesso não autorizado.")
     if q:
         query = query.where(label.icontains(q, autoescape=True))
+    # Resolva os vínculos do cadastro mesmo quando estiverem fora da primeira página.
+    # A mesma consulta mantém os filtros de escola, perfil, situação e ano letivo.
+    if selected_id:
+        query = query.where(query.selected_columns[0].in_(selected_id))
+        limit = len(selected_id)
     return [dict(id=i, name=name) for i, name in db.execute(query.order_by(label).limit(limit))]
 
 

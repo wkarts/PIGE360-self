@@ -1,4 +1,4 @@
-<section class="educacenso-workspace" aria-label="Preparação do Educacenso" :data-workspace-dirty="editDirty || !!state.file" :aria-busy="state.busy">
+<section class="educacenso-workspace settings-panel" aria-label="Preparação do Educacenso" :data-workspace-dirty="editDirty || !!state.file" :aria-busy="state.busy">
   <fieldset :disabled="state.busy" class="educacenso-controls">
     <header class="panel censo-header">
       <div><h2>Preparação da coleta</h2><p>Confira os dados de {{props.schoolName}} na data de referência e guarde as revisões da declaração.</p></div>
@@ -13,7 +13,7 @@
     <p v-if="state.notice" class="censo-notice" role="status">{{state.notice}}</p>
     <section class="panel censo-panel" v-if="state.tab==='prepare'">
       <h3>Seleção da coleta</h3>
-      <form @submit.prevent="preview">
+      <form class="censo-selection" @submit.prevent="preview">
         <div class="censo-fields">
           <label>Etapa<select v-model="state.stage" @change="resetFilters"><option value="matricula_inicial">Matrícula Inicial</option><option value="situacao_aluno">Situação do Aluno</option></select></label>
           <label>Ano letivo<select v-model="state.year" required @change="yearChanged"><option value="" disabled>Selecione o ano</option><option v-for="year in state.years" :key="year.id" :value="year.id">{{year.name}}</option></select></label>
@@ -34,7 +34,7 @@
           </template>
           <div v-else class="censo-selected"><div><small>Matrícula selecionada</small><strong>{{nameOf(state.chosen)}}</strong><span>{{fmtClass(state.chosen)}} · {{state.chosen.enrollment_number||'Sem número de matrícula'}}</span></div><button type="button" class="btn btn-secondary" @click="resetFilters">Trocar aluno</button></div>
         </section>
-        <button class="btn btn-primary" type="submit" :disabled="!state.year||!state.day||(state.scope==='single'&&!state.chosen)">Validar prévia</button>
+        <div class="censo-actions"><button class="btn btn-primary" type="submit" :disabled="!state.year||!state.day||(state.scope==='single'&&!state.chosen)">Validar prévia</button></div>
       </form>
     </section>
 

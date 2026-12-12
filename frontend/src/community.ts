@@ -24,7 +24,7 @@ namespace PigeCommunity {
   interface SiteItem {eyebrow?:string;title:string;text:string;image:SiteImage|null;action:SiteLink|null}
   interface SiteSection {layout?:string;id:string;kind:string;visible:boolean;eyebrow:string;title:string;text:string;image:SiteImage|null;action:SiteLink|null;items:SiteItem[]}
   interface SitePage {model_origin?:string;show_contact_details?:boolean;show_family_links?:boolean;slug:string;title:string;introduction:string;image:SiteImage|null;published:boolean;sections:SiteSection[]}
-  interface SiteDesign {composition_version?:number;direction?:'standard'|'atelier'|'rota'|'nucleo'|'praca'|'caderno';heading_style?:string;topline?:string;hero_caption?:string;demonstration?:boolean;pages:SitePage[];configured:boolean;header_sticky:boolean;mobile_actions:boolean;eyebrow:string;hero_image:SiteImage|null;hero_gallery:SiteImage[];primary_action:SiteLink|null;secondary_action:SiteLink|null;menu:SiteLink[];footer_text:string;sections:SiteSection[]}
+  interface SiteDesign {composition_version?:number;direction?:'standard'|'atelier'|'rota'|'nucleo'|'praca'|'caderno'|'revista';heading_style?:string;topline?:string;hero_caption?:string;demonstration?:boolean;pages:SitePage[];configured:boolean;header_sticky:boolean;mobile_actions:boolean;eyebrow:string;hero_image:SiteImage|null;hero_gallery:SiteImage[];primary_action:SiteLink|null;secondary_action:SiteLink|null;menu:SiteLink[];footer_text:string;sections:SiteSection[]}
   const newImage=():SiteImage=>({url:'',alt:'',focal_x:50,focal_y:50});
   const newLink=():SiteLink=>({label:'',url:''});
   const newItem=():SiteItem=>({title:'',text:'',image:null,action:null});
@@ -103,14 +103,14 @@ namespace PigeCommunity {
     async function toggleWebsite():Promise<void>{if(s.busy)return;if(s.websiteOpen&&s.websiteInitial&&JSON.stringify(websitePayload())!==s.websiteInitial&&!await confirmWebsite('Fechar a configuração com alterações ainda não salvas? Os campos permanecem nesta tela, mas serão perdidos ao sair.', 'Fechar configuração'))return;s.websiteOpen=!s.websiteOpen;if(s.websiteOpen&&!s.models.length)await loadSiteModels();if(s.websiteOpen&&!s.websiteInitial)s.websiteInitial=JSON.stringify(websitePayload());}
     function move<T>(items:T[],index:number,delta:number):void{const target=index+delta;if(target<0||target>=items.length)return;[items[index],items[target]]=[items[target],items[index]];s.previewHtml='';}
     async function removeSiteItem<T>(items:T[],index:number):Promise<void>{const target=items[index];if(target===undefined)return;if(!await confirmWebsite('Remover este item do rascunho? A publicação atual não será alterada até você publicar.', 'Remover item', true))return;if(items[index]!==target)return;items.splice(index,1);s.previewHtml='';}
-    async function loadSiteModels():Promise<void>{await run(async()=>{const result=await transport('/schools/'+props.schoolId+'/website/models') as {items:SiteModel[]};s.models=result.items;if(!selectedModel())s.modelChoice='';});}
+    async function loadSiteModels():Promise<void>{await run(async()=>{const result=await transport('/schools/'+props.schoolId+'/website/models') as {items:SiteModel[]};s.models=[...result.items].sort((a,b)=>Number(b.id==='revista')-Number(a.id==='revista'));if(!selectedModel())s.modelChoice='';});}
     function selectedModel():SiteModel|undefined{return s.models.find(model=>model.id===s.modelChoice);}
     function modelInput():string{return JSON.stringify({model_id:s.modelChoice,website:websitePayload()});}
     function modelReady():boolean{return Boolean(s.resolvedModel&&s.modelPreviewInput===modelInput());}
     function clearModelPreview():void{previewAnchor='';s.resolvedModel=null;s.modelPreviewInput='';s.modelPreviewPage='';s.modelPreviewActive=false;s.previewHtml='';}
     function modelNewPages():SitePage[]{const existing=new Set(s.website.design?.pages.map(page=>page.slug)||[]);return s.resolvedModel?.design?.pages.filter(page=>!existing.has(page.slug))||[];}
     function modelRenames():string[]{const proposed=selectedModel()?.website.design?.menu||[];const resolved=s.resolvedModel?.design?.menu||[];return proposed.flatMap((link,index)=>resolved[index]&&link.url!==resolved[index].url?[link.url+' → '+resolved[index].url]:[]);}
-    async function previewModel():Promise<void>{if(!selectedModel()){s.error='Carregue e escolha um modelo completo.';return;}await runPreview(async(signal,current)=>{clearModelPreview();const input=modelInput();const result=await transport('/schools/'+props.schoolId+'/website/preview-model',{method:'POST',signal,body:input}) as {website:Website;html:string};if(!current())return;s.resolvedModel=result.website;s.modelPreviewInput=input;s.modelPreviewActive=true;s.previewHtml=result.html;s.notice='Prévia sem gravação: confira a página inicial curta, cada página interna e o mapa do menu antes de aplicar. Nenhum campo do seu rascunho foi alterado.';});}
+    async function previewModel():Promise<void>{if(!selectedModel()){s.error='Carregue e escolha um modelo completo.';return;}await runPreview(async(signal,current)=>{clearModelPreview();const input=modelInput();const result=await transport('/schools/'+props.schoolId+'/website/preview-model',{method:'POST',signal,body:input}) as {website:Website;html:string};if(!current())return;s.resolvedModel=result.website;s.modelPreviewInput=input;s.modelPreviewActive=true;s.previewHtml=result.html;s.notice='Confira a capa, as páginas e o menu. Seu rascunho permanece inalterado.';});}
     async function previewPage(slug:string,model:boolean):Promise<void>{
       if(model&&!modelReady()){s.error='Gere novamente a prévia do modelo após editar o rascunho.';return;}
       await runPreview(async(signal,current)=>{
@@ -139,6 +139,7 @@ namespace PigeCommunity {
         if(!href)return;
         click.preventDefault();
         if(s.busy)return;
+        frameDoc.querySelector('details.mobile-menu[open]')?.removeAttribute('open');
         if(href.startsWith('#')){frameDoc.getElementById(href.slice(1))?.scrollIntoView();return;}
         const match=/^\/([a-z][a-z0-9-]{0,59})?(?:#([a-zA-Z0-9_-]+))?$/.exec(href);
         const website=s.modelPreviewActive?s.resolvedModel:s.website;
@@ -147,8 +148,11 @@ namespace PigeCommunity {
           return;
         }
         previewAnchor=match[2]||'';
-        if((match[1]||'')===s.modelPreviewPage&&previewAnchor){
-          frameDoc.getElementById(previewAnchor)?.scrollIntoView();previewAnchor='';return;
+        if((match[1]||'')===s.modelPreviewPage){
+          if(previewAnchor)frameDoc.getElementById(previewAnchor)?.scrollIntoView();
+          else frameDoc.defaultView?.scrollTo(0,0);
+          previewAnchor='';
+          return;
         }
         void previewPage(match[1]||'',s.modelPreviewActive);
       });
@@ -184,7 +188,12 @@ namespace PigeCommunity {
     }
     function previewWebsite():Promise<void>{previewAnchor='';return previewPage(editingPage()?.slug||'',false);}
     async function unpublishWebsite():Promise<void>{if(!await confirmWebsite('Retirar o site do ar? O conteúdo será preservado em rascunho.', 'Retirar do ar', true))return;await run(async()=>{await transport('/schools/'+props.schoolId+'/website/unpublish',{method:'POST',body:JSON.stringify(websitePayload())});await loadWebsite();s.notice='Site retirado da publicação. Rascunho preservado.';});}
-    async function search():Promise<void>{s.page=1;await run(load);}
+    async function search():Promise<void>{if(s.busy)return;s.page=1;await run(load);}
+    async function clearFilters():Promise<void>{
+      if(s.busy)return;
+      s.q='';s.kind='';s.status='';s.upcoming=false;
+      await search();
+    }
     async function page(delta:number):Promise<void>{s.page+=delta;await run(load);}
     function open(post:Post):void{s.selected=post;s.error='';}
     function editorStepSummary():string{return editorSteps.find(step=>step.id===s.editorStep)?.description||'';}
@@ -257,6 +266,6 @@ namespace PigeCommunity {
     Vue.watch(()=>props.websiteRequest,openRequestedSite);
     Vue.watch(()=>s.busy,openRequestedSite);
     Vue.onMounted(()=>{void run(async()=>{if(!props.siteOnly)await load();await loadWebsite();}).then(openRequestedSite);});
-    return {hasUnsavedChanges,dialogTarget:Vue.inject<HTMLElement|string>('school-dialog-host','body')||'body',siteGuides,editorSteps,openModelPreview,revealInvalidSiteField,s,props,manage,run,load,toggleWebsite,loadSiteAssets,loadAdmissionReadiness,removeSiteAsset,uploadSiteImage,move,removeSiteItem,addSection,loadSiteModels,selectedModel,modelReady,clearModelPreview,modelNewPages,modelRenames,previewModel,previewDraftPage,previewModelPage,bindPreviewLinks,closePreview,applyModel,restoreModelCheckpoint,markDemoReplaced,editingPage,contentSections,selectSitePage,addSitePage,moveSitePage,removeSitePage,addPageToMenu,inheritBrand,newImage,newLink,newItem,sectionLabels,saveWebsite,publishWebsite,previewWebsite,unpublishWebsite,search,page,open,edit,closeEditor,save,remove,date,audienceLabels,statusLabels,scheduled,expired,paragraphs,prepareUnpublish,canDeleteDraft,postSaveLabel,revealInvalidPostField,admissionReasonLabel,editorStepSummary,setEditorStep,nextEditorStep,previousEditorStep};
+    return {hasUnsavedChanges,dialogTarget:Vue.inject<HTMLElement|string>('school-dialog-host','body')||'body',siteGuides,editorSteps,openModelPreview,revealInvalidSiteField,s,props,manage,run,load,toggleWebsite,loadSiteAssets,loadAdmissionReadiness,removeSiteAsset,uploadSiteImage,move,removeSiteItem,addSection,loadSiteModels,selectedModel,modelReady,clearModelPreview,modelNewPages,modelRenames,previewModel,previewDraftPage,previewModelPage,previewPage,bindPreviewLinks,closePreview,applyModel,restoreModelCheckpoint,markDemoReplaced,editingPage,contentSections,selectSitePage,addSitePage,moveSitePage,removeSitePage,addPageToMenu,inheritBrand,newImage,newLink,newItem,sectionLabels,saveWebsite,publishWebsite,previewWebsite,unpublishWebsite,search,clearFilters,page,open,edit,closeEditor,save,remove,date,audienceLabels,statusLabels,scheduled,expired,paragraphs,prepareUnpublish,canDeleteDraft,postSaveLabel,revealInvalidPostField,admissionReasonLabel,editorStepSummary,setEditorStep,nextEditorStep,previousEditorStep};
   }};
 }

@@ -20,10 +20,13 @@
 .assistant-preview input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 600px) { .assistant-preview { display: grid; width: 100%; } }
 
-/* O avatar móvel e o atalho da barra acionam a mesma conversa da guia ativa.
-   Em telas estreitas, o acesso fica na barra e libera a área dos formulários. */
+/* Nas áreas de trabalho, os controles da última linha ficam livres.
+   A barra da guia ativa abre a mesma conversa do botão do painel inicial. */
 .workspace .assistant-launch .assistant-wide { display: inline-flex; }
 .workspace .assistant-launch .assistant-narrow { display: none; }
+body:has(.workspace .topbar .assistant-in-bar) > button.argws-launcher { display: none; }
+.workspace .assistant-in-bar .assistant-wide { display: none; }
+.workspace .assistant-in-bar .assistant-narrow { display: inline-flex; }
 @media (max-width: 800px) {
   body:has(.workspace .topbar .assistant-launch) > button.argws-launcher { display: none; }
   .workspace .assistant-launch .assistant-wide { display: none; }

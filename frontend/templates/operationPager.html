@@ -1,0 +1,10 @@
+<div class="panel table-scroll record-list" role="region" :aria-label="title" tabindex="0">
+  <slot :rows="visible"></slot>
+  <div class="pagination">
+    <span role="status">{{summary}} · Página {{number}}<template v-if="!remote"> de {{last}}</template></span>
+    <div>
+      <button type="button" class="btn btn-secondary small-button" :disabled="busy||number===1" @click="move(-1,$event)">Anterior</button>
+      <button type="button" class="btn btn-secondary small-button" :disabled="busy||(remote?!remote.more:number===last)" @click="move(1,$event)">Próxima</button>
+    </div>
+  </div>
+</div>

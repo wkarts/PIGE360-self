@@ -1,9 +1,9 @@
 <div class="reports-workspace" :data-workspace-dirty="preferencesDirty">
   <section v-if="designer.active && permissions.canConfigure" class="report-designer" aria-label="Editor de modelos de relatórios">
     <div class="report-designer-head">
-      <button type="button" class="btn btn-secondary" @click="closeDesigner" :disabled="state.busy">Voltar aos relatórios</button>
-      <label>Modelo de relatório
-        <select v-model="designer.model" :disabled="state.busy" @change="designer.section='opening';kit.notice=''">
+      <button type="button" class="btn btn-secondary" @click="closeDesigner" :disabled="state.busy" aria-label="Voltar aos relatórios">Voltar<span> aos relatórios</span></button>
+      <label><span>Modelo de relatório</span>
+        <select aria-label="Modelo de relatório" v-model="designer.model" :disabled="state.busy" @change="designer.section='opening';kit.notice=''">
           <option v-for="(name,key) in models" :key="key" :value="key">{{name}}</option>
         </select>
       </label>
@@ -20,9 +20,9 @@
     <button v-else-if="!kit.prefs" class="btn btn-secondary" @click="openDesigner()">Tentar novamente</button>
     <template v-else>
       <p class="report-designer-hint">
-        <template v-if="designer.model==='enrollment'">O texto acompanha a assinatura do responsável na ficha de matrícula.</template>
-        <template v-else>Este texto aparece {{designer.section==='opening'?'antes':'depois'}} dos dados automáticos de {{models[designer.model].toLowerCase()}}.</template>
-        A prévia usa dados de exemplo. Salvar afeta as próximas emissões.
+        <template v-if="designer.model==='enrollment'">Este texto acompanha a assinatura do responsável.</template>
+        <template v-else>Este texto aparece {{designer.section==='opening'?'antes':'depois'}} dos dados automáticos.</template>
+        A prévia usa dados de exemplo.
       </p>
       <document-editor :key="designer.model+'-'+designer.section" id="report-text-editor"
         :document-title="models[designer.model]" :text="currentBlock().text" :rich-text="currentBlock().rich_text"
@@ -34,93 +34,271 @@
     </template>
   </section>
   <template v-else>
-  <div v-if="permissions.canConfigure" class="report-model-entry">
-    <button type="button" class="btn btn-secondary report-edit-launch" :disabled="state.busy" @click="openDesigner()">Editar modelos de relatórios</button>
-    <span v-if="preferencesDirty" class="report-unsaved" role="status">Alterações não salvas</span>
-    <span v-else>Personalize os textos de relatórios, fichas, boletins e diários.</span>
-  </div>
-  <details v-if="permissions.canConfigure || permissions.canIssue" class="panel x-card" @toggle="openKit">
-    <summary>Boletins e fichas escolares</summary>
-    <fieldset :disabled="state.busy">
-      <div v-if="kit.prefs" class="x-grid">
-        <label>Logotipo da escola para relatórios<input type="file" accept="image/png,image/jpeg" @change="saveLogo"></label>
-        <label>Tipografia dos relatórios<select v-model="kit.prefs.font_family"><option value="inherit">Herdar a identidade da instituição</option><option value="arial">Sem serifa (Arial ou equivalente PDF)</option><option value="verdana">Sem serifa (Verdana ou equivalente PDF)</option><option value="georgia">Serifada (Georgia ou equivalente PDF)</option><option value="times">Serifada (Times ou equivalente PDF)</option></select></label>
-        <label>Modelo de boletim da escola<select v-model="kit.prefs.bulletin"><option value="integrated">Grade integrada</option><option value="panel">Painel do aluno</option><option value="journey">Percurso acadêmico</option></select></label>
-        <label>Cor dos relatórios<input type="color" :value="kit.prefs.color || '#284864'" @input="kit.prefs.color=$event.target.value"></label>
-        <button class="btn btn-secondary" @click="kit.prefs.color=''">{{kit.prefs.color?'Usar cor da escola':'Cor da escola selecionada'}}</button>
-        <label v-for="[key,label] in [['student','Aluno'],['employee','Colaborador'],['teacher','Professor']]" :key="key">Ficha · {{label}}<select v-model="kit.prefs[key]"><option value="portrait">Retrato</option><option value="landscape">Paisagem</option></select></label>
-        <fieldset class="report-watermark-options"><legend>Marca d’água da escola</legend>
-          <label v-for="[key,label] in [['bulletins','Boletins'],['records','Fichas'],['diary','Diários'],['management','Relatórios gerenciais']]" :key="key"><input type="checkbox" v-model="kit.prefs.watermark_documents" :value="key"> {{ label }}</label>
-        </fieldset>
-        <button class="btn btn-secondary" type="button" @click="openDesigner('enrollment')">Editar declarações da ficha de matrícula</button>
-        <button class="btn btn-primary" @click="savePreferences">Salvar padrões da escola</button>
+    <div v-if="permissions.canConfigure || permissions.canIssue" class="report-model-entry" role="group" aria-label="Área dos relatórios">
+      <div class="report-switch">
+        <button type="button" :disabled="state.busy" :aria-pressed="!kit.active" @click="openReports">Consultas</button>
+        <button type="button" :disabled="state.busy" :aria-pressed="kit.active" @click="openKit">Boletins e fichas escolares</button>
       </div>
-      <template v-if="permissions.canIssue"><h3>Emissão por matrícula</h3>
-        <div class="x-grid"><label>Ano letivo<select v-model="kit.year" @change="kit.group='';resetRecipients()"><option value="">Selecione</option><option v-for="y in catalogs['academic-years']" :value="y.id">{{y.name}}</option></select></label>
-        <label>Série<select v-model="kit.grade" @change="kit.group='';resetRecipients()"><option value="">Todas</option><option v-for="g in catalogs.grades" :value="g.id">{{g.name}}</option></select></label>
-        <label>Turma<select v-model="kit.group" @change="resetRecipients"><option value="">Todas</option><option v-for="g in (catalogs['class-groups']||[]).filter(g=>g.academic_year_id===kit.year && (!kit.grade||kit.grade===g.grade_id))" :value="g.id">{{g.name}} · {{(catalogs.units||[]).find(u=>u.id===g.unit_id)?.name}}</option></select></label></div>
-        <button class="btn btn-secondary" :disabled="!kit.year" @click="findRecipients()">Listar matrículas</button>
-        <article v-for="item in kit.recipients" :key="item.id" class="x-record">
-          <label><input type="checkbox" v-model="item.checked" :disabled="!permissions.canSign || !!item.last_revision">{{item.name}} · {{item.number}} · {{item.class_name}}</label>
-          <button class="btn btn-secondary" @click="previewBulletin(item)">Visualizar prévia em PDF</button>
-          <span v-if="item.revision">Via assinada disponível · revisão {{item.revision}}</span>
-          <span v-else-if="item.last_revision">Última emissão · revisão {{item.last_revision}} · fechamento reaberto</span>
-          <button v-if="permissions.canSign && item.last_revision" class="btn btn-secondary" @click="reissue(item)">Emitir nova revisão</button><span v-if="item.failure" class="alert error" role="alert">{{item.failure}}</span>
-        </article>
-        <button v-if="kit.offset" class="btn btn-secondary" @click="findRecipients(kit.offset-25)">Anterior</button>
-        <button v-if="kit.more" class="btn btn-secondary" @click="findRecipients(kit.offset+25)">Próximas matrículas</button>
-        <button v-if="permissions.canSign && kit.recipients.length" class="btn btn-primary" :disabled="!kit.recipients.some(r=>r.checked&&!r.last_revision)" @click="issueSelected">Emitir e assinar selecionados com A1</button>
-      </template>
-      <p v-if="kit.notice" role="status">{{kit.notice}}</p>
-    </fieldset>
-  </details>
-  <section class="panel x-card">
-    <div class="x-heading"><div><p class="eyebrow">CONSULTA E EXPORTAÇÃO</p><h2>Relatórios da escola</h2><p>Escolha o relatório e o período que deseja acompanhar.</p></div></div>
-    <form @submit.prevent="generate()">
-      <fieldset :disabled="state.busy" class="report-filter-fields">
-        <div class="x-grid">
-          <label>Relatório<select aria-label="Relatório" v-model="state.kind" @change="changeKind" required><optgroup v-for="module in modules()" :key="module" :label="module"><option v-for="item in state.catalog.filter(entry=>entry.module===module)" :key="item.id" :value="item.id">{{ item.title }}</option></optgroup></select></label>
-          <label>Período<select aria-label="Período" v-model="state.preset" @change="period"><option value="last-three">Últimos três meses completos</option><option value="month">Mês atual</option><option value="quarter">Trimestre atual</option><option value="year">Ano atual</option><option value="custom">Personalizado</option></select></label>
-          <label>De<input type="date" v-model="state.dateFrom" @input="state.preset='custom'" required></label>
-          <label>Até<input type="date" v-model="state.dateTo" @input="state.preset='custom'" :min="state.dateFrom" required></label>
-        </div>
-        <details class="report-extra-filters"><summary>Mais filtros</summary><div class="x-grid">
-          <label v-if="filterAllowed('academic_year_id')">Ano letivo<select v-model="state.academicYear" @change="state.classGroup=''"><option value="">Todos</option><option v-for="item in catalogs['academic-years'] || []" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-          <label v-if="filterAllowed('unit_id')">Unidade<select v-model="state.unit" @change="state.classGroup=''"><option value="">Todas</option><option v-for="item in catalogs.units || []" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-          <label v-if="filterAllowed('class_group_id')">Turma<select v-model="state.classGroup"><option value="">Todas</option><option v-for="item in classes()" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-          <label v-if="selected()?.statuses?.length">Situação<select v-model="state.status"><option value="">Todas</option><option v-for="item in selected().statuses" :key="item.value" :value="item.value">{{ item.label }}</option></select></label>
-          <label>Pesquisar<input v-model="state.q" type="search" maxlength="160" placeholder="Nome ou identificação"></label>
-        </div></details>
-        <div class="report-generate-row"><p class="muted small">{{ selected()?.date_basis }}</p><button class="btn btn-primary" type="submit" :disabled="!state.kind">{{ state.busy?'Gerando…':'Gerar relatório' }}</button></div>
-      </fieldset>
-    </form>
+      <span v-if="preferencesDirty" class="report-unsaved" role="status">Alterações não salvas</span>
+      <button v-if="permissions.canConfigure" type="button" class="btn btn-secondary report-edit-launch" :disabled="state.busy" @click="openDesigner()">Editar modelos de relatórios</button>
+    </div>
     <div v-if="state.error" class="alert error" role="alert">{{ state.error }}</div>
-  </section>
-  <section v-if="state.result" class="report-result" aria-live="polite" :aria-busy="state.busy">
-    <div v-if="changed()" class="alert warning">Os filtros foram alterados. Clique em Gerar relatório para atualizar os resultados.</div>
-    <header class="report-masthead">
-      <img v-if="state.reportLogo || identity?.logo_url" :src="state.reportLogo || identity?.logo_url" alt="">
-      <div><p>{{ state.result.school_name }}</p>
-        <p class="report-module">{{ state.result.module }}</p><h2>{{ state.result.title }}</h2>
-        <p>{{ state.result.description }}</p><strong>{{ state.result.period.label }}</strong>
-      </div>
-    </header>
-    <div class="report-metrics"><article v-for="metric in state.result.summary" :key="metric.key" class="panel report-metric"><span>{{ metric.label }}</span><strong>{{ value(metric.value,metric.type) }}</strong></article></div>
-    <section class="panel">
-      <div class="panel-header"><div><h3>Registros do período</h3><p class="muted small">{{ state.result.total }} registro(s) · {{ state.result.date_basis }}</p></div><div class="actions"><button class="btn btn-secondary" :disabled="state.busy || changed()" @click="download('csv')">Exportar CSV</button><button class="btn btn-primary" :disabled="state.busy || changed()" @click="download('pdf')">Baixar PDF</button></div></div>
-      <div class="report-applied-filters"><span v-for="filter in state.result.filters" :key="filter.label" class="badge">{{ filter.label }}: {{ filter.value }}</span></div>
-      <div class="table-scroll report-records"><table><caption class="sr-only">{{ state.result.title }}</caption><thead><tr><th v-for="column in state.result.columns" :key="column.key" scope="col">{{ column.label }}</th></tr></thead><tbody><tr v-for="(item,index) in state.result.items" :key="index"><td v-for="column in state.result.columns" :key="column.key" :data-label="column.label" :class="{'numeric-cell':['currency','number','percent'].includes(column.type)}">{{ value(item[column.key],column.type) }}</td></tr></tbody></table></div>
-      <div v-if="!state.result.total" class="empty-state"><h3>Nenhum registro neste período</h3><p>Ajuste as datas ou os filtros para ampliar a consulta.</p></div>
-      <div v-if="state.result.total>state.result.page_size" class="pagination"><button class="btn btn-secondary" :disabled="state.busy || changed() || state.page<=1" @click="generate(state.page-1)">Anterior</button><span>Página {{ state.page }} de {{ Math.ceil(state.result.total/state.result.page_size) }}</span><button class="btn btn-secondary" :disabled="state.busy || changed() || state.page*state.result.page_size>=state.result.total" @click="generate(state.page+1)">Próxima</button></div>
+    <section v-if="kit.active && (permissions.canConfigure || permissions.canIssue)" class="report-kit" aria-label="Boletins e fichas escolares">
+      <section v-if="permissions.canConfigure" class="panel report-prefs">
+        <p v-if="designer.loading" role="status">Carregando os padrões da escola…</p>
+        <button v-else-if="!kit.prefs" type="button" class="btn btn-secondary" @click="openKit">Tentar novamente</button>
+        <fieldset v-else :disabled="state.busy">
+          <div class="report-prefs-top">
+            <label class="field">Modelo de boletim da escola
+              <select v-model="kit.prefs.bulletin">
+                <option value="integrated">Grade integrada</option>
+                <option value="panel">Painel do aluno</option>
+                <option value="journey">Percurso acadêmico</option>
+              </select>
+            </label>
+            <button class="btn btn-secondary" type="button" @click="openDesigner('enrollment')">Editar declarações da ficha de matrícula</button>
+            <button class="btn btn-primary" type="button" @click="savePreferences">Salvar padrões da escola</button>
+          </div>
+          <details class="report-options">
+            <summary>Aparência, marca d’água e orientação das fichas</summary>
+            <div class="report-layout-fields">
+              <label class="field">Logotipo da escola para relatórios
+                <input type="file" accept="image/png,image/jpeg" @change="saveLogo">
+                <small>A seleção do arquivo atualiza o logotipo imediatamente.</small>
+              </label>
+              <label class="field">Tipografia dos relatórios
+                <select v-model="kit.prefs.font_family">
+                  <option value="inherit">Herdar a identidade da instituição</option>
+                  <option value="arial">Sem serifa (Arial ou equivalente PDF)</option>
+                  <option value="verdana">Sem serifa (Verdana ou equivalente PDF)</option>
+                  <option value="georgia">Serifada (Georgia ou equivalente PDF)</option>
+                  <option value="times">Serifada (Times ou equivalente PDF)</option>
+                </select>
+              </label>
+              <div class="report-color">
+                <label class="field">Cor dos relatórios<input type="color" :value="kit.prefs.color || '#284864'" @input="kit.prefs.color=$event.target.value"></label>
+                <button class="link-button" type="button" :disabled="!kit.prefs.color" @click="kit.prefs.color=''">{{kit.prefs.color?'Usar cor da escola':'Cor da escola selecionada'}}</button>
+              </div>
+              <label class="field" v-for="[key,label] in [['student','Aluno'],['employee','Colaborador'],['teacher','Professor']]" :key="key">Ficha · {{label}}
+                <select v-model="kit.prefs[key]"><option value="portrait">Retrato</option><option value="landscape">Paisagem</option></select>
+              </label>
+            </div>
+            <fieldset class="report-watermark-options"><legend>Marca d’água da escola</legend>
+              <label v-for="[key,label] in [['bulletins','Boletins'],['records','Fichas'],['diary','Diários'],['management','Relatórios gerenciais']]" :key="key">
+                <input type="checkbox" v-model="kit.prefs.watermark_documents" :value="key">{{label}}
+              </label>
+            </fieldset>
+          </details>
+        </fieldset>
+      </section>
+      <p v-if="kit.notice" class="report-notice" role="status">{{kit.notice}}</p>
+      <section v-if="permissions.canIssue" class="panel report-issuance">
+        <div class="panel-header">
+          <h2>Emissão por matrícula</h2>
+          <span v-if="kit.recipients.length" class="muted small" role="status">{{kit.recipients.length===1 && !kit.offset ? "1 matrícula" : "Matrículas "+(kit.offset+1)+" a "+(kit.offset+kit.recipients.length)}}</span>
+        </div>
+        <form @submit.prevent="findRecipients()" data-workspace-filter>
+          <fieldset :disabled="state.busy" class="report-recipient-filter">
+            <label class="field">Ano letivo
+              <select required v-model="kit.year" @change="kit.group='';resetRecipients()">
+                <option value="">Selecione</option><option v-for="year in catalogs['academic-years']" :key="year.id" :value="year.id">{{year.name}}</option>
+              </select>
+            </label>
+            <label class="field">Série
+              <select v-model="kit.grade" @change="kit.group='';resetRecipients()">
+                <option value="">Todas</option><option v-for="grade in catalogs.grades" :key="grade.id" :value="grade.id">{{grade.name}}</option>
+              </select>
+            </label>
+            <label class="field">Turma
+              <select v-model="kit.group" @change="resetRecipients" :disabled="!kit.year">
+                <option value="">Todas</option>
+                <option v-for="g in (catalogs['class-groups']||[]).filter(g=>g.academic_year_id===kit.year && (!kit.grade||kit.grade===g.grade_id))" :key="g.id" :value="g.id">
+                  {{g.name}} · {{(catalogs.units||[]).find(u=>u.id===g.unit_id)?.name}}
+                </option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary" :disabled="!kit.year">Listar matrículas</button>
+          </fieldset>
+        </form>
+        <fieldset v-if="kit.recipients.length || kit.offset" class="report-recipients" :disabled="state.busy">
+          <div v-if="permissions.canSign && kit.recipients.length" class="report-batch">
+            <label class="report-check">
+              <input type="checkbox" :checked="eligible().length>0 && selectedRecipients().length===eligible().length"
+                :indeterminate="selectedRecipients().length>0 && selectedRecipients().length<eligible().length"
+                :disabled="!eligible().length" @change="selectPage">
+              Selecionar pendentes nesta página
+            </label>
+            <span class="muted small" role="status">{{selectedRecipients().length}} {{selectedRecipients().length===1?"selecionada":"selecionadas"}}</span>
+            <button class="btn btn-primary" type="button" :disabled="!selectedRecipients().length" @click="issueSelected">Emitir e assinar selecionados com A1</button>
+          </div>
+          <article v-for="item in kit.recipients" :key="item.id" class="report-recipient">
+            <label class="report-check">
+              <input v-if="permissions.canSign" type="checkbox" v-model="item.checked" :disabled="!!item.last_revision">
+              <span><strong>{{item.name}}</strong><small>{{item.number}} · {{item.class_name}}</small></span>
+            </label>
+            <span v-if="item.revision" class="badge active">Via assinada · revisão {{item.revision}}</span>
+            <span v-else-if="item.last_revision" class="badge pending">Revisão {{item.last_revision}} · fechamento reaberto</span>
+            <span v-else class="badge inactive">Sem emissão</span>
+            <div class="actions">
+              <button type="button" class="link-button" @click="previewBulletin(item)">Visualizar prévia em PDF</button>
+              <button v-if="permissions.canSign && item.last_revision" class="link-button" type="button" @click="reissue(item)">Emitir nova revisão</button>
+            </div>
+            <span v-if="item.failure" class="alert error" role="alert">{{item.failure}}</span>
+          </article>
+          <div v-if="kit.offset || kit.more" class="pagination">
+            <button class="btn btn-secondary" type="button" :disabled="!kit.offset" @click="findRecipients(kit.offset-25)">Anterior</button>
+            <span>Página {{Math.floor(kit.offset/25)+1}}</span>
+            <button class="btn btn-secondary" type="button" :disabled="!kit.more" @click="findRecipients(kit.offset+25)">Próximas matrículas</button>
+          </div>
+        </fieldset>
+      </section>
     </section>
-    <section v-if="state.result.status_summary?.length" class="panel x-card"><h3>Distribuição por situação</h3>
-      <dl class="report-status-list"><div v-for="item in state.result.status_summary" :key="item.label"><dt>{{ item.label }}</dt><dd>{{ item.count }}</dd></div></dl>
-    </section>
-    <section v-if="state.result.monthly.length" class="panel x-card"><h3>Resumo por mês</h3><div class="report-months"><article v-for="month in state.result.monthly" :key="month.month"><span>{{ month.label }}</span><strong>{{ month.count }} registro(s)</strong><small v-if="month.amount!==undefined">{{ value(month.amount,'currency') }}</small></article></div></section>
-    <details v-if="state.result.notes.length" class="panel x-card"><summary>Critérios do relatório</summary><ul><li v-for="note in state.result.notes" :key="note">{{ note }}</li></ul></details>
-    <footer class="report-imprint"><span>{{ state.result.school_name }} · Sistema de gestão escolar<span v-if="identity?.app_version"> · {{ identity.app_version }}</span></span>
-      <span>Consulta em {{ issuedAt(state.result.generated_at) }} (Bahia)</span><strong>Uso restrito aos destinatários autorizados</strong></footer>
-  </section>
-  <section v-else-if="!state.busy" class="panel empty-state"><h3>A informação que você precisa, no período certo</h3><p>Consulte os registros em tela ou gere um documento com os filtros, os totais e a identificação da escola.</p></section>
+    <template v-else>
+      <section v-if="!state.catalog.length && !state.result" class="panel report-empty">
+        <p v-if="state.busy" role="status">Carregando relatórios…</p>
+        <button v-else-if="state.error" class="btn btn-secondary" type="button" @click="loadCatalog">Tentar novamente</button>
+        <p v-else>Não há consultas disponíveis para o seu perfil nesta escola.</p>
+      </section>
+      <form v-else class="panel report-filters" @submit.prevent="generate()" data-workspace-filter>
+        <fieldset :disabled="state.busy" class="report-filter-fields">
+          <div class="report-primary">
+            <label class="field">Relatório
+              <select class="report-kind" aria-label="Relatório" v-model="state.kind" @change="changeKind" required>
+                <optgroup v-for="module in modules()" :key="module" :label="module">
+                  <option v-for="item in state.catalog.filter(entry=>entry.module===module)" :key="item.id" :value="item.id">{{item.title}}</option>
+                </optgroup>
+              </select>
+            </label>
+            <label class="field">Período
+              <select aria-label="Período" v-model="state.preset" @change="period">
+                <option value="last-three">Últimos três meses completos</option><option value="month">Mês atual</option>
+                <option value="quarter">Trimestre atual</option><option value="year">Ano atual</option><option value="custom">Personalizado</option>
+              </select>
+            </label>
+            <label class="field">De<input type="date" v-model="state.dateFrom" @input="state.preset='custom'" required></label>
+            <label class="field">Até<input type="date" v-model="state.dateTo" @input="state.preset='custom'" :min="state.dateFrom" required></label>
+          </div>
+          <div class="report-commands">
+            <details class="report-extra-filters">
+              <summary><span>Mais filtros</span><span v-if="extraCount()" class="badge">{{extraCount()}} {{extraCount()===1?"ativo":"ativos"}}</span></summary>
+              <div class="report-secondary">
+                <label class="field">Pesquisar<input v-model="state.q" type="search" maxlength="160" placeholder="Nome ou identificação"></label>
+                <label class="field" v-if="filterAllowed('academic_year_id')">Ano letivo<select v-model="state.academicYear" @change="state.classGroup=''"><option value="">Todos</option><option v-for="item in catalogs['academic-years'] || []" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+                <label class="field" v-if="filterAllowed('unit_id')">Unidade<select v-model="state.unit" @change="state.classGroup=''"><option value="">Todas</option><option v-for="item in catalogs.units || []" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+                <label class="field" v-if="filterAllowed('class_group_id')">Turma<select v-model="state.classGroup"><option value="">Todas</option><option v-for="item in classes()" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+                <label class="field" v-if="selected()?.statuses?.length">Situação<select v-model="state.status"><option value="">Todas</option><option v-for="item in selected().statuses" :key="item.value" :value="item.value">{{ item.label }}</option></select></label>
+              </div>
+            </details>
+            <span class="muted small">{{ selected()?.date_basis }}</span>
+            <button type="button" class="link-button" @click="clearFilters">Limpar filtros</button>
+            <button class="btn btn-primary" type="submit" :disabled="!state.kind">{{state.generating?'Gerando…':'Gerar relatório'}}</button>
+          </div>
+        </fieldset>
+      </form>
+      <section v-if="state.result" class="report-result" :aria-busy="state.busy" aria-label="Resultado da consulta">
+        <div v-if="changed()" class="alert warning" role="status">Os filtros mudaram. Gere o relatório novamente para atualizar os dados e exportar.</div>
+        <header class="report-masthead">
+          <img v-if="state.reportLogo || identity?.logo_url" :src="state.reportLogo || identity?.logo_url" alt="">
+          <div class="report-heading">
+            <p>{{state.result.school_name}} · {{state.result.module}}</p>
+            <h2 tabindex="-1">{{state.result.title}}</h2>
+            <p>{{state.result.period.label}}</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="link-button" :disabled="state.busy" @click="showCatalog">Voltar ao catálogo</button>
+            <button type="button" class="btn btn-secondary" :disabled="state.busy || changed()" @click="download('csv')">Exportar CSV</button>
+            <button type="button" class="btn btn-primary" :disabled="state.busy || changed()" @click="download('pdf')">Baixar PDF</button>
+          </div>
+        </header>
+        <div class="report-metrics">
+          <article v-for="metric in state.result.summary" :key="metric.key" class="report-metric">
+            <span>{{metric.label}}</span><strong>{{value(metric.value,metric.type)}}</strong>
+          </article>
+        </div>
+        <section class="panel report-table">
+          <div class="panel-header">
+            <h3>Registros do período</h3>
+            <p class="muted small" role="status">
+              <template v-if="state.result.total">{{ (state.page-1)*state.result.page_size+1 }} a {{ Math.min(state.page*state.result.page_size,state.result.total) }} de </template>
+              {{state.result.total}} {{state.result.total===1?'registro':'registros'}}
+            </p>
+          </div>
+          <div v-if="state.result.filters.length" class="report-applied-filters">
+            <span v-for="filter in state.result.filters" :key="filter.label" class="badge">{{filter.label}} · {{filter.value}}</span>
+          </div>
+          <div v-if="state.result.total" class="table-scroll report-records">
+            <table>
+              <caption class="sr-only">{{state.result.title}}</caption>
+              <thead><tr><th v-for="column in state.result.columns" :key="column.key" scope="col">{{column.label}}</th></tr></thead>
+              <tbody>
+                <tr v-for="(item,index) in state.result.items" :key="index">
+                  <td v-for="column in state.result.columns" :key="column.key" :data-label="column.label"
+                    :class="{'numeric-cell':['currency','number','integer','percent'].includes(column.type)}">{{value(item[column.key],column.type)}}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else class="empty-state"><h3>Nenhum registro neste período</h3><p>Ajuste as datas ou os filtros para ampliar a consulta.</p></div>
+          <div v-if="state.result.total>state.result.page_size" class="pagination">
+            <button type="button" class="btn btn-secondary" :disabled="state.busy || changed() || state.page<=1" @click="generate(state.page-1)">Anterior</button>
+            <span>Página {{state.page}} de {{Math.ceil(state.result.total/state.result.page_size)}}</span>
+            <button type="button" class="btn btn-secondary" :disabled="state.busy || changed() || state.page*state.result.page_size>=state.result.total" @click="generate(state.page+1)">Próxima</button>
+          </div>
+        </section>
+        <div v-if="state.result.status_summary?.length || state.result.monthly.length" class="report-breakdown">
+          <section v-if="state.result.status_summary?.length" class="panel">
+            <h3>Distribuição por situação</h3>
+            <dl class="report-status-list"><div v-for="item in state.result.status_summary" :key="item.label"><dt>{{item.label}}</dt><dd>{{item.count}}</dd></div></dl>
+          </section>
+          <section v-if="state.result.monthly.length" class="panel">
+            <h3>Resumo por mês</h3>
+            <div class="report-months">
+              <article v-for="month in state.result.monthly" :key="month.month">
+                <span>{{month.label}}</span><strong>{{month.count}} {{month.count===1?'registro':'registros'}}</strong>
+                <small v-if="month.amount!==undefined">{{value(month.amount,'currency')}}</small>
+              </article>
+            </div>
+          </section>
+        </div>
+        <details class="panel report-notes">
+          <summary>Critérios do relatório</summary>
+          <ul><li>{{state.result.description}}</li><li>{{state.result.date_basis}}</li><li v-for="note in state.result.notes" :key="note">{{note}}</li></ul>
+        </details>
+        <footer class="report-imprint">
+          <span>{{state.result.school_name}} · Sistema de gestão escolar<span v-if="identity?.app_version"> · {{identity.app_version}}</span></span>
+          <span>Consulta em {{issuedAt(state.result.generated_at)}} (Bahia)</span><strong>Uso restrito aos destinatários autorizados</strong>
+        </footer>
+      </section>
+      <section v-else-if="state.catalog.length" class="panel report-catalog" aria-label="Catálogo de relatórios">
+        <div class="filter-bar">
+          <label class="search-field"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#search"></use></svg>
+            <input type="search" v-model="state.catalogSearch" maxlength="160" aria-label="Buscar relatório no catálogo" placeholder="Buscar relatório">
+          </label>
+          <select v-model="state.area" aria-label="Área do catálogo">
+            <option value="">Todas as áreas</option>
+            <option v-for="module in modules()" :key="module" :value="module">{{module}}</option>
+          </select>
+          <span class="muted small" role="status">{{matches.length}} {{matches.length===1?'relatório':'relatórios'}}</span>
+        </div>
+        <div v-if="matches.length" class="table-scroll record-list">
+          <table>
+            <caption class="sr-only">Catálogo de relatórios da escola</caption>
+            <thead><tr><th scope="col">Relatório</th><th scope="col">Área</th><th scope="col">Conteúdo</th><th scope="col">Ações</th></tr></thead>
+            <tbody>
+              <tr v-for="item in matches" :key="item.id" :class="{'report-chosen':item.id===state.kind}">
+                <td data-label="Relatório"><strong>{{item.title}}</strong></td>
+                <td data-label="Área">{{item.module}}</td>
+                <td data-label="Conteúdo">{{item.description}}</td>
+                <td data-label="Ações">
+                  <button type="button" class="link-button" :aria-label="'Selecionar '+item.title" :aria-pressed="state.kind===item.id"
+                    :disabled="state.busy" @click="chooseReport(item.id)">{{state.kind===item.id?'Selecionado':'Selecionar'}}</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="empty-state"><h3>Nenhum relatório encontrado</h3><button type="button" class="link-button" @click="clearCatalog">Limpar busca</button></div>
+      </section>
+    </template>
   </template>
 </div>

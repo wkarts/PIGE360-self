@@ -17,6 +17,13 @@ var PigeWorkshops;
         workshopRecords: { label: 'Inscrições', tab: 'records', kinds: [] },
         workshopAgenda: { label: 'Agenda e presença', tab: 'agenda', kinds: [] },
     };
+    // As guias são montadas separadamente. Um atalho é entregue apenas à guia ativa da mesma escola.
+    const catalogShortcut = Vue.reactive({ schoolId: '', kind: '', serial: 0 });
+    const formSteps = {
+        groups: ['Dados da turma', 'Horários e dias', 'Exceções e vagas'],
+        offers: ['Dados da oferta', 'Turmas e escolhas', 'Participantes', 'Valores e cobrança', 'Reserva e termo'],
+        campaigns: ['Dados da campanha', 'Ofertas', 'Divulgação'],
+    };
     const offerFormats = { oficina: 'Oficina avulsa', combo: 'Combo de turmas', adicional: 'Atividade adicional', diária: 'Diária' };
     const sections = {
         activities: { create: 'Nova atividade', guidance: 'Defina o que a escola oferece. Horários, vagas e instrutores são definidos na turma.', empty: 'Nenhuma atividade cadastrada.', columns: ['Tipo', 'Programa'], requires: 'types' },
@@ -109,6 +116,8 @@ var PigeWorkshops;
             const state = Vue.reactive({
                 tab: admin ? view.tab : teacher ? 'agenda' : 'family',
                 kind: catalogKinds[0] || 'activities',
+                page: 1,
+                step: 0,
                 catalogQuery: '',
                 catalogFacet: '', recordQuery: '', agendaQuery: '', appliedFilters: false,
                 returnKind: '',
@@ -119,6 +128,8 @@ var PigeWorkshops;
                 request: null,
                 agenda: [],
                 roster: [],
+                rosterQuery: '',
+                savedMarks: {},
                 permissions: [],
                 crm: '',
                 busy: false,
@@ -175,6 +186,10 @@ var PigeWorkshops;
             const names = { activities: 'atividade', types: 'tipo de atividade', programs: 'programa', spaces: 'espaço', groups: 'turma', offers: 'oferta', campaigns: 'campanha' };
             const operations = { detail: 'Detalhes da inscrição', decline: 'Indeferir solicitação', history: 'Histórico da inscrição', decision: 'Analisar inscrição', transfer: 'Trocar turma', invoice: 'Faturar pelo CRM', condition: 'Condição especial', settlement: 'Registrar acerto financeiro', 'approve-billing': 'Autorizar cobrança posterior' };
             function dialogTitle() {
+                if (admin && state.lesson)
+                    return 'Chamada · ' + state.lesson.name + ' · ' + dayLabel(state.lesson.day);
+                if (state.preview)
+                    return 'Prévia · ' + state.preview.name;
                 if (state.orderOpen)
                     return 'Nova inscrição';
                 if (state.form)
@@ -184,6 +199,10 @@ var PigeWorkshops;
                 return operations[state.action] || '';
             }
             let initialDialog = '';
+            const steps = Vue.computed(() => state.form ? formSteps[state.kind] || [] : []);
+            const closeOnlyFooter = Vue.computed(() => !!state.preview || !!state.lesson || ['detail', 'history'].includes(state.action));
+            const markValue = (row) => JSON.stringify([row.mark, row.arrived, row.departed, row.note]);
+            const markDirty = (row) => markValue(row) !== state.savedMarks[row.registration_id];
             function dialogValues() {
                 if (state.orderOpen)
                     return JSON.stringify([state.campaignId, state.offerId, state.external, state.studentId, state.guardianId, state.studentSearch, state.person, state.selected, state.day, state.accepted]);
@@ -197,6 +216,10 @@ var PigeWorkshops;
                     state.condition, state.conditionFrom, state.conditionUntil, state.conditionAmount, state.settlementRef]);
             }
             function dialogDirty() {
+                if (state.preview)
+                    return false;
+                if (state.lesson)
+                    return admin && state.roster.some(markDirty);
                 return admin && Boolean(dialogTitle()) && dialogValues() !== initialDialog;
             }
             async function closeDialog() {
@@ -207,21 +230,39 @@ var PigeWorkshops;
                 if (ctrl.signal.aborted || state.busy)
                     return;
                 state.orderOpen = false;
+                state.lesson = null;
+                state.roster = [];
+                state.savedMarks = {};
+                state.preview = null;
                 state.form = null;
                 returnToCatalog();
                 state.instructorGroup = '';
                 state.action = '';
                 state.error = state.notice = '';
             }
+            function changeStep(step, event) {
+                state.step = step;
+                const nav = event.currentTarget;
+                nav.closest('.modal-workspace')?.querySelector('.modal-body')?.scrollTo(0, 0);
+                nav.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
             function revealInvalid(event) {
-                // A required field in a collapsed optional section must still be reachable on submit.
-                if (event.target instanceof HTMLElement) {
-                    const section = event.target.closest('details.workshops-options');
-                    if (section instanceof HTMLDetailsElement)
-                        section.open = true;
-                }
+                // As demais seções continuam no formulário para participar da validação nativa.
+                const field = event.target;
+                if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement))
+                    return;
+                if (field.form?.querySelector('input:invalid,select:invalid,textarea:invalid') !== field)
+                    return;
+                const section = field.closest('[data-workshop-step]');
+                if (!section || Number(section.dataset.workshopStep) === state.step)
+                    return;
+                state.step = Number(section.dataset.workshopStep);
+                void Vue.nextTick(() => { if (field.isConnected)
+                    field.reportValidity(); });
             }
             async function submitDialog() {
+                if (closeOnlyFooter.value)
+                    return;
                 if (state.orderOpen) {
                     if (state.confirmReview)
                         await submit();
@@ -232,7 +273,7 @@ var PigeWorkshops;
                     await save();
                 else if (state.instructorGroup)
                     await saveAssignment();
-                else if (state.action && state.action !== 'history')
+                else if (state.action)
                     await execute();
             }
             const ctrl = new AbortController();
@@ -248,13 +289,32 @@ var PigeWorkshops;
                 return k && !list(k).length ? k : '';
             }
             async function visitCatalog(kind) {
-                if (state.busy || !sections[kind])
+                if (state.busy || dialogTitle() || !sections[kind])
                     return;
                 if (catalogKinds.includes(kind))
                     selectKind(kind);
-                else
-                    await props.navigate?.(PigeWorkshops.managerViews.workshopOffers.kinds.some(key => key === kind) ? 'workshopOffers' : 'workshops');
+                else if (props.navigate) {
+                    await props.navigate(PigeWorkshops.managerViews.workshopOffers.kinds.includes(kind) ? 'workshopOffers' : 'workshops');
+                    await Vue.nextTick();
+                    catalogShortcut.schoolId = props.schoolId;
+                    catalogShortcut.kind = kind;
+                    catalogShortcut.serial++;
+                }
             }
+            let requestedKind = '';
+            Vue.watch(() => [catalogShortcut.serial, props.managerActive, state.busy], ([request, active, busy], [previous]) => {
+                if (!admin || !active || dialogTitle()) {
+                    requestedKind = '';
+                    return;
+                }
+                if (request !== previous && catalogShortcut.schoolId === props.schoolId && catalogKinds.includes(catalogShortcut.kind))
+                    requestedKind = catalogShortcut.kind;
+                if (requestedKind && !busy) {
+                    selectKind(requestedKind);
+                    resetCatalogSearch();
+                    requestedKind = '';
+                }
+            });
             function newPrerequisite() {
                 const next = prerequisite();
                 if (state.busy || !can('workshops.manage') || !next)
@@ -395,16 +455,11 @@ var PigeWorkshops;
                 choices[target]?.focus();
             }
             async function loadAdmin() {
-                if (state.tab === 'agenda') {
-                    if (!state.permissions.length)
-                        await catalog();
+                await catalog();
+                if (state.tab === 'agenda')
                     await schedule(true);
-                }
-                else {
-                    await catalog();
-                    if (state.tab === 'records')
-                        await records();
-                }
+                else if (state.tab === 'records')
+                    await records();
             }
             Vue.onMounted(() => {
                 void run(async () => {
@@ -439,6 +494,7 @@ var PigeWorkshops;
             });
             function edit(row) {
                 state.error = state.notice = '';
+                state.step = 0;
                 state.extraDate = state.exceptDate = state.limitDate = '';
                 state.limit = 0;
                 state.instructorGroup = '';
@@ -464,15 +520,27 @@ var PigeWorkshops;
                 state.preview = null;
                 state.instructorGroup = '';
             }
+            const dateAllowed = (day) => !!day && day >= state.form.starts && day <= state.form.ends;
             function dateAdd(key) {
                 const d = key === 'extra' ? state.extraDate : state.exceptDate;
                 if (d && !state.form[key].includes(d))
                     state.form[key].push(d);
+                if (key === 'extra')
+                    state.extraDate = '';
+                else
+                    state.exceptDate = '';
             }
+            const assignedGroups = Vue.computed(() => new Set((state.form?.groups || []).flatMap((group) => group.groups)));
+            const choiceTaken = (id, current) => assignedGroups.value.has(id) && !current.groups.includes(id);
             async function save() {
                 await run(async () => {
                     const f = { ...state.form };
                     if (state.kind === 'offers') {
+                        const empty = f.groups.findIndex((choice) => !choice.groups.length);
+                        if (empty !== -1) {
+                            state.step = 1;
+                            throw new Error('Selecione pelo menos uma turma no grupo de escolha ' + (empty + 1) + '.');
+                        }
                         f.price = state.priceText === '' ? null : Math.round(Number(state.priceText) * 100);
                         if (f.kind === 'diária')
                             f.frequency = 'por data';
@@ -521,6 +589,10 @@ var PigeWorkshops;
                         '/persons?active=true&entity_kind=individual&q=' +
                         encodeURIComponent(state.personSearch));
                     state.people = r.items;
+                    if (!state.people.some(p => p.id === state.assignment.person_id))
+                        state.assignment.person_id = '';
+                    if (!state.people.length)
+                        state.notice = 'Nenhuma pessoa encontrada. Confira o nome e tente novamente.';
                 });
             }
             async function saveAssignment() {
@@ -566,6 +638,12 @@ var PigeWorkshops;
                 await run(async () => {
                     const data = await call(school + '/students?status=active&q=' + encodeURIComponent(state.studentSearch));
                     state.students = data.items;
+                    if (!state.students.some(s => s.id === state.studentId)) {
+                        state.studentId = state.guardianId = '';
+                        state.guardians = [];
+                    }
+                    if (!state.students.length)
+                        state.notice = 'Nenhum aluno ativo encontrado. Confira a busca.';
                 });
             }
             async function studentChanged() {
@@ -671,9 +749,19 @@ var PigeWorkshops;
                 const q = admin ? normalize(state.agendaQuery) : '';
                 return state.agenda.filter(a => matches(q, [a.name, groupActivity(a.group_id), a.location, ...a.instructors]));
             });
+            const rosterRows = Vue.computed(() => state.roster.filter(r => matches(normalize(state.rosterQuery), [r.name])));
+            const resultRows = Vue.computed(() => state.tab === 'records' ? filteredRegs.value : state.tab === 'agenda' ? visibleAgenda.value : visibleRows.value);
+            const pageSize = 30;
+            const pages = Vue.computed(() => Math.max(1, Math.ceil(resultRows.value.length / pageSize)));
+            const pageRows = Vue.computed(() => resultRows.value.slice((state.page - 1) * pageSize, state.page * pageSize));
+            Vue.watch(() => JSON.stringify([state.kind, state.catalogQuery, state.catalogFacet, state.recordQuery, state.pendingOnly, state.agendaQuery]), () => { state.page = 1; });
+            Vue.watch(() => pages.value, (count) => { state.page = Math.min(state.page, count); });
+            const hasFilters = Vue.computed(() => state.recordQuery || state.pendingOnly || state.appliedFilters || Object.values(state.filter).some(Boolean));
+            const previewRow = Vue.computed(() => byId.value.get(state.preview?.id));
             async function clearRecords() {
                 state.recordQuery = '';
                 state.pendingOnly = false;
+                state.page = 1;
                 for (const key of Object.keys(state.filter))
                     state.filter[key] = '';
                 await run(records);
@@ -741,16 +829,35 @@ var PigeWorkshops;
             async function openLesson(lesson) {
                 await run(async () => {
                     state.roster = await call(base + '/lessons/' + lesson.id);
+                    state.savedMarks = Object.fromEntries(state.roster.map(r => [r.registration_id, markValue(r)]));
+                    state.rosterQuery = '';
                     state.lesson = lesson;
                 });
             }
             async function saveMark(row) {
+                if (!row.editable || !row.mark || (!teacher && !can('workshops.enroll')))
+                    return;
                 await run(async () => {
                     const { name, history, editable, ...input } = row;
-                    const saved = await call(base + '/lessons/' + state.lesson.id, 'PUT', input);
+                    const lesson = state.lesson;
+                    const path = base + '/lessons/' + lesson.id;
+                    const saved = await call(path, 'PUT', input);
+                    if (!row.version && admin)
+                        lesson.marked++;
                     row.version = saved.version;
-                    state.roster = await call(base + '/lessons/' + state.lesson.id);
+                    state.savedMarks[row.registration_id] = markValue(row);
                     state.notice = 'Chamada de ' + name + ' registrada.';
+                    // Atualizar somente a linha salva mantém as edições em andamento dos demais alunos.
+                    try {
+                        const updated = (await call(path)).find(r => r.registration_id === row.registration_id);
+                        if (updated) {
+                            Object.assign(row, updated);
+                            state.savedMarks[row.registration_id] = markValue(row);
+                        }
+                    }
+                    catch {
+                        state.notice += ' Reabra a chamada para consultar o histórico atualizado.';
+                    }
                 });
             }
             async function uploadPoster(event) {
@@ -787,6 +894,8 @@ var PigeWorkshops;
                 teacher,
                 guest,
                 dialogTarget, dialogTitle, dialogDirty, closeDialog, submitDialog,
+                steps, changeStep, closeOnlyFooter, previewRow, rosterRows, markDirty, choiceTaken,
+                pageRows, pages, resultRows, hasFilters, groupActivity,
                 uploadPoster,
                 kinds,
                 statuses,
@@ -797,7 +906,7 @@ var PigeWorkshops;
                 workshopId, catalogKinds, workshopKeys,
                 edit,
                 sections, offerFormats, revealInvalid, selectKind, visitCatalog, prerequisite, newPrerequisite, visibleRows, catalogCells, instructorLabels,
-                dateAdd,
+                dateAdd, dateAllowed,
                 save,
                 choice,
                 publication,
@@ -819,8 +928,8 @@ var PigeWorkshops;
                 saveMark,
                 qr,
                 receipt,
-                refreshRecords: () => run(records),
-                refreshAgenda: () => run(schedule),
+                refreshRecords: () => { state.page = 1; return run(records); },
+                refreshAgenda: () => { state.page = 1; return run(schedule); },
             };
         },
     };
