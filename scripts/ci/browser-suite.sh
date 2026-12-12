@@ -19,7 +19,6 @@ case "${1:?Informe a suíte}" in
     python scripts/e2e-manual-billing.py
     python scripts/e2e-finance-materials.py
     python scripts/e2e-enrollment-workspace.py
-    python scripts/e2e-document-editor.py --evidencias ci-evidence/document-editor
     python scripts/e2e-usability.py --evidencias ci-evidence/usability
     PIGE_EVIDENCE_DIR=ci-evidence/contract-reopening python scripts/e2e-contract-reopening.py
     python scripts/e2e-workshops.py
@@ -36,6 +35,8 @@ case "${1:?Informe a suíte}" in
     PIGE_E2E_EVIDENCE_DIR=ci-evidence/online-verification python scripts/e2e-online-verification.py
     ;;
   operacao)
+    # Esta suíte já instala LibreOffice e Poppler para as prévias de documentos.
+    python scripts/e2e-document-editor.py --evidencias ci-evidence/document-editor
     python scripts/e2e-support.py
     python scripts/e2e-school-operations.py
     python scripts/e2e-academic-pilots.py

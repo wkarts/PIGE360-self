@@ -1,4 +1,4 @@
-<section :id="uid+'-editor'" class="document-editor" :class="{'de-full':ui.full}" :aria-label="'Editor de texto · '+label" @keydown.capture="handleKeys">
+<section :id="uid+'-editor'" class="document-editor" :class="{'de-full':ui.full,'de-paginated':withMargins}" :aria-label="'Editor de texto · '+label" @keydown.capture="handleKeys">
   <header class="de-title" data-workspace-filter>
     <strong v-if="ui.full">{{documentTitle || label}}</strong>
     <strong v-else>{{label}}</strong>
@@ -7,11 +7,15 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.8" width="16" height="18.4" rx="2"/><path d="M4 7h16M4 17h16"/></svg>
       <span>Cabeçalho e rodapé</span>
     </button>
+    <button v-if="withMargins" type="button" class="de-break-command" title="Quebra de página (Ctrl+Enter)" aria-label="Quebra de página"
+      :disabled="disabled||ui.active!=='body'" :aria-pressed="!!ui.mark.pageBreak" @mousedown.prevent @click="command('pageBreak')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5h14V3M5 21v-5h14v5M2 12h3m2 0h3m2 0h3m2 0h4"/></svg><span>Quebra de página</span>
+    </button>
     <div class="de-actions">
       <button v-if="variables?.length" type="button" class="de-fields" :aria-expanded="ui.panel==='fields'" :disabled="disabled" @click="panel('fields')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v7l-2 2 2 2v7h3M16 3h3v7l2 2-2 2v7h-3M9 12h6M12 9v6"/></svg>Inserir campo
       </button>
-      <button type="button" v-if="canPreview" :disabled="disabled" @click="$emit('preview')" title="Conferir no PDF sem salvar">Prévia PDF</button>
+      <button type="button" v-if="canPreview && (!withMargins || ui.full)" :disabled="disabled" @click="requestPreview" title="Conferir no PDF sem salvar">Prévia PDF</button>
       <button type="button" v-if="canSave && (ui.full||!hasSaveAction)" class="de-save" :disabled="disabled" @click="save" title="Salvar (Ctrl+S)">Salvar</button>
       <button type="button" :aria-label="ui.full?'Sair do modo ampliado':'Ampliar editor'" :title="ui.full?'Sair do modo ampliado (Esc)':'Ampliar editor'" @click="expand">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ui.full?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'"/></svg>
@@ -78,8 +82,38 @@
     </div>
   </div>
   <div v-if="ui.full && (error||notice)" :role="error?'alert':'status'" class="de-feedback" :class="{invalid:error}">{{error||notice}}</div>
-  <div class="de-canvas" :id="uid+'-canvas'">
-    <div class="de-page" :style="{zoom:ui.zoom/100}" @click.self="focus">
+  <div class="de-canvas" :id="uid+'-canvas'" @scroll.passive="paperScroll">
+    <div v-if="withMargins && paper.ruler" class="de-ruler" aria-label="Régua horizontal em centímetros"
+      :style="{width:paper.width*zoomFactor()+'px','--de-start':paper.left*zoomFactor()+'px','--de-end':paper.right*zoomFactor()+'px'}">
+      <span v-for="n in 20" :key="n" :style="{left:n*100/21+'%'}">{{n}}</span>
+      <input v-if="ui.active==='body' && !disabled" type="range" class="de-indent" min="0" max="4" step="0.1"
+        :value="indentCM()" aria-label="Recuo do parágrafo" :aria-valuetext="indentCM().toLocaleString('pt-BR')+' cm'"
+        title="Arraste para ajustar o recuo esquerdo ou use as setas do teclado" @change="setIndent">
+    </div>
+    <div class="de-page" :id="uid+'-paper'" :style="pageStyle()" @click.self="focus">
+      <template v-if="withMargins">
+        <div class="de-sheet" v-for="n in paper.count" :key="n" aria-hidden="true" :style="{top:(n-1)*stride()+'px'}">
+          <img v-if="letterheadUrl" :src="letterheadUrl" alt="" draggable="false">
+          <div v-if="paper.ruler" class="de-ruler-v"></div>
+          <div v-if="n>1&&header" class="de-repeat-head">
+            <template v-if="regionRich('header')">
+              <div v-for="(p,i) in regionRich('header').paragraphs" :key="i" :style="{textAlign:p.align}">
+                <span v-for="(r,j) in p.runs" :key="j" :style="runStyle(r)">{{r.text}}</span><br v-if="!p.runs.length">
+              </div>
+            </template>
+            <template v-else>{{header}}</template>
+          </div>
+          <div v-if="n<paper.count&&footer" class="de-repeat-foot">
+            <template v-if="regionRich('footer')">
+              <div v-for="(p,i) in regionRich('footer').paragraphs" :key="i" :style="{textAlign:p.align}">
+                <span v-for="(r,j) in p.runs" :key="j" :style="runStyle(r)">{{r.text}}</span><br v-if="!p.runs.length">
+              </div>
+            </template>
+            <template v-else>{{footer}}</template>
+          </div>
+          <small>{{n}}</small>
+        </div>
+      </template>
       <div v-for="key in regions" :key="key" class="de-region" :class="['de-'+key,{'de-active':ui.active===key,'de-editing':ui.regionsOpen}]"
         v-show="key==='body'||ui.regionsOpen||regionText(key)" @pointerdown="activateRegion(key)" @click.self="selectRegion(key,false)">
         <div class="de-writing" :id="uid+'-'+key"></div>
@@ -88,6 +122,14 @@
     </div>
   </div>
   <footer class="de-status" data-workspace-filter>
+    <div class="de-page-controls" v-if="withMargins">
+      <select :value="paper.current" aria-label="Ir para página" title="Página na edição. Confira a paginação final na prévia." @change="goPage(Number($event.target.value))">
+        <option v-for="n in paper.count" :key="n" :value="n">Pág. {{n}} de {{paper.count}}</option>
+      </select>
+      <button type="button" aria-label="Mostrar régua" title="Mostrar ou ocultar régua em centímetros" :aria-pressed="paper.ruler" @click="paper.ruler=!paper.ruler">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1"/><path d="M6 6v5m4-5v3m4-3v5m4-5v3"/></svg>
+      </button>
+    </div>
     <span v-if="ui.active==='body'">{{stats.words}} {{stats.words===1?'palavra':'palavras'}} <span :class="{invalid:maxLength&&stats.chars>maxLength}">· {{stats.chars}}{{maxLength?' / '+maxLength:''}} caracteres</span></span>
     <span v-else :class="{invalid:stats.chars>stats.limit}">{{stats.chars}} / {{stats.limit}}</span>
     <select class="de-paragraph-mobile" aria-label="Formatar parágrafos" :disabled="disabled" @change="command('paragraph',$event.target.value);$event.target.value=''">
@@ -95,6 +137,6 @@
       <option value="normal">Normal</option><option value="title">Título</option><option value="subtitle">Subtítulo</option>
       <option value="numbers">Numerar parágrafos</option><option value="bullets">Inserir marcadores</option>
     </select>
-    <select v-model.number="ui.zoom" aria-label="Zoom do documento"><option v-for="z in [75,90,100,110,125,150]" :key="z" :value="z">{{z}}%</option></select>
+    <select v-model.number="ui.zoom" aria-label="Zoom do documento"><option v-if="withMargins" :value="0" title="Ajustar folha A4 à tela">A4</option><option v-for="z in (withMargins?[75,90,100,110,125,150,175,200,250]:[75,90,100,110,125,150])" :key="z" :value="z">{{z}}%</option></select>
   </footer>
 </section>

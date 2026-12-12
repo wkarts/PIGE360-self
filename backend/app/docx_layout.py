@@ -11,7 +11,19 @@ from .security import fail
 
 MAX_UPLOAD=8*1024*1024
 NS={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
-TOKEN=re.compile(r'\{\{\s*([a-z][a-z0-9_.]{0,79})\s*\}\}|X{3,}|_{3,}',re.I)
+# Ler primeiro a máscara inteira. Partir um CPF em três campos deixava pontuação
+# e dígitos de exemplo no documento mesmo depois da substituição.
+TOKEN = re.compile(
+    r'\{\{\s*([a-z][a-z0-9_.]{0,79})\s*\}\}'
+    r'|(?<!\w)(?:[X_]{3}\.[X_]{3}\.[X_]{3}-[X_]{2}'
+    r'|[X_]{2}/[X_]{2}/[X_]{4}|[X_]{2}\.[X_]{3}-[X_]{3}'
+    r'|[X_]{5,6}-[X_]{2,3}|X{2,})(?!\w)'
+    r'|_{3,}', re.I)
+
+
+# O padrão do Writer pode recodificar timbres e marcas d'água em JPEG.
+PDF_FILTER = ('pdf:writer_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},'
+              '"ReduceImageResolution":{"type":"boolean","value":"false"}}')
 
 
 def archive(data):
@@ -41,24 +53,97 @@ def archive(data):
 def parts(z):return sorted(n for n in z.namelist() if re.fullmatch(r'word/(document|header\d+|footer\d+)\.xml',n))
 
 
+_ROLES = re.compile(r'\b(contratante\s+(?:ii?|[12])|dados\s+d[oa]\s+alun[oa]|testemunhas)\b', re.I)
+_LABEL = re.compile(
+    r'\b(nome(?:\s+completo)?|nascimento|cpf|cep|endere[çc]o|bairro|cidade|uf|e-?mail|'
+    r's[ée]rie|turma|turno|ano letivo|contratante)\b(?:\s+(ii?|[12]))?\s*[:–-]?\s*$', re.I)
+_ENROLLMENT = {'série': 'serie', 'serie': 'serie', 'turma': 'turma', 'turno': 'turno', 'ano letivo': 'ano_letivo'}
+
+
+def _docx_role(prefix, role):
+    for match in _ROLES.finditer(prefix):
+        label = match.group().lower()
+        if label.startswith('contratante'):
+            role = 'contratante2' if label.endswith(('ii', '2')) else 'contratante1'
+        else:
+            role = 'aluno' if label.startswith('dados') else 'testemunhas'
+    return role
+
+
+def _field_hint(prefix, role, position):
+    label = _LABEL.search(prefix)
+    if not label:
+        return ''
+    name, ordinal = label.groups()
+    name = ' '.join(name.lower().split()).replace('ç', 'c').replace('-', '')
+    if name in _ENROLLMENT:
+        return 'matricula.' + _ENROLLMENT[name]
+    if not role:
+        return ''
+    if name in ('nome completo', 'contratante'):
+        name = 'nome'
+    if role == 'testemunhas':
+        # No quadro de testemunhas, os CPFs costumam estar na linha seguinte,
+        # sem repetir os números I e II que aparecem acima dos respectivos nomes.
+        if name not in ('nome', 'cpf'):
+            return ''
+        if ordinal:
+            position = 1 if ordinal.lower() in ('i', '1') else 2
+        if position not in (1, 2):
+            return ''
+        role = 'testemunha' + str(position)
+    if role == 'aluno' and name not in ('nome', 'cpf', 'nascimento'):
+        return ''
+    return role + '.' + name
+
+
 def suggest(data):
-    suggestions=[]
+    suggestions = []
     with archive(data) as z:
         for part in parts(z):
-            root=ET.fromstring(z.read(part));context=''
-            for index,p in enumerate(root.findall('.//w:p',NS)):
-                text=''.join(n.text or '' for n in p.findall('.//w:t',NS))
-                upper=text.upper()
-                if 'CONTRATANTE II' in upper:context='contratante2'
-                elif 'CONTRATANTE I' in upper:context='contratante1'
-                elif 'DADOS DO ALUNO' in upper:context='aluno'
-                for match in TOKEN.finditer(text):
-                    key=(match.group(1) or '').strip();before=text[:match.start()].lower()
-                    if not key:
-                        labels=[('data de nascimento','nascimento'),('nascimento','nascimento'),('e-mail','email'),('email','email'),('cpf','cpf'),('nome','nome')]
-                        candidates=[(before.rfind(label),suffix) for label,suffix in labels if label in before]
-                        if candidates and context:key=context+'.'+max(candidates)[1]
-                    suggestions.append({'id':len(suggestions),'part':part,'paragraph':index,'start':match.start(),'end':match.end(),'original':match.group(),'context':text[max(0,match.start()-70):min(len(text),match.end()+50)],'field':key,'confidence':'explicit' if match.group(1) else 'review','required':True,'accepted':bool(match.group(1))})
+            root = ET.fromstring(z.read(part))
+            role = carry = ''
+            for index, p in enumerate(root.findall('.//w:p', NS)):
+                text = ''.join(n.text or '' for n in p.findall('.//w:t', NS))
+                if re.match(r'\s*(?:cl[áa]usula\b|§)', text, re.I):
+                    role = ''
+                # Alguns DOCX exportados de formulários quebram a linha após o rótulo.
+                # Guardar apenas o rótulo, sem mudar offsets do parágrafo original.
+                previous = carry
+                carry = ''
+                separator = not text.strip(' _\t.-–—|')
+                last = 0
+                for pos, match in enumerate(TOKEN.finditer(text), 1):
+                    prefix = text[last:match.start()]
+                    role = _docx_role(prefix, role)
+                    continuation = last == 0 and bool(previous) and not prefix.strip()
+                    if continuation:
+                        prefix = previous
+                    last = match.end()
+                    explicit = match.group(1)
+                    field = explicit or _field_hint(prefix, role, pos)
+                    if not explicit:
+                        # Linhas de assinatura, divisórias, tamanhos de roupa e
+                        # números romanos não exigem confirmação como dados.
+                        if match.group().lower() == 'xx' and not field.endswith('.uf'):
+                            continue
+                        if re.search(r'\b(?:assinatura|tamanho|art\.?|cl[áa]usula)\s*:?\s*$', prefix, re.I):
+                            continue
+                        if not field and separator:
+                            continue
+                    context = text[max(0, match.start()-70):min(len(text), match.end()+50)]
+                    if continuation:
+                        context = prefix + ' ' + context
+                    suggestions.append({
+                        'id': len(suggestions), 'part': part, 'paragraph': index,
+                        'start': match.start(), 'end': match.end(), 'original': match.group(),
+                        'context': context, 'field': field, 'confidence': 'explicit' if explicit else 'review',
+                        'required': True, 'accepted': bool(explicit),
+                    })
+                role = _docx_role(text[last:], role)
+                label = _LABEL.search(text[-80:])
+                if label and text.rstrip().endswith(':'):
+                    carry = label.group().strip()
     return suggestions
 
 
@@ -92,6 +177,8 @@ def mapped(data,mapping):
         by_part.setdefault(item['part'],{}).setdefault(item['paragraph'],[]).append(item)
     output=io.BytesIO()
     with archive(data) as z,zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as out:
+        if not by_part:
+            return data
         if set(by_part)-set(parts(z)):fail(422,'Parte do documento não reconhecida.')
         for member in z.infolist():
             content=z.read(member.filename)
@@ -110,36 +197,71 @@ def mapped(data,mapping):
     return output.getvalue()
 
 
+def _carries_layout(element):
+    # Uma quebra de seção também define os cabeçalhos e rodapés das páginas seguintes.
+    return any(element.find('.//w:' + tag, NS) is not None for tag in (
+        'sectPr', 'drawing', 'pict', 'br', 'pageBreakBefore', 'fldSimple', 'fldChar',
+    ))
+
+
+def _fill_part(content, values):
+    from .contract_fields import TOKEN as field_token, empty_heading, paragraph_edits, render_text
+
+    root = ET.fromstring(content)
+    emptied_rows = set()
+    changed = False
+    for p in root.findall('.//w:p', NS):
+        nodes = p.findall('.//w:t', NS)
+        text = ''.join(n.text or '' for n in nodes)
+        # Texto fixo pode usar espaços significativos para alinhar datas e assinaturas.
+        if '{{' not in text and '}}' not in text and not empty_heading(text, values, values.keys()):
+            continue
+        try:
+            rendered = render_text(text, values, values.keys())
+        except ValueError as exc:
+            fail(422, str(exc))
+        changed = True
+        if rendered:
+            rendered = text[:len(text) - len(text.lstrip())] + rendered + text[len(text.rstrip()):]
+        # Aplicar a substituição no estilo do início do campo, mesmo se o nome
+        # do aluno tiver letras em comum com o marcador em um run de outra cor.
+        edits = [(m.start(), m.end(), str(values.get(m.group(1)) or '').strip())
+                 for m in field_token.finditer(text)]
+        if edits:
+            replace_ranges(p, edits)
+        replaced = ''.join(n.text or '' for n in nodes)
+        if replaced != rendered:
+            replace_ranges(p, paragraph_edits(replaced, rendered))
+        if text.strip() and not rendered.strip():
+            emptied_rows.update(p.iterancestors('{' + NS['w'] + '}tr'))
+            parent = p.getparent()
+            # A célula do Word precisa manter pelo menos um parágrafo.
+            if not _carries_layout(p) and (parent.tag != '{'+NS['w']+'}tc' or len(parent.findall('w:p', NS)) > 1):
+                parent.remove(p)
+    if not changed:
+        return content
+    for row in emptied_rows:
+        if not ''.join(row.itertext()).strip() and not _carries_layout(row):
+            table = row.getparent()
+            table.remove(row)
+            if not table.findall('w:tr', NS) and table.tag == '{'+NS['w']+'}tbl':
+                table.getparent().remove(table)
+    return ET.tostring(root, xml_declaration=True, encoding='UTF-8', standalone=True)
+
+
 def fill(data,values):
-    from .contract_fields import render_text, paragraph_edits
     output=io.BytesIO()
+    changed = False
     with archive(data) as z,zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as out:
         selected=parts(z)
         for item in z.infolist():
             content=z.read(item.filename)
             if item.filename in selected:
-                root=ET.fromstring(content)
-                emptied_rows=set()
-                for p in root.findall('.//w:p',NS):
-                    text=''.join(n.text or '' for n in p.findall('.//w:t',NS))
-                    try: rendered=render_text(text,values,values.keys())
-                    except ValueError as exc: fail(422,str(exc))
-                    replace_ranges(p,paragraph_edits(text,rendered))
-                    if text.strip() and not rendered.strip():
-                        emptied_rows.update(p.iterancestors('{'+NS['w']+'}tr'))
-                        parent=p.getparent()
-                        # Every table cell must retain at least one paragraph.
-                        has_artwork=p.find('.//w:drawing',NS) is not None or p.find('.//w:pict',NS) is not None
-                        if not has_artwork and (parent.tag!='{'+NS['w']+'}tc' or len(parent.findall('w:p',NS))>1):
-                            parent.remove(p)
-                for row in list(root.findall('.//w:tr',NS)):
-                    if row in emptied_rows and not ''.join(row.itertext()).strip() and row.find('.//w:drawing',NS) is None and row.find('.//w:pict',NS) is None:
-                        row.getparent().remove(row)
-                for table in list(root.findall('.//w:tbl',NS)):
-                    if not table.findall('w:tr',NS): table.getparent().remove(table)
-                content=ET.tostring(root,xml_declaration=True,encoding='UTF-8',standalone=True)
+                rendered = _fill_part(content, values)
+                changed |= rendered != content
+                content = rendered
             out.writestr(item,content)
-    return output.getvalue()
+    return output.getvalue() if changed else data
 
 
 def pdf(data):
@@ -152,7 +274,7 @@ def pdf(data):
         (profile/'user').mkdir()
         (profile/'user/registrymodifications.xcu').write_text('''<?xml version="1.0"?><oor:items xmlns:oor="http://openoffice.org/2001/registry"><item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop></item><item oor:path="/org.openoffice.Office.Writer/Content/Update"><prop oor:name="Link" oor:op="fuse"><value>2</value></prop></item></oor:items>''')
         try:
-            result=subprocess.run([executable,'-env:UserInstallation='+profile.as_uri(),'--headless','--nologo','--nodefault','--nofirststartwizard','--convert-to','pdf','--outdir',str(root),str(source)],capture_output=True,timeout=60)
+            result=subprocess.run([executable,'-env:UserInstallation='+profile.as_uri(),'--headless','--nologo','--nodefault','--nofirststartwizard','--convert-to',PDF_FILTER,'--outdir',str(root),str(source)],capture_output=True,timeout=60)
         except (OSError,subprocess.TimeoutExpired):fail(422,'Não foi possível renderizar o documento dentro do limite. Original preservado.')
         target=root/'document.pdf'
         if result.returncode or not target.exists():fail(422,'Falha de renderização. Confira o documento original antes de publicar.')
