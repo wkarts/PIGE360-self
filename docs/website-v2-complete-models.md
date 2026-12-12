@@ -1,5 +1,7 @@
 # Composições V2 completas — correção da entrega
 
+Este registro histórico descreve a primeira geração de quatro composições. Consulte [Sites escolares e visitas](qa/sites-e-visitas/README.md) para conhecer os seis modelos atuais e o editor da capa.
+
 ## Problema comprovado
 
 A versão 0.12.6 oferecia quatro estilos, mas trocar `theme` não instanciava a
@@ -19,12 +21,8 @@ dos mockups. Não era falha de configuração do usuário nem download de fotos.
   textos, imagens, menus e blocos da página inicial: a interface explica isso.
   A cópia permanece após recarregar. Aplicações consecutivas preservam a primeira
   cópia até restauração; restaurar salva o rascunho e limpa o checkpoint atomicamente.
-- Os exemplos usam seis fotografias fictícias geradas por IA e uma foto infantil
-  licenciada de Senjuti Kundu/Unsplash, já presente no mockup aprovado e creditada
-  em site_model_assets/README.md. Não são fotos nem dados de uma escola cliente. As datas também são exemplos. São editáveis.
-- `design.demonstration` identifica exemplos. Publicá-los exige confirmação
-  explícita e mantém faixa demonstrativa; imagens do catálogo impedem retirar
-  silenciosamente essa identificação. Publicação via PUT legado tem o mesmo guard.
+- O catálogo inclui ilustrações geradas por IA e uma foto infantil licenciada de Senjuti Kundu/Unsplash, creditada em `site_model_assets/README.md`. A escola pode manter essas imagens. Confira os textos, as datas e os destinos dos links antes de publicar.
+- `design.demonstration` e `confirm_demonstration` continuam aceitos por compatibilidade. O site público deixa de exibir a faixa mesmo em versões salvas anteriormente. O Gestor mantém a confirmação normal de publicação.
 - `composition_version=2` ativa o novo layout, preservando configurações antigas.
   O estilo editorial dos títulos respeita fonte personalizada da identidade PIGE.
 - Todos os blocos, fotografias/foco/legendas, textos, CTAs e ordem são editáveis.
@@ -46,8 +44,8 @@ publicações públicas elegíveis da plataforma, nunca rascunhos privados.
 ## Segurança e compatibilidade
 
 Migração 0055 adiciona checkpoint editorial nullable, sem seeds, alteração de branding
-ou conteúdo automático em escolas existentes. Assets demonstrativos
-limitados a sete nomes JPG; servidor não aceita caminhos arbitrários. Prévia
+ou conteúdo automático em escolas existentes. As imagens do catálogo são
+limitadas à lista de nomes JPG permitidos e o servidor não aceita caminhos arbitrários. Prévia
 incorpora imagens em data URI. Portal/login e matrícula não são alterados;
 rebuild atualiza somente hashes compartilhados desses HTMLs.
 
@@ -56,7 +54,7 @@ rebuild atualiza somente hashes compartilhados desses HTMLs.
 `scripts/qa/render-site-models.py <diretório-fora-do-repositório>` gera
 quatro homes e suas 24 páginas internas autocontidas com o renderer real e uma identidade fictícia equivalente.
 Use capturas desktop e mobile desses arquivos para comparar os PNGs V2 aprovados.
-A faixa demo e fotografias genéricas são diferenças intencionais.
+A faixa de demonstração fazia parte da primeira geração. A versão atual preserva as imagens e remove a faixa de todos os sites.
 
 Na validação local inicial, Chromium foi impedido pelo sandbox (`socket EPERM`)
 e o browser cloud recusou protocolo `file:`. Testes de DOM e schema não comprovam

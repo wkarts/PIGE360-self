@@ -17,9 +17,10 @@ from .db import Base, Record, now
 from .institution import public_identity
 from .portal import rate_limit
 from .schemas import Input
+from .website_marketing import TRACKERS, allows_marketing, public_marketing
+from .website_origins import normalized_authority, public_origin
 from .school_website import (
-    SchoolWebsite, authorize_website_service, normalized_authority,
-    public_origin, website_host_header, website_row_for_host,
+    SchoolWebsite, authorize_website_service, website_host_header, website_row_for_host,
 )
 from .security import Actor, DB, Scope, check_version, fail, require, utc
 
@@ -240,4 +241,11 @@ def request_visit(data: VisitRequest, db: DB, request: Request):
     slot = db.get(WebsiteVisit, key)
     audit(db, request, None, 'website.visit.requested', slot, row.school_id)
     notify_visit(db, slot, 'request')
-    return {**_public_info(db, row), 'status': 'pending', 'starts_at': utc(slot.starts_at).astimezone(UTC)}
+    info = _public_info(db, row)
+    # Só a confirmação da reserva usa a configuração publicada deste domínio.
+    # A ponte não precisa de nenhum dado de identificação do visitante.
+    marketing = public_marketing((row.design or {}).get('marketing'))
+    if any(key in marketing for key in TRACKERS) and allows_marketing(row.public_url):
+        info['school']['id'] = row.school_id
+        info['website_marketing'] = marketing
+    return {**info, 'status': 'pending', 'starts_at': utc(slot.starts_at).astimezone(UTC)}

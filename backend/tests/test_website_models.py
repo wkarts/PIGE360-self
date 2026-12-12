@@ -18,7 +18,7 @@ def test_catalog_complete_editable_safe_and_fresh():
     for entry in entries:
         value = WebsiteInput(**entry['website'])
         d = value.design
-        assert d.composition_version == 2 and d.demonstration and d.configured
+        assert d.composition_version == 2 and not d.demonstration and d.configured
         assert len(d.sections) >= 4 and len(d.menu) == 4 and d.primary_action
         assert all(link.url.startswith(('/', '#')) for link in d.menu)
         assert all(page.sections and page.published for page in d.pages)
@@ -39,35 +39,103 @@ def test_catalog_read_does_not_write_and_needs_auth(api,client):
     assert response.status_code in (401,403)
 
 
+def test_local_cover_font(client, tmp_path, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings(), 'frontend_path', tmp_path)
+    assert client.get('/api/v1/public/website-model-assets/caveat-bold.woff2').status_code == 404
+    (tmp_path / 'vendor').mkdir()
+    (tmp_path / 'vendor' / 'caveat-bold.woff2').write_bytes(b'wOF2test')
+    font = client.get('/api/v1/public/website-model-assets/caveat-bold.woff2')
+    assert font.status_code == 200 and font.headers['content-type'] == 'font/woff2'
+    assert font.content == b'wOF2test'
+
+
 def test_demo_assets_allowlist_and_mime(client):
     for name in ASSET_NAMES:
         r=client.get('/api/v1/public/website-model-assets/'+name+'.jpg')
         assert r.status_code==200 and r.headers['content-type']=='image/jpeg'
         assert r.headers['x-content-type-options']=='nosniff' and r.content.startswith(b'\xff\xd8')
-    for name in ['secret.jpg','garden.png','garden.jpg.bak','..%2Fschool_website.py']:
+    for name in ['private.woff2','secret.jpg','garden.png','garden.jpg.bak','..%2Fschool_website.py']:
         assert client.get('/api/v1/public/website-model-assets/'+name).status_code in (404,400)
 
 
-def test_demo_guard_preview_publish_and_legacy_put(api,client):
-    config={**website('Escola real','models.example.test'),**catalog()['items'][1]['website']}
+def test_catalog_photos_preview_publish_and_legacy_put(api,client):
+    config={**website('Escola teste','models.example.test'),**catalog()['items'][1]['website']}
     original=api.call('PUT','/website',website('Original','models.example.test'))
+    config['design']['demonstration']=True  # Stored by prior versions.
     draft=api.call('PUT','/website/draft',{**config,'version':original['version']})
     preview=api.post('/website/preview',config,200)
     assert 'data:image/jpeg;base64,' in preview['html']
-    api.post('/website/publish',{'version':draft['version']},422)
+    assert 'Modelo demonstrativo' not in preview['html']
     assert api.get('/website')['configuration']['headline']=='Original'
-    api.call('PUT','/website',{**config,'version':draft['version'],'enabled':True},expect=422)
-    result=api.post('/website/publish',{'version':draft['version'],'confirm_demonstration':True},200)
-    assert result['design']['demonstration'] and result['draft'] is None
+    result=api.post('/website/publish',{'version':draft['version']},200)
+    assert not result['design']['demonstration'] and result['draft'] is None
     assert 'confirm_demonstration' not in result
+    published=client.get('/api/v1/public/schools/'+api.school['id']+'/website').json()
+    assert published['posts']==[]
+    assert config['design']['hero_image']['url'] in published['html']
+    assert 'Modelo demonstrativo' not in published['html']
+    assert 'demonstration' not in published['website']['design']
+    assert 'Novas histórias serão publicadas aqui.' in published['html']
+    assert 'Consulte a escola para os próximos encontros.' in published['html']
+    legacy=api.call('PUT','/website',{**config,'version':result['version'],'enabled':True})
+    assert legacy['enabled'] and not legacy['design']['demonstration']
 
 
-def test_bundled_photos_cannot_silently_remove_demo_label():
+def test_saved_model_keeps_artwork_without_republication(api,client):
+    from sqlalchemy import select
+    from app.db import SessionLocal
+    from app.school_website import SchoolWebsite
+
+    config={**website('Escola teste','saved-site.example.test'),**catalog()['items'][0]['website']}
+    api.call('PUT','/website',config)
+    with SessionLocal() as db:
+        row=db.scalar(select(SchoolWebsite).where(SchoolWebsite.school_id==api.school['id']))
+        row.design={**row.design,'demonstration':True}
+        db.commit()
+    before=api.get('/website')['configuration']
+    assert before['design']['demonstration']
+    base='/api/v1/public/schools/'+api.school['id']+'/website'
+    for url in (base,base+'?page=matriculas'):
+        published=client.get(url).json()
+        assert 'demonstration' not in published['website']['design']
+        assert 'Modelo demonstrativo' not in published['html']
+        if url==base:
+            assert 'class="asas-lettering"' in published['html']
+            assert config['design']['hero_image']['url'] in published['html']
+    assert api.get('/website')['configuration']==before
+
+
+def test_legacy_photo_confirmation_is_accepted_but_not_required():
     value=catalog()['items'][0]['website']
-    value['design']['demonstration']=False
+    value['design']['demonstration']=True
     values=website_values(WebsiteInput(**value,confirm_demonstration=True))
-    assert values['design']['demonstration']
+    assert not values['design']['demonstration']
     assert 'confirm_demonstration' not in values
+
+
+@pytest.mark.parametrize("entry",catalog()['items'],ids=lambda entry:entry['id'])
+def test_edit_cover_on_previously_published_model(entry):
+    from app.website_render import render
+    site=WebsiteInput(**entry['website']).model_dump()
+    site['design']['demonstration']=True
+    payload=dict(website=site,school=dict(name='Escola'),identity={},posts=[])
+    original=render(payload)
+    assert 'Modelo demonstrativo' not in original and 'demonstration-banner' not in original
+    if entry['id']=='asas':
+        assert 'class="asas-lettering"' in original
+        site['headline']='Aprender é\nganhar asas.'
+        assert 'class="asas-lettering"' in render(payload)
+    site.update(headline='Descobrir & criar\nnovas <ideias>',introduction='Um subtítulo & uma nova escola')
+    custom=render(payload)
+    assert 'Descobrir &amp; criar' in custom and 'novas &lt;ideias&gt;' in custom
+    assert 'Um subtítulo &amp; uma nova escola' in custom.split('<body',1)[1]
+    assert site['design']['hero_image']['url'] in custom
+    if entry['id']=='asas':
+        assert '<span class="asas-highlight">novas &lt;ideias&gt;</span>' in custom
+        assert 'class="asas-lettering"' not in custom
+        site['headline']='Uma nova escola'
+        assert '<h1>Uma nova escola</h1>' in render(payload)
 
 
 def test_catalog_permission_and_school_scope(api):
@@ -197,8 +265,7 @@ def test_model_page_merge_preview_apply_routes_and_restore(api,client):
     applied=api.post('/website/apply-model',{'model_id':'asas','website':editor},200)
     assert applied['draft']==resolved
     assert client.get(base,params={'page':'escola-2'}).status_code==404
-    api.post('/website/publish',{'version':applied['version']},422)
-    published=api.post('/website/publish',{'version':applied['version'],'confirm_demonstration':True},200)
+    published=api.post('/website/publish',{'version':applied['version']},200)
     for page in pages[1:]:
         response=client.get(base,params={'page':page['slug']})
         assert response.status_code==200 and response.json()['page']['title']==page['title']
@@ -357,7 +424,7 @@ def test_institutional_sites_follow_brand_and_have_working_routes(key, count):
     entry = next(e for e in catalog()['items'] if e['id'] == key)
     site = WebsiteInput(**entry['website']).model_dump()
     design = site['design']
-    assert design['direction'] == key and design['demonstration']
+    assert design['direction'] == key and not design['demonstration']
     assert len(design['pages']) == count and len(design['menu']) == 4
     assert len({page['slug'] for page in design['pages']}) == count
     assert all(page['sections'] and page['published'] for page in design['pages'])

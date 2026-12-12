@@ -449,11 +449,15 @@ namespace PigeOperations {
       ]),
     ],
     finSettings: [
-      action('Alterar política', 'finance-policy', 'finance.configure', [
-        f('approval', 'Exigir aprovação de despesa', 'check'),
-        f('native_issue', 'Permitir emissão pelo Asaas já integrado', 'check'),
-        f('auto_match', 'Conciliar automaticamente apenas referência inequívoca', 'check'),
-        f('window', 'Janela de datas (dias)', 'integer', true, 5),
+      action('Editar configurações', 'finance-policy', 'finance.configure', [
+        { ...f('approval', 'Exigir aprovação de despesas', 'check'),
+          help: 'Quando ativada, exige aprovação antes de efetivar a despesa e gerar títulos a pagar.' },
+        { ...f('native_issue', 'Permitir Pix e boleto pelo Asaas', 'check'),
+          help: 'Utiliza a integração bancária já configurada. Esta opção por si só não emite cobranças.' },
+        { ...f('auto_match', 'Conciliar automaticamente', 'check'),
+          help: 'Ao importar o extrato, vincula uma baixa somente se houver uma única correspondência, com valor e referência iguais.' },
+        { ...f('window', 'Tolerância de datas (dias)', 'integer', true, 5),
+          help: 'A busca considera de 0 a 90 dias antes e depois da data do extrato. Use 0 para buscar apenas no mesmo dia.' },
       ]),
     ],
   };
@@ -683,11 +687,12 @@ namespace PigeOperations {
         edit: '',
         section: 0,
         resumeWarning: false,
-        filtersOpen: false,
+        filtersOpen: props.page === 'finMatch',
         productPage: 1,
         moreProducts: false,
         productQuery: '',
         financeFilter: '',
+        financeFrom: '', financeUntil: '',
         appliedReportQuery: '',
         appliedReportKind: '',
         context: null as { field:string; row:Row } | null,
@@ -732,6 +737,7 @@ namespace PigeOperations {
         const path = s.form?.path || '';
         if (path.endsWith('/preview')) return 'Ver prévia';
         if (path === 'products') return 'Salvar produto';
+        if (path === 'finance-policy') return 'Salvar configurações';
         if (path === 'instruments') return 'Solicitar emissão';
         if (path === 'sale-eligibility') return 'Verificar seleção';
         if (path === 'product-import') return 'Importar produtos';
@@ -853,6 +859,7 @@ namespace PigeOperations {
             }).filter(([, v]) => v),
           ),
         ).toString();
+      const reportDirty = Vue.computed(() => s.appliedReportQuery !== reportQuery() || s.kind !== s.appliedReportKind);
       const stockQuery = () =>
         new URLSearchParams(
           Object.fromEntries(
@@ -878,6 +885,7 @@ namespace PigeOperations {
         } else s.values.items.push({ product_id: r.id, quantity: 1, unit: '', due: '', optional: false });
       }
       async function getReport() {
+        if (s.start && s.end && s.start > s.end) throw Error('A data final deve ser igual ou posterior à inicial.');
         const kind = s.kind, query = reportQuery();
         s.report = await call('/report/' + encodeURIComponent(kind) + '?' + query);
         s.appliedReportQuery = query;
@@ -918,8 +926,7 @@ namespace PigeOperations {
         }
         void guarded(async () => {
           s.account = select.value;
-          s.financeQuery = '';
-          s.financeFilter = '';
+          clearFinanceSearch();
           await reload();
         });
       }
@@ -1026,6 +1033,8 @@ namespace PigeOperations {
         if(path==='cash'){
           if(!['finReceive','finPay'].includes(props.page) || row.balance<=0)return;
           field='title_id'; preset={amount:row.balance/100};
+        } else if (path.startsWith('recurrence-actions/')) {
+          preset = { due: row.data.next };
         } else if(path.startsWith('statement-')){
           if(row.state==='matched' || !s.account || row.account_id!==s.account)return;
           field='line_id';
@@ -1043,7 +1052,11 @@ namespace PigeOperations {
       function visibleFields() {
         const form = s.form;
         if (!form) return [];
-        if(s.context)return form.fields.filter(f=>f.name!==s.context!.field);
+        if (s.context) {
+          // Pausar e retomar têm efeito imediato. A API ainda recebe a data do próximo ciclo.
+          const immediate = ['recurrence-actions/pausar','recurrence-actions/retomar'].includes(form.path);
+          return form.fields.filter(f=>f.name!==s.context!.field && !(immediate && f.name==='due'));
+        }
         if (form.path !== 'lists') return form.fields;
         return form.fields.filter(f => !Object.values(targets).includes(f.name) || targets[s.values.audience] === f.name);
       }
@@ -1217,6 +1230,7 @@ namespace PigeOperations {
               ? 'Fatura enviada à ponte. Após a confirmação do CRM, use o mesmo título para emitir.'
               : res.eligible
                 ? 'Seleção disponível para venda.'
+                : form.path === 'finance-policy' ? 'Configurações financeiras salvas.'
                 : form.path === 'products' ? 'Produto salvo.'
                 : form.path === 'lists' ? 'Lista salva.'
                 : form.path === 'deliveries' ? 'Conferência registrada.'
@@ -1279,14 +1293,22 @@ namespace PigeOperations {
       const financeDay = (value?: string) => value?.match(/^\d{4}-\d{2}-\d{2}/) ? value.slice(0,10).split('-').reverse().join('/') : value || '—';
       const financeAmount = (value: number | null | undefined) => value == null ? '—' : money(value);
       const accountName = (id: string) => (s.data.accounts || []).find((a: Row) => a.id===id)?.name || '—';
-      function financeCells(r: Row): string[] {
-        const label = readable(r) || '—';
+      function financeDate(r: Row): string {
         switch (props.page) {
-          case 'finReceive': case 'finPay': return [label,financeDay(r.due),financeAmount(r.amount),financeAmount(r.balance),resultLabel(r)||'—'];
-          case 'finInvoices': return [label,financeDay(r.data?.competence),financeAmount(r.data?.total),String(r.data?.installments ?? '—'),resultLabel(r)||'—'];
-          case 'finRules': return [label,financeDay(r.data?.next),r.data?.interval ? r.data.interval+' mês(es)' : '—',resultLabel(r)||'—'];
-          case 'finCash': return [label,financeDay(r.day),accountName(r.account_id),financeAmount(r.amount)];
-          case 'finMatch': return [label,financeDay(r.day),financeAmount(r.amount),(r.suggestions || []).map((v: Row)=>v.ref+' '+money(v.amount)).join(' · ') || '—',resultLabel(r)||'—'];
+          case 'finReceive': case 'finPay': return r.due || '';
+          case 'finInvoices': return r.data?.competence || '';
+          case 'finRules': return r.data?.next || '';
+          default: return r.day || '';
+        }
+      }
+      function financeCells(r: Row): string[] {
+        const label = readable(r) || '—', date = financeDay(financeDate(r));
+        switch (props.page) {
+          case 'finReceive': case 'finPay': return [label,date,financeAmount(r.amount),financeAmount(r.balance),resultLabel(r)||'—'];
+          case 'finInvoices': return [label,date,financeAmount(r.data?.total),String(r.data?.installments ?? '—'),resultLabel(r)||'—'];
+          case 'finRules': return [label,date,r.data?.interval ? r.data.interval+(r.data.interval===1?' mês':' meses') : '—',resultLabel(r)||'—'];
+          case 'finCash': return [label,date,accountName(r.account_id),financeAmount(r.amount)];
+          case 'finMatch': return [label,date,financeAmount(r.amount),(r.suggestions || []).map((v: Row)=>v.ref+' '+money(v.amount)).join(' · ') || '—',resultLabel(r)||'—'];
           default: return [];
         }
       }
@@ -1380,14 +1402,43 @@ namespace PigeOperations {
         if(props.page==='products'){s.filter='';s.category='';s.activeFilter='';s.saleFilter='';return guarded(reload);}
         if(props.page==='stockReports'){s.product='';s.place='';s.movementKind='';s.lot='';s.classId='';s.student='';s.service='';return guarded(reload);}
       }
-      const financeOptions = Vue.computed(() => Array.from(new Set(records().map(resultLabel).filter(Boolean))).sort());
+      const financeList = Vue.computed(() => records());
+      const financeFilterId = Vue.useId() + '-finance-filters';
+      const financeOptions = Vue.computed(() => {
+        const statuses = new Set(financeList.value.map(resultLabel).filter(Boolean));
+        // Depois de uma ação, o último registro da situação selecionada pode ter saído da lista.
+        if (s.financeFilter) statuses.add(s.financeFilter);
+        return Array.from(statuses).sort();
+      });
+      const financeFilterCount = Vue.computed(() => [s.financeFilter, s.financeFrom, s.financeUntil].filter(Boolean).length);
+      const financeSearch: Record<string, string> = {
+        finReceive: 'Buscar recebível, vencimento ou valor',
+        finPay: 'Buscar título, vencimento ou valor',
+        finInvoices: 'Buscar fatura, competência ou valor',
+        finRules: 'Buscar recorrência ou próximo ciclo',
+        finCash: 'Buscar movimento, conta ou valor',
+        finMatch: 'Buscar histórico, data ou valor',
+      };
+      const financePeriod = Vue.computed(() => financeColumns[props.page]?.[1]);
+      function clearFinanceSearch() {
+        s.financeQuery = s.financeFilter = s.financeFrom = s.financeUntil = '';
+      }
       const financeRows = Vue.computed(() => {
         const query = listSearch(s.financeQuery);
-        return records().filter(r =>
-          (!s.financeFilter || (props.page === 'finCash' ? r.account_id : resultLabel(r)) === s.financeFilter) &&
-          (!query || listSearch(financeCells(r).join(' ')).includes(query)));
+        return financeList.value.filter(r => {
+          const date = financeDate(r).slice(0, 10);
+          return (!s.financeFilter || (props.page === 'finCash' ? r.account_id : resultLabel(r)) === s.financeFilter) &&
+            (!s.financeFrom || date >= s.financeFrom) && (!s.financeUntil || (date && date <= s.financeUntil)) &&
+            (!query || listSearch(financeCells(r).join(' ')).includes(query));
+        });
       });
-      Vue.watch(() => [s.filter, s.financeQuery, s.financeFilter, s.category, s.saleFilter, s.activeFilter,
+      function policyStatus(name: string) {
+        const value = s.data.policy[name];
+        if (name === 'window') return value === 0 ? 'Mesmo dia' : value + (value === 1 ? ' dia' : ' dias');
+        if (name === 'approval') return value ? 'Obrigatória' : 'Opcional';
+        return value ? 'Ativado' : 'Desativado';
+      }
+      Vue.watch(() => [s.filter, s.financeQuery, s.financeFilter, s.financeFrom, s.financeUntil, s.category, s.saleFilter, s.activeFilter,
         s.materialQuery, s.audienceFilter, s.studentQuery], () => { s.notice = ''; });
       const dashboardTotals = () => {
         const titles = (s.data.titles || []) as Row[];
@@ -1426,6 +1477,8 @@ namespace PigeOperations {
         publishList,
         lookup: filterChoices,
         materialPages, available, materialCells, materialGroups, materialTotal, checklistResults, quantity, materialForm, resetMaterialFilters, searchReceptionStudent, switchReceptionStudent,
+        reportDirty, financeList, financeSearch, financeFilterId, financeFilterCount, financePeriod, clearFinanceSearch,
+        policyFields: actions.finSettings[0].fields, policyStatus,
         records, financeColumns, financeCells, financeRows, financeDay, financeAmount, accountName, dashboardTotals,
         readable,
         resultLabel,

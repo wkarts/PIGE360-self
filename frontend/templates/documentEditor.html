@@ -11,9 +11,18 @@
       :disabled="disabled||ui.active!=='body'" :aria-pressed="!!ui.mark.pageBreak" @mousedown.prevent @click="command('pageBreak')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5h14V3M5 21v-5h14v5M2 12h3m2 0h3m2 0h3m2 0h4"/></svg><span>Quebra de página</span>
     </button>
+    <button v-if="withMargins" type="button" class="de-insert" aria-label="Imagem" title="Inserir ou ajustar imagem" :aria-expanded="ui.panel==='image'" :disabled="disabled" @click="panel('image')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-5 5 5"/></svg><span>Imagem</span>
+    </button>
+    <button v-if="withMargins" type="button" class="de-insert" aria-label="Marca d’água" title="Marca d’água" :aria-expanded="ui.panel==='watermark'" :disabled="disabled" @click="panel('watermark')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 5 11 5 15a7 7 0 1 0 14 0c0-4-5-9-7-13ZM9 15q0 3 3 3"/></svg><span>Marca d’água</span>
+    </button>
+    <button v-if="allowSignatures" type="button" class="de-insert" aria-label="Carimbo e assinaturas" title="Carimbo A1 e assinaturas dos responsáveis" :aria-expanded="ui.panel==='sign'" :disabled="disabled" @click="panel('sign')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M3 17v-2a2 2 0 0 1 2-2h5v-2C10 8 8 8 8 6a4 4 0 0 1 8 0c0 2-2 2-2 5v2h5a2 2 0 0 1 2 2v2z"/></svg><span>Carimbo e assinaturas</span>
+    </button>
     <div class="de-actions">
-      <button v-if="variables?.length" type="button" class="de-fields" :aria-expanded="ui.panel==='fields'" :disabled="disabled" @click="panel('fields')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v7l-2 2 2 2v7h3M16 3h3v7l2 2-2 2v7h-3M9 12h6M12 9v6"/></svg>Inserir campo
+      <button v-if="variables?.length" type="button" class="de-fields" aria-label="Inserir campo" title="Inserir campo" :aria-expanded="ui.panel==='fields'" :disabled="disabled" @click="panel('fields')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v7l-2 2 2 2v7h3M16 3h3v7l2 2-2 2v7h-3M9 12h6M12 9v6"/></svg><span>Inserir campo</span>
       </button>
       <button type="button" v-if="canPreview && (!withMargins || ui.full)" :disabled="disabled" @click="requestPreview" title="Conferir no PDF sem salvar">Prévia PDF</button>
       <button type="button" v-if="canSave && (ui.full||!hasSaveAction)" class="de-save" :disabled="disabled" @click="save" title="Salvar (Ctrl+S)">Salvar</button>
@@ -22,10 +31,6 @@
       </button>
     </div>
   </header>
-  <div v-if="withMargins" v-show="ui.regionsOpen" :id="uid+'-regions'" class="de-region-switch" role="group" aria-label="Parte do contrato">
-    <button v-for="key in regions" :key="key" type="button" :aria-pressed="ui.active===key" :disabled="disabled" @click="selectRegion(key)">{{names[key]}}</button>
-    <small>O cabeçalho e o rodapé se repetem em cada página do contrato.</small>
-  </div>
   <div class="de-toolbar" role="group" aria-label="Formatação de texto" data-workspace-filter>
     <div class="de-group">
       <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" :disabled="disabled||!ui.mark.undo" @mousedown.prevent @click="command('undo')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h10a6 6 0 0 1 0 12h-4M9 6l-5 5 5 5" transform="translate(0 -3)"/></svg></button>
@@ -62,43 +67,141 @@
     </select>
     <button type="button" aria-label="Localizar e substituir" title="Localizar e substituir (Ctrl+F)" :aria-expanded="ui.panel==='find'" @click="panel('find')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></button>
   </div>
-  <div v-if="ui.panel" class="de-panel" data-workspace-filter>
-    <div class="de-form" v-if="ui.panel==='fields'">
-      <input :id="uid+'-filter'" type="search" v-model="ui.query" aria-label="Buscar campo" placeholder="Buscar por nome, grupo ou código" @keydown.enter.prevent="fields.length===1&&insertField(fields[0])">
-      <button type="button" @click="close">Fechar</button>
-    </div>
-    <div class="de-list" v-if="ui.panel==='fields'">
-      <button type="button" v-for="field in fields" :key="field.token" :aria-label="field.label" :title="field.token" @click="insertField(field)"><small v-if="field.group">{{field.group}}</small>{{field.label}}</button>
-      <span v-if="!fields.length">Nenhum campo encontrado.</span>
-    </div>
-    <div v-else class="de-form">
-      <input :id="uid+'-filter'" v-model="ui.term" @input="ui.hit=-1" type="search" placeholder="Localizar" aria-label="Localizar" @keydown.enter.prevent="seek()">
-      <output>{{ui.hit+1}} de {{matches.length}}</output>
-      <button type="button" :disabled="!matches.length" @click="seek(-1)">Anterior</button>
-      <button type="button" :disabled="!matches.length" @click="seek()">Próxima</button>
-      <input v-model="ui.replace" aria-label="Substituir por" placeholder="Substituir por" @keydown.enter.prevent="replaceHit">
-      <button type="button" :disabled="disabled || ui.hit<0" @click="replaceHit">Substituir</button>
-      <button type="button" @click="close">Fechar</button>
-    </div>
-  </div>
   <div v-if="ui.full && (error||notice)" :role="error?'alert':'status'" class="de-feedback" :class="{invalid:error}">{{error||notice}}</div>
+  <div class="de-workarea">
+    <aside v-if="ui.panel || ui.regionsOpen" class="de-inspector" :class="{'de-regions-only':!ui.panel}" data-workspace-filter
+      :aria-label="panelTitle[ui.panel]||'Partes do contrato'">
+      <div class="de-inspector-head">
+        <strong>{{panelTitle[ui.panel]||'Partes do contrato'}}</strong>
+        <button type="button" aria-label="Fechar painel" title="Fechar painel (Esc)" @click="ui.panel?close():toggleRegions()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div v-if="ui.regionsOpen" :id="uid+'-regions'" class="de-region-switch" role="group" aria-label="Parte do contrato">
+        <button v-for="key in regions" :key="key" type="button" :aria-pressed="ui.active===key" :disabled="disabled" @click="selectRegion(key)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><rect x="7" width="10" :y="key==='header'?5:key==='body'?9:17" :height="key==='body'?6:2" fill="currentColor" stroke="none"/></svg>
+          {{names[key]}}
+        </button>
+        <small v-if="!ui.panel">Cabeçalho e rodapé se repetem em todas as páginas.</small>
+      </div>
+      <template v-if="ui.panel==='fields'">
+        <div class="de-search-controls">
+          <input :id="uid+'-filter'" type="search" v-model="ui.query" aria-label="Buscar campo" placeholder="Buscar campo ou código" @keydown.enter.prevent="fields.length===1&&insertField(fields[0])">
+          <select v-if="groups.length" aria-label="Grupo de campos" v-model="ui.group">
+            <option value="">Todos os grupos</option><option v-for="g in groups" :key="g" :value="g">{{g}}</option>
+          </select>
+          <div class="de-choices">
+            <label><input type="checkbox" v-model="ui.pinned"> Fixar painel</label>
+            <label v-if="withMargins"><input type="checkbox" v-model="ui.requiredOnly"> Obrigatórios</label>
+          </div>
+          <small role="status">{{fields.length}} {{fields.length===1?'campo':'campos'}} · {{ui.active==='body'?'Texto':names[ui.active]}}</small>
+        </div>
+        <div class="de-list">
+          <button type="button" v-for="field in fields" :key="field.token" :aria-label="field.label" :title="field.token" :disabled="disabled" @click="insertField(field)">
+            <small v-if="field.group">{{field.group}}{{field.required?' · Obrigatório':''}}</small>{{field.label}}
+          </button>
+          <span v-if="!fields.length">{{ui.requiredOnly?'Nenhum campo obrigatório neste filtro. Defina a obrigatoriedade na guia Campos.':'Nenhum campo encontrado.'}}</span>
+        </div>
+      </template>
+      <div v-else-if="ui.panel==='find'" class="de-tool">
+        <input :id="uid+'-filter'" v-model="ui.term" @input="ui.hit=-1" type="search" placeholder="Localizar" aria-label="Localizar" @keydown.enter.prevent="seek()">
+        <output>{{ui.hit+1}} de {{matches.length}}</output>
+        <div class="de-row">
+          <button type="button" :disabled="!matches.length" @click="seek(-1)">Anterior</button>
+          <button type="button" :disabled="!matches.length" @click="seek()">Próxima</button>
+        </div>
+        <input v-model="ui.replace" aria-label="Substituir por" placeholder="Substituir por" @keydown.enter.prevent="replaceHit">
+        <button type="button" :disabled="disabled || ui.hit<0" @click="replaceHit">Substituir</button>
+      </div>
+      <div v-else-if="ui.panel==='margins'" class="de-tool">
+        <small>Arraste os marcadores nas réguas ou informe as medidas em centímetros.</small>
+        <label v-for="edge in edges" :key="edge" class="de-row">{{edgeName[edge]}}
+          <input type="number" :aria-label="edgeTitle(edge)+' em cm'" :min="minEdge[edge]" :max="maxEdge[edge]" step="0.1" :value="ui.edgeInput[edge]??cmValue(edge)" @input="ui.edgeInput[edge]=$event.target.value" @blur="delete ui.edgeInput[edge]" :disabled="ui.locked||disabled" @change="changeEdge(edge,$event.target)">
+        </label>
+        <button type="button" :disabled="disabled||!richText?.page_margins" @click="resetEdges">Restaurar margens originais</button>
+        <button type="button" class="de-apply" @click="toggleLock">Bloquear margens</button>
+        <small>As medidas valem para todas as páginas. Salve o modelo para mantê-las.</small>
+      </div>
+      <div v-else-if="ui.panel==='sign'" class="de-tool">
+        <template v-if="ui.active!=='body'">
+          <small>Escolha a posição da assinatura no texto do contrato.</small>
+          <button type="button" @click="selectRegion('body');panel('sign')">Ir ao corpo</button>
+        </template>
+        <template v-else>
+          <small>O carimbo da escola recebe os dados do certificado na assinatura do PDF.</small>
+          <template v-for="(item,i) in stamps" :key="item.key">
+            <strong v-if="i===0||i===3">{{i===0?'Escola · Certificado A1':'Responsáveis'}}</strong>
+            <button type="button" class="de-choice" :disabled="disabled||(i<3&&!!stampPlacement)" :aria-pressed="item.key===stampPlacement" @click="insertStamp(item.key)">
+              {{item.title}}<small>{{item.hint}}</small>
+            </button>
+            <small v-if="i===2&&stampPlacement">Para mudar de posição, selecione o marcador no texto e pressione Delete.</small>
+          </template>
+          <small>O espaço reservado ao responsável precisa ser assinado por ele.</small>
+        </template>
+      </div>
+      <div v-else-if="ui.panel==='image'||ui.panel==='watermark'" class="de-tool">
+        <small>{{ui.panel==='image'?'Inserir no cursor em '+names[ui.active].toLowerCase()+'.':'A marca fica atrás do texto de todas as páginas.'}}</small>
+        <label class="de-file">{{ui.panel==='watermark'&&richText?.watermark?'Trocar imagem':'Escolher imagem'}}
+          <input type="file" accept="image/png,image/jpeg" :aria-label="ui.panel==='image'?'Escolher imagem do contrato':'Escolher marca d’água'" :disabled="disabled" @change="addImage($event.target,ui.panel==='watermark')">
+        </label>
+        <small>PNG ou JPEG de até 512 KB e 4 megapixels.</small>
+        <template v-if="ui.panel==='watermark'&&richText?.watermark">
+          <label>Largura · {{richText.watermark.width}} pt
+            <input type="range" min="12" max="480" :value="richText.watermark.width" @change="watermarkSetting('width',$event.target.valueAsNumber)">
+          </label>
+          <label>Opacidade · {{richText.watermark.opacity}}%
+            <input type="range" min="5" max="60" :value="richText.watermark.opacity" @change="watermarkSetting('opacity',$event.target.valueAsNumber)">
+          </label>
+          <button type="button" @click="configure('watermark',null)">Remover marca d’água</button>
+        </template>
+        <template v-if="ui.panel==='image'">
+          <small v-if="!ui.mark.image">Clique em uma imagem na folha para alterar a largura ou removê-la.</small>
+          <template v-else>
+            <label>Largura · {{ui.mark.image.width}} pt
+              <input type="range" min="12" max="480" :value="ui.mark.image.width" @change="command('imageWidth',$event.target.value)">
+            </label>
+            <button type="button" @click="command('removeObject')">Remover imagem</button>
+          </template>
+        </template>
+      </div>
+      <div v-if="ui.problem" role="alert" class="invalid">{{ui.problem}}</div>
+    </aside>
   <div class="de-canvas" :id="uid+'-canvas'" @scroll.passive="paperScroll">
     <div v-if="withMargins && paper.ruler" class="de-ruler" aria-label="Régua horizontal em centímetros"
       :style="{width:paper.width*zoomFactor()+'px','--de-start':paper.left*zoomFactor()+'px','--de-end':paper.right*zoomFactor()+'px'}">
       <span v-for="n in 20" :key="n" :style="{left:n*100/21+'%'}">{{n}}</span>
+      <template v-if="!ui.locked && !disabled">
+        <button type="button" v-for="edge in horizontal" :key="edge" class="de-handle" role="slider"
+          :aria-label="edgeTitle(edge)" :aria-valuenow="cmValue(edge)" :aria-valuemin="minEdge[edge]" :aria-valuemax="maxEdge[edge]"
+          :aria-valuetext="cmValue(edge)+' cm'" :title="edgeTitle(edge)+' · '+cmValue(edge)+' cm'" :style="edgePosition(edge)"
+          @pointerdown.prevent="startEdge(edge,$event)" @keydown="moveEdge(edge,$event)"></button>
+      </template>
       <input v-if="ui.active==='body' && !disabled" type="range" class="de-indent" min="0" max="4" step="0.1"
         :value="indentCM()" aria-label="Recuo do parágrafo" :aria-valuetext="indentCM().toLocaleString('pt-BR')+' cm'"
         title="Arraste para ajustar o recuo esquerdo ou use as setas do teclado" @change="setIndent">
     </div>
     <div class="de-page" :id="uid+'-paper'" :style="pageStyle()" @click.self="focus">
       <template v-if="withMargins">
+        <template v-if="paper.ruler">
+          <div class="de-ruler-v" v-for="n in paper.count" :key="'rule-'+n" :style="{top:(n-1)*stride()+'px'}">
+      <template v-if="!ui.locked && !disabled">
+        <button type="button" v-for="edge in vertical" :key="edge" class="de-handle" role="slider" aria-orientation="vertical" :tabindex="paper.current===n?0:-1"
+          :aria-label="edgeTitle(edge)" :aria-valuenow="cmValue(edge)" :aria-valuemin="minEdge[edge]" :aria-valuemax="maxEdge[edge]"
+          :aria-valuetext="cmValue(edge)+' cm'" :title="edgeTitle(edge)+' · '+cmValue(edge)+' cm'" :style="edgePosition(edge)"
+          @pointerdown.prevent="startEdge(edge,$event)" @keydown="moveEdge(edge,$event)"></button>
+      </template>
+          </div>
+        </template>
         <div class="de-sheet" v-for="n in paper.count" :key="n" aria-hidden="true" :style="{top:(n-1)*stride()+'px'}">
           <img v-if="letterheadUrl" :src="letterheadUrl" alt="" draggable="false">
-          <div v-if="paper.ruler" class="de-ruler-v"></div>
+          <img v-if="richText?.watermark" :src="richText.watermark.src" class="de-watermark" alt="" draggable="false"
+            :style="{width:richText.watermark.width+'pt',opacity:richText.watermark.opacity/100}">
+          <div class="de-foot-stamp" v-if="stampPlacement==='escola_todas'||(stampPlacement==='escola_ultima'&&n===paper.count)">Escola · Assinatura A1</div>
           <div v-if="n>1&&header" class="de-repeat-head">
             <template v-if="regionRich('header')">
               <div v-for="(p,i) in regionRich('header').paragraphs" :key="i" :style="{textAlign:p.align}">
-                <span v-for="(r,j) in p.runs" :key="j" :style="runStyle(r)">{{r.text}}</span><br v-if="!p.runs.length">
+                <img v-if="p.image" :src="p.image.src" :style="{width:p.image.width+'pt'}" alt="">
+                <span v-else v-for="(r,j) in p.runs" :key="j" :style="runStyle(r)">{{r.text}}</span><br v-if="!p.runs.length">
               </div>
             </template>
             <template v-else>{{header}}</template>
@@ -106,7 +209,8 @@
           <div v-if="n<paper.count&&footer" class="de-repeat-foot">
             <template v-if="regionRich('footer')">
               <div v-for="(p,i) in regionRich('footer').paragraphs" :key="i" :style="{textAlign:p.align}">
-                <span v-for="(r,j) in p.runs" :key="j" :style="runStyle(r)">{{r.text}}</span><br v-if="!p.runs.length">
+                <img v-if="p.image" :src="p.image.src" :style="{width:p.image.width+'pt'}" alt="">
+                <span v-else v-for="(r,j) in p.runs" :key="j" :style="runStyle(r)">{{r.text}}</span><br v-if="!p.runs.length">
               </div>
             </template>
             <template v-else>{{footer}}</template>
@@ -121,6 +225,7 @@
       </div>
     </div>
   </div>
+  </div>
   <footer class="de-status" data-workspace-filter>
     <div class="de-page-controls" v-if="withMargins">
       <select :value="paper.current" aria-label="Ir para página" title="Página na edição. Confira a paginação final na prévia." @change="goPage(Number($event.target.value))">
@@ -129,6 +234,12 @@
       <button type="button" aria-label="Mostrar régua" title="Mostrar ou ocultar régua em centímetros" :aria-pressed="paper.ruler" @click="paper.ruler=!paper.ruler">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1"/><path d="M6 6v5m4-5v3m4-3v5m4-5v3"/></svg>
       </button>
+      <button type="button" class="de-lock" :aria-label="ui.locked?'Desbloquear margens':'Bloquear margens da régua'" :disabled="disabled"
+        :title="ui.locked?'Desbloquear margens':'Bloquear margens'" :aria-pressed="!ui.locked" @click="toggleLock">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path :d="ui.locked?'M8 10V7a4 4 0 0 1 8 0v3M12 14v3':'M8 10V7a4 4 0 0 1 8 0M12 14v3'"/></svg>
+        <span>{{ui.locked?'Margens':'Bloquear'}}</span>
+      </button>
+      <output v-if="ui.dragEdge">{{cmValue(ui.dragEdge)}} cm</output>
     </div>
     <span v-if="ui.active==='body'">{{stats.words}} {{stats.words===1?'palavra':'palavras'}} <span :class="{invalid:maxLength&&stats.chars>maxLength}">· {{stats.chars}}{{maxLength?' / '+maxLength:''}} caracteres</span></span>
     <span v-else :class="{invalid:stats.chars>stats.limit}">{{stats.chars}} / {{stats.limit}}</span>
@@ -137,6 +248,6 @@
       <option value="normal">Normal</option><option value="title">Título</option><option value="subtitle">Subtítulo</option>
       <option value="numbers">Numerar parágrafos</option><option value="bullets">Inserir marcadores</option>
     </select>
-    <select v-model.number="ui.zoom" aria-label="Zoom do documento"><option v-if="withMargins" :value="0" title="Ajustar folha A4 à tela">A4</option><option v-for="z in (withMargins?[75,90,100,110,125,150,175,200,250]:[75,90,100,110,125,150])" :key="z" :value="z">{{z}}%</option></select>
+    <select v-model.number="ui.zoom" aria-label="Zoom do documento"><option v-if="withMargins" :value="0" title="Ajustar folha A4 à tela">A4</option><option v-for="z in (withMargins?[75,90,100,110,125,150,175,200,250,300,350]:[75,90,100,110,125,150])" :key="z" :value="z">{{z}}%</option></select>
   </footer>
 </section>

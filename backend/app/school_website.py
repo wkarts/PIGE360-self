@@ -1,10 +1,10 @@
 """Publicação institucional: somente conteúdo público aprovado, sem dados acadêmicos."""
 from typing import Literal
 from copy import deepcopy
-import ipaddress
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
+from uuid import UUID
 from fastapi import APIRouter, Request, UploadFile, File
 from fastapi.responses import Response
 from pydantic import Field, ValidationError, field_validator
@@ -17,41 +17,14 @@ from .db import Base, Record
 from .institution import public_identity
 from .schemas import Input, PersonInput
 from .website_footer import map_url
+from .website_marketing import allows_marketing
+from .website_origins import normalized_authority, public_origin
 from .website_models import WebsiteModelId, WEBSITE_MODEL_IDS, catalog, current_model, rewrite_links, ASSET_NAMES, ASSET_ROOT, ASSET_PREFIX
 from .website_design import WebsiteDesign, RESERVED_PAGES, validate_page_links, public_design
 from .security import Actor, DB, Scope, check_version, fail, lock_school, require
 from .school_community import SchoolCommunityPost, visible_query, post_output
 
 router=APIRouter(prefix='/api/v1',tags=['Site institucional'])
-
-
-def normalized_authority(value:str,default_port:int=443):
-    """Normalize a Host header or HTTPS origin without accepting URL paths."""
-    if not isinstance(value,str) or not value or len(value)>255 or value!=value.strip() or value.endswith(':'):return None
-    try:
-        parsed=urlsplit('//'+value)
-        if parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:return None
-        host=parsed.hostname
-        if not host:return None
-        host=host.rstrip('.').encode('idna').decode('ascii').lower()
-        port=parsed.port
-        if port is None:port=default_port
-        if not 1<=port<=65535:return None
-        try:host=ipaddress.ip_address(host).compressed
-        except ValueError:
-            labels=host.split('.')
-            if not labels or any(not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',label) for label in labels):return None
-        return host,port
-    except (UnicodeError,ValueError):return None
-
-
-def public_origin(value:str):
-    try:
-        url=urlsplit(value)
-        if (url.scheme.lower()!='https' or not url.netloc or url.path not in ('','/')
-            or url.query or url.fragment or url.username or url.password):return None
-        return normalized_authority(url.netloc)
-    except ValueError:return None
 
 
 def website_row_for_host(db,host:str):
@@ -121,7 +94,7 @@ def image_urls(value):
 def check_asset_ownership(db,school_id,design):
     for url in image_urls(design):
         if url.startswith(ASSET_PREFIX) and url not in {ASSET_PREFIX+name+'.jpg' for name in ASSET_NAMES}:
-            fail(422,'Imagem demonstrativa desconhecida. Escolha um arquivo do catálogo.')
+            fail(422,'Imagem desconhecida. Escolha um arquivo do catálogo.')
         if '/website-assets/' not in url:continue
         match=re.fullmatch(r'/api/v1/public/schools/([0-9a-f-]{36})/website-assets/([0-9a-f-]{36})',url)
         if not match or match[1]!=school_id:fail(422,'A imagem pertence a outra escola ou tem endereço inválido.')
@@ -176,6 +149,26 @@ def list_website_assets(db:DB,user:Actor,school:Scope):
         thumbnail='data:image/png;base64,'+base64.b64encode(thumb).decode('ascii') if len(thumb)<=20*1024 else ''
         items.append({'id':obj.id,'sha256':obj.sha256,'created_at':obj.created_at,'url':f'/api/v1/public/schools/{school.id}/website-assets/{obj.id}','thumbnail':thumbnail})
     return {'items':items}
+
+
+@router.get('/schools/{school_id}/website/assets/{asset_id}/preview')
+def preview_website_asset(asset_id: UUID, db: DB, user: Actor, school: Scope):
+    """Foto para ajustar o enquadramento no editor sem publicá-la."""
+    import base64
+    import io
+    from PIL import Image
+
+    require(user, 'schools.manage')
+    content = db.scalar(select(SchoolWebsiteAsset.content).where(
+        SchoolWebsiteAsset.school_id == school.id, SchoolWebsiteAsset.id == str(asset_id),
+    ))
+    if content is None:
+        fail(404, 'Imagem não encontrada nesta escola.')
+    target = io.BytesIO()
+    with Image.open(io.BytesIO(content)) as source:
+        source.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
+        source.convert('RGB').save(target, format='JPEG', quality=88, optimize=True)
+    return {'preview': 'data:image/jpeg;base64,' + base64.b64encode(target.getvalue()).decode('ascii')}
 
 
 @router.delete('/schools/{school_id}/website/assets/{asset_id}')
@@ -291,11 +284,14 @@ def website_values(data, row=None, *, prefer_draft=False, exclude_enabled=False)
     saved=prior.get('design', (row.design or {}) if row is not None else {})
     if 'design' not in data.model_fields_set:
         values['design']=saved
-    elif 'show_cnpj' not in data.design.model_fields_set:
-        values['design']['show_cnpj']=saved.get('show_cnpj') is True
-    # Bundled fictional photos must never silently lose their demonstration label.
-    if any(url.startswith(ASSET_PREFIX) for url in image_urls(values['design'])):
-        values['design']={**values['design'],'demonstration':True}
+    else:
+        if 'show_cnpj' not in data.design.model_fields_set:
+            values['design']['show_cnpj']=saved.get('show_cnpj') is True
+        if 'marketing' not in data.design.model_fields_set and 'marketing' in saved:
+            values['design']['marketing']=deepcopy(saved['marketing'])
+    # Keep accepting snapshots and requests saved before catalog images became reusable.
+    if values['design'].get('demonstration'):
+        values['design']={**values['design'],'demonstration':False}
     return values
 
 
@@ -328,8 +324,8 @@ def configure(data:WebsiteInput,db:DB,user:Actor,school:Scope,request:Request):
     else:
         if data.version is not None:fail(409,'A configuração do site não existe.')
         row=SchoolWebsite(school_id=school.id);db.add(row)
-    if data.enabled and re.match(r'^(?:https?://|www\.)',data.headline.strip(),re.I):fail(422,'A chamada principal deve ser um título. Informe o endereço no campo de destino do botão.')
-    if data.enabled and (not data.headline.strip() or not data.public_url):fail(422,'Informe chamada principal e domínio público antes de publicar o site.')
+    if data.enabled and re.match(r'^(?:https?://|www\.)',data.headline.strip(),re.I):fail(422,'O slogan da capa deve ser um título. Informe o endereço no campo de destino do botão.')
+    if data.enabled and (not data.headline.strip() or not data.public_url):fail(422,'Informe o slogan da capa e o domínio público antes de publicar o site.')
     target=public_origin(data.public_url) if data.enabled else None
     if target:
         candidates=db.scalars(select(SchoolWebsite).join(m.School).where(
@@ -339,8 +335,6 @@ def configure(data:WebsiteInput,db:DB,user:Actor,school:Scope,request:Request):
     values=website_values(data,row,prefer_draft=False)
     check_asset_ownership(db,school.id,values['design'])
     if data.enabled:
-        if values['design'].get('demonstration') and not data.confirm_demonstration:
-            fail(422,'Este site contém conteúdo demonstrativo. Revise os exemplos e confirme explicitamente a publicação demonstrativa.')
         try:validate_page_links(values['design'])
         except ValueError as error:fail(422,str(error))
     for key,value in values.items():setattr(row,key,value)
@@ -388,7 +382,11 @@ def site_data(db,row,preview=False,page=''):
     origins = {url.rstrip('/').lower() for url in (config.app_url, config.portal_public_url, config.teacher_portal_public_url) if url}
     payload['website'] = canonical_site_routes(payload['website'], origins)
     payload['website']['font_override'] = (row.brand or {}).get('font_family', '')
-    if not preview:payload['website']['design']=public_design(payload['website']['design'])
+    if not preview:
+        payload['website']['design']=public_design(payload['website']['design'])
+    if payload['website']['design'] and (preview or not allows_marketing(row.public_url)):
+        # A prévia privada e os domínios de acesso à escola não recebem tags.
+        payload['website']['design'].pop('marketing', None)
     # O número nunca é armazenado no design nem retornado ao site sem autorização publicada.
     if (payload['website']['design'] or {}).get('show_cnpj') is True:
         cnpj = school_cnpj(db, school)
@@ -404,7 +402,7 @@ def site_data(db,row,preview=False,page=''):
         payload['page']=next((item for item in (payload['website']['design'] or {}).get('pages',[]) if item.get('slug')==page),None)
         if payload['page'] is None:fail(404,'Página não publicada.')
     from .website_render import render
-    payload['html']=render(payload)
+    payload['html']=render(payload, preview=preview, origin=row.public_url.rstrip('/') if public_origin(row.public_url) else '')
     return payload
 
 
@@ -468,7 +466,7 @@ def publish_draft(data:PublicationInput,db:DB,user:Actor,school:Scope,request:Re
     row=db.scalar(select(SchoolWebsite).where(SchoolWebsite.school_id==school.id))
     if not row or not row.draft:fail(409,'Salve um rascunho antes de publicar.')
     check_version(row,data.version)
-    return configure(WebsiteInput(**row.draft,enabled=True,version=row.version,confirm_demonstration=data.confirm_demonstration),db,user,school,request)
+    return configure(WebsiteInput(**row.draft,enabled=True,version=row.version),db,user,school,request)
 
 
 @router.post('/schools/{school_id}/website/preview')
@@ -503,7 +501,13 @@ def website_models(user:Actor,school:Scope):
 
 @router.get('/public/website-model-assets/{filename}')
 def website_model_asset(filename:str):
-    if filename not in {name+'.jpg' for name in ASSET_NAMES}:fail(404,'Imagem demonstrativa não encontrada.')
+    if filename == 'caveat-bold.woff2':
+        font = settings().frontend_path / 'vendor' / filename
+        if not font.is_file():
+            fail(404, 'Fonte do modelo indisponível.')
+        return Response(font.read_bytes(), media_type='font/woff2',
+                        headers={'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff'})
+    if filename not in {name+'.jpg' for name in ASSET_NAMES}:fail(404,'Imagem do catálogo não encontrada.')
     return Response((ASSET_ROOT/filename).read_bytes(),media_type='image/jpeg',headers={'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'})
 
 
@@ -584,7 +588,7 @@ def resolve_website_model(model_id: WebsiteModelId, values):
     preset=rewrite_links(preset,mapping)
     draft={**deepcopy(values),**preset}
     draft['design']['pages']=existing+preset['design']['pages']
-    for key in ('header_sticky','mobile_actions','show_cnpj','footer_text'):
+    for key in ('header_sticky','mobile_actions','show_cnpj','footer_text','marketing'):
         if key in values['design']:draft['design'][key]=values['design'][key]
     try:
         return website_values(WebsiteInput(**draft),exclude_enabled=True)

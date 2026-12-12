@@ -76,9 +76,10 @@ class CompleteModelRendererTests(unittest.TestCase):
         self.assertIn('<figcaption>Legenda própria</figcaption>',doc)
         self.assertEqual(gallery[1]['caption'],caption,'Rendering must not mutate persisted design')
 
-    def test_demo_banner_escaped_captions_and_brand(self):
+    def test_public_site_without_demo_banner_escaped_captions_and_brand(self):
         doc=renderer.render(data('editorial',composition_version=2,demonstration=True,heading_style='editorial',hero_caption='<script>x</script>',hero_gallery=[{'url':'https://example.com/a.jpg','caption':'<b>Foto</b>'}]))
-        self.assertIn('Modelo demonstrativo — substitua textos e imagens antes de publicar.',doc)
+        self.assertNotIn('Modelo demonstrativo',doc)
+        self.assertNotIn('class="demonstration-banner"',doc)
         self.assertIn('&lt;script&gt;x&lt;/script&gt;',doc)
         self.assertIn('<figcaption>&lt;b&gt;Foto&lt;/b&gt;</figcaption>',doc)
         self.assertIn('--brand:#123456',doc)

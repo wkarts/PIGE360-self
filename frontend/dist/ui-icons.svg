@@ -73,5 +73,5 @@
   <symbol id="pie" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8z"/></symbol>
   <symbol id="registration" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 12-5m1 3 2 2 5-6"/></symbol>
   <symbol id="signed" viewBox="0 0 24 24"><path d="M3 17c6-2 10-15 6-14S3 22 10 15l3-3c-2 6 1 6 5 3M3 21h18M14 7l2 2 5-5"/></symbol>
-  <symbol id="webmail" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 0-4 7m4-7v1a3 3 0 0 1-6 0V9"/><circle cx="11" cy="12" r="3.5"/></symbol>
+  <symbol id="webmail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 7.9 5.8a2 2 0 0 0 2.2 0L21 6"/></symbol>
 </svg>

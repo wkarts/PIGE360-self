@@ -1,22 +1,22 @@
 namespace PigeSigning {
   type Row=PigeAPI.Row;
   type Certificate=Row&{subject:string;expires_at:string;certificate_sha256:string;configured_by:string};
-  type QueueItem={applicant_first?:boolean;document_id:string;student_id:string;student_name:string;enrollment_id:string;kind:string;signature_status:string;file_id:string;created_at:string};
+  type QueueItem={template_name?:string;enrollment_number?:string|null;applicant_first?:boolean;document_id:string;student_id:string;student_name:string;enrollment_id:string;kind:string;signature_status:string;file_id:string;created_at:string};
   type Revision=Row&{file_id:string;source:string;sha256:string;signer:string;trust_status:string;created_at:string;validated_at?:string|null;validation_evidence_file_id?:string|null;validation_reference?:string;rejection_reason?:string};
   type Review={applicant_first?:boolean;document_id:string;status:string;file_id:string|null;superseded?:boolean;signature_valid:boolean|null;cryptographic_valid:boolean|null;trust_status:string;revocation_checked?:boolean;signatures:Row[];revisions:Revision[]};
   type Mode='certificate'|'pending-signatures'|'signature-review'|'document';
-  type Props={schoolId:string;permissions:string[];role:string;mode?:Mode;enrollmentId?:string;issuedId?:string};
+  type Props={schoolId:string;movementYear?:string;permissions:string[];role:string;mode?:Mode;enrollmentId?:string;issuedId?:string};
   const str=(value:unknown):string=>value==null?'':String(value);
   const date=(value:unknown):string=>{const raw=str(value);return raw?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:raw.length===10?undefined:'short',timeZone:'America/Bahia'}).format(new Date(raw.length===10?raw+'T12:00:00Z':raw)):'—';};
   const statuses:Record<string,string>={unsigned:'Sem assinatura',company_signed:'Assinado pela escola',pending_validation:'Assinatura do responsável em revisão',verified:'Conferido pela Direção',rejected:'Devolvido para correção'};
   const kinds:Record<string,string>={enrollment:'Comprovante de matrícula',declaration:'Declaração escolar',student_record:'Ficha do aluno',template:'Documento personalizado'};
   const areas:Record<Mode,string>={certificate:'Certificados A1','pending-signatures':'Assinaturas pendentes','signature-review':'Conferência de assinaturas',document:'Documentos da matrícula'};
-  export const component={props:['schoolId','permissions','role','mode','enrollmentId','issuedId'],render:PigeRenders.signing,setup(props:Props){
+  export const component={props:['schoolId','movementYear','permissions','role','mode','enrollmentId','issuedId'],render:PigeRenders.signing,setup(props:Props){
     const scopeSchoolId=props.schoolId,mode=props.mode||'document';
     const enrollmentId=props.enrollmentId||'',issuedId=props.issuedId||'';
     let alive=true;
     const state=Vue.reactive({
-      busy:false,loading:false,error:'',notice:'',
+      busy:false,loading:false,error:'',notice:'',query:'',appliedQuery:'',
       alerts:{email_enabled:false,whatsapp_enabled:false,email:'',phone_available:false},
       configured:false,certificate:null as Certificate|null,certificateName:'',certificatePassword:'',
       pending:[] as QueueItem[],pendingTotal:0,offset:0,limit:30,unsigned:[] as QueueItem[],unsignedTotal:0,unsignedOffset:0,
@@ -47,16 +47,58 @@ namespace PigeSigning {
       const result=await request<{configured:boolean;certificate:Certificate|null}>('/signing-certificate/a1');
       state.configured=result.configured;state.certificate=result.certificate;
     }
-    async function loadPending():Promise<void>{if(!isMode('signature-review')||!can('documents.validate'))return;
-      const result=await request<{items:QueueItem[];total:number}>(`/issued-documents/signatures/pending?limit=${state.limit}&offset=${state.offset}`);
-      state.pending=result.items;state.pendingTotal=result.total;
+    const inQueue=()=>isMode('pending-signatures')&&can('documents.read')||isMode('signature-review')&&can('documents.validate');
+    const queueItems=()=>isMode('pending-signatures')?state.unsigned:state.pending;
+    const queueOffset=()=>isMode('pending-signatures')?state.unsignedOffset:state.offset;
+    const queueTotal=()=>isMode('pending-signatures')?state.unsignedTotal:state.pendingTotal;
+    let queueSerial=0;
+    async function fetchQueue(offset:number=queueOffset(),term=state.appliedQuery):Promise<void>{
+      if(!inQueue())return;
+      const serial=++queueSerial;
+      const unsigned=isMode('pending-signatures');
+      const params=new URLSearchParams({limit:String(state.limit),offset:String(offset)});
+      if(term)params.set('q',term);
+      if(props.movementYear)params.set('academic_year_id',props.movementYear);
+      const url='/issued-documents/signatures/'+(unsigned?'unsigned':'pending')+'?'+params;
+      const result=await request<{items:QueueItem[];total:number}>(url);
+      if(serial!==queueSerial)return;
+      if(offset>0 && offset>=result.total){
+        return fetchQueue(Math.max(0,Math.ceil(result.total/state.limit)-1)*state.limit,term);
+      }
+      state.appliedQuery=term;
+      if(unsigned){
+        state.unsigned=result.items;state.unsignedTotal=result.total;state.unsignedOffset=offset;
+      }else{
+        state.pending=result.items;state.pendingTotal=result.total;state.offset=offset;
+      }
     }
-    async function loadUnsigned():Promise<void>{if(!isMode('pending-signatures')||!can('documents.read'))return;
-      const result=await request<{items:QueueItem[];total:number}>(`/issued-documents/signatures/unsigned?limit=${state.limit}&offset=${state.unsignedOffset}`);
-      state.unsigned=result.items;state.unsignedTotal=result.total;
+    async function loadPending(){if(isMode('signature-review'))await fetchQueue();}
+    async function loadUnsigned(){if(isMode('pending-signatures'))await fetchQueue();}
+    async function page(delta:number){
+      const offset=queueOffset()+delta*state.limit;
+      if(offset<0||offset>=queueTotal())return;
+      await run(()=>fetchQueue(offset));
     }
-    async function unsignedPage(delta:number):Promise<void>{const next=state.unsignedOffset+delta*state.limit;if(next<0||next>=state.unsignedTotal)return;state.unsignedOffset=next;await run(loadUnsigned);}
+    async function searchQueue(clear=false){
+      if(clear)state.query='';
+      await run(()=>fetchQueue(0,state.query.trim()));
+    }
+    Vue.watch(()=>props.movementYear,()=>{
+      if(!inQueue())return;
+      state.unsigned=[];state.pending=[];state.unsignedTotal=state.pendingTotal=0;
+      state.unsignedOffset=state.offset=0;
+      void fetchQueue(0).catch(error=>{if(isCurrent())state.error=String(error);});
+    });
+    function closeReview(){
+      state.review=null;clearReviewInput();
+      void Vue.nextTick(()=>document.getElementById?.('signature-queue-search')?.focus());
+    }
+    Vue.watch(()=>state.review?.document_id,id=>{
+      if(id&&inQueue())void Vue.nextTick(()=>document.getElementById?.('signature-review-heading')?.focus());
+    });
     async function signDocument(id:string):Promise<void>{if(!canSign()||!state.configured||certificateExpired())return;
+      const item=state.unsigned.find(row=>row.document_id===id);
+      if(item)state.reviewTitle=item.student_name+' · '+(item.template_name||kindLabel(item.kind));
       await run(async()=>{await request<{file_id:string}>('/issued-documents/'+id+'/sign/a1',{method:'POST'});await Promise.all([loadUnsigned(),loadEnrollmentIssued()]);await loadReview(id);state.notice='Documento assinado pela escola. O PDF original foi preservado.';});
     }
     async function loadEnrollmentIssued():Promise<void>{if(!isMode('document')||!enrollmentId||!can('documents.read'))return;
@@ -75,7 +117,8 @@ namespace PigeSigning {
       state.review=null;clearReviewInput();
       const item=state.pending.find(row=>row.document_id===id)||state.unsigned.find(row=>row.document_id===id);
       const document=state.enrollmentIssued.find(row=>row.id===id);
-      state.reviewTitle=item?item.student_name+' · '+kindLabel(item.kind):str(document?.template_name)||kindLabel(document?.kind);
+      if(item)state.reviewTitle=item.student_name+' · '+(item.template_name||kindLabel(item.kind));
+      else if(document||!inQueue())state.reviewTitle=str(document?.template_name)||kindLabel(document?.kind);
       state.review=await request<Review>('/issued-documents/'+id+'/signatures');
     }
     async function openReview(id:string):Promise<void>{await run(()=>loadReview(id));}
@@ -102,7 +145,6 @@ namespace PigeSigning {
         state.notice='Certificado A1 desativado. Cadastre um certificado válido para realizar novas assinaturas.';
       });
     }
-    async function page(delta:number):Promise<void>{const next=state.offset+delta*state.limit;if(next<0||next>=state.pendingTotal)return;state.offset=next;await run(loadPending);}
     async function download(fileId:string,name='documento-assinado.pdf'):Promise<void>{await run(()=>PigeAPI.download(base()+'/files/'+fileId+'/download',name));}
     function reportChanged(event:Event):void{reportFile=(event.target as HTMLInputElement).files?.[0]||null;state.reportName=reportFile?.name||'';}
     async function validate():Promise<void>{if(!state.review||!canDecide())return;
@@ -126,6 +168,6 @@ namespace PigeSigning {
     async function saveAlertPreferences():Promise<void>{if(!isMode('certificate')||!canManageA1())return;await run(async()=>{state.alerts=await request<typeof state.alerts>('/signing-certificate/alert-preferences',{method:'PUT',body:JSON.stringify({email_enabled:state.alerts.email_enabled,whatsapp_enabled:state.alerts.whatsapp_enabled})});state.notice='Preferências de aviso atualizadas.';});}
     Vue.onMounted(()=>{void load();});
     Vue.onUnmounted(()=>{alive=false;clearCertificateInput();clearReviewInput();state.certificate=null;state.pending=[];state.unsigned=[];state.enrollmentIssued=[];state.review=null;});
-    return{state,isCurrent,isMode,areaLabel,saveAlertPreferences,can,canManageA1,canSign,canDecide,certificateExpired,str,date,label,kindLabel,load,loadPending,openReview,loadUnsigned,unsignedPage,signDocument,certificateChanged,saveCertificate,removeCertificate,page,download,reportChanged,validate,reject};
+    return{state,isCurrent,isMode,areaLabel,saveAlertPreferences,can,canManageA1,canSign,canDecide,certificateExpired,str,date,label,kindLabel,load,loadPending,openReview,loadUnsigned,searchQueue,queueItems,queueTotal,queueOffset,inQueue,closeReview,signDocument,certificateChanged,saveCertificate,removeCertificate,page,download,reportChanged,validate,reject};
   }};
 }

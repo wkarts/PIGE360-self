@@ -58,7 +58,7 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
     expect(admin.get_by_label('Exibir CNPJ da mantenedora no rodapé',exact=True)).to_be_disabled()
     expect(admin.locator('.site-footer-editor')).to_contain_text('CNPJ indisponível')
     expect(admin.get_by_role('group',name='Prévia do rodapé')).to_contain_text('Cadastre o endereço da escola')
-    admin.get_by_label('Chamada principal',exact=True).fill('Comunidade em revisão')
+    admin.get_by_label('Slogan da capa',exact=True).fill('Comunidade em revisão')
     admin.get_by_role('button',name='Salvar rascunho',exact=True).click()
     expect(admin.get_by_text('Rascunho salvo.',exact=False)).to_be_visible()
     previous=client.get(base+'/website',headers=headers).json()['configuration']
@@ -136,7 +136,7 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
     model_pages=[item for item in resolved_model['design']['pages'] if item.get('model_origin','').startswith('farol:')]
     assert len(model_pages)==5 and len(resolved_model['design']['sections'])==4
     preview=admin.frame_locator('iframe[title="Prévia privada do site"]')
-    expect(preview.locator('.demonstration-banner')).to_be_visible()
+    expect(preview.locator('.demonstration-banner')).to_have_count(0)
     expect(preview.locator('h1')).to_have_text(resolved_model['headline'])
     model_map=admin.locator('section[aria-labelledby="model-map-title"]')
     expect(model_map).to_be_visible()
@@ -200,7 +200,7 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
     admin.get_by_label('Manter cabeçalho no topo durante a rolagem',exact=True).check()
     admin.get_by_label('Exibir barra de ações no celular',exact=True).uncheck()
     admin.get_by_role('button',name='Identidade e textos',exact=True).click()
-    admin.get_by_label('Chamada principal',exact=True).fill('Rascunho privado em revisão')
+    admin.get_by_label('Slogan da capa',exact=True).fill('Rascunho privado em revisão')
     admin.get_by_role('button',name='Páginas e seções',exact=True).click()
     admin.get_by_role('button',name='Adicionar página',exact=True).click()
     admin.get_by_label('Título da página',exact=True).fill('Nossa história em comunidade')

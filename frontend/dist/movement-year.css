@@ -1,0 +1,85 @@
+/* O controle nativo cobre o rótulo e o atalho, com uma única parada de teclado. */
+.topbar .movement-year {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+  padding: 5px 10px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface, white);
+  color: var(--ink);
+  cursor: pointer;
+}
+.topbar .movement-year:focus-within {outline: 2px solid var(--primary);outline-offset: 2px}
+.topbar .movement-year:is(.has-year,:hover) {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface, white));
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+}
+.topbar .movement-year:has(select:disabled) {opacity: .7}
+.topbar .movement-year select {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.topbar .movement-year select:disabled {cursor: default}
+.topbar .movement-year .ui-icon {width: 16px;height: 16px}
+.topbar .movement-year .ui-icon:last-of-type {width: 13px;height: 13px;transform: rotate(90deg)}
+.topbar .movement-caption {display: grid;gap: 1px;line-height: 1.25;font-size: 13px}
+.topbar .movement-caption small {font-size: 10.5px;color: var(--muted)}
+.topbar .movement-caption strong {max-width: 170px;overflow: hidden;white-space: nowrap;text-overflow: ellipsis}
+.topbar .movement-year kbd {padding: 2px 5px;border: 1px solid var(--border);border-radius: 4px;background: var(--surface, white);font-size: 11px;font-family: inherit;font-weight: 600;line-height: 1.2}
+@media (max-width: 1260px) {
+  .topbar .topbar-actions {gap: 6px}
+  .topbar .movement-year {gap: 6px}
+  .topbar .movement-caption strong {max-width: 116px}
+  .topbar:has(.movement-year):has(.small-button) .user-caption {display: none}
+}
+@media (max-width: 1000px) {
+  .topbar:has(.movement-year):has(.small-button) .online-chip {display: none}
+  .topbar:has(.movement-year) .topbar-actions > .small-button {
+    max-width: 79px;
+    padding: 4px 6px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .topbar .movement-year > svg:first-of-type {display: none}
+  .topbar .movement-year {padding-inline: 7px}
+  .topbar .movement-caption strong {max-width: 93px}
+}
+@media (max-width: 800px) {
+  .topbar .movement-year kbd {display: none}
+}
+@media (max-width: 580px) {
+  .workspace .topbar:has(.movement-year) {padding-inline: 8px;gap: 4px}
+  .topbar:has(.movement-year) .topbar-actions {gap: 1px}
+  .topbar .movement-year {gap: 2px;min-width: 44px;justify-content: center}
+  .topbar .movement-caption strong {max-width: 76px;font-size: 11px}
+  .topbar .movement-caption small {font-size: 10px}
+  .topbar .movement-year .ui-icon:last-of-type {display: none}
+  .topbar .movement-year:not(.has-year) .movement-caption {display: none}
+  .topbar .movement-year:not(.has-year) > svg:first-of-type {display: block;width: 18px;height: 18px}
+}
+@media (max-width: 420px) {
+  .workspace .topbar:has(.movement-year) .school-switch select {font-size: 12px;padding-inline: 0}
+  .topbar .movement-caption strong {max-width: 48px}
+  .topbar .movement-year {padding-inline: 4px}
+}
+/* O sino pode deixar a instituição sem área de toque em aparelhos estreitos. */
+@media (max-width: 390px) {
+  .workspace .topbar:has(.movement-year):has(.notice-menu) {
+    flex-wrap: wrap;
+    padding-block: max(4px, env(safe-area-inset-top)) 4px;
+  }
+  .topbar:has(.movement-year):has(.notice-menu) .school-switch {flex-basis: 50%}
+  .topbar:has(.movement-year):has(.notice-menu) .topbar-actions {width: 100%;justify-content: flex-end}
+}

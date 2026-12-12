@@ -72,6 +72,21 @@ def action(value, css='text-link', current=None):
     return f'<a class="{css}" href="{escape(url)}"{active}>{escape(label)}{LINK_ARROW if css != "nav-link" else ""}</a>'
 
 
+# Uma chave que nunca pode vir do JSON da escola. A URL pode se repetir em vários lugares.
+_PHOTO_SLOT = object()
+
+
+def _preview_locations(node, path=''):
+    if isinstance(node, list):
+        return [_preview_locations(child, f'{path}.{i}') for i, child in enumerate(node)]
+    if not isinstance(node, dict):
+        return node
+    result = {k: _preview_locations(v, f'{path}.{k}' if path else k) for k, v in node.items()}
+    if 'url' in result and re.fullmatch(r'hero_image|hero_gallery[.]\d+|image|sections[.]\d+(?:[.]items[.]\d+)?[.]image', path):
+        result[_PHOTO_SLOT] = path
+    return result
+
+
 def picture(value, css='', eager=False):
     if not isinstance(value, dict):
         return ''
@@ -85,7 +100,8 @@ def picture(value, css='', eager=False):
         except (ValueError, TypeError):
             return 50
     position = f'{focal("focal_x"):g}% {focal("focal_y"):g}%'
-    return (f'<img class="photo {css}" src="{escape(url)}" alt="{escape(value.get("alt"))}" '
+    slot = f' data-photo-slot="{value[_PHOTO_SLOT]}"' if _PHOTO_SLOT in value else ''
+    return (f'<img class="photo {css}"{slot} src="{escape(url)}" alt="{escape(value.get("alt"))}" '
             f'style="object-position:{position}" loading="{"eager" if eager else "lazy"}" '
             f'decoding="async" referrerpolicy="no-referrer">')
 
@@ -149,12 +165,43 @@ def magazine_services(design, admission_url, portal_url):
     return '<nav class="revista-services container" aria-label="Serviços para famílias">' + ''.join(services) + '</nav>'
 
 
-def render(data):
+def sharing_tags(origin, path, name, title, site, design):
+    """Generate a share card from the current page, never from the request URL."""
+    if not origin or not re.fullmatch(r'/(?:[a-z][a-z0-9-]{0,59})?', path):
+        return ''
+    canonical = origin + path
+    caption = ' '.join((site.get('introduction') or site.get('headline') or '').split())[:300]
+    properties = {
+        'og:type': 'website', 'og:locale': 'pt_BR', 'og:site_name': name,
+        'og:title': title, 'og:description': caption, 'og:url': canonical,
+    }
+    choices = [design.get('hero_image'), *(design.get('hero_gallery') or [])]
+    for image in choices:
+        if not isinstance(image, dict):
+            continue
+        url = safe_url(image.get('url'), image=True)
+        if url:
+            properties['og:image'] = origin + url if url.startswith('/') else url
+            properties['og:image:alt'] = image.get('alt') or title
+            break
+    card = 'summary_large_image' if 'og:image' in properties else 'summary'
+    return (f'<link rel="canonical" href="{escape(canonical)}">'
+            f'<meta name="twitter:card" content="{card}">' +
+            ''.join(f'<meta property="{key}" content="{escape(value)}">'
+                    for key, value in properties.items() if value))
+
+
+def render(data, *, origin='', preview=False):
     school, site, brand = data['school'], dict(data['website']), data['identity']
     home_design = site.get('design') or {}
     design = dict(home_design)
     composition_v2 = design.get('composition_version') == 2
     page = data.get('page') if isinstance(data.get('page'), dict) else None
+    if preview:
+        if page is None:
+            design = _preview_locations(design)
+        else:
+            page = _preview_locations(page)
     if page is not None:
         site.update(headline=page.get('title', ''), introduction=page.get('introduction', ''), about='', notice='')
         design.update(configured=True, sections=page.get('sections') or [],
@@ -305,7 +352,6 @@ def render(data):
     if composition_v2 and not page and design.get('hero_caption'):
         caption = f'<p class="hero-caption">{escape(design["hero_caption"])}</p>'
         hero = hero.rsplit('</section>', 1)[0] + '<div class="container hero-caption-wrap">' + caption + '</div></section>'
-    demonstration = '<aside class="demonstration-banner" role="status">Modelo demonstrativo — substitua textos e imagens antes de publicar.</aside>' if design.get('demonstration') else ''
     visible_sections = []
     used_ids = {'conteudo', 'contato', 'topo'}
     if composition_v2 and page is not None and page.get('show_contact_details'):
@@ -479,4 +525,5 @@ def render(data):
         kinds = [section.get('kind') for section in sections if isinstance(section, dict) and section.get('visible', True)]
         if len(kinds) == 2 and set(kinds) == {'news', 'agenda'}:
             content_blocks = f'<div class="revista-bulletin container">{content_blocks}</div>'
-    return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)}</title><meta name="description" content="{escape(site.get('introduction'))}"><meta name="theme-color" content="{primary}"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/api/v1/institution/icon.png?size=180"><link rel="stylesheet" href="/api/v1/institution/theme.css"><link rel="icon" href="/api/v1/institution/icon.png?size=32"><style>{css}:root{{--brand:{primary};--ink:{secondary};--font:{font};--heading-font:var(--font)}}</style></head><body class="{theme}{direction_class}{heading_class}{' composition-v2' if composition_v2 else ''}{' is-internal' if composition_v2 and page is not None else ''}{' with-mobile-actions' if mobile_actions else ''}"><a class="skip" href="#conteudo">Ir para o conteúdo</a>{demonstration}{topline}{header}<main id="conteudo">{hero}{notice}{page_contact}{content_blocks}{contact_section}</main>{footer}{mobile_actions}</body></html>'''
+    sharing = sharing_tags(origin, current, name, title, site, design)
+    return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)}</title>{sharing}<meta name="description" content="{escape(site.get('introduction'))}"><meta name="theme-color" content="{primary}"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/api/v1/institution/icon.png?size=180"><link rel="stylesheet" href="/api/v1/institution/theme.css"><link rel="icon" href="/api/v1/institution/icon.png?size=32"><style>{css}:root{{--brand:{primary};--ink:{secondary};--font:{font};--heading-font:var(--font)}}</style></head><body class="{theme}{direction_class}{heading_class}{' composition-v2' if composition_v2 else ''}{' is-internal' if composition_v2 and page is not None else ''}{' with-mobile-actions' if mobile_actions else ''}"><a class="skip" href="#conteudo">Ir para o conteúdo</a>{topline}{header}<main id="conteudo">{hero}{notice}{page_contact}{content_blocks}{contact_section}</main>{footer}{mobile_actions}</body></html>'''

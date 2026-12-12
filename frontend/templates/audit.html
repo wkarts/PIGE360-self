@@ -1,18 +1,56 @@
-<section class="admin-console settings-panel" aria-label="Auditoria da instituição">
+<section class="admin-console settings-panel audit-workspace" aria-label="Auditoria da instituição">
   <div v-if="state.error" class="alert error" role="alert">{{state.error}}</div><div v-if="state.notice" class="alert success" role="status">{{state.notice}}</div>
   <fieldset :disabled="state.busy" class="portal-fieldset">
-    <header class="admin-heading"><div><h2>Histórico de operações</h2><p>Identifique quem alterou um registro e acompanhe as operações relacionadas.</p></div><div class="actions"><button class="btn btn-secondary" @click="load">Atualizar</button><button class="btn btn-primary" @click="download('csv')">Exportar auditoria</button><button class="btn btn-secondary" @click="download('pdf')">Baixar resumo em PDF</button></div></header>
-    <details class="panel admin-card admin-filter-panel" :open="state.filtersOpen" @toggle="state.filtersOpen=$event.target.open"><summary>Filtros de consulta</summary><form class="admin-filter" @submit.prevent="search"><label>Operação<select v-model="state.action"><option value="">Todas as operações</option><option v-for="v in state.choices.actions" :key="v" :value="v">{{entityName(v.split('.')[0])}} · {{actionName(v)}}</option></select></label><label>Tipo de registro<select v-model="state.entity"><option value="">Todos os registros</option><option v-for="v in state.choices.entities" :key="v" :value="v">{{entityName(v)}}</option></select></label><label>Autor<select v-model="state.actor"><option value="">Todos os autores</option><option v-for="v in state.choices.actors" :key="v.id" :value="v.id">{{v.name}}</option></select></label><label>Desde<input type="datetime-local" v-model="state.since"></label><label>Até<input type="datetime-local" v-model="state.until"></label><label>Referência da operação<input v-model="state.reference" maxlength="64" placeholder="Código da ocorrência"></label><label>Identificador do registro<input v-model="state.entityId" maxlength="64" placeholder="Código do cadastro ou documento"></label><div class="actions admin-filter-submit"><button type="button" class="btn btn-secondary" @click="clear">Limpar filtros</button><button class="btn btn-primary">Aplicar filtros</button></div></form></details>
-    <section class="panel admin-card"><div class="admin-heading"><h3 :id="listId" tabindex="-1" aria-live="polite">{{state.total}} {{state.total===1?'operação encontrada':'operações encontradas'}}</h3><span v-if="state.busy" role="status">Consultando…</span><span class="muted">Horários locais</span></div><p v-if="!state.rows.length && !state.busy" class="admin-empty">Nenhuma operação corresponde aos filtros selecionados.</p>
+    <header class="admin-heading">
+      <h2>Histórico de operações</h2>
+      <div class="actions">
+        <button class="btn btn-secondary" @click="load">Atualizar</button>
+        <button class="btn btn-secondary" @click="download('pdf')" :disabled="pendingFilters || !state.total">Baixar resumo em PDF</button>
+        <button class="btn btn-primary" @click="download('csv')" :disabled="pendingFilters || !state.total">Exportar auditoria</button>
+      </div>
+    </header>
+    <form class="panel admin-card audit-search" data-workspace-filter @submit.prevent="search">
+      <div class="filter-bar review-toolbar">
+        <label class="search-field"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#search"></use></svg>
+          <input type="search" v-model="state.reference" maxlength="64" aria-label="Referência da operação" placeholder="Referência da operação…">
+        </label>
+        <select v-model="state.action" aria-label="Operação">
+          <option value="">Todas as operações</option>
+          <option v-for="v in state.choices.actions" :key="v" :value="v">{{entityName(v.split('.')[0])}} · {{actionName(v)}}</option>
+        </select>
+        <button class="btn btn-primary">Aplicar filtros</button>
+        <button type="button" class="btn btn-secondary" @click="clear">Limpar filtros</button>
+      </div>
+      <details class="admin-filter-panel" :open="state.filtersOpen" @toggle="state.filtersOpen=$event.target.open">
+        <summary>Filtrar por período, autor ou registro</summary>
+        <div class="admin-filter">
+          <label>Desde<input type="datetime-local" v-model="state.since"></label>
+          <label>Até<input type="datetime-local" v-model="state.until" :min="state.since"></label>
+          <label>Autor<select v-model="state.actor"><option value="">Todos os autores</option><option v-for="v in state.choices.actors" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
+          <div class="actions audit-range"><button type="button" class="btn btn-secondary" @click="recent(1)">Hoje</button>
+            <button type="button" class="btn btn-secondary" @click="recent(7)">Últimos 7 dias</button></div>
+          <label>Tipo de registro<select v-model="state.entity"><option value="">Todos os registros</option><option v-for="v in state.choices.entities" :key="v" :value="v">{{entityName(v)}}</option></select></label>
+          <label>Identificador do registro<input v-model="state.entityId" maxlength="64" placeholder="Código do cadastro ou documento"></label>
+        </div>
+      </details>
+      <p v-if="pendingFilters" class="muted" role="status">Aplique os novos filtros para atualizar a lista e liberar a exportação.</p>
+    </form>
+    <section class="panel admin-card">
+      <div class="admin-heading">
+        <h3 :id="listId" tabindex="-1" aria-live="polite">{{state.total}} {{state.total===1?'operação encontrada':'operações encontradas'}}</h3>
+        <span v-if="state.busy" role="status">Consultando…</span><small>Mais recentes primeiro · Horário local</small>
+      </div>
+      <p v-if="summary" class="audit-summary">{{summary}}</p>
+      <p v-if="!state.rows.length && !state.busy && !state.error" class="admin-empty">Nenhuma operação corresponde aos filtros selecionados.</p>
       <table v-if="state.rows.length" class="admin-records" aria-label="Operações da instituição">
-        <thead><tr><th scope="col">Registro</th><th scope="col">Autor</th><th scope="col">Operação</th><th scope="col">Data e hora</th><th scope="col">Ações</th></tr></thead>
+        <thead><tr><th scope="col">Data e hora</th><th scope="col">Autor</th><th scope="col">Registro</th><th scope="col">Operação</th><th scope="col">Ações</th></tr></thead>
         <tbody v-for="(item,index) in state.rows" :key="item.id">
           <tr :class="{'admin-expanded':state.selected===item}">
-              <td data-label="Registro"><strong>{{entityName(item.entity_type)}}</strong><small v-if="item.scope==='institution'">Instalação</small></td>
-              <td data-label="Autor">{{item.actor_name}}</td>
-              <td data-label="Operação"><span class="admin-badge is-info">{{actionName(item.action)}}</span></td>
               <td data-label="Data e hora"><time :datetime="item.created_at">{{date(item.created_at)}}</time></td>
-              <td data-label="Ações"><div class="actions"><button class="btn btn-secondary" @click="related(item,'record')">Histórico do registro</button><button class="btn btn-secondary" :aria-expanded="state.selected===item" @click="state.selected=state.selected===item?null:item">Detalhes</button></div></td>
+              <td data-label="Autor">{{item.actor_name}}</td>
+              <td data-label="Registro"><strong>{{entityName(item.entity_type)}}</strong><small v-if="item.scope==='institution'">Instalação</small></td>
+              <td data-label="Operação"><span class="admin-badge is-info">{{actionName(item.action)}}</span></td>
+              <td data-label="Ações"><div class="actions"><button v-if="item.entity_id" class="link-button" @click="related(item,'record')">Histórico do registro</button><button class="btn btn-secondary" :aria-expanded="state.selected===item" @click="state.selected=state.selected===item?null:item">Detalhes</button></div></td>
           </tr>
           <tr v-if="state.selected===item" class="admin-details-row">
             <td colspan="5"><div class="admin-event-detail"><dl class="admin-detail-grid"><div><dt>Identificador do registro</dt><dd>{{item.entity_id}}</dd></div><div><dt>Código da operação</dt><dd>{{item.action}}</dd></div><div><dt>Endereço de origem</dt><dd>{{item.ip||'Não registrado'}}</dd></div><div><dt>Referência</dt><dd>{{item.request_id||'Não registrada'}}</dd></div><div><dt>Identificador da auditoria</dt><dd>{{item.id}}</dd></div></dl><div class="actions" v-if="item.request_id"><button class="btn btn-secondary" @click="related(item,'request')">Operações com esta referência</button><button v-if="/^[a-f0-9]{24}$/.test(item.request_id)" class="btn btn-secondary" @click="investigate(item)">Investigar diagnóstico</button></div>

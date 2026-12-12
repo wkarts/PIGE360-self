@@ -222,3 +222,42 @@ assert.deepEqual(diaryUpdate,{version:expectedVersion,teacher_assignment_id:'ass
 assert.equal(manager.state.selected.id,'diary-one');
 assert.equal(manager.state.selected.teacher_assignment_id,'assignment-two');
 console.log('Diário: atribuição docente pela ficha de professor e vínculo versionado em diário existente OK.');
+
+// Um ano opcional não pode descartar rascunhos nem misturar responsáveis de alunos diferentes.
+const scope=sandbox.Vue.reactive({schoolId:'school-one',permissions,movementYear:''});
+const schoolDiary=sandbox.PigeDiary.component.setup(scope,{emit(){}});
+const s=schoolDiary.state;
+s.academicYears=[{id:'year-one'},{id:'year-two'}];
+s.diaries=[diary,{...diary,id:'diary-two',year_name:'2027',academic_year_id:'year-two'}];
+s.dashboard={items:s.diaries.map(d=>({...d,pending:{occurrences_pending_review:2}})),totals:{diaries:2}};
+s.selected=diary;
+s.tab='occurrences';
+schoolDiary.markDraft({target:{closest:selector=>selector.includes('form')}});
+scope.movementYear='year-two';
+await sandbox.Vue.nextTick();
+assert.equal(s.selected.id,diary.id);
+assert.equal(schoolDiary.filteredDiaries.value.length,1);
+assert.equal(schoolDiary.filteredDiaries.value[0].year_name,'2027');
+assert.equal(schoolDiary.dashboard.value.totals.occurrences_pending_review,2);
+schoolDiary.discardDraft();
+scope.movementYear='';
+await sandbox.Vue.nextTick();
+assert.equal(schoolDiary.filteredDiaries.value.length,2);
+s.tab='communications';
+let finishSlow;
+sandbox.PigeAPI.request=async url=>{
+  if(url.endsWith('enrollment_id=e1'))return new Promise(resolve=>{finishSlow=resolve;});
+  assert.ok(url.endsWith('enrollment_id=e2'));
+  return [{guardian_link_id:'g2'}];
+};
+s.communicationForm.enrollment_id='e1';
+const before=schoolDiary.loadCommunicationRecipients();
+Object.assign(s.communicationForm,{enrollment_id:'e2',recipient_guardian_link_ids:['g1'],occurrence_id:'previous'});
+await schoolDiary.loadCommunicationRecipients();
+finishSlow([{guardian_link_id:'g1'}]);
+await before;
+assert.equal(s.communicationForm.occurrence_id,'');
+assert.equal(s.communicationForm.recipient_guardian_link_ids.length,0);
+assert.equal(s.communicationRecipients[0].guardian_link_id,'g2');
+assert.equal(s.loadingGuardians,false);
+console.log('Diário: filtro anual opcional, rascunhos e isolamento de destinatários com respostas tardias OK.');

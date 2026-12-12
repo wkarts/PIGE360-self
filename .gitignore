@@ -27,3 +27,6 @@ release/
 checkpoints/
 ci-evidence/
 evidence/
+# Compilados do pacote @fontsource/caveat
+/frontend/dist/vendor/caveat-bold.woff2
+/frontend/dist/vendor/Caveat-OFL.txt
