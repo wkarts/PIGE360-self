@@ -636,6 +636,118 @@ namespace PigeOperations {
       ['Complementos', ['person_id','reference','file_id']],
     ],
   };
+  // A captura só é iniciada por ação explícita do atendente. A imagem não sai do dispositivo.
+  interface CodeReader {
+    new(options: {formats: string[]}): {detect(video: HTMLVideoElement): Promise<{rawValue: string}[]>};
+    getSupportedFormats(): Promise<string[]>;
+  }
+  const listCode = /^LM[A-Z2-7]{26}$/;
+  type QrDecoder = (pixels: Uint8ClampedArray, width: number, height: number,
+    options: {inversionAttempts: 'dontInvert'}) => {data: string}|null;
+  async function localQrReader() {
+    const host = window as Window & {PigeQR?: QrDecoder};
+    if (!host.PigeQR) {
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '/vendor/jsqr.js';
+        script.onload = () => { script.remove(); resolve(); };
+        script.onerror = () => { script.remove(); reject(new Error('Leitor indisponível.')); };
+        document.head.appendChild(script);
+      });
+    }
+    const decode = host.PigeQR;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', {willReadFrequently: true});
+    if (!decode || !context) throw new Error('Leitor indisponível.');
+    return {async detect(video: HTMLVideoElement) {
+      const {videoWidth:w, videoHeight:h} = video;
+      if (!w || !h) return [];
+      const scale = Math.min(1, 960 / Math.max(w, h));
+      const width = Math.round(w * scale), height = Math.round(h * scale);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      context.drawImage(video, 0, 0, width, height);
+      const result = decode(context.getImageData(0, 0, width, height).data, width, height, {inversionAttempts:'dontInvert'});
+      return result ? [{rawValue: result.data}] : [];
+    }};
+  }
+  function useListCamera(found: (code: string) => void) {
+    const videoId = Vue.useId() + '-list-video';
+    const Reader = (window as Window & {BarcodeDetector?: CodeReader}).BarcodeDetector;
+    const state = Vue.reactive({active: false, message: '', formats: [] as string[]});
+    let generation = 0;
+    let stream: MediaStream | undefined;
+    let timer = 0;
+    let nativeQr = false;
+    async function checkFormats() {
+      if (!navigator.mediaDevices?.getUserMedia || state.formats.length) return;
+      let formats: string[] = [];
+      try {
+        if (Reader) formats = await Reader.getSupportedFormats();
+      } catch { /* A câmera ainda pode usar o leitor local de QR. */ }
+      nativeQr = formats.includes('qr_code');
+      state.formats = nativeQr ? formats.filter(f => f === 'qr_code' || f === 'code_128') : ['qr_code'];
+    }
+    function stop() {
+      ++generation;
+      clearTimeout(timer);
+      stream?.getTracks().forEach(track => track.stop());
+      stream = undefined;
+      state.active = false;
+      state.message = '';
+      document.removeEventListener('visibilitychange', stop);
+      document.removeEventListener('pige-pause-form', stop);
+      window.removeEventListener('pagehide', stop);
+      window.removeEventListener('hashchange', stop);
+    }
+    Vue.onBeforeUnmount(stop);
+    async function start() {
+      if (state.active || !state.formats.length) return;
+      const session = ++generation;
+      state.active = true;
+      state.message = 'Aguardando acesso à câmera…';
+      document.addEventListener('visibilitychange', stop);
+      document.addEventListener('pige-pause-form', stop);
+      window.addEventListener('pagehide', stop);
+      window.addEventListener('hashchange', stop);
+      const fail = () => {
+        if (session !== generation) return;
+        stop();
+        state.message = 'Não foi possível ler pela câmera. Confira a permissão ou use o código impresso.';
+      };
+      try {
+        await Vue.nextTick();
+        const video = document.getElementById(videoId) as HTMLVideoElement | null;
+        if (session !== generation) return;
+        if (!video) return fail();
+        const detector = nativeQr && Reader ? new Reader({formats: state.formats}) : await localQrReader();
+        if (session !== generation) return;
+        const media = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}}});
+        if (generation !== session) { media.getTracks().forEach(track => track.stop()); return; }
+        stream = media;
+        media.getVideoTracks().forEach(track => track.addEventListener('ended', fail, {once: true}));
+        video.srcObject = media;
+        await video.play();
+        if (generation !== session) return;
+        state.message = 'Centralize ' + (state.formats.length === 2 ? 'um dos códigos' :
+          state.formats.includes('qr_code') ? 'o QR Code' : 'o código de barras') + ' na câmera.';
+        const read = async () => {
+          if (generation !== session) return;
+          if (!video.getClientRects().length || document.hidden) { stop(); return; }
+          try {
+            const result = (await detector.detect(video)).find(item => listCode.test(item.rawValue));
+            if (generation !== session) return;
+            if (result) { stop(); found(result.rawValue); return; }
+            timer = window.setTimeout(read, 180);
+          } catch { fail(); }
+        };
+        await read();
+      } catch { fail(); }
+    }
+    return {state, videoId, checkFormats, start, stop};
+  }
   export const component = {
     props: ['schoolId', 'page', 'permissions', 'request', 'download'],
     components: { 'operation-field': field, 'operation-pager': pager },
@@ -702,19 +814,155 @@ namespace PigeOperations {
       const call = (path: string, body?: Row, method = 'POST') =>
         props.request(base + path, body ? { method, body: JSON.stringify(body) } : {});
       const dialogTarget = Vue.inject<HTMLElement | string>('school-dialog-host', 'body') || 'body';
+      const scanInput = Vue.useId() + '-list-code';
+      const emptySheet = () => ({
+        mode: '' as ''|'pick'|'issue'|'scan'|'check'|'issued'|'received',
+        model: null as Row|null, list: null as Row|null, key: '', code: '',
+        students: [] as Row[], total: 0, page: 1, query: '', search: '',
+        guardian: '', name: '', day: '',
+        quantities: {} as Record<string,number|string>,
+      });
+      const sheet = Vue.reactive(emptySheet());
+      const camera = useListCamera(code => {
+        if (sheet.mode !== 'scan' || s.busy) return;
+        sheet.code = code;
+        void guarded(scanList);
+      });
+      const sheetTitle = {
+        '': '', pick: 'Escolher aluno', issue: 'Lista por aluno', issued: 'Lista individual',
+        scan: 'Ler QR Code ou barras', check: 'Conferir materiais', received: 'Recebimento registrado',
+      };
+      const hasPending = (l: Row) => l.items.some((i: Row) => i.pending > 0 && !i.optional);
+      const canMark = (l: Row) => l.items.some((i: Row) => i.pending > 0);
+      const marked = Vue.computed(() => Object.keys(sheet.quantities));
+      const sheetDirty = () => Boolean((sheet.mode === 'check' || sheet.mode === 'issue')
+        && (marked.value.length || sheet.guardian || sheet.name));
+      const personName = () => sheet.guardian === 'other' ? sheet.name.trim() :
+        sheet.list?.guardians.find((g: Row) => g.id === sheet.guardian)?.name || '';
+      function printList(l: Row, pending = false) {
+        return download('/students/' + encodeURIComponent(l.student_id) + '/lists/' + encodeURIComponent(l.id)
+          + '/print.pdf?pending=' + pending, pending ? 'conferencia-de-materiais.pdf' : 'lista-de-materiais.pdf');
+      }
+      function openScanner() {
+        if (!can('materials.receive') || !clearDialog()) return;
+        sheet.mode = 'scan';
+        void camera.checkFormats();
+        void Vue.nextTick(() => document.getElementById(scanInput)?.focus());
+      }
+      async function pickPage(page = 1) {
+        const params = new URLSearchParams({q: sheet.search, page: String(page), size: '10'});
+        const result = await call('/lists/' + encodeURIComponent(sheet.model!.id) + '/students?' + params);
+        sheet.students = result.items;
+        sheet.total = result.total;
+        sheet.page = page;
+      }
+      async function chooseList(row: Row) {
+        if (!can('materials.receive') || !clearDialog()) return;
+        sheet.model = row;
+        sheet.mode = 'pick';
+        await pickPage();
+      }
+      async function anotherStudent() {
+        const {model, search, query, page} = sheet;
+        Object.assign(sheet, emptySheet(), {model, search, query, mode: 'pick'});
+        await pickPage(page);
+      }
+      function beginIssue() {
+        if (!can('materials.receive') || !sheet.list) return;
+        s.error = '';
+        Object.assign(sheet, {mode: 'issue', key: newKey(), guardian: '', name: ''});
+      }
+      async function issueFor(id: string, student: string, newRecipient = false) {
+        if (!can('materials.receive') || (sheet.mode !== 'pick' && !clearDialog())) return;
+        // Relê todos os itens, inclusive os que uma busca na tela de origem omitiu.
+        const lists: Row[] = await call('/students/' + encodeURIComponent(student) + '/lists');
+        const l = lists.find(item => item.id === id);
+        if (!l) throw new Error('Esta lista não está mais disponível para o aluno. Atualize a consulta.');
+        sheet.list = l;
+        if (!newRecipient && l.recipient_name && l.code) sheet.mode = 'issued';
+        else beginIssue();
+      }
+      function configureCheck(list: Row) {
+        sheet.list = list;
+        sheet.mode = 'check';
+        sheet.day = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Bahia'}).format(new Date());
+        sheet.key = newKey();
+      }
+      async function scanList() {
+        camera.stop();
+        const code = sheet.code.replace(/[\s-]/g, '').toUpperCase();
+        if (!listCode.test(code)) throw new Error('Confira o código da lista. Ele começa com LM e tem 28 caracteres.');
+        configureCheck(await call('/list-scan', {code}));
+      }
+      async function checkFor(l: Row) {
+        if (!can('materials.receive') || !clearDialog()) return;
+        configureCheck(await call('/list-scan', {code: l.code}));
+      }
+      function markItem(item: Row, checked: boolean) {
+        if (checked) sheet.quantities[item.product_id] = item.pending / 1000;
+        else delete sheet.quantities[item.product_id];
+      }
+      const outstanding = Vue.computed<Row[]>(() =>
+        sheet.mode === 'check' ? sheet.list?.items.filter((item: Row) => item.pending > 0) ?? [] : []);
+      function markAll() {
+        // Respeita quantidades parciais já preenchidas e ignora itens quitados ou dispensados.
+        for (const item of outstanding.value) {
+          if (sheet.quantities[item.product_id] === undefined) markItem(item, true);
+        }
+      }
+      function remaining(item: Row): number {
+        const units = Number(sheet.quantities[item.product_id] || 0);
+        return item.pending - Math.round(units * 1000);
+      }
+      async function submitSheet() {
+        if (sheet.mode === 'scan') return scanList();
+        if (sheet.mode === 'pick') { sheet.search = sheet.query.trim(); return pickPage(); }
+        const l = sheet.list;
+        if (!l || !can('materials.receive') || !['issue','check'].includes(sheet.mode)) return;
+        if (!personName()) throw new Error('Selecione a pessoa responsável ou informe o nome.');
+        const issuing = sheet.mode === 'issue';
+        const who = sheet.guardian !== 'other' ? {guardian_id: sheet.guardian} :
+          issuing ? {recipient_name: personName()} : {delivered_by: personName()};
+        if (issuing) {
+          const result = await call('/list-issues', {key: sheet.key, student_id: l.student_id, list_id: l.id, ...who});
+          l.code = result.code;
+          l.recipient_name = personName();
+          sheet.mode = 'issued';
+        } else {
+          const items = marked.value.map(product_id => ({product_id, quantity: sheet.quantities[product_id]}));
+          if (!items.length) throw new Error('Marque os materiais recebidos.');
+          await call('/list-receipts', {key: sheet.key, code: l.code, revision: l.revision, day: sheet.day, items, ...who});
+          l.delivered_by = personName();
+          for (const item of l.items) item.pending = remaining(item);
+          sheet.mode = 'received';
+        }
+        // Uma falha na atualização da consulta nunca deve repetir a gravação.
+        if (props.page === 'supplyDesk') {
+          if (s.student !== l.student_id) {
+            s.studentQuery = '';
+            s.student = l.student_id;
+            if (!choices('alunos').some(a => a.id === s.student)) {
+              set('alunos', [{id: s.student, name: l.student_name}, ...choices('alunos')]);
+            }
+          }
+          try { await switchReceptionStudent(); }
+          catch { s.error = 'Registro salvo. Use Atualizar para consultar o saldo mais recente.'; }
+        }
+      }
       let initialDialog = '';
       const dialogValues = () => JSON.stringify([s.values, s.quick], (_key, value) =>
         value instanceof File ? [value.name, value.size, value.lastModified] : value);
-      const dialogDirty = () => Boolean(s.form && dialogValues() !== initialDialog);
-      const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
+      const dialogDirty = () => sheetDirty() || Boolean(s.form && dialogValues() !== initialDialog);
+      const dialogTitle = () => sheet.mode ? sheetTitle[sheet.mode] : s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
       // Minimizar mantém a tela original montada. Somente o fechamento explícito
       // pode descartar o formulário e seus valores, inclusive quando está oculto.
       function clearDialog(closing = false) {
         const host = typeof dialogTarget === 'string' ? document.body : dialogTarget;
-        if (!closing && (s.form || (s.detail && host.querySelector('[data-task-paused] .operation-dialog')))) {
+        if (!closing && (sheet.mode || s.form || (s.detail && host.querySelector('[data-task-paused] .operation-dialog')))) {
           s.resumeWarning = true;
           return false;
         }
+        if (sheet.mode) { camera.stop(); Object.assign(sheet, emptySheet()); }
         s.resumeWarning = false;
         s.form = null;
         s.context = null;
@@ -1377,7 +1625,13 @@ namespace PigeOperations {
       const materialTotal=()=>materialGroups.value.reduce((n:number,g:any)=>n+g.entries.length,0);
       const checklistResults=Vue.computed(()=>{
         const q=listSearch(s.materialQuery);
-        return s.checklists.map(l=>({...l,items:(l.items||[]).filter((i:Row)=>!q||listSearch(l.name+' '+i.description).includes(q))})).filter(l=>l.items.length);
+        return s.checklists.map(l=>({
+          ...l,
+          pendingRequired: hasPending(l),
+          openItems: canMark(l),
+          hasHistory: l.items.some((i:Row)=>i.history.length),
+          items: (l.items||[]).filter((i:Row)=>!q||listSearch(l.name+' '+i.description).includes(q)),
+        })).filter(l=>l.items.length);
       });
       function materialForm(path:string,row:Row,kind?:string){
         const form=actions[props.page]?.find(f=>f.path===path);
@@ -1475,6 +1729,8 @@ namespace PigeOperations {
         choices,
         sections, showSection, submitForm, catalogPager, financeOptions, resetReport,
         publishList,
+        sheet, camera, scanInput, personName, canMark, hasPending, markItem, markAll, outstanding, remaining, openScanner,
+        submitSheet, pickPage, chooseList, issueFor, beginIssue, checkFor, printList, anotherStudent, marked,
         lookup: filterChoices,
         materialPages, available, materialCells, materialGroups, materialTotal, checklistResults, quantity, materialForm, resetMaterialFilters, searchReceptionStudent, switchReceptionStudent,
         reportDirty, financeList, financeSearch, financeFilterId, financeFilterCount, financePeriod, clearFinanceSearch,

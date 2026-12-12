@@ -131,3 +131,12 @@
 .portal-group-toggle .portal-group-chevron { width:16px; height:16px; margin-inline-start:auto; }
 .portal-group-toggle[aria-expanded="true"] .portal-group-chevron { transform:rotate(90deg); }
 .portal-group-toggle[aria-expanded="true"] + nav:not([data-rail-open]) { margin:3px 0 0 14px; padding-inline-start:8px; border-inline-start:1px solid var(--border); }
+
+.family-supply { padding: 16px; margin-top: 16px; overflow-wrap: anywhere; }
+.family-supply > p { margin: 8px 0 12px; }
+.family-supply .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.family-supply-item { padding: 12px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.family-supply-item p { margin: 4px 0; }
+@media (max-width: 600px) {
+  .family-supply .actions .btn { width: 100%; min-height: 44px; }
+}

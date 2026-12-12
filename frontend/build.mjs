@@ -69,12 +69,16 @@ writeRenders('family-renders.js',['assistantOperator','workshops','operationPort
 writeRenders('teacher-renders.js',['assistantOperator','workshops','teacherPortal','diary','portalMail','portalProtocols','actionDialog']);
 fs.cpSync(path.join(root,'public'),dist,{recursive:true});
 fs.mkdirSync(path.join(dist,'vendor'),{recursive:true});fs.copyFileSync(path.join(root,'vendor/vue-3.5.13.global.prod.js'),path.join(dist,'vendor/vue-3.5.13.global.prod.js'));
+// Leitor local para navegadores sem BarcodeDetector. O Gestor só executa o código ao abrir a câmera.
+const qrLicense=fs.readFileSync(require.resolve('jsqr/LICENSE'),'utf8');
+buildSync({entryPoints:[require.resolve('jsqr')],bundle:true,format:'iife',globalName:'PigeQR',target:'es2022',minify:true,
+  banner:{js:'/*! jsQR 1.4.0 (minificado)\n'+qrLicense+' */'},outfile:path.join(dist,'vendor/jsqr.js')});
 // The website and its private preview share one local font, fetched only for handwritten titles.
 // The release stages frontend sources below the checkout and inherits its installed dependencies.
 fs.copyFileSync(require.resolve('@fontsource/caveat/files/caveat-latin-700-normal.woff2'),path.join(dist,'vendor/caveat-bold.woff2'));
 fs.copyFileSync(require.resolve('@fontsource/caveat/LICENSE'),path.join(dist,'vendor/Caveat-OFL.txt'));
 fs.copyFileSync(path.join(root,'src/app.css'),path.join(dist,'app.css'));
-const staticFiles=['/','/index.html','/app.js','/document-engine.js','/portal.js','/family.js','/teacher.js','/news.js','/renders.js','/family-renders.js','/teacher-renders.js','/app.css','/vendor/vue-3.5.13.global.prod.js'];
+const staticFiles=['/','/index.html','/app.js','/document-engine.js','/portal.js','/family.js','/teacher.js','/news.js','/renders.js','/family-renders.js','/teacher-renders.js','/app.css','/vendor/jsqr.js','/vendor/vue-3.5.13.global.prod.js'];
 function collectPublic(dir,prefix='') { for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
  const name=prefix+'/'+entry.name;
  if(entry.isDirectory()){if(!['/branding','/fonts'].includes(name))collectPublic(path.join(dir,entry.name),name);}

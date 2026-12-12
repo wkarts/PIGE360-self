@@ -10255,15 +10255,67 @@ var PigeUsers;
 })(PigeUsers || (PigeUsers = {}));
 var PigeAcademicPreparation;
 (function (PigeAcademicPreparation) {
-    PigeAcademicPreparation.component = { props: ['schoolId', 'years'], render: PigeRenders.academicPreparation, setup(props, context) {
-            const next = String(new Date().getFullYear() + 1);
-            const newYear = () => ({ targetId: '', name: next, starts: next + '-01-01', ends: next + '-12-31' });
-            const s = Vue.reactive({ open: false, busy: false, error: '', notice: '', source: '', ...newYear(), plan: null, onlyConflicts: false });
+    PigeAcademicPreparation.component = { props: ['schoolId', 'schoolName', 'movementYear', 'years'], emits: ['prepared', 'resume'], render: PigeRenders.academicPreparation, setup(props, context) {
+            const suggestedYear = (source) => {
+                const origin = props.years.find(year => year.id === source);
+                const next = String((Number(String(origin?.starts_on || '').slice(0, 4)) || new Date().getFullYear()) + 1);
+                return { targetId: '', name: next, starts: next + '-01-01', ends: next + '-12-31' };
+            };
+            const s = Vue.reactive({ open: false, busy: false, error: '', notice: '', step: 1, source: '', ...suggestedYear(''), plan: null, onlyConflicts: false });
+            const sourceYear = () => props.years.find(year => year.id === s.source);
             const payload = () => ({ source_year_id: s.source, target: { name: s.name.trim(), starts_on: s.starts, ends_on: s.ends, status: 'active' } });
             const base = () => '/schools/' + props.schoolId + '/academic-preparation';
             const snapshot = () => JSON.stringify([base(), s.targetId, payload()]);
-            let checked = '';
-            Vue.watch(snapshot, () => { s.plan = null; s.error = ''; s.onlyConflicts = false; });
+            let checked = '', initial = '', live = true, visitedTarget = false;
+            let body = null;
+            const setBody = (element) => { body = element; };
+            const dirty = () => s.open && initial !== snapshot();
+            Vue.onBeforeUnmount(() => { live = false; });
+            Vue.watch(() => props.schoolId, close);
+            Vue.watch(snapshot, () => {
+                invalidate();
+                if (s.step === 3)
+                    move(2);
+            });
+            function invalidate() {
+                checked = '';
+                s.plan = null;
+                s.error = '';
+                s.onlyConflicts = false;
+            }
+            function move(step) {
+                s.step = step;
+                void Vue.nextTick(() => {
+                    if (!body || !s.open || !body.getClientRects().length || body.closest('[inert]'))
+                        return;
+                    body.scrollTop = 0;
+                    body.querySelector('h3')?.focus({ preventScroll: true });
+                });
+            }
+            function start() {
+                if (s.open) {
+                    context.emit('resume');
+                    return;
+                }
+                if (s.busy)
+                    return;
+                const source = props.years.find(year => year.id === props.movementYear)?.id || '';
+                Object.assign(s, suggestedYear(source), { open: true, notice: '', step: 1, source });
+                initial = snapshot();
+                visitedTarget = false;
+            }
+            function nextStep() {
+                if (!s.open || s.busy || s.step !== 1 || !sourceYear())
+                    return;
+                visitedTarget = true;
+                move(2);
+            }
+            function back() {
+                if (!s.open || s.busy || s.step <= 1)
+                    return;
+                invalidate();
+                move(s.step - 1);
+            }
             function targetChanged() {
                 const year = props.years.find(y => y.id === s.targetId);
                 if (year) {
@@ -10272,20 +10324,20 @@ var PigeAcademicPreparation;
                     s.ends = String(year.ends_on);
                 }
                 else
-                    Object.assign(s, newYear());
-                s.plan = null;
+                    Object.assign(s, suggestedYear(s.source));
+                invalidate();
             }
             function sourceChanged() {
-                if (s.source && s.source === s.targetId)
-                    Object.assign(s, newYear());
-                s.plan = null;
+                if ((s.source && s.source === s.targetId) || (!s.targetId && !visitedTarget))
+                    Object.assign(s, suggestedYear(s.source));
+                invalidate();
             }
             function pending() {
                 if (!props.years.length)
-                    return 'Cadastre o ano de origem e suas turmas antes de preparar outro ano.';
+                    return 'Cadastre o primeiro ano em Anos letivos e inclua suas turmas antes de preparar outro ano.';
                 if (!s.source)
                     return 'Escolha o ano de origem para ver as opções de destino.';
-                const source = props.years.find(y => y.id === s.source);
+                const source = sourceYear();
                 if (!source)
                     return 'Selecione novamente o ano de origem.';
                 const name = s.name.trim().toLocaleLowerCase('pt-BR');
@@ -10304,45 +10356,73 @@ var PigeAcademicPreparation;
                     return 'Confira as datas de início e término do ano de destino.';
                 return '';
             }
-            async function run(task) { if (s.busy)
-                return; s.busy = true; s.error = ''; s.notice = ''; try {
-                await task();
+            async function run(task) {
+                if (!live || !s.open || s.busy)
+                    return;
+                const school = props.schoolId;
+                s.busy = true;
+                s.error = '';
+                try {
+                    await task();
+                }
+                catch (e) {
+                    if (live && s.open && props.schoolId === school) {
+                        s.error = e instanceof Error ? e.message : String(e);
+                        if (body)
+                            body.scrollTop = 0;
+                    }
+                }
+                finally {
+                    s.busy = false;
+                }
             }
-            catch (e) {
-                s.error = e instanceof Error ? e.message : String(e);
-            }
-            finally {
-                s.busy = false;
-            } }
             async function preview() {
+                if (s.step !== 2)
+                    return;
                 await run(async () => {
-                    s.plan = null;
+                    invalidate();
                     if (pending()) {
                         s.error = pending();
                         return;
                     }
                     const before = snapshot();
                     const plan = await PigeAPI.post(base() + '/preview', payload());
-                    if (before !== snapshot())
+                    if (!live || !s.open || before !== snapshot())
                         return;
                     checked = before;
                     s.plan = plan;
                     s.onlyConflicts = plan.conflicts.length > 0;
+                    move(3);
                 });
             }
             async function apply() {
                 const plan = s.plan;
-                if (!plan || plan.conflicts.length || pending() || checked !== snapshot())
+                if (s.step !== 3 || !plan || plan.conflicts.length || pending() || checked !== snapshot())
                     return;
                 await run(async () => {
                     const result = await PigeAPI.post(base() + '/apply', { ...payload(), preview_hash: plan.preview_hash });
-                    s.notice = `Ano letivo preparado: ${s.name} · ${result.created} turma(s) criada(s), ${result.reused} já existente(s) preservada(s).`;
+                    if (!live || !s.open || plan !== s.plan || checked !== snapshot())
+                        return;
+                    s.notice = `Ano letivo preparado: ${s.name} · ${result.created} ${result.created === 1 ? 'turma criada' : 'turmas criadas'} e ${result.reused} ${result.reused === 1 ? 'preservada' : 'preservadas'}.`;
                     close();
-                    context.emit('prepared');
+                    context.emit('prepared', s.notice);
                 });
             }
-            function close() { Object.assign(s, newYear(), { open: false, source: '', plan: null, error: '', onlyConflicts: false }); }
-            return { s, props, preview, apply, targetChanged, sourceChanged, pending, close };
+            function close() {
+                invalidate();
+                s.open = false;
+                s.step = 1;
+                s.source = '';
+            }
+            async function cancel() {
+                if (s.busy)
+                    return;
+                if (dirty() && !await PigeDialogs.confirmDiscard('Descartar as alterações na preparação do ano letivo?'))
+                    return;
+                if (live && !s.busy)
+                    close();
+            }
+            return { s, props, date: PigeOnline.date, dirty, setBody, start, nextStep, back, preview, apply, targetChanged, sourceChanged, sourceYear, pending, cancel };
         } };
 })(PigeAcademicPreparation || (PigeAcademicPreparation = {}));
 var PigeNotificationEmail;
@@ -10384,13 +10464,13 @@ var PigeNotificationEmail;
 })(PigeNotificationEmail || (PigeNotificationEmail = {}));
 var PigeEnrollmentWorkflow;
 (function (PigeEnrollmentWorkflow) {
-    PigeEnrollmentWorkflow.component = { props: ['schoolId', 'movementYear', 'permissions', 'role'], emits: ['new-student', 'new-person', 'view-enrollment', 'changed'], components: { 'contracts-panel': PigeContracts.component }, render: PigeRenders.enrollmentWorkflow, setup(props, { emit }) {
+    PigeEnrollmentWorkflow.component = { props: ['schoolId', 'schoolName', 'movementYear', 'permissions', 'role'], emits: ['resume', 'new-student', 'new-person', 'view-enrollment', 'changed'], components: { 'contracts-panel': PigeContracts.component }, render: PigeRenders.enrollmentWorkflow, setup(props, { emit }) {
             const batchLimit = 100;
             const emptyFinance = () => ({ amount: '', installments: 1, due: '', description: '', required: false });
             const emptyLink = () => ({ person_id: '', relationship: '', legal: true, financial: true, active: true });
             const emptyReceipt = () => ({ amount: '', paid_on: '', payment_method: 'pix', reference: '', client_key: '' });
             const s = Vue.reactive({
-                open: false, busy: false, error: '', notice: '', mode: 'single', step: 1, historyOpen: false,
+                open: false, busy: false, error: '', notice: '', mode: 'single', step: 1, historyOpen: false, resultTab: '', ready: false,
                 year: '', grade: '', grades: [], group: '', date: '', years: [], groups: [],
                 importedOnly: false, q: '', page: 1, total: 0, students: [],
                 selected: [],
@@ -10401,16 +10481,94 @@ var PigeEnrollmentWorkflow;
             });
             const base = () => '/schools/' + props.schoolId;
             const can = (permission) => props.permissions.includes(permission);
-            async function run(fn) { if (s.busy)
-                return; s.busy = true; s.error = ''; s.notice = ''; try {
-                await fn();
+            let body = null;
+            const setBody = (element) => { body = element; };
+            async function run(fn) {
+                if (s.busy || !live)
+                    return;
+                s.busy = true;
+                s.error = '';
+                s.notice = '';
+                try {
+                    await fn();
+                }
+                catch (e) {
+                    s.error = e instanceof Error ? e.message : String(e);
+                    if (body)
+                        body.scrollTop = 0;
+                }
+                finally {
+                    s.busy = false;
+                }
             }
-            catch (e) {
-                s.error = e instanceof Error ? e.message : String(e);
+            const contracts = Vue.reactive({ state: null });
+            const setContracts = (panel) => { contracts.state = panel?.state ?? null; };
+            const contractBusy = () => !!contracts.state?.busy;
+            const contractDirty = () => !!body?.querySelector('.contracts[data-workspace-dirty="true"]');
+            const dirty = () => s.open && (!s.batch ? s.selected.length > 0 : !!s.receiptCharge ||
+                (!s.financialSaved && JSON.stringify(s.finance) !== JSON.stringify(emptyFinance())));
+            async function close() {
+                if (s.busy || contractBusy())
+                    return;
+                if ((dirty() || contractDirty()) && !await PigeDialogs.confirmDiscard('Descartar os dados ainda não salvos no assistente?'))
+                    return;
+                if (!live || s.busy)
+                    return;
+                s.open = false;
+                // O cadastro auxiliar pode ter recebido o foco depois do acionador original.
+                void Vue.nextTick(() => { if (live && !s.open)
+                    launcher?.focus({ preventScroll: true }); });
             }
-            finally {
-                s.busy = false;
-            } }
+            let launcher = null;
+            const setLauncher = (element) => { launcher = element; };
+            function move(step) {
+                s.step = step;
+                void Vue.nextTick(() => {
+                    if (!body || !s.open || !body.getClientRects().length || body.closest('[inert]'))
+                        return;
+                    body.scrollTop = 0;
+                    body.querySelector('[data-step-heading]')?.focus({ preventScroll: true });
+                });
+            }
+            function advance() {
+                if (s.step === 1 && !s.historyOpen && !s.busy && s.ready && s.selected.length)
+                    move(2);
+            }
+            function back() {
+                if (s.busy || s.batch)
+                    return;
+                if (s.historyOpen) {
+                    s.historyOpen = false;
+                    move(1);
+                    return;
+                }
+                if (s.step === 2 || s.step === 3) {
+                    s.plan = null;
+                    checked = '';
+                    s.error = '';
+                    s.notice = '';
+                    move(s.step - 1);
+                }
+            }
+            async function showHistory() {
+                if (s.busy || s.step !== 1)
+                    return;
+                s.historyOpen = true;
+                move(1);
+                await run(history);
+            }
+            async function resultTab(tab) {
+                if (s.busy || contractBusy())
+                    return;
+                if (contractDirty() && !await PigeDialogs.confirmDiscard('Descartar as alterações não salvas em contratos e fichas?'))
+                    return;
+                if (!live)
+                    return;
+                s.resultTab = s.resultTab === tab ? '' : tab;
+                s.error = '';
+                s.notice = '';
+                void Vue.nextTick(() => body?.querySelector('[data-result-panel]')?.focus());
+            }
             const yearGroups = () => s.groups.filter(g => g.active && g.academic_year_id === s.year);
             const groups = () => yearGroups().filter(g => !s.grade || g.grade_id === s.grade);
             const groupLabel = (g) => [g.name, g.unit_name, g.shift_name, typeof g.available === 'number' ? g.available + (g.available === 1 ? ' vaga' : ' vagas') : ''].filter(Boolean).join(' · ');
@@ -10419,6 +10577,7 @@ var PigeEnrollmentWorkflow;
             const selectionKey = () => JSON.stringify([props.schoolId, s.key, payload()]);
             const selected = (id) => s.selected.some(r => r.id === id);
             const completed = (batch) => batch.results.filter(r => r.status === 'completed').length;
+            const pendingCharges = () => s.charges.filter(c => c.status === 'pending' || c.status === 'overdue').length;
             const pendingDocuments = () => (s.current?.checklist || []).filter(d => d.required && !d.complete).map(d => d.name).join(', ');
             const canActivate = (row) => can('enrollments.write') && row?.status === 'draft' && Array.isArray(row.actions) && row.actions.includes('activate');
             const canReceive = (charge) => can('banking.write') && !!enrollment() && charge.enrollment_id === enrollment() && charge.collection_mode === 'manual' && ['pending', 'overdue'].includes(String(charge.status));
@@ -10437,14 +10596,14 @@ var PigeEnrollmentWorkflow;
                 if (s.selected.length > batchLimit)
                     return 'O limite é de 100 alunos por lote.';
                 const missing = s.selected.filter(row => !validGroups.has(row.group)).length;
-                return missing ? 'Escolha a turma para ' + missing + ' aluno(s).' : '';
+                return missing ? 'Escolha a turma para ' + missing + (missing === 1 ? ' aluno.' : ' alunos.') : '';
             }
             function capacityWarnings() {
                 const counts = new Map();
                 for (const row of s.selected)
                     counts.set(row.group, (counts.get(row.group) || 0) + 1);
                 return yearGroups().filter(g => typeof g.available === 'number' && (counts.get(g.id) || 0) > g.available)
-                    .map(g => [g.name, g.unit_name, g.shift_name].filter(Boolean).join(' · ') + ' — ' + counts.get(g.id) + ' selecionado(s) para ' + g.available + ' vaga(s).');
+                    .map(g => [g.name, g.unit_name, g.shift_name].filter(Boolean).join(' · ') + ' — ' + counts.get(g.id) + (counts.get(g.id) === 1 ? ' selecionado para ' : ' selecionados para ') + g.available + (g.available === 1 ? ' vaga.' : ' vagas.'));
             }
             let live = true, checked = '';
             Vue.onBeforeUnmount(() => { live = false; });
@@ -10457,7 +10616,7 @@ var PigeEnrollmentWorkflow;
             }
             function resetContext() {
                 clearGuardians();
-                Object.assign(s, { open: true, historyOpen: false, step: 1, batch: null, plan: null, selected: [], year: '', grade: '', group: '', date: '',
+                Object.assign(s, { open: true, historyOpen: false, resultTab: '', step: 1, ready: false, batch: null, plan: null, selected: [], year: '', grade: '', group: '', date: '',
                     key: PigeOnline.newId(), q: '', page: 1, total: 0, importedOnly: false, students: [], years: [], grades: [], groups: [], current: null, documents: [],
                     financialSaved: false, charges: [], finance: emptyFinance(), collectionMode: 'manual', billingType: 'PIX', receiptCharge: null, receipt: emptyReceipt() });
             }
@@ -10468,10 +10627,20 @@ var PigeEnrollmentWorkflow;
                 s.total = data.total;
                 s.page = page;
             }
+            function open() {
+                if (s.open) {
+                    emit('resume');
+                    return;
+                }
+                void start('single');
+            }
             async function start(mode) {
+                if (!can('enrollments.write'))
+                    return;
                 await run(async () => {
                     resetContext();
                     s.mode = mode;
+                    checked = '';
                     const [years, groups, grades] = await Promise.all([PigeAPI.request(base() + '/academic-years'), PigeAPI.request(base() + '/class-groups'), PigeAPI.request(base() + '/grades')]);
                     s.years = years;
                     s.groups = groups;
@@ -10479,6 +10648,7 @@ var PigeEnrollmentWorkflow;
                     if (props.movementYear && years.some(year => year.id === props.movementYear && year.status === 'active'))
                         s.year = props.movementYear;
                     await search();
+                    s.ready = true;
                 });
             }
             function changeYear() { s.group = ''; s.grade = ''; s.plan = null; s.selected.forEach(row => row.group = ''); }
@@ -10493,7 +10663,8 @@ var PigeEnrollmentWorkflow;
             function remove(id) {
                 s.selected = s.selected.filter(r => r.id !== id);
                 s.plan = null;
-                s.step = 1;
+                if (!s.selected.length)
+                    move(1);
                 if (s.mode === 'single')
                     clearGuardians();
             }
@@ -10562,6 +10733,8 @@ var PigeEnrollmentWorkflow;
                 });
             }
             async function preview() {
+                if (s.step !== 2 || s.batch || s.historyOpen)
+                    return;
                 await run(async () => {
                     s.plan = null;
                     if (!can('enrollments.write') || pending()) {
@@ -10574,7 +10747,7 @@ var PigeEnrollmentWorkflow;
                         return;
                     checked = before;
                     s.plan = plan;
-                    s.step = 2;
+                    move(3);
                 });
             }
             async function process() {
@@ -10594,28 +10767,26 @@ var PigeEnrollmentWorkflow;
                 }
                 if (!live)
                     return;
-                await history();
                 await hydrate();
             }
             async function confirm() {
                 await run(async () => {
                     const plan = s.plan, key = s.key, school = props.schoolId, selection = payload();
-                    if (!plan || plan.blocked || !plan.eligible || s.batch || !can('enrollments.write'))
+                    if (s.step !== 3 || !plan || plan.blocked || !plan.eligible || s.batch || !can('enrollments.write'))
                         return;
                     if (checked !== selectionKey() || pending()) {
                         s.plan = null;
-                        s.step = 1;
+                        move(2);
                         s.error = 'A seleção mudou. Simule novamente.';
                         return;
                     }
-                    const approved = await PigeDialogs.confirm('Confira a seleção de ' + plan.eligible + ' matrícula(s). Ao confirmar, os vínculos serão criados em preparação.', { title: 'Criar matrículas em preparação?', confirmLabel: 'Criar matrículas' });
+                    const approved = await PigeDialogs.confirm('Confira a seleção de ' + plan.eligible + (plan.eligible === 1 ? ' matrícula.' : ' matrículas.') + ' Ao confirmar, os vínculos serão criados em preparação.', { title: 'Criar matrículas em preparação?', confirmLabel: 'Criar matrículas' });
                     if (!approved || !live || props.schoolId !== school || s.plan !== plan || s.key !== key || checked !== selectionKey() || !can('enrollments.write'))
                         return;
                     s.batch = await PigeAPI.post(base() + '/enrollment-batches', { ...selection, preview_hash: plan.preview_hash, client_key: key });
-                    s.step = 3;
+                    move(4);
                     if (s.batch.status === 'completed') {
                         emit('changed');
-                        await history();
                         await hydrate();
                     }
                     else
@@ -10631,18 +10802,23 @@ var PigeEnrollmentWorkflow;
                     if (!approved || !current() || !can('enrollments.write'))
                         return;
                     s.batch = await PigeAPI.post(base() + '/enrollment-batches/' + batch.id + '/cancel', {});
-                    await history();
                 });
             }
             async function exportBatch() { if (s.batch)
                 await run(() => PigeAPI.download(base() + '/enrollment-batches/' + s.batch.id + '/result.csv', 'resultado-matriculas.csv')); }
             async function resume(batch) {
+                if (s.busy || !can('enrollments.write'))
+                    return;
+                if (dirty() && !await PigeDialogs.confirmDiscard('Descartar a seleção atual para retomar esta matrícula?'))
+                    return;
                 await run(async () => {
                     const saved = await PigeAPI.request(base() + '/enrollment-batches/' + batch.id);
+                    if (!live || !can('enrollments.write'))
+                        return;
                     resetContext();
                     s.batch = saved;
                     s.mode = saved.payload.items.length === 1 ? 'single' : 'batch';
-                    s.step = 3;
+                    move(4);
                     await hydrate();
                 });
             }
@@ -10749,8 +10925,7 @@ var PigeEnrollmentWorkflow;
                     s.notice = 'Matrícula efetivada após validação dos requisitos.';
                 });
             }
-            Vue.onMounted(() => { void run(history); });
-            return { s, props, can, run, hydrate, batchLimit, groupLabel, pending, capacityWarnings, completed, pendingDocuments, canActivate, canReceive, canCharge, financePending,
+            return { s, props, can, open, close, dirty, setLauncher, setBody, setContracts, contractBusy, advance, back, showHistory, resultTab, run, hydrate, batchLimit, groupLabel, pending, capacityWarnings, completed, pendingCharges, pendingDocuments, canActivate, canReceive, canCharge, financePending,
                 date: PigeOnline.date, dateTime: PigeOnline.dateTime, money: PigeOnline.money, label: PigeOnline.label,
                 viewEnrollment: (id) => emit('view-enrollment', id), selected, selectPage, remove, yearGroups,
                 newStudent: () => emit('new-student'), newPerson: () => emit('new-person'), searchPersons, linkPerson, groups, enrollment, start, changeYear, changeGrade, assignGroup, search, select, preview, confirm, process, resume, cancelBatch, exportBatch, finance, beginReceipt, receive, total, activate };
@@ -11430,6 +11605,140 @@ var PigeOperations;
             ['Complementos', ['person_id', 'reference', 'file_id']],
         ],
     };
+    const listCode = /^LM[A-Z2-7]{26}$/;
+    async function localQrReader() {
+        const host = window;
+        if (!host.PigeQR) {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = '/vendor/jsqr.js';
+                script.onload = () => { script.remove(); resolve(); };
+                script.onerror = () => { script.remove(); reject(new Error('Leitor indisponível.')); };
+                document.head.appendChild(script);
+            });
+        }
+        const decode = host.PigeQR;
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!decode || !context)
+            throw new Error('Leitor indisponível.');
+        return { async detect(video) {
+                const { videoWidth: w, videoHeight: h } = video;
+                if (!w || !h)
+                    return [];
+                const scale = Math.min(1, 960 / Math.max(w, h));
+                const width = Math.round(w * scale), height = Math.round(h * scale);
+                if (canvas.width !== width || canvas.height !== height) {
+                    canvas.width = width;
+                    canvas.height = height;
+                }
+                context.drawImage(video, 0, 0, width, height);
+                const result = decode(context.getImageData(0, 0, width, height).data, width, height, { inversionAttempts: 'dontInvert' });
+                return result ? [{ rawValue: result.data }] : [];
+            } };
+    }
+    function useListCamera(found) {
+        const videoId = Vue.useId() + '-list-video';
+        const Reader = window.BarcodeDetector;
+        const state = Vue.reactive({ active: false, message: '', formats: [] });
+        let generation = 0;
+        let stream;
+        let timer = 0;
+        let nativeQr = false;
+        async function checkFormats() {
+            if (!navigator.mediaDevices?.getUserMedia || state.formats.length)
+                return;
+            let formats = [];
+            try {
+                if (Reader)
+                    formats = await Reader.getSupportedFormats();
+            }
+            catch { /* A câmera ainda pode usar o leitor local de QR. */ }
+            nativeQr = formats.includes('qr_code');
+            state.formats = nativeQr ? formats.filter(f => f === 'qr_code' || f === 'code_128') : ['qr_code'];
+        }
+        function stop() {
+            ++generation;
+            clearTimeout(timer);
+            stream?.getTracks().forEach(track => track.stop());
+            stream = undefined;
+            state.active = false;
+            state.message = '';
+            document.removeEventListener('visibilitychange', stop);
+            document.removeEventListener('pige-pause-form', stop);
+            window.removeEventListener('pagehide', stop);
+            window.removeEventListener('hashchange', stop);
+        }
+        Vue.onBeforeUnmount(stop);
+        async function start() {
+            if (state.active || !state.formats.length)
+                return;
+            const session = ++generation;
+            state.active = true;
+            state.message = 'Aguardando acesso à câmera…';
+            document.addEventListener('visibilitychange', stop);
+            document.addEventListener('pige-pause-form', stop);
+            window.addEventListener('pagehide', stop);
+            window.addEventListener('hashchange', stop);
+            const fail = () => {
+                if (session !== generation)
+                    return;
+                stop();
+                state.message = 'Não foi possível ler pela câmera. Confira a permissão ou use o código impresso.';
+            };
+            try {
+                await Vue.nextTick();
+                const video = document.getElementById(videoId);
+                if (session !== generation)
+                    return;
+                if (!video)
+                    return fail();
+                const detector = nativeQr && Reader ? new Reader({ formats: state.formats }) : await localQrReader();
+                if (session !== generation)
+                    return;
+                const media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
+                if (generation !== session) {
+                    media.getTracks().forEach(track => track.stop());
+                    return;
+                }
+                stream = media;
+                media.getVideoTracks().forEach(track => track.addEventListener('ended', fail, { once: true }));
+                video.srcObject = media;
+                await video.play();
+                if (generation !== session)
+                    return;
+                state.message = 'Centralize ' + (state.formats.length === 2 ? 'um dos códigos' :
+                    state.formats.includes('qr_code') ? 'o QR Code' : 'o código de barras') + ' na câmera.';
+                const read = async () => {
+                    if (generation !== session)
+                        return;
+                    if (!video.getClientRects().length || document.hidden) {
+                        stop();
+                        return;
+                    }
+                    try {
+                        const result = (await detector.detect(video)).find(item => listCode.test(item.rawValue));
+                        if (generation !== session)
+                            return;
+                        if (result) {
+                            stop();
+                            found(result.rawValue);
+                            return;
+                        }
+                        timer = window.setTimeout(read, 180);
+                    }
+                    catch {
+                        fail();
+                    }
+                };
+                await read();
+            }
+            catch {
+                fail();
+            }
+        }
+        return { state, videoId, checkFormats, start, stop };
+    }
     PigeOperations.component = {
         props: ['schoolId', 'page', 'permissions', 'request', 'download'],
         components: { 'operation-field': PigeOperations.field, 'operation-pager': pager },
@@ -11495,17 +11804,181 @@ var PigeOperations;
             const can = (p) => props.permissions.includes(p);
             const call = (path, body, method = 'POST') => props.request(base + path, body ? { method, body: JSON.stringify(body) } : {});
             const dialogTarget = Vue.inject('school-dialog-host', 'body') || 'body';
+            const scanInput = Vue.useId() + '-list-code';
+            const emptySheet = () => ({
+                mode: '',
+                model: null, list: null, key: '', code: '',
+                students: [], total: 0, page: 1, query: '', search: '',
+                guardian: '', name: '', day: '',
+                quantities: {},
+            });
+            const sheet = Vue.reactive(emptySheet());
+            const camera = useListCamera(code => {
+                if (sheet.mode !== 'scan' || s.busy)
+                    return;
+                sheet.code = code;
+                void guarded(scanList);
+            });
+            const sheetTitle = {
+                '': '', pick: 'Escolher aluno', issue: 'Lista por aluno', issued: 'Lista individual',
+                scan: 'Ler QR Code ou barras', check: 'Conferir materiais', received: 'Recebimento registrado',
+            };
+            const hasPending = (l) => l.items.some((i) => i.pending > 0 && !i.optional);
+            const canMark = (l) => l.items.some((i) => i.pending > 0);
+            const marked = Vue.computed(() => Object.keys(sheet.quantities));
+            const sheetDirty = () => Boolean((sheet.mode === 'check' || sheet.mode === 'issue')
+                && (marked.value.length || sheet.guardian || sheet.name));
+            const personName = () => sheet.guardian === 'other' ? sheet.name.trim() :
+                sheet.list?.guardians.find((g) => g.id === sheet.guardian)?.name || '';
+            function printList(l, pending = false) {
+                return download('/students/' + encodeURIComponent(l.student_id) + '/lists/' + encodeURIComponent(l.id)
+                    + '/print.pdf?pending=' + pending, pending ? 'conferencia-de-materiais.pdf' : 'lista-de-materiais.pdf');
+            }
+            function openScanner() {
+                if (!can('materials.receive') || !clearDialog())
+                    return;
+                sheet.mode = 'scan';
+                void camera.checkFormats();
+                void Vue.nextTick(() => document.getElementById(scanInput)?.focus());
+            }
+            async function pickPage(page = 1) {
+                const params = new URLSearchParams({ q: sheet.search, page: String(page), size: '10' });
+                const result = await call('/lists/' + encodeURIComponent(sheet.model.id) + '/students?' + params);
+                sheet.students = result.items;
+                sheet.total = result.total;
+                sheet.page = page;
+            }
+            async function chooseList(row) {
+                if (!can('materials.receive') || !clearDialog())
+                    return;
+                sheet.model = row;
+                sheet.mode = 'pick';
+                await pickPage();
+            }
+            async function anotherStudent() {
+                const { model, search, query, page } = sheet;
+                Object.assign(sheet, emptySheet(), { model, search, query, mode: 'pick' });
+                await pickPage(page);
+            }
+            function beginIssue() {
+                if (!can('materials.receive') || !sheet.list)
+                    return;
+                s.error = '';
+                Object.assign(sheet, { mode: 'issue', key: newKey(), guardian: '', name: '' });
+            }
+            async function issueFor(id, student, newRecipient = false) {
+                if (!can('materials.receive') || (sheet.mode !== 'pick' && !clearDialog()))
+                    return;
+                // Relê todos os itens, inclusive os que uma busca na tela de origem omitiu.
+                const lists = await call('/students/' + encodeURIComponent(student) + '/lists');
+                const l = lists.find(item => item.id === id);
+                if (!l)
+                    throw new Error('Esta lista não está mais disponível para o aluno. Atualize a consulta.');
+                sheet.list = l;
+                if (!newRecipient && l.recipient_name && l.code)
+                    sheet.mode = 'issued';
+                else
+                    beginIssue();
+            }
+            function configureCheck(list) {
+                sheet.list = list;
+                sheet.mode = 'check';
+                sheet.day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia' }).format(new Date());
+                sheet.key = newKey();
+            }
+            async function scanList() {
+                camera.stop();
+                const code = sheet.code.replace(/[\s-]/g, '').toUpperCase();
+                if (!listCode.test(code))
+                    throw new Error('Confira o código da lista. Ele começa com LM e tem 28 caracteres.');
+                configureCheck(await call('/list-scan', { code }));
+            }
+            async function checkFor(l) {
+                if (!can('materials.receive') || !clearDialog())
+                    return;
+                configureCheck(await call('/list-scan', { code: l.code }));
+            }
+            function markItem(item, checked) {
+                if (checked)
+                    sheet.quantities[item.product_id] = item.pending / 1000;
+                else
+                    delete sheet.quantities[item.product_id];
+            }
+            const outstanding = Vue.computed(() => sheet.mode === 'check' ? sheet.list?.items.filter((item) => item.pending > 0) ?? [] : []);
+            function markAll() {
+                // Respeita quantidades parciais já preenchidas e ignora itens quitados ou dispensados.
+                for (const item of outstanding.value) {
+                    if (sheet.quantities[item.product_id] === undefined)
+                        markItem(item, true);
+                }
+            }
+            function remaining(item) {
+                const units = Number(sheet.quantities[item.product_id] || 0);
+                return item.pending - Math.round(units * 1000);
+            }
+            async function submitSheet() {
+                if (sheet.mode === 'scan')
+                    return scanList();
+                if (sheet.mode === 'pick') {
+                    sheet.search = sheet.query.trim();
+                    return pickPage();
+                }
+                const l = sheet.list;
+                if (!l || !can('materials.receive') || !['issue', 'check'].includes(sheet.mode))
+                    return;
+                if (!personName())
+                    throw new Error('Selecione a pessoa responsável ou informe o nome.');
+                const issuing = sheet.mode === 'issue';
+                const who = sheet.guardian !== 'other' ? { guardian_id: sheet.guardian } :
+                    issuing ? { recipient_name: personName() } : { delivered_by: personName() };
+                if (issuing) {
+                    const result = await call('/list-issues', { key: sheet.key, student_id: l.student_id, list_id: l.id, ...who });
+                    l.code = result.code;
+                    l.recipient_name = personName();
+                    sheet.mode = 'issued';
+                }
+                else {
+                    const items = marked.value.map(product_id => ({ product_id, quantity: sheet.quantities[product_id] }));
+                    if (!items.length)
+                        throw new Error('Marque os materiais recebidos.');
+                    await call('/list-receipts', { key: sheet.key, code: l.code, revision: l.revision, day: sheet.day, items, ...who });
+                    l.delivered_by = personName();
+                    for (const item of l.items)
+                        item.pending = remaining(item);
+                    sheet.mode = 'received';
+                }
+                // Uma falha na atualização da consulta nunca deve repetir a gravação.
+                if (props.page === 'supplyDesk') {
+                    if (s.student !== l.student_id) {
+                        s.studentQuery = '';
+                        s.student = l.student_id;
+                        if (!choices('alunos').some(a => a.id === s.student)) {
+                            set('alunos', [{ id: s.student, name: l.student_name }, ...choices('alunos')]);
+                        }
+                    }
+                    try {
+                        await switchReceptionStudent();
+                    }
+                    catch {
+                        s.error = 'Registro salvo. Use Atualizar para consultar o saldo mais recente.';
+                    }
+                }
+            }
             let initialDialog = '';
             const dialogValues = () => JSON.stringify([s.values, s.quick], (_key, value) => value instanceof File ? [value.name, value.size, value.lastModified] : value);
-            const dialogDirty = () => Boolean(s.form && dialogValues() !== initialDialog);
-            const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
+            const dialogDirty = () => sheetDirty() || Boolean(s.form && dialogValues() !== initialDialog);
+            const dialogTitle = () => sheet.mode ? sheetTitle[sheet.mode] : s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
             // Minimizar mantém a tela original montada. Somente o fechamento explícito
             // pode descartar o formulário e seus valores, inclusive quando está oculto.
             function clearDialog(closing = false) {
                 const host = typeof dialogTarget === 'string' ? document.body : dialogTarget;
-                if (!closing && (s.form || (s.detail && host.querySelector('[data-task-paused] .operation-dialog')))) {
+                if (!closing && (sheet.mode || s.form || (s.detail && host.querySelector('[data-task-paused] .operation-dialog')))) {
                     s.resumeWarning = true;
                     return false;
+                }
+                if (sheet.mode) {
+                    camera.stop();
+                    Object.assign(sheet, emptySheet());
                 }
                 s.resumeWarning = false;
                 s.form = null;
@@ -12240,7 +12713,13 @@ var PigeOperations;
             const materialTotal = () => materialGroups.value.reduce((n, g) => n + g.entries.length, 0);
             const checklistResults = Vue.computed(() => {
                 const q = listSearch(s.materialQuery);
-                return s.checklists.map(l => ({ ...l, items: (l.items || []).filter((i) => !q || listSearch(l.name + ' ' + i.description).includes(q)) })).filter(l => l.items.length);
+                return s.checklists.map(l => ({
+                    ...l,
+                    pendingRequired: hasPending(l),
+                    openItems: canMark(l),
+                    hasHistory: l.items.some((i) => i.history.length),
+                    items: (l.items || []).filter((i) => !q || listSearch(l.name + ' ' + i.description).includes(q)),
+                })).filter(l => l.items.length);
             });
             function materialForm(path, row, kind) {
                 const form = actions[props.page]?.find(f => f.path === path);
@@ -12365,6 +12844,8 @@ var PigeOperations;
                 choices,
                 sections, showSection, submitForm, catalogPager, financeOptions, resetReport,
                 publishList,
+                sheet, camera, scanInput, personName, canMark, hasPending, markItem, markAll, outstanding, remaining, openScanner,
+                submitSheet, pickPage, chooseList, issueFor, beginIssue, checkFor, printList, anotherStudent, marked,
                 lookup: filterChoices,
                 materialPages, available, materialCells, materialGroups, materialTotal, checklistResults, quantity, materialForm, resetMaterialFilters, searchReceptionStudent, switchReceptionStudent,
                 reportDirty, financeList, financeSearch, financeFilterId, financeFilterCount, financePeriod, clearFinanceSearch,
@@ -12669,6 +13150,7 @@ var PigeUI;
         { id: 'family', title: 'Orientar a família sobre atividades e cobranças', image: 'portal-aluno',
             steps: ['Na Visão geral, confira a turma e o ano letivo. Quem acompanha mais de um aluno deve escolher o dependente antes de consultar as atividades.',
                 'Em Atividades recentes, abra o título para ler o material. Use Baixar para imprimir para obter o PDF. Ver todas as atividades abre a lista completa.',
+                'Em Lista de material, baixe a lista em PDF para apresentar o código na secretaria. Após cada entrega, consulte os saldos e baixe as pendências ou o comprovante.',
                 'Para consultar uma cobrança, o responsável com vínculo financeiro ativo escolhe o aluno e abre Financeiro. Confira descrição, vencimento, valor e situação.',
                 'Se você for o pagador e houver um documento disponível, escolha Consultar documentos da cobrança. No Asaas, abra a fatura ou o boleto disponível, ou copie o Pix. Na integração com o CRM, copie o Pix, a linha digitável ou o código de barras que aparecer.'],
             alt: 'Visão geral de um aluno fictício do 3º Ano A, com os botões Consultar boletim e Ver atividades e uma lista de atividades recentes.',
@@ -12695,8 +13177,27 @@ var PigeUI;
                 'Em Inscrições recebidas, abra o protocolo enviado pela família, confira os documentos e vínculos e registre a decisão. Após a aprovação, confira as pendências antes de efetivar a matrícula.'],
             alt: 'Painel de processos de matrícula online com o nome, as datas e as ações de uma campanha de exemplo.',
             caption: 'Uma campanha publicada e dentro do prazo oferece as turmas disponíveis para as famílias.' },
+        { id: 'academic', page: 'academic', title: 'Preparar as turmas do próximo ano', image: 'preparar-ano',
+            steps: ['Abra Estrutura acadêmica e escolha Preparar ano letivo. Selecione o ano de origem e avance.',
+                'Escolha um destino já cadastrado ou defina o nome e as datas do novo ano. Em Conferir prévia, veja o que será criado ou preservado.',
+                'Use Voltar para ajustar os dados e confira a prévia novamente. Resolva eventuais conflitos antes de confirmar. As matrículas ficam no ano de origem.'],
+            alt: 'Conferência da preparação de duas turmas para o novo ano letivo.',
+            caption: 'A escola confirma a estrutura antes de criar o ano ou acrescentar turmas a um ano existente.' },
+        { id: 'supplyLists', page: 'supplyLists', title: 'Entregar a lista de materiais de cada aluno', image: 'lista-turma',
+            steps: ['Em Listas escolares, monte a lista da turma, confira as quantidades e publique.',
+                'Escolha Emitir por aluno na lista publicada. Localize o aluno, indique quem vai receber a via e selecione Emitir lista.',
+                'Baixe o PDF e imprima. Use Reimprimir para a segunda via ou Registrar outra retirada para identificar outra pessoa. O código do aluno permanece o mesmo.'],
+            alt: 'Seleção de um aluno entre os destinatários da lista de uma turma fictícia.',
+            caption: 'Cada aluno da turma tem um código próprio para esta lista.' },
+        { id: 'supplyDesk', page: 'supplyDesk', title: 'Conferir uma entrega de materiais', image: 'conferir-materiais',
+            steps: ['Em Recepção por aluno, escolha Ler QR Code ou barras. Em Listas escolares, use Receber por código. Leia com a câmera ou o leitor, ou digite o código impresso.',
+                'Confira o nome, a turma e a lista. Identifique quem entregou os materiais e confira a data. Marque por item ou use Marcar todos. Ajuste as quantidades parciais.',
+                'Confirme o recebimento. O comprovante também mostra o que falta entregar. Na próxima entrega, use o mesmo código.'],
+            alt: 'Conferência de dois materiais de uma lista com três itens e entrega parcial.',
+            caption: 'O saldo leva em conta as entregas e as dispensas já registradas.' },
         { id: 'enrollments', page: 'enrollments', title: 'Conferir e efetivar uma matrícula', image: 'matricula',
-            steps: ['Em Matrículas, use + Nova matrícula ou abra a ficha de um aluno e escolha + Matricular aluno.',
+            steps: ['Em Matrículas, abra Assistente de matrícula. Escolha Individual ou Em lote, selecione os alunos e avance para definir a turma e a data. Voltar preserva a seleção. A simulação não cria matrículas. Confirme para criar em preparação. Use Histórico para consultar o resultado ou retomar pendências.',
+                'Para preencher a ficha diretamente, use + Nova matrícula ou abra a ficha de um aluno e escolha + Matricular aluno.',
                 'Selecione aluno, turma, data e tipo de entrada. Se houver pagador, confira se a pessoa escolhida tem vínculo financeiro com esse aluno.',
                 'Leia o Resumo da matrícula. Salvar rascunho permite continuar depois, com a vaga disponível. Efetivar matrícula confirma a vaga após validar a capacidade e as exigências da escola.'],
             alt: 'Resumo da matrícula com aluno fictício, turma e situação da vaga antes de salvar.',
@@ -13378,9 +13879,9 @@ var PigeUI;
         function supportAreaLabels() { return supportAreas.filter(area => Array.isArray(state.supportHub.enabled_areas) && state.supportHub.enabled_areas.includes(area.value)).map(area => area.label).join(', ') || 'Nenhuma área selecionada'; }
         function landingPage() { if (state.user?.role === 'finance' && pageAllowed('banking'))
             return 'banking'; return ['dashboard', 'people', 'enrollments', 'diary', 'documents', 'reports', 'users', 'banking', 'help'].find(pageAllowed) || 'help'; }
-        async function academicPrepared() {
-            state.archiveFilter = 'active';
-            await setCatalog('class-groups');
+        async function academicPrepared(message) {
+            state.success = message;
+            await safe(loadPage);
         }
         async function importedDataChanged() { await safe(async () => { await loadCatalogs(); state.success = 'Importação concluída. Cadastros atualizados para consulta.'; }); }
         async function refreshAccess() {

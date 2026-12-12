@@ -145,6 +145,7 @@ namespace PigeUI {
     {id:'family',title:'Orientar a família sobre atividades e cobranças',image:'portal-aluno',
       steps:['Na Visão geral, confira a turma e o ano letivo. Quem acompanha mais de um aluno deve escolher o dependente antes de consultar as atividades.',
         'Em Atividades recentes, abra o título para ler o material. Use Baixar para imprimir para obter o PDF. Ver todas as atividades abre a lista completa.',
+        'Em Lista de material, baixe a lista em PDF para apresentar o código na secretaria. Após cada entrega, consulte os saldos e baixe as pendências ou o comprovante.',
         'Para consultar uma cobrança, o responsável com vínculo financeiro ativo escolhe o aluno e abre Financeiro. Confira descrição, vencimento, valor e situação.',
         'Se você for o pagador e houver um documento disponível, escolha Consultar documentos da cobrança. No Asaas, abra a fatura ou o boleto disponível, ou copie o Pix. Na integração com o CRM, copie o Pix, a linha digitável ou o código de barras que aparecer.'],
       alt:'Visão geral de um aluno fictício do 3º Ano A, com os botões Consultar boletim e Ver atividades e uma lista de atividades recentes.',
@@ -171,8 +172,27 @@ namespace PigeUI {
         'Em Inscrições recebidas, abra o protocolo enviado pela família, confira os documentos e vínculos e registre a decisão. Após a aprovação, confira as pendências antes de efetivar a matrícula.'],
       alt:'Painel de processos de matrícula online com o nome, as datas e as ações de uma campanha de exemplo.',
       caption:'Uma campanha publicada e dentro do prazo oferece as turmas disponíveis para as famílias.'},
+    {id:'academic',page:'academic',title:'Preparar as turmas do próximo ano',image:'preparar-ano',
+      steps:['Abra Estrutura acadêmica e escolha Preparar ano letivo. Selecione o ano de origem e avance.',
+        'Escolha um destino já cadastrado ou defina o nome e as datas do novo ano. Em Conferir prévia, veja o que será criado ou preservado.',
+        'Use Voltar para ajustar os dados e confira a prévia novamente. Resolva eventuais conflitos antes de confirmar. As matrículas ficam no ano de origem.'],
+      alt:'Conferência da preparação de duas turmas para o novo ano letivo.',
+      caption:'A escola confirma a estrutura antes de criar o ano ou acrescentar turmas a um ano existente.'},
+    {id:'supplyLists',page:'supplyLists',title:'Entregar a lista de materiais de cada aluno',image:'lista-turma',
+      steps:['Em Listas escolares, monte a lista da turma, confira as quantidades e publique.',
+        'Escolha Emitir por aluno na lista publicada. Localize o aluno, indique quem vai receber a via e selecione Emitir lista.',
+        'Baixe o PDF e imprima. Use Reimprimir para a segunda via ou Registrar outra retirada para identificar outra pessoa. O código do aluno permanece o mesmo.'],
+      alt:'Seleção de um aluno entre os destinatários da lista de uma turma fictícia.',
+      caption:'Cada aluno da turma tem um código próprio para esta lista.'},
+    {id:'supplyDesk',page:'supplyDesk',title:'Conferir uma entrega de materiais',image:'conferir-materiais',
+      steps:['Em Recepção por aluno, escolha Ler QR Code ou barras. Em Listas escolares, use Receber por código. Leia com a câmera ou o leitor, ou digite o código impresso.',
+        'Confira o nome, a turma e a lista. Identifique quem entregou os materiais e confira a data. Marque por item ou use Marcar todos. Ajuste as quantidades parciais.',
+        'Confirme o recebimento. O comprovante também mostra o que falta entregar. Na próxima entrega, use o mesmo código.'],
+      alt:'Conferência de dois materiais de uma lista com três itens e entrega parcial.',
+      caption:'O saldo leva em conta as entregas e as dispensas já registradas.'},
     {id:'enrollments',page:'enrollments',title:'Conferir e efetivar uma matrícula',image:'matricula',
-      steps:['Em Matrículas, use + Nova matrícula ou abra a ficha de um aluno e escolha + Matricular aluno.',
+      steps:['Em Matrículas, abra Assistente de matrícula. Escolha Individual ou Em lote, selecione os alunos e avance para definir a turma e a data. Voltar preserva a seleção. A simulação não cria matrículas. Confirme para criar em preparação. Use Histórico para consultar o resultado ou retomar pendências.',
+        'Para preencher a ficha diretamente, use + Nova matrícula ou abra a ficha de um aluno e escolha + Matricular aluno.',
         'Selecione aluno, turma, data e tipo de entrada. Se houver pagador, confira se a pessoa escolhida tem vínculo financeiro com esse aluno.',
         'Leia o Resumo da matrícula. Salvar rascunho permite continuar depois, com a vaga disponível. Efetivar matrícula confirma a vaga após validar a capacidade e as exigências da escola.'],
       alt:'Resumo da matrícula com aluno fictício, turma e situação da vaga antes de salvar.',
@@ -711,9 +731,9 @@ namespace PigeUI {
   function refreshSupport():void{if(state.user&&state.schoolId)void PigeSupport.load(state.schoolId,currentSupportArea(),state.user.id);else void PigeSupport.load(undefined,'login');}
   function supportAreaLabels():string{return supportAreas.filter(area=>Array.isArray(state.supportHub.enabled_areas)&&state.supportHub.enabled_areas.includes(area.value)).map(area=>area.label).join(', ')||'Nenhuma área selecionada';}
   function landingPage():string{if(state.user?.role==='finance'&&pageAllowed('banking'))return 'banking';return ['dashboard','people','enrollments','diary','documents','reports','users','banking','help'].find(pageAllowed)||'help';}
-  async function academicPrepared():Promise<void>{
-    state.archiveFilter='active';
-    await setCatalog('class-groups');
+  async function academicPrepared(message:string):Promise<void>{
+    state.success=message;
+    await safe(loadPage);
   }
   async function importedDataChanged():Promise<void>{await safe(async()=>{await loadCatalogs();state.success='Importação concluída. Cadastros atualizados para consulta.';});}
   async function refreshAccess():Promise<void>{const sid=state.schoolId;const user=await PigeAPI.request<PigeAPI.User>('/auth/me');if(sid!==state.schoolId||openProfilePortal(user.role))return;rail.close();state.user=user;await refreshAssistantStatus();

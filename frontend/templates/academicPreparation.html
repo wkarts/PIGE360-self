@@ -1,42 +1,77 @@
-<section class="panel x-card school-flow" aria-labelledby="year-preparation-title">
-  <div class="flow-toolbar">
-    <h2 id="year-preparation-title">Preparar ano letivo</h2>
-    <button v-if="!s.open" type="button" class="btn btn-secondary flow-prepare" @click="s.open=true;s.notice=''">Preparar a partir de outro ano</button>
-    <button v-else class="btn btn-secondary" :disabled="s.busy" type="button" @click="close">Cancelar</button>
-  </div>
-  <p v-if="s.error" class="alert error" role="alert">{{s.error}}</p>
-  <p v-if="s.notice" class="alert success" role="status">{{s.notice}}</p>
-  <form v-if="s.open" @submit.prevent="preview" class="flow-body" :aria-busy="s.busy">
-    <fieldset :disabled="s.busy" class="portal-fieldset">
-      <legend>1. Origem e destino</legend>
-      <p>Copie as turmas e capacidades. Alunos, matrículas, professores, aulas, notas e documentos ficam no ano de origem.</p>
-      <div class="flow-fields">
-        <label>Copiar turmas do ano<select v-model="s.source" @change="sourceChanged" required><option value="">Selecione a origem</option><option v-for="year in props.years" :key="year.id" :value="year.id">{{year.name}}</option></select></label>
-        <label>Ano de destino<select v-model="s.targetId" @change="targetChanged"><option value="">Criar novo ano</option><option v-for="year in props.years.filter(y=>y.status==='active'&&y.id!==s.source)" :key="year.id" :value="year.id">{{year.name}}</option></select></label>
-        <label>Nome do ano<input v-model="s.name" required minlength="2" maxlength="40" :readonly="!!s.targetId"></label>
-        <label>Início<input v-model="s.starts" type="date" required :readonly="!!s.targetId" :max="s.ends"></label>
-        <label>Término<input v-model="s.ends" type="date" required :readonly="!!s.targetId" :min="s.starts"></label>
+<button type="button" class="btn btn-secondary flow-prepare" aria-haspopup="dialog" @click="start">Preparar ano letivo</button>
+<div v-if="s.open" class="modal-backdrop" @click.self="cancel">
+  <section class="modal modal-wide school-flow year-wizard" role="dialog" aria-modal="true"
+    aria-labelledby="year-preparation-title" data-inline-discard :data-workspace-dirty="dirty()" :aria-busy="s.busy">
+    <header class="modal-header">
+      <div>
+        <p class="eyebrow">{{props.schoolName}}</p>
+        <h2 id="year-preparation-title" data-dialog-title>Preparar ano letivo</h2>
       </div>
-    </fieldset>
-    <div class="flow-line">
-      <span role="status">{{pending()||'A prévia não altera os cadastros.'}}</span>
-      <button class="btn btn-secondary" :disabled="s.busy||!!pending()" type="submit">Conferir prévia</button>
-    </div>
-    <section v-if="s.plan" aria-label="Prévia da preparação">
-      <h3>2. Turmas de {{s.plan.source_name}} para {{s.name}}</h3>
-      <p role="status">{{s.plan.create_count}} turma(s) para criar · {{s.plan.reuse_count}} já existente(s) para preservar</p>
-      <template v-if="s.plan.conflicts.length">
-        <p class="alert error" role="alert">Revise {{s.plan.conflicts.length}} turma(s) divergente(s) no destino antes de confirmar. Nenhum dado foi alterado.</p>
-        <label class="x-check"><input type="checkbox" v-model="s.onlyConflicts"> Mostrar apenas conflitos</label>
-      </template>
-      <div class="flow-list" role="list" aria-label="Turmas na prévia" tabindex="0">
-        <div v-for="row in s.plan.rows.filter(row=>!s.onlyConflicts||row.action==='conflict')" :key="row.source_id" class="flow-line" role="listitem">
-          <div><strong>{{row.name}}</strong><small v-if="!row.active"> · Inativa</small><small>{{row.unit}} · {{row.grade}} · {{row.shift}}</small></div>
-          <span>Capacidade de {{row.capacity}}</span>
-          <span class="badge" :class="{failed:row.action==='conflict'}">{{row.action==='create'?'Criar':row.action==='reuse'?'Preservar existente':'Conflito'}}</span>
+      <button class="icon-button" data-dialog-close type="button" aria-label="Fechar janela" :disabled="s.busy" @click="cancel">×</button>
+    </header>
+    <ol class="flow-progress" aria-label="Etapas da preparação">
+      <li v-for="(title,index) in ['Origem','Destino','Conferência']" :key="title"
+        :aria-current="s.step===index+1?'step':null" :class="{complete:s.step>index+1}">
+        <span class="flow-step-number" aria-hidden="true">{{index+1}}</span>{{title}}
+      </li>
+    </ol>
+    <div class="modal-body" :ref="setBody">
+      <p v-if="s.error" class="alert error" role="alert">{{s.error}}</p>
+      <section v-if="s.step===1" class="x-form flow-body">
+        <h3 tabindex="-1">Qual ano servirá de base?</h3>
+        <label class="field">Copiar turmas do ano
+          <select v-model="s.source" @change="sourceChanged" :disabled="!props.years.length" required>
+            <option value="">Selecione a origem</option>
+            <option v-for="year in props.years" :key="year.id" :value="year.id">{{year.name}}</option>
+          </select>
+        </label>
+        <p v-if="!props.years.length" class="flow-warning" role="status">{{pending()}}</p>
+        <div v-else class="flow-status">
+          <strong>O que será copiado</strong>
+          <p>Cada turma mantém a unidade, a série, o turno e o número de vagas. Alunos, matrículas, professores, aulas, notas e documentos ficam no ano de origem.</p>
         </div>
-      </div>
-      <button class="btn btn-primary" type="button" @click="apply" :disabled="s.busy||!!s.plan.conflicts.length||!!pending()">Confirmar preparação do ano letivo</button>
-    </section>
-  </form>
-</section>
+      </section>
+      <form v-else-if="s.step===2" id="year-target" class="x-form flow-body" @submit.prevent="preview">
+        <h3 tabindex="-1">Para onde copiar as turmas de {{sourceYear()?.name}}?</h3>
+        <label class="field">Ano de destino
+          <select v-model="s.targetId" @change="targetChanged" :disabled="s.busy">
+            <option value="">Criar novo ano</option>
+            <option v-for="year in props.years.filter(y=>y.status==='active'&&y.id!==s.source)" :key="year.id" :value="year.id">{{year.name}}</option>
+          </select>
+        </label>
+        <div class="flow-fields year-dates">
+          <label class="field">Nome do ano<input v-model="s.name" required minlength="2" maxlength="40" :readonly="!!s.targetId||s.busy"></label>
+          <label class="field">Início<input v-model="s.starts" type="date" required :readonly="!!s.targetId||s.busy" :max="s.ends"></label>
+          <label class="field">Término<input v-model="s.ends" type="date" required :readonly="!!s.targetId||s.busy" :min="s.starts"></label>
+        </div>
+        <p v-if="pending()" class="flow-warning" role="status">{{pending()}}</p>
+        <p v-else class="small muted">{{s.targetId?'As datas são do ano já cadastrado. ':''}}Confira a prévia antes de salvar.</p>
+      </form>
+      <section v-else-if="s.plan" aria-label="Prévia da preparação" class="x-form flow-body">
+        <h3 tabindex="-1">Turmas de {{s.plan.source_name}} para {{s.name}}</h3>
+        <p>{{s.targetId?'Ano existente':'Novo ano'}} · {{date(s.starts)}} a {{date(s.ends)}}</p>
+        <p role="status">{{s.plan.create_count}} {{s.plan.create_count===1?'turma':'turmas'}} para criar · {{s.plan.reuse_count}} para preservar</p>
+        <template v-if="s.plan.conflicts.length">
+          <p class="alert error" role="alert">Há {{s.plan.conflicts.length}} {{s.plan.conflicts.length===1?'turma divergente':'turmas divergentes'}} no destino. Resolva os conflitos e confira a prévia novamente.</p>
+          <label class="x-check"><input type="checkbox" v-model="s.onlyConflicts"> Mostrar apenas conflitos</label>
+        </template>
+        <p v-if="pending()" class="flow-warning" role="status">{{pending()}}</p>
+        <div class="flow-list" role="list" aria-label="Turmas na prévia" tabindex="0">
+          <div v-for="row in s.plan.rows.filter(row=>!s.onlyConflicts||row.action==='conflict')" :key="row.source_id" class="flow-line" role="listitem">
+            <div><strong>{{row.name}}</strong><small v-if="!row.active">Inativa</small><small>{{row.unit}} · {{row.grade}} · {{row.shift}}</small></div>
+            <span>{{row.capacity}} {{row.capacity===1?'vaga':'vagas'}}</span>
+            <span class="badge" :class="{failed:row.action==='conflict'}">{{row.action==='create'?'Criar':row.action==='reuse'?'Preservar existente':'Conflito'}}</span>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="modal-footer">
+      <span role="status">{{s.busy?(s.step===2?'Conferindo turmas…':'Preparando o ano…'):'Etapa '+s.step+' de 3'}}</span>
+      <button v-if="s.step===1" class="btn btn-secondary" type="button" @click="cancel">Cancelar</button>
+      <button v-else class="btn btn-secondary" type="button" :disabled="s.busy" @click="back">Voltar</button>
+      <button v-if="s.step===1" class="btn btn-primary" type="button" @click="nextStep" :disabled="!sourceYear()">Avançar</button>
+      <button v-else-if="s.step===2" class="btn btn-primary" type="submit" form="year-target" :disabled="s.busy||!!pending()">Conferir prévia</button>
+      <button v-else class="btn btn-primary" type="button" @click="apply" :disabled="s.busy||!s.plan||!!s.plan.conflicts.length||!!pending()">Confirmar preparação do ano letivo</button>
+    </footer>
+  </section>
+</div>

@@ -1,22 +1,60 @@
-/* Ações de matrícula e preparação de turmas se ajustam à largura útil da guia. */
-.panel.school-flow {
+/* As duas tarefas usam a mesma janela do cadastro, com etapas e ações sempre visíveis. */
+.modal-backdrop > .modal.school-flow {
   container-type: inline-size;
-  padding: 14px 18px;
-  margin: 0 0 16px;
+  width: min(940px, calc(100vw - 48px));
+  max-width: 940px;
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - 48px);
   min-width: 0;
   overflow-wrap: anywhere;
+  text-align: start;
 }
-.school-flow .flow-toolbar, .school-flow .flow-line, .school-flow .flow-actions {
+.modal-backdrop > .modal.year-wizard { max-width: 760px; }
+.modal.school-flow > .modal-header { padding: 16px 24px; }
+.modal.school-flow > .modal-body {
+  min-width: 0; min-height: 0; padding: 20px 24px;
+  overflow: auto; overscroll-behavior: contain; flex: 1 1 auto;
+}
+.modal.school-flow > .modal-footer { flex-shrink: 0; gap: 10px; padding: 12px 24px; }
+.modal.school-flow > .modal-footer > span { margin-right: auto; min-width: 0; }
+.modal.school-flow > .modal-footer .btn { min-height: 44px; white-space: normal; }
+.school-flow .flow-progress {
+  display: flex; flex-shrink: 0; gap: 8px; list-style: none;
+  margin: 0; padding: 0 24px; background: var(--surface-subtle);
+}
+.school-flow .flow-progress li {
+  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
+  padding: 12px 0; color: var(--muted); font-size: 13px; border-bottom: 2px solid transparent;
+}
+.school-flow .flow-step-number {
+  display: grid; place-items: center; width: 24px; height: 24px; flex: none;
+  border-radius: 50%; border: 1px solid var(--border); font-size: 12px; font-weight: 700;
+}
+.school-flow .complete .flow-step-number { background: var(--primary-soft); color: var(--primary); border-color: currentColor; }
+.school-flow [aria-current=step] .flow-step-number { background: var(--primary); border-color: transparent; color: var(--primary-ink, white); }
+.school-flow .flow-body h3 { font-size: 16px; line-height: 1.4; margin: 0; }
+.school-flow .contracts .contract-context-heading { display: block; font-size: 16px; margin: 10px 0; }
+.school-flow .flow-body h3:focus { outline: none; }
+.school-flow .flow-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.school-flow .flow-mode .x-check { display: flex; gap: 6px; cursor: pointer; }
+.school-flow .flow-mode input { width: 16px; height: 16px; accent-color: var(--primary); }
+.school-flow .flow-fields.year-dates { grid-template-columns: 1.15fr 1fr 1fr; }
+.school-flow .flow-chosen, .school-flow .flow-results { border: 1px solid var(--border); border-radius: 10px; }
+.school-flow .flow-chosen { padding: 12px; }
+.school-flow summary { cursor: pointer; font-weight: 600; }
+.school-flow .flow-hint { color: var(--muted); font-size: 13px; }
+.school-flow .flow-list.flow-results { max-height: clamp(160px, calc(100dvh - 530px), 340px); }
+.school-flow .flow-students th:nth-child(2) { width: 24%; }
+.school-flow .flow-options, .school-flow .flow-line, .school-flow .flow-actions {
   display: flex;
   align-items: center;
   gap: 8px 12px;
   flex-wrap: wrap;
   min-width: 0;
 }
-.school-flow .flow-toolbar, .school-flow .flow-line { justify-content: space-between; }
-.school-flow .flow-toolbar > h2 { margin: 0; font-size: 16px; }
+.school-flow .flow-options, .school-flow .flow-line { justify-content: space-between; }
+
 .school-flow .flow-actions { gap: 8px; }
-.school-flow :is(.flow-toolbar, .flow-body, .flow-list) .btn {
+.school-flow :is(.flow-options, .flow-body, .flow-list) .btn {
   min-height: 36px;
   padding: 7px 12px;
   min-width: 0;
@@ -25,15 +63,15 @@
   text-align: center;
   justify-content: center;
 }
-.school-flow .flow-body, .school-flow .flow-fields, .school-flow .flow-panes {
+.school-flow .flow-body, .school-flow .flow-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
   margin: 0;
 }
-.school-flow .flow-body > *, .school-flow .flow-fields > *, .school-flow .flow-panes > * { min-width: 0; }
-.school-flow .flow-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr)); }
+.school-flow .flow-body > *, .school-flow .flow-fields > * { min-width: 0; }
+.school-flow .flow-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .school-flow .flow-body select { max-width: 100%; text-overflow: ellipsis; }
 .school-flow .flow-body legend { font-weight: 600; padding: 0; }
 .school-flow .flow-body p { margin: 4px 0; line-height: 1.5; }
@@ -42,22 +80,12 @@
 .school-flow .flow-line > * { min-width: 0; }
 .school-flow .flow-line > :first-child:not(.btn) { flex: 1 1 140px; }
 .school-flow .flow-line small, .school-flow .flow-students small { display: block; font-size: 12px; line-height: 1.45; color: var(--muted); margin-top: 3px; }
-.school-flow > form.flow-body { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
-.school-flow .flow-progress { display: flex; padding: 0; gap: 8px; margin: 12px 0 16px; list-style: none; }
-.school-flow .flow-progress li {
-  flex: 1;
-  padding: 6px 0;
-  border-bottom: 2px solid var(--border);
-  color: var(--muted);
-  font-size: 13px;
-}
 .school-flow .flow-progress [aria-current], .school-flow .flow-actions [aria-pressed=true] {
   border-color: var(--primary);
   color: var(--ink);
   font-weight: 700;
 }
 .school-flow .flow-actions [aria-pressed=true], .school-flow .flow-selected { background: color-mix(in srgb, var(--primary) 8%, var(--surface,#fff)); }
-.school-flow .flow-panes { align-items: start; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; }
 .school-flow .flow-search { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
 .school-flow .flow-search label { flex: 1 1 148px; }
 .school-flow .flow-search .btn { min-height: 42px; }
@@ -66,12 +94,12 @@
 .school-flow .flow-selection > p { margin: 8px 0; }
 .school-flow .flow-list {
   min-width: 0;
-  max-height: min(26rem, 52vh);
+  max-height: min(24rem, 42vh);
   overflow-y: auto;
   scrollbar-width: thin;
   margin: 8px 0;
 }
-.school-flow > .flow-list, .school-flow .flow-person { padding: 0 10px 12px; }
+.school-flow .flow-person { padding: 0 10px 12px; }
 .school-flow .flow-list > * + * { border-top: 1px solid var(--border); }
 .school-flow .flow-person { background: var(--surface,#fff); }
 .school-flow .flow-students { width: 100%; min-width: 0; table-layout: fixed; }
@@ -79,30 +107,44 @@
 .school-flow .flow-students th { position: sticky; top: 0; }
 .school-flow .flow-students :is(th,td):last-child { text-align: right; width: 116px; }
 .school-flow .flow-students .btn { font-size: 12px; padding-inline: 9px; }
-.school-flow .flow-link { padding: 10px; margin: 10px 0; }
+.school-flow .flow-link { padding: 6px 0; }
+.school-flow .flow-link[open] summary { margin-bottom: 14px; }
 .school-flow .flow-link .link-button { white-space: normal; }
 .school-flow .flow-warning { border-left: 3px solid #b37e28; padding: 6px 10px; font-size: 13px; line-height: 1.5; }
 .school-flow .flow-line .danger-text { color: #9d2534; }
-/* Datas lado a lado em larguras de tablet e desktop. */
-@container (min-width: 840px) {
-  .school-flow > form.flow-body .flow-fields { grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, 152px); }
-}
-@container (min-width: 568px) and (max-width: 839px) {
-  .school-flow > form.flow-body .flow-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@container (min-width: 390px) and (max-width: 770px) {
-  .school-flow > fieldset.flow-body > .flow-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container (max-width: 660px) {
-  .school-flow .flow-panes { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .school-flow .flow-panes .flow-list { max-height: min(17rem, 42vh); }
-  .school-flow .flow-toolbar > .flow-prepare, .school-flow .flow-toolbar > .flow-actions { width: 100%; order: 1; }
-  .school-flow .flow-toolbar > .btn:not(.flow-prepare) { font-size: 12px; padding-inline: 8px; }
+
+@container (max-width: 580px) {
+  .school-flow .flow-progress { padding-inline: 10px; gap: 4px; }
+  .school-flow .flow-progress li { flex-direction: column; text-align: center; font-size: 12px; line-height: 1.2; gap: 4px; padding: 8px 0; }
+  .school-flow .flow-fields, .school-flow .flow-fields.year-dates { grid-template-columns: minmax(0, 1fr); }
   .school-flow .flow-actions > .btn { flex: 1 1 128px; }
-  .school-flow .flow-progress li { font-size: 12px; }
   .school-flow .flow-selection, .school-flow .flow-status { padding: 10px; }
+  .school-flow .flow-pages { gap: 4px; font-size: 12px; }
+  .school-flow .flow-pages .btn { padding-inline: 6px; }
+  .school-flow .flow-students thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .school-flow .flow-students, .school-flow .flow-students tbody { display: block; }
+  .school-flow .flow-students tr { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: 6px 8px; }
+  .school-flow .flow-students tr + tr { border-top: 1px solid var(--border); }
+  .school-flow .flow-students tr td { border: none; padding: 2px 0; font-size: 13px; }
+  .school-flow .flow-students tr td:nth-child(2) { color: var(--muted); font-size: 12px; }
+  .school-flow .flow-students tr td:last-child { grid-column: 2; grid-row: 1 / 3; width: 100px; }
 }
 @media (max-width: 800px), (pointer: coarse) {
-  .panel.school-flow { padding: 12px; }
-  .school-flow :is(.flow-toolbar, .flow-body, .flow-list) :is(.btn,.link-button,.x-check) { min-height: 44px; }
+  .school-flow .flow-body :is(.btn,.link-button,.x-check) { min-height: 44px; }
 }
+@media (max-width: 800px) {
+  .modal-backdrop > .modal.school-flow { width: 100%; max-width: none; height: 100%; max-height: 100%; }
+  .modal.school-flow > .modal-header { padding: max(8px, env(safe-area-inset-top)) 14px 8px; }
+  .modal.school-flow > .modal-body { padding: 16px; }
+  .modal.school-flow > .modal-footer { flex-wrap: wrap; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); gap: 6px; }
+  .modal.school-flow > .modal-footer > span { flex-basis: 100%; }
+  .modal.school-flow > .modal-footer .btn { flex: 1 1 auto; padding-inline: 8px; font-size: 13px; }
+  .school-flow .flow-list, .school-flow .flow-list.flow-results { overflow: visible; max-height: none; }
+  .school-flow .flow-students th { z-index: 1; }
+}
+@media (max-height: 510px) {
+  .school-flow .flow-progress li:not([aria-current]) { display: none; }
+  .school-flow .flow-progress li[aria-current] { flex-direction: row; padding-block: 4px; }
+  .modal.school-flow > .modal-header, .modal.school-flow > .modal-footer { padding-block: 4px; }
+}
+html[data-dialog-short-viewport] .school-flow .flow-progress { display: none; }
