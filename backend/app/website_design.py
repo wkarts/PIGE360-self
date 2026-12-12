@@ -142,6 +142,7 @@ def validate_page_links(design):
     for value in action_urls(visible):
         if not value.startswith('/'):continue
         url=urlsplit(value)
+        if value == '/site/agendar-visita':continue
         if url.path=='/' and not url.query:continue
         slug=url.path[1:]
         if url.query or not re.fullmatch(r'[a-z][a-z0-9-]{0,59}',slug) or slug not in published:
@@ -152,7 +153,7 @@ class WebsiteDesign(Input):
     composition_version: Literal[1,2] = 1
     # The original compositions remain the default.  Directions are an
     # explicit, opt-in visual variant and do not change the stored theme IDs.
-    direction: Literal['standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista'] = 'standard'
+    direction: Literal['standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista', 'asas', 'patio', 'farol'] = 'standard'
     demonstration: bool = False
     heading_style: Literal['inherit','editorial'] = 'inherit'
     topline: str = Field(default='', max_length=180)

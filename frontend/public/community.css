@@ -89,7 +89,49 @@
   .site-model-cards small{font-size:.76rem;line-height:1.35}
   .community-site-panel .site-editor-guides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .community-site-panel .site-editor-guides button{padding:6px 8px;line-height:1.25;font-size:.8rem}
-  .community-site-panel .site-editor-guides button:first-child{grid-column:1/-1}
   .website-preview>.actions>div,.website-preview>.actions>label{flex:1 0 100%}
   .website-preview .btn{flex:1 1 auto}
+}
+
+/* O catálogo permanece disponível ao trocar de seção. Visitas tem formulário independente. */
+.community-site-panel .website-editor>form{margin:0;min-width:0}
+.community-site-panel .site-editor-guides button:disabled{cursor:wait}
+.site-model-panel>.x-form{gap:12px;margin-top:14px}
+.site-model-panel .site-model-current-cards,.site-model-panel>.x-form>.panel,.community-site-panel .website-editor details.site-model-legacy{margin:0}
+.community-site-panel .website-editor details.site-model-legacy{padding:0 12px}
+.site-model-panel>.x-form>.panel{background:transparent;border:0;box-shadow:none;padding:0}
+.site-model-panel details.site-model-map{margin:0}
+.site-model-legacy summary{font-weight:600;padding:13px 0;cursor:pointer;color:var(--primary-dark,#07545b)}
+.site-model-legacy p,.visit-desk .x-heading p{margin:0 0 .75rem;color:var(--muted,#52646b);font-size:.88rem;line-height:1.55}
+.site-model-panel .site-model-current{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:.8rem}
+.visit-desk,.visit-desk label{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.visit-desk label{gap:5px;flex:1 1 160px;max-width:245px}
+.visit-desk .x-heading,.visit-desk .actions,.visit-desk .alert,.visit-desk h3,.visit-desk .panel{margin:0}
+.visit-desk .x-heading{flex-wrap:wrap;gap:10px}
+.visit-desk .x-heading h3{font-size:1.05rem;margin-bottom:4px}
+.visit-desk .x-heading p{margin:0;max-width:70ch}
+.visit-desk .actions,.visit-add,.visit-filter,.visit-pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.visit-add,.visit-filter{align-items:flex-end;gap:12px}
+.visit-add{padding:14px;background:var(--surface-subtle,#f5f9fc);border-radius:9px}
+.visit-desk :is(input,select,.btn){min-height:40px;min-width:0;max-width:100%}
+.visit-desk :is(input,select){height:44px;width:100%;box-sizing:border-box}
+.visit-desk .visit-list{padding:0;min-width:0}
+.visit-desk .visit-list a{display:block;margin-top:3px;font-size:.85rem;color:var(--primary-dark,#07545b)}
+.visit-list time{display:block;margin-bottom:5px;font-weight:600}
+.visit-list .record-value{overflow-wrap:anywhere;white-space:normal}
+.visit-list .badge{white-space:normal;line-height:1.35}
+.visit-list .badge.visit-waiting{background:#fff4d8;color:#80560b}
+.visit-list .actions .btn{min-height:36px;margin:0}
+.visit-pager{justify-content:flex-end;font-size:.88rem}
+.visit-pager>span:first-child{margin-inline-end:auto;color:var(--muted,#52646b)}
+@media(min-width:900px){.visit-list table{table-layout:fixed}.visit-list th:first-child{width:22%}.visit-list th:nth-child(2){width:29%}.visit-list th:last-child{width:22%}}
+@media(max-width:700px){
+  .site-model-panel .site-model-current-cards{grid-template-columns:minmax(0,1fr)}
+  .site-model-current-cards button{display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center}
+  .site-model-current-cards img{border:0}
+  .visit-desk label{max-width:none;flex-basis:100%}
+  .visit-add .btn,.visit-filter .btn,.visit-desk .x-heading .btn{flex:1 1 auto}
+  .visit-desk .x-heading>.actions{width:100%}
+  .visit-desk .visit-list .actions{align-items:stretch}
+  .visit-list .actions .btn{flex:1 1 auto;min-height:40px;white-space:normal}
 }

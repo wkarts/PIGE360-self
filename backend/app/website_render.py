@@ -13,7 +13,8 @@ from zoneinfo import ZoneInfo
 
 
 THEMES = {'horizon', 'editorial', 'culture', 'campus'}
-DIRECTIONS = {'standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista'}
+CURRENT_DIRECTIONS = {'asas', 'patio', 'farol'}
+DIRECTIONS = {'standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista'} | CURRENT_DIRECTIONS
 SECTION_KINDS = {'cards', 'split', 'gallery', 'steps', 'cta', 'news', 'agenda', 'text'}
 
 
@@ -199,6 +200,20 @@ def render(data):
         portal = {'url': site.get('portal_url'), 'label': 'Portal da família'}
         header_actions = action(portal, 'button') or action(secondary_action, 'button')
         cover_actions = action(primary_action, 'button')
+    if direction in CURRENT_DIRECTIONS:
+        from . import website_asas, website_alternatives
+        visuals = website_asas if direction == 'asas' else website_alternatives
+        # The label for admissions follows the actual configured URL or the
+        # matching page even if applying a preset resolved a slug collision.
+        enrollment = next((p for p in home_design.get('pages', [])
+                           if p.get('published', True) and p.get('show_family_links')
+                           and p.get('model_origin') == direction + ':matriculas'), None)
+        target = admission_url or ('/' + enrollment['slug'] if enrollment else '')
+        portal = {'url': site.get('portal_url'), 'label': 'Portal da família'}
+        header_actions = action(portal, 'button secondary')
+        enrollment_link = {'url': target, 'label': 'Matrículas'}
+        header_actions += action(enrollment_link, 'button admission-button')
+        cover_actions = actions
     hero_copy = f'<div class="hero-copy"><p class="eyebrow">{escape(design.get("eyebrow"))}</p><h1>{escape(site.get("headline"))}</h1>{paragraphs(site.get("introduction"), "lead")}<div class="actions">{cover_actions}</div></div>'
     hero_image = picture(design.get('hero_image'), 'hero-photo', eager=True)
     def captioned(image, css='', eager=False):
@@ -239,6 +254,8 @@ def render(data):
         repeated_cover = page_image_url and page_image_url == (leading_section.get('image') or {}).get('url')
         page_media = f'<div class="page-media">{hero_image}</div>' if hero_image and not (composition_v2 and repeated_cover) else ''
         hero = f'<section class="hero internal-cover container">{page_copy}{page_media}</section>'
+    elif direction in CURRENT_DIRECTIONS:
+        hero = visuals.render_cover(site, design, hero_image, cover_actions, escape, paragraphs, picture)
     elif direction == 'revista':
         media = f'<div class="revista-photo">{hero_image}</div>' if hero_image else ''
         extras = f'<div class="revista-gallery">{"".join(gallery)}</div>' if gallery else ''
@@ -318,7 +335,9 @@ def render(data):
             step = f'<span class="step-number">{number:02}</span>' if kind == 'steps' or (composition_v2 and kind == 'split' and layout == 'default') else ''
             items.append(f'<article class="content-item">{step}{item_body}</article>')
         content_items = ''.join(items)
-        if layout == 'magazine' and kind not in {'news', 'agenda'}:
+        if direction == 'asas' and not page and section_id == 'ensino' and kind == 'cards':
+            content = website_asas.render_stages(section, heading, text, items, escape)
+        elif layout == 'magazine' and kind not in {'news', 'agenda'}:
             lead = f'<div class="composition-lead">{items[0]}</div>' if items else ''
             sides = f'<div class="composition-secondary">{"".join(items[1:3])}</div>' if len(items)>1 else ''
             rest = f'<div class="composition-more">{"".join(items[3:])}</div>' if len(items)>3 else ''
@@ -387,6 +406,10 @@ def render(data):
     navigation = ''.join(action(item, 'nav-link', current=current) for item in menu)
     desktop_nav = f'<nav class="desktop-nav" aria-label="Navegação principal">{navigation}</nav>'
     mobile_extra = secondary_action
+    if direction in CURRENT_DIRECTIONS:
+        mobile_extra = portal
+        if target and not any(item.get('url') == target for item in menu):
+            navigation += action(enrollment_link, 'nav-link', current=current)
     if direction == 'revista' and safe_url(site.get('portal_url')):
         mobile_extra = {'url': site['portal_url'], 'label': 'Portal da família'}
     if any(item.get('url') == mobile_extra.get('url') for item in menu):
@@ -428,6 +451,10 @@ def render(data):
     mobile_actions = f'<nav class="mobile-actions" aria-label="Ações rápidas">{hero_actions}</nav>' if design.get('mobile_actions') else ''
     title = f'{page.get("title", "")} · {name}' if page is not None else name
     css = Path(__file__).with_name('website.css').read_text()
+    if direction in CURRENT_DIRECTIONS:
+        stylesheet = 'website_asas.css' if direction == 'asas' else 'website_alternatives.css'
+        css += '\n' + Path(__file__).with_name(stylesheet).read_text()
+        css += '\n:root{--accent:var(--brand);--sun:#ffda40}'
     direction_class = f' direction-{direction}' if direction != 'standard' else ''
     content_blocks = ''.join(item[2] for item in visible_sections)
     if direction == 'revista' and page is None:

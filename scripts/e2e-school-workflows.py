@@ -46,7 +46,21 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
         publicity.click()
     sidebar.get_by_role('link', name='Site da escola', exact=True).click()
     catalog_cards = admin.locator('.site-model-cards button')
-    expect(catalog_cards).to_have_count(11)
+    expect(catalog_cards).to_have_count(14)
+    current=admin.locator('.site-model-current-cards button:visible')
+    older=admin.locator('.site-model-panel .site-model-legacy .site-model-cards button:visible')
+    expect(current).to_have_count(3)
+    expect(older).to_have_count(0)
+    for index, direction in enumerate(('asas','patio','farol')):
+        with admin.expect_response(lambda response:response.url.endswith('/website/preview-model') and response.request.method=='POST') as response:
+            current.nth(index).click()
+        assert response.value.status == 200
+        assert response.value.json()['website']['design']['direction'] == direction
+        expect(admin.frame_locator('.website-preview iframe').locator('h1').first).to_be_visible()
+        admin.get_by_role('button',name='Fechar prévia',exact=True).click()
+    admin.locator('.site-model-panel').screenshot(path=str(OUT/'website-new-models.png'))
+    admin.locator('.site-model-panel .site-model-legacy summary').click()
+    expect(older).to_have_count(11)
     thumbnails = catalog_cards.locator('img').evaluate_all("""async images => {
         await Promise.all(images.map(image => { image.loading='eager'; return image.decode(); }));
         return images.map(image => [image.currentSrc, image.naturalWidth, image.naturalHeight]);
@@ -205,6 +219,7 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
         page.screenshot(path=str(OUT/f'website-internal-page-{width}.png'),full_page=True)
     page.close()
     record('Editor salva página com rota própria, mantém rascunho privado e publica por confirmação; proxy serve /sobre e rejeita página inexistente')
+    verify_visits(admin,client,headers,base,OUT,record,expect,WEBSITE_URL)
     for name in ('Pessoa Sintética Lote A','Pessoa Sintética Lote B','Pessoa Sintética Manual'):
         post('/students',{'person':{'name':name,'birth_date':'2000-01-15'}})
     admin.goto(URL+'/#/enrollments')
@@ -312,3 +327,57 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
         expect(confirmation).to_be_checked()
         admin.get_by_role('region',name='Editor do modelo').screenshot(path=str(OUT/'docx-mapping-review.png'))
     record('DOCX importado pela interface, campo revisado, PDF real baixado e modelo ativado após conferência')
+
+
+def verify_visits(admin, client, headers, base, out, record, expect, website_url):
+    """Agenda de ponta a ponta, em escola sintética sem credenciais de envio."""
+    from datetime import datetime, timedelta, timezone
+    import httpx
+    before = client.get(base + '/website', headers=headers).json()['configuration']
+    admin.get_by_role('button', name='Visitas', exact=True).click()
+    desk = admin.locator('.visit-desk')
+    form_path = '/site/agendar-visita'
+    expect(desk.get_by_role('link', name='Ver formulário público')).to_have_attribute(
+        'href', 'https://site.example.test' + form_path
+    )
+    desk.get_by_role('button', name='+ Novo horário', exact=True).click()
+    day = (datetime.now(timezone.utc) + timedelta(days=20)).date().isoformat()
+    desk.get_by_label('Data da visita', exact=True).fill(day)
+    desk.get_by_label('Horário de início', exact=True).fill('09:15')
+    with admin.expect_response(lambda r: r.url.endswith('/website/visits') and r.request.method == 'POST') as response:
+        desk.get_by_role('button', name='Disponibilizar horário').click()
+    slot = response.value.json()
+    expect(desk.get_by_text('Disponível', exact=True)).to_be_visible()
+    host = {'Host': 'site.example.test'}
+    form = httpx.get(website_url + form_path, headers=host, timeout=15)
+    assert form.status_code == 200 and slot['id'] in form.text
+    visit = httpx.post(
+        website_url + form_path, headers={**host, 'Origin': 'https://site.example.test'}, timeout=15,
+        data={'slot_id': slot['id'], 'stage': 'Fundamental I', 'name': 'Visitante de Teste',
+              'phone': '(71) 99999-2027', 'email': 'visita@example.com', 'consent': 'yes'},
+    )
+    assert visit.status_code == 201 and 'Solicitação recebida' in visit.text, visit.text
+    assert slot['id'] not in httpx.get(website_url + form_path, headers=host, timeout=15).text
+    desk.get_by_role('button', name='Atualizar agenda').click()
+    expect(desk.get_by_text('Visitante de Teste', exact=True)).to_be_visible()
+    expect(desk.get_by_role('link', name='visita@example.com')).to_have_attribute('href', 'mailto:visita@example.com')
+    expect(desk.get_by_role('link', name='+55 (71) 99999-2027')).to_have_attribute('href', 'tel:+5571999992027')
+    original = admin.viewport_size
+    for width in (390, 1440):
+        admin.set_viewport_size({'width': width, 'height': 1200})
+        assert desk.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        assert desk.locator('.visit-list').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        desk.screenshot(path=str(out / f'website-visits-{width}.png'))
+    admin.set_viewport_size(original)
+    for action, status in (('Confirmar visita', 'Visita confirmada.'), ('Cancelar visita', 'Visita cancelada.')):
+        desk.get_by_role('button', name=action, exact=True).click()
+        dialog = admin.get_by_role('dialog', name=action, exact=True)
+        dialog.get_by_role('button', name=action, exact=True).click()
+        expect(desk.get_by_text(status, exact=True)).to_be_visible()
+        if status == 'Visita cancelada.':
+            desk.get_by_role('combobox', name='Situação da visita', exact=True).select_option('cancelled')
+        expect(desk.get_by_text('WhatsApp · ')).to_be_visible()
+    expect(desk.get_by_text('Cancelado', exact=True)).to_be_visible()
+    assert client.get(base + '/website/visits', headers=headers).json()['slots'][0]['status'] == 'cancelled'
+    assert client.get(base + '/website', headers=headers).json()['configuration'] == before
+    record('Agenda recebe solicitação do site, confirma e cancela sem alterar o rascunho ou a publicação')

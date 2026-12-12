@@ -1,0 +1,94 @@
+<section v-if="s.siteGuide==='visits'" class="visit-desk" aria-label="Visitas à escola" :aria-busy="visits.state.busy">
+  <div class="x-heading">
+    <div>
+      <h3>Visitas à escola</h3>
+      <p class="muted">Uma família por horário, no horário de Brasília. As alterações na agenda valem imediatamente.</p>
+    </div>
+    <div class="actions">
+      <a v-if="visitUrl()" :href="visitUrl()" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">Ver formulário público</a>
+      <button type="button" class="btn btn-secondary" :disabled="visits.state.busy" @click="visits.load">Atualizar agenda</button>
+      <button v-if="!visits.state.adding" type="button" class="btn btn-primary" :disabled="visits.state.busy||!visits.state.loaded" @click="visits.start">+ Novo horário</button>
+    </div>
+  </div>
+  <p v-if="!visitUrl()" class="alert warning">Para receber solicitações, configure o domínio público em Identidade e textos e publique o site da escola.</p>
+  <form v-if="visits.state.adding" class="visit-add" @submit.prevent="visits.create">
+    <label>Data da visita<input type="date" required :min="visits.today()" v-model="visits.state.day" :disabled="visits.state.busy"></label>
+    <label>Horário de início<input type="time" required step="60" v-model="visits.state.time" :disabled="visits.state.busy"></label>
+    <button type="submit" class="btn btn-primary" :disabled="visits.state.busy">Disponibilizar horário</button>
+    <button type="button" class="btn btn-secondary" :disabled="visits.state.busy" @click="visits.state.adding=false;visits.state.error=''">Voltar</button>
+  </form>
+  <p v-if="visits.state.error" role="alert" class="alert error">{{visits.state.error}}</p>
+  <p v-if="visits.state.message" role="status" class="alert success">{{visits.state.message}}</p>
+  <p v-if="!visits.state.loaded&&visits.state.busy" role="status" class="empty">Carregando horários…</p>
+  <template v-if="visits.state.loaded">
+    <div v-if="visits.state.slots.length" class="visit-filter">
+      <label>Situação da visita
+        <select v-model="visits.state.filter" :disabled="visits.state.busy" @change="visits.state.page=1">
+          <option value="active">Próximos e pendentes</option><option value="pending">Aguardando confirmação ({{visits.pendingCount()}})</option>
+          <option value="available">Disponíveis</option><option value="confirmed">Confirmadas</option>
+          <option value="cancelled">Cancelados</option><option value="all">Todos os horários</option>
+        </select>
+      </label>
+      <label>Filtrar por dia<input type="date" v-model="visits.state.filterDay" :disabled="visits.state.busy" @input="visits.state.page=1"></label>
+      <button type="button" class="btn btn-secondary" @click="visits.clearFilter" :disabled="visits.state.busy||(!visits.state.filterDay&&visits.state.filter==='active')">Limpar filtros</button>
+      <button v-if="visits.pendingCount()&&visits.state.filter!=='pending'" type="button" class="btn btn-secondary"
+              :disabled="visits.state.busy" @click="visits.clearFilter();visits.state.filter='pending'">
+        Ver pendências ({{visits.pendingCount()}})
+      </button>
+    </div>
+    <section v-if="!visits.state.slots.length" class="community-empty">
+      <h3>Comece disponibilizando um horário</h3>
+      <p>Após a solicitação, confirme a visita para avisar a família por e-mail e WhatsApp, conforme as integrações configuradas.</p>
+    </section>
+    <div v-else-if="!visits.count()" class="community-empty">
+      <p>Nenhum horário encontrado nesta seleção.</p>
+      <button type="button" class="btn btn-secondary" @click="visits.clearFilter();visits.state.filter='all'">Ver todos os horários</button>
+    </div>
+    <template v-else>
+      <div class="panel table-scroll record-list visit-list">
+        <table aria-label="Agenda de visitas">
+          <thead><tr>
+            <th scope="col">Data e situação</th>
+            <th scope="col">Responsável e etapa</th>
+            <th scope="col">Avisos</th>
+            <th scope="col">Ações</th>
+          </tr></thead>
+          <tbody><tr v-for="slot in visits.rows()" :key="slot.id" class="community-row">
+            <td data-label="Data e situação"><div class="record-value">
+              <time :datetime="slot.starts_at">{{visits.date(slot)}}</time>
+              <span class="badge" :class="{'post-live':slot.status==='confirmed','visit-waiting':slot.status==='pending'}">{{visits.past(slot)&&slot.status==='available'?'Encerrado':visits.statuses[slot.status]}}</span>
+              <small v-if="visits.past(slot)&&slot.status==='pending'" class="muted">Horário vencido</small>
+            </div></td>
+            <td data-label="Responsável e etapa"><div v-if="slot.request" class="record-value">
+              <strong>{{slot.request.name}}</strong><small>{{slot.request.stage}}</small>
+              <a :href="'mailto:'+slot.request.email">{{slot.request.email}}</a>
+              <a :href="'tel:+'+slot.request.phone">{{visits.phone(slot.request.phone)}}</a>
+            </div><span v-else class="muted">Sem solicitação</span></td>
+            <td data-label="Avisos"><div v-if="slot.request" class="record-value">
+              <strong>{{slot.status==='pending'?'Para a escola':'Para a família'}}</strong>
+              <small>E-mail · {{visits.notification(slot,'email')}}</small>
+              <small v-if="slot.status!=='pending'">WhatsApp · {{visits.notification(slot,'whatsapp')}}</small>
+            </div><span v-else class="muted">—</span></td>
+            <td data-label="Ações"><div v-if="visits.canCancel(slot)" class="actions">
+              <button v-if="visits.canConfirm(slot)" type="button" class="btn btn-primary" :disabled="visits.state.busy" @click="visits.change(slot,'confirm')">Confirmar visita</button>
+              <button type="button" class="btn btn-secondary" :disabled="visits.state.busy" @click="visits.change(slot,'cancel')">{{slot.request?'Cancelar visita':'Retirar horário'}}</button>
+            </div><span v-else class="muted">—</span></td>
+          </tr></tbody>
+        </table>
+      </div>
+      <div class="visit-pager">
+        <span role="status">{{visits.count()}} {{visits.count()===1?'horário':'horários'}}</span>
+        <template v-if="visits.pageCount()>1">
+          <button type="button" class="btn btn-secondary" :disabled="visits.state.page===1" @click="visits.state.page--">Anterior</button>
+          <span>{{visits.state.page}} de {{visits.pageCount()}}</span>
+          <button type="button" class="btn btn-secondary" :disabled="visits.state.page===visits.pageCount()" @click="visits.state.page++">Próxima</button>
+        </template>
+      </div>
+    </template>
+  </template>
+  <details class="site-model-legacy">
+    <summary>Como divulgar os horários e conferir os avisos</summary>
+    <p>Em Menu e capa, vincule o botão principal à agenda de visitas. Também é possível usar o destino <code>/site/agendar-visita</code> em qualquer botão. Publique o rascunho para exibir o novo link.</p>
+    <p>Os pedidos aguardam confirmação da escola. A confirmação ou o cancelamento usa as integrações de e-mail e WhatsApp disponíveis. Atualize a agenda para conferir o envio. Em caso de falha, entre em contato com a família.</p>
+  </details>
+</section>

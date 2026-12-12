@@ -14,4 +14,12 @@ O serviço sempre envia o `Host` recebido à API e tenta resolver a escola pela 
 2. Em implantação autorizada, deixe `WEBSITE_SCHOOL_ID` vazio e atualize somente a imagem/serviço `website`, preservando o projeto Compose, volumes, demais variáveis e segredos.
 3. Valide o domínio, um domínio desconhecido (404), `/health/ready` e o portal; mantenha a configuração anterior para rollback.
 
-Não é necessária migração de banco. A resolução usa a configuração existente por escola; nenhum dado de produção é movido ou recriado.
+A resolução por domínio usa a configuração existente por escola e não requer migração adicional de banco. Nenhum dado de produção é movido ou recriado nessa transição.
+
+## Agendamento de visitas
+
+Para usar a agenda, atualize o aplicativo, aplique a migração `0082_website_visits` e atualize o serviço do site. O destino `/site/agendar-visita` apresenta os horários liberados pela escola no fuso de Brasília. Sem horários, a página mostra os contatos disponíveis da secretaria. O responsável informa a etapa de interesse, nome, e-mail e WhatsApp e autoriza o contato. A solicitação entra pendente na escola. A confirmação é feita pela equipe.
+
+Essa página requer que o proxy preserve o `Host` público cadastrado com HTTPS e a origem do formulário. O serviço aceita somente o formulário HTML de mesma origem e encaminha os campos autorizados à API de visitas. Quando há uma chave interna configurada, envia também o IP da conexão direta com o serviço. Se houver um proxy reverso, esse será o IP do proxy. Não repassa cookies, credenciais do navegador ou cabeçalhos de encaminhamento do visitante.
+
+A agenda nunca escolhe a escola pelo identificador legado. As páginas institucionais antigas continuam com sua regra anterior, inclusive publicações existentes em `/agendar-visita`. A política de envio de formulários fica liberada somente na página de visita com horários e apenas para a mesma origem.

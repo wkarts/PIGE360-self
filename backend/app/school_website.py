@@ -52,7 +52,7 @@ def public_origin(value:str):
     except ValueError:return None
 
 
-def website_for_host(db,host:str,page:str=''):
+def website_row_for_host(db,host:str):
     requested=normalized_authority(host)
     if not requested:fail(400,'Domínio público inválido.')
     rows=list(db.scalars(select(SchoolWebsite).join(m.School).where(
@@ -60,7 +60,11 @@ def website_for_host(db,host:str,page:str=''):
     matches=[row for row in rows if public_origin(row.public_url)==requested]
     if not matches:fail(404,'Nenhum site publicado está associado a este domínio.')
     if len(matches)>1:fail(409,'O domínio está associado a mais de uma escola.')
-    return site_data(db,matches[0],page=page)
+    return matches[0]
+
+
+def website_for_host(db,host:str,page:str=''):
+    return site_data(db,website_row_for_host(db,host),page=page)
 
 
 def website_host_header(request:Request):
@@ -367,6 +371,10 @@ def site_data(db,row,preview=False,page=''):
     payload['website'] = canonical_site_routes(payload['website'], origins)
     payload['website']['font_override'] = (row.brand or {}).get('font_family', '')
     if not preview:payload['website']['design']=public_design(payload['website']['design'])
+    # Without a registered domain the separate public service cannot identify
+    # the school safely. Use the school's footer contact until it is configured.
+    if not preview and not public_origin(row.public_url):
+        payload['website']['design'] = rewrite_links(payload['website']['design'], {'/site/agendar-visita': '#contato'})
     payload['page']=None
     if page:
         if not re.fullmatch(r'[a-z][a-z0-9-]{0,59}',page) or page in RESERVED_PAGES:fail(404,'Página não encontrada.')
@@ -481,7 +489,7 @@ def website_output(row):
 
 
 class ApplyModelInput(Input):
-    model_id:Literal['horizon','editorial','culture','campus','familias','atelier','rota','nucleo','praca','caderno','revista']
+    model_id:Literal['horizon','editorial','culture','campus','familias','atelier','rota','nucleo','praca','caderno','revista','asas','patio','farol']
     website:WebsiteInput
 
 

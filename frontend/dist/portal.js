@@ -741,6 +741,141 @@ var PigeLearning;
             return { props, state, student, enrollment, selectStudent, model, modelNames, fonts, facts, periodGroups, visibleGroups, tables, tableKinds, titles, uniformStatus, opinions, percent, load, download };
         } };
 })(PigeLearning || (PigeLearning = {}));
+/** Agenda operacional. Os horários e as solicitações não fazem parte do rascunho do site. */
+var PigeWebsiteVisits;
+(function (PigeWebsiteVisits) {
+    const statuses = {
+        available: 'Disponível', pending: 'Aguardando confirmação', confirmed: 'Confirmada', cancelled: 'Cancelado'
+    };
+    const deliveryLabels = {
+        skipped: 'Não enviado', unavailable: 'Canal indisponível', pending: 'Na fila', processing: 'Em processamento',
+        retry: 'Nova tentativa agendada', completed: 'Aceito para envio', failed: 'Falha no envio', uncertain: 'Envio sem confirmação'
+    };
+    const pageSize = 10;
+    function agenda({ school, transport, formatDate, localDate }) {
+        const fresh = () => ({
+            slots: [], loaded: false, busy: false, adding: false, day: '', time: '', filter: 'active',
+            filterDay: '', page: 1, error: '', message: '', now: Date.now()
+        });
+        const state = Vue.reactive(fresh());
+        let epoch = 0;
+        function reset() { epoch++; Object.assign(state, fresh()); }
+        const path = () => '/schools/' + school() + '/website/visits';
+        const phone = (digits) => digits.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '+55 ($1) $2-$3');
+        const date = (slot) => formatDate(slot.starts_at, true);
+        const today = () => localDate(new Date().toISOString()).slice(0, 10);
+        const past = (slot) => Date.parse(slot.starts_at) <= state.now;
+        const canConfirm = (slot) => slot.status === 'pending' && !past(slot);
+        const canCancel = (slot) => slot.status === 'pending' || (slot.status !== 'cancelled' && !past(slot));
+        const notification = (slot, channel) => deliveryLabels[slot.notifications?.[channel] || 'skipped'];
+        const pendingCount = () => state.slots.filter(slot => slot.status === 'pending').length;
+        const filtered = Vue.computed(() => {
+            const selected = state.slots.filter(slot => {
+                if (state.filterDay && localDate(slot.starts_at).slice(0, 10) !== state.filterDay)
+                    return false;
+                if (state.filter === 'active')
+                    return slot.status === 'pending' || (slot.status !== 'cancelled' && !past(slot));
+                if (state.filter === 'available' && past(slot))
+                    return false;
+                return state.filter === 'all' || slot.status === state.filter;
+            });
+            return selected.sort((a, b) => {
+                if (state.filter === 'active' && a.status !== b.status) {
+                    if (a.status === 'pending')
+                        return -1;
+                    if (b.status === 'pending')
+                        return 1;
+                }
+                if (past(a) !== past(b))
+                    return past(a) ? 1 : -1;
+                return (Date.parse(a.starts_at) - Date.parse(b.starts_at)) * (past(a) ? -1 : 1);
+            });
+        });
+        const count = () => filtered.value.length;
+        const pageCount = () => Math.max(1, Math.ceil(count() / pageSize));
+        const rows = () => filtered.value.slice((state.page - 1) * pageSize, state.page * pageSize);
+        function clearFilter() { state.page = 1; state.filter = 'active'; state.filterDay = ''; }
+        function start() { state.day = state.day || today(); state.time = ''; state.adding = true; state.error = ''; state.message = ''; }
+        async function run(fn) {
+            if (state.busy || !school())
+                return;
+            const scope = school(), token = ++epoch;
+            const current = () => school() === scope && epoch === token;
+            state.busy = true;
+            state.error = '';
+            state.message = '';
+            state.now = Date.now();
+            try {
+                await fn(current);
+            }
+            catch (error) {
+                if (current())
+                    state.error = error instanceof Error ? error.message : String(error);
+            }
+            finally {
+                if (current())
+                    state.busy = false;
+            }
+        }
+        async function load() {
+            await run(async (current) => {
+                const result = await transport(path());
+                if (!current())
+                    return;
+                state.slots = result.slots;
+                state.loaded = true;
+                state.page = Math.min(state.page, pageCount());
+            });
+        }
+        async function create() {
+            if (!state.adding || !school() || state.busy)
+                return;
+            const starts_at = state.day + 'T' + state.time + ':00-03:00';
+            if (!Number.isFinite(Date.parse(starts_at)) || Date.parse(starts_at) <= Date.now()) {
+                state.error = 'Informe uma data e um horário futuros no horário de Brasília.';
+                return;
+            }
+            await run(async (current) => {
+                const slot = await transport(path(), { method: 'POST', body: JSON.stringify({ starts_at }) });
+                if (!current())
+                    return;
+                state.slots.push(slot);
+                state.adding = false;
+                state.time = '';
+                clearFilter();
+                state.page = Math.max(1, Math.floor(filtered.value.findIndex(item => item.id === slot.id) / pageSize) + 1);
+                state.message = 'Horário disponível em ' + date(slot) + '.';
+            });
+        }
+        async function change(slot, action) {
+            const eligible = () => action === 'confirm' ? canConfirm(slot) : canCancel(slot);
+            const scope = school(), version = slot.version, token = epoch;
+            const valid = () => scope && scope === school() && !state.busy && epoch === token && state.slots.some(item => item.id === slot.id && item.version === version) && eligible();
+            state.now = Date.now();
+            if (!valid())
+                return;
+            const label = action === 'confirm' ? 'Confirmar visita' : slot.request ? 'Cancelar visita' : 'Retirar horário';
+            const details = slot.request ? ' de ' + slot.request.name : '';
+            const delivery = slot.request && !past(slot) ? ' A família será avisada pelos canais configurados, conforme o consentimento informado.' : '';
+            const accepted = await PigeDialogs.confirm(label + details + ' em ' + date(slot) + '?' + delivery, { title: label, confirmLabel: label, cancelLabel: 'Voltar', destructive: action === 'cancel' });
+            state.now = Date.now();
+            if (!accepted || !valid())
+                return;
+            await run(async (current) => {
+                const result = await transport(path() + '/' + slot.id, { method: 'POST', body: JSON.stringify({ action, version }) });
+                if (!current())
+                    return;
+                const index = state.slots.findIndex(item => item.id === slot.id);
+                state.slots.splice(index, 1, result);
+                state.page = Math.min(state.page, pageCount());
+                state.message = action === 'confirm' ? 'Visita confirmada.' : slot.request ? 'Visita cancelada.' : 'Horário retirado da agenda.';
+            });
+        }
+        return { state, reset, load, start, create, change, today, date, phone, statuses, past, canConfirm, canCancel, notification, pendingCount, clearFilter, rows, count, pageCount };
+    }
+    PigeWebsiteVisits.agenda = agenda;
+})(PigeWebsiteVisits || (PigeWebsiteVisits = {}));
+/// <reference path="./websiteVisits.ts" />
 /** Notícias e agenda com transporte compartilhável entre gestão, portal e página pública. */
 var PigeCommunity;
 (function (PigeCommunity) {
@@ -773,7 +908,7 @@ var PigeCommunity;
                 { id: 'media', number: '2', label: 'Imagem', description: 'Adicione uma fotografia acessível ou reutilize uma imagem da biblioteca.' },
                 { id: 'publish', number: '3', label: 'Publicação', description: 'Escolha o período, destaque e situação da publicação antes de salvar.' },
             ];
-            const s = Vue.reactive({ siteGuide: 'models', models: [], modelChoice: '', resolvedModel: null, modelPreviewInput: '', modelPreviewPage: '', modelPreviewActive: false, hasModelCheckpoint: false, demoConfirmed: false, sitePageIndex: -1, assets: [], admissionReadiness: null, websiteInitial: '', sectionKind: 'cards', previewHtml: '', previewWidth: '100%', publishedVersion: 0, publishedUrl: '', published: false, hasDraft: false, website: { design: newDesign(), enabled: false, theme: 'horizon', headline: '', introduction: '', about: '', public_url: '', portal_url: '', notice: '', admission_url: '', brand: { display_name: '', primary_color: '', secondary_color: '', font_family: '' } }, websiteOpen: false, busy: false, error: '', notice: '', items: [], page: 1, total: 0, q: '', kind: '', status: '', upcoming: false, selected: null, editing: false, savedPostStatus: '', editorStep: 'content', initial: '', form: empty() });
+            const s = Vue.reactive({ siteGuide: 'models', publishedModel: '', models: [], modelChoice: '', resolvedModel: null, modelPreviewInput: '', modelPreviewPage: '', modelPreviewActive: false, hasModelCheckpoint: false, demoConfirmed: false, sitePageIndex: -1, assets: [], admissionReadiness: null, websiteInitial: '', sectionKind: 'cards', previewHtml: '', previewWidth: '100%', publishedVersion: 0, publishedUrl: '', published: false, hasDraft: false, website: { design: newDesign(), enabled: false, theme: 'horizon', headline: '', introduction: '', about: '', public_url: '', portal_url: '', notice: '', admission_url: '', brand: { display_name: '', primary_color: '', secondary_color: '', font_family: '' } }, websiteOpen: false, busy: false, error: '', notice: '', items: [], page: 1, total: 0, q: '', kind: '', status: '', upcoming: false, selected: null, editing: false, savedPostStatus: '', editorStep: 'content', initial: '', form: empty() });
             const manage = () => !props.publicMode && !props.portalMode && Boolean(props.permissions?.includes('schools.manage'));
             const endpoint = () => props.portalMode ? '/portal/community-feed' : props.publicMode ? '/public/schools/' + props.schoolId + '/community-feed' : '/schools/' + props.schoolId + (manage() ? '/community-posts' : '/community-feed');
             const transport = (path, options) => (props.request || request)(path, options);
@@ -838,6 +973,7 @@ var PigeCommunity;
                 if (data.configuration) {
                     const c = data.configuration;
                     s.published = c.enabled;
+                    s.publishedModel = c.enabled ? currentModelId(c) : '';
                     s.publishedVersion = c.published_version || 0;
                     s.publishedUrl = c.public_url;
                     s.hasDraft = Boolean(c.draft);
@@ -850,7 +986,18 @@ var PigeCommunity;
             } }
             function websitePayload() { const { version, enabled, theme, headline, introduction, about, public_url, portal_url, notice, admission_url, brand, design } = s.website; return { version, enabled, theme, headline, introduction, about, public_url, portal_url, notice, admission_url, brand, design }; }
             let disposed = false;
-            Vue.onUnmounted(() => { disposed = true; });
+            const visits = PigeWebsiteVisits.agenda({
+                school: () => !disposed && manage() && !props.compact && s.websiteOpen && s.siteGuide === 'visits' ? props.schoolId : '',
+                transport, formatDate: date, localDate: local
+            });
+            Vue.onUnmounted(() => { disposed = true; visits.reset(); });
+            Vue.watch(() => [props.schoolId, manage(), props.compact], (scope, previous) => {
+                if (scope.some((item, index) => item !== previous[index])) {
+                    visits.reset();
+                    if (s.siteGuide === 'visits')
+                        s.siteGuide = 'models';
+                }
+            });
             function hasUnsavedChanges() {
                 return (s.editing && JSON.stringify(s.form) !== s.initial) ||
                     Boolean(s.websiteInitial && JSON.stringify(websitePayload()) !== s.websiteInitial);
@@ -874,7 +1021,39 @@ var PigeCommunity;
                 return; await run(async () => { if (file.size > 3 * 1024 * 1024)
                 throw new Error('Escolha uma imagem de até 3 MB.'); if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
                 throw new Error('Use uma fotografia JPEG, PNG ou WebP.'); const body = new FormData(); body.append('image', file); const asset = await transport('/schools/' + props.schoolId + '/website/assets', { method: 'POST', body }); target.url = asset.url; s.previewHtml = ''; s.notice = 'Fotografia enviada. Ela só ficará pública quando estiver em um site ou uma publicação pública.'; }); input.value = ''; }
-            const siteGuides = [{ id: 'models', label: 'Modelos' }, { id: 'identity', label: 'Identidade e textos' }, { id: 'navigation', label: 'Menu e capa' }, { id: 'pages', label: 'Páginas e seções' }, { id: 'photos', label: 'Fotografias' }];
+            const siteGuides = [{ id: 'models', label: 'Modelos' }, { id: 'identity', label: 'Identidade e textos' }, { id: 'navigation', label: 'Menu e capa' }, { id: 'pages', label: 'Páginas e seções' }, { id: 'photos', label: 'Fotografias' }, { id: 'visits', label: 'Visitas' }];
+            async function chooseSiteGuide(id) {
+                if (!s.websiteOpen || !manage() || s.busy || visits.state.busy)
+                    return;
+                if (s.siteGuide === 'visits' && id !== 'visits')
+                    visits.reset();
+                s.siteGuide = id;
+                if (id === 'visits') {
+                    closePreview();
+                    s.error = '';
+                    s.notice = '';
+                    await visits.load();
+                }
+            }
+            function visitUrl() {
+                if (!s.published || !s.publishedUrl)
+                    return '';
+                try {
+                    const origin = new URL(s.publishedUrl);
+                    return origin.protocol === 'https:' ? origin.origin + '/site/agendar-visita' : '';
+                }
+                catch {
+                    return '';
+                }
+            }
+            function configureVisitLink() {
+                const design = s.website.design;
+                if (!design || s.busy || !manage())
+                    return;
+                const label = design.primary_action?.label || '';
+                design.primary_action = { label: /visita/i.test(label) ? label : 'Agende uma visita', url: '/site/agendar-visita' };
+                s.previewHtml = '';
+            }
             async function openModelPreview(event) {
                 const editor = event.currentTarget.closest('.community-page');
                 await previewModel();
@@ -893,9 +1072,12 @@ var PigeCommunity;
                         node.open = true;
                 void Vue.nextTick(() => field.focus());
             }
-            async function toggleWebsite() { if (s.busy)
+            async function toggleWebsite() { if (s.busy || visits.state.busy)
                 return; if (s.websiteOpen && s.websiteInitial && JSON.stringify(websitePayload()) !== s.websiteInitial && !await confirmWebsite('Fechar a configuração com alterações ainda não salvas? Os campos permanecem nesta tela, mas serão perdidos ao sair.', 'Fechar configuração'))
-                return; s.websiteOpen = !s.websiteOpen; if (s.websiteOpen && !s.models.length)
+                return; if (s.siteGuide === 'visits') {
+                visits.reset();
+                s.siteGuide = 'models';
+            } s.websiteOpen = !s.websiteOpen; if (s.websiteOpen && !s.models.length)
                 await loadSiteModels(); if (s.websiteOpen && !s.websiteInitial)
                 s.websiteInitial = JSON.stringify(websitePayload()); }
             function move(items, index, delta) { const target = index + delta; if (target < 0 || target >= items.length)
@@ -904,8 +1086,26 @@ var PigeCommunity;
                 return; if (!await confirmWebsite('Remover este item do rascunho? A publicação atual não será alterada até você publicar.', 'Remover item', true))
                 return; if (items[index] !== target)
                 return; items.splice(index, 1); s.previewHtml = ''; }
-            async function loadSiteModels() { await run(async () => { const result = await transport('/schools/' + props.schoolId + '/website/models'); s.models = [...result.items].sort((a, b) => Number(b.id === 'revista') - Number(a.id === 'revista')); if (!selectedModel())
+            async function loadSiteModels() { await run(async () => { const result = await transport('/schools/' + props.schoolId + '/website/models'); s.models = result.items; if (!selectedModel())
                 s.modelChoice = ''; }); }
+            function catalog(legacy) {
+                return s.models.filter(model => (model.legacy === true) === legacy);
+            }
+            function currentModelId(website) {
+                const design = website.design;
+                if (!design?.configured)
+                    return website.theme;
+                if (design.direction && design.direction !== 'standard')
+                    return design.direction;
+                return design.pages?.some(page => page.model_origin?.startsWith('familias:')) ? 'familias' : website.theme;
+            }
+            function modelName(id) { return s.models.find(model => model.id === id)?.name || ''; }
+            async function selectModel(model, event) {
+                if (s.busy || !manage())
+                    return;
+                s.modelChoice = model.id;
+                await openModelPreview(event);
+            }
             function selectedModel() { return s.models.find(model => model.id === s.modelChoice); }
             function modelInput() { return JSON.stringify({ model_id: s.modelChoice, website: websitePayload() }); }
             function modelReady() { return Boolean(s.resolvedModel && s.modelPreviewInput === modelInput()); }
@@ -962,6 +1162,10 @@ var PigeCommunity;
                     if (s.busy)
                         return;
                     frameDoc.querySelector('details.mobile-menu[open]')?.removeAttribute('open');
+                    if (href === '/site/agendar-visita') {
+                        s.notice = 'A prévia não envia pedidos. Cadastre horários em Visitas e use o domínio publicado para abrir o formulário.';
+                        return;
+                    }
                     if (href.startsWith('#')) {
                         frameDoc.getElementById(href.slice(1))?.scrollIntoView();
                         return;
@@ -989,7 +1193,7 @@ var PigeCommunity;
                 if (modelReady())
                     s.notice = 'Confira o mapa e as páginas na prévia. Depois clique novamente em Aplicar para confirmar o rascunho.';
                 return;
-            } const added = modelNewPages(); const renamed = modelRenames(); if (!await confirmWebsite('Aplicar ao rascunho a página inicial curta, ' + added.length + ' novas páginas completas e o novo menu? Todas as páginas atuais, identidade e endereços serão preservados.' + (renamed.length ? ' Endereços ajustados para evitar colisões: ' + renamed.join(', ') + '.' : '') + ' O site publicado NÃO muda. As páginas marcadas para inclusão só entrarão no ar após a ação Publicar site. A cópia original antes de testar modelos ficará salva na plataforma, inclusive após sair desta tela.', 'Aplicar modelo'))
+            } const added = modelNewPages(); const renamed = modelRenames(); if (!await confirmWebsite('Aplicar ao rascunho a página inicial, ' + added.length + ' novas páginas completas e o novo menu? Todas as páginas atuais, identidade e endereços serão preservados.' + (renamed.length ? ' Endereços ajustados para evitar colisões: ' + renamed.join(', ') + '.' : '') + ' O site publicado NÃO muda. As páginas marcadas para inclusão só entrarão no ar após a ação Publicar site. A cópia original antes de testar modelos ficará salva na plataforma, inclusive após sair desta tela.', 'Aplicar modelo'))
                 return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/apply-model', { method: 'POST', body: modelInput() }); await loadWebsite(); s.sitePageIndex = -1; s.demoConfirmed = false; clearModelPreview(); s.notice = 'Página inicial, novas páginas e menu salvos somente em rascunho. Páginas anteriores preservadas; cópia original durável disponível. Nada foi publicado.'; }); }
             async function restoreModelCheckpoint() { if (!s.hasModelCheckpoint || !await confirmWebsite('Restaurar a cópia original antes de testar modelos no rascunho? O site publicado não muda.', 'Restaurar rascunho', true))
                 return; await run(async () => { await transport('/schools/' + props.schoolId + '/website/restore-model', { method: 'POST', body: JSON.stringify({ version: s.website.version }) }); await loadWebsite(); clearModelPreview(); s.sitePageIndex = -1; s.demoConfirmed = false; s.notice = 'Cópia original restaurada e salva no rascunho.'; }); }
@@ -1158,7 +1362,7 @@ var PigeCommunity;
             Vue.watch(() => s.busy, openRequestedSite);
             Vue.onMounted(() => { void run(async () => { if (!props.siteOnly)
                 await load(); await loadWebsite(); }).then(openRequestedSite); });
-            return { hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, previewPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, markDemoReplaced, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, clearFilters, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
+            return { visits, visitUrl, configureVisitLink, chooseSiteGuide, selectModel, catalog, currentModelId, modelName, hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, previewPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, markDemoReplaced, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, clearFilters, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
         } };
 })(PigeCommunity || (PigeCommunity = {}));
 /** Segredos transitórios ficam apenas na memória da tela, nunca no armazenamento do navegador. */
