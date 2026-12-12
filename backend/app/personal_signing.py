@@ -235,7 +235,8 @@ async def govbr_callback(request: Request, db: DB,
                 return RedirectResponse(url, status_code=303)
             client = GovBRSigningClient(signing, http)
             token = await client.exchange_code(code)
-            signed = await sign_pdf_with_govbr(source, client, token, 'Responsavel_' + secrets.token_hex(8))
+            field = record.snapshot.get('guardian_signature_field') or 'Responsavel_' + secrets.token_hex(8)
+            signed = await sign_pdf_with_govbr(source, client, token, field)
             token = ''
         lock_school(db, account.school_id)
         db.expire(record)

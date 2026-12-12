@@ -1,0 +1,139 @@
+/* Listagens usam os mesmos controles do Cadastro único, inclusive no espaço de uma guia. */
+.review-accessible { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+.review-toolbar.filter-bar {
+  display: flex; flex-wrap: wrap; align-items: center; padding: 0; margin: 0 0 14px;
+  border: 0; gap: 8px 10px; min-width: 0;
+}
+.review-toolbar.filter-bar > .search-field { flex: 1 1 260px; min-width: 0; max-width: 460px; position: relative }
+.review-toolbar.filter-bar > .search-field input[type=search] { min-width: 0; padding-left: 38px; font-weight: 400; font-size: 14px }
+.review-toolbar.filter-bar .search-field svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); pointer-events: none }
+.review-toolbar.filter-bar > select { flex: 0 1 220px; min-width: 0; max-width: 100%; font-weight: 400 }
+.review-toolbar .review-refresh { margin-inline-start: auto }
+.review-toolbar small, .diary-entry small { color: var(--muted); font-weight: 400 }
+.contract-signatures, .signature-queue { min-width: 0; container: signature / inline-size }
+.review-table table { table-layout: fixed; min-width: 0; width: 100%; font-size: 13px }
+.review-table :is(td,th) { padding: 12px 14px; white-space: normal; overflow-wrap: anywhere; vertical-align: middle }
+.review-table th:last-child { width: 29%; text-align: end }
+.review-table th:nth-child(3), .review-table th:nth-child(4) { width: 15% }
+.review-table td .actions { justify-content: flex-end; gap: 6px }
+.review-table .empty-state { padding: 28px 14px }
+.contract-signatures .signature-review > button { margin-bottom: 12px }
+.signature-review :is(.contract-revision,.contract-decision,.contract-decision-form) { min-width: 0; overflow-wrap: anywhere }
+.audit-workspace .audit-search.panel { padding-block: 12px 6px }
+.audit-workspace .review-toolbar.filter-bar { margin-bottom: 2px }
+.audit-workspace .review-toolbar.filter-bar > select { flex: 1 1 216px; width: auto }
+.audit-workspace .audit-range { align-self: end }
+.audit-workspace .audit-summary { color: var(--muted); overflow-wrap: anywhere }
+.audit-workspace table.admin-records th:last-child { width: 26% }
+.audit-workspace .admin-records .actions button { white-space: normal; min-width: 0 }
+.audit-workspace .admin-filter input[type=datetime-local] { width: 100%; min-width: 0; padding-inline: 6px }
+@container settings (min-width: 981px) {
+  .audit-workspace .admin-filter { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .audit-workspace .audit-range { grid-column: 1; grid-row: 2; align-self: center }
+}
+@container signature (max-width: 790px) {
+  .review-table :is(table,tbody,tr) { display: block }
+  .review-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .review-table tr { padding: 12px 14px }
+  .review-table tr + tr { border-block-start: 1px solid var(--border) }
+  .review-table td[data-label] { display: grid; gap: 6px; grid-template-columns: 6.5rem minmax(0,1fr); padding: 4px 0; border: 0; justify-items: start }
+  .review-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 12px; font-weight: 500 }
+  .review-table td[data-label] small { grid-column: 2; margin: 0 }
+  .review-table td[data-label="Ações"] { display: block; padding-top: 9px }
+  .review-table td[data-label="Ações"]::before { display: none }
+  .review-table td .actions > button { flex: 1 1 auto }
+  .review-table .pagination { flex-wrap: wrap; gap: 8px }
+}
+
+/* Diário: a área disponível varia quando a navegação lateral é recolhida. */
+.diary-workspace { container: diary / inline-size; min-width: 0; overflow-wrap: anywhere }
+.diary-workspace > .portal-fieldset { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px }
+.diary-workspace .panel.x-card { margin: 0; padding: 16px 18px; min-width: 0; border-color: var(--border) }
+.diary-workspace .panel.x-card.diary-navigation { padding: 10px 14px 0 }
+.diary-workspace .diary-context { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 0; position: static }
+.diary-workspace .diary-main-tabs,
+.diary-workspace .diary-subtabs { display: flex; flex-wrap: wrap; gap: 3px; align-items: stretch }
+.diary-workspace :is(.diary-main-tabs, .diary-subtabs) > button {
+  min-height: 36px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+  color: var(--ink); border: 1px solid transparent; background: transparent; border-radius: 6px;
+}
+.diary-workspace .diary-main-tabs > button { padding-inline: 6px; border-radius: 6px 6px 0 0; border-bottom-width: 2px }
+.diary-workspace :is(.diary-main-tabs, .diary-subtabs) > button:is([aria-pressed=true],:hover) {
+  color: var(--ink); background: color-mix(in srgb, var(--primary) 9%, var(--surface,#fff));
+}
+.diary-workspace .diary-main-tabs > button[aria-pressed=true] { border-bottom-color: var(--primary) }
+.diary-workspace .diary-subtabs > button[aria-pressed=true] { border-color: var(--primary) }
+.diary-workspace .diary-help { margin: 0; padding: 0 4px; font-size: 13px }
+.diary-workspace .diary-help summary { padding-block: 7px; cursor: pointer }
+.diary-workspace .diary-links { margin: 4px 0; gap: 2px 8px }
+.diary-workspace .diary-links a { min-height: 36px; font-size: 13px }
+.diary-workspace .x-card h2 { font-size: 16px; line-height: 1.4; margin-bottom: 6px }
+.diary-workspace .x-card h3 { font-size: 14px }
+.diary-workspace .x-card p { font-size: 13px; line-height: 1.5; margin-block: 6px }
+.diary-workspace .x-card .x-heading { margin-bottom: 8px; align-items: center; gap: 8px }
+.diary-workspace .x-card .x-heading h2 { margin: 0 }
+.diary-workspace .x-card .x-form { gap: 12px; margin-top: 12px; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.diary-workspace .x-card .x-grid { gap: 10px 14px; min-width: 0; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)) }
+.diary-workspace .x-card label { font-size: 12px; gap: 4px }
+.diary-workspace .x-card :is(input,select,textarea) { min-width: 0; max-width: 100% }
+.diary-workspace .x-form > .btn { justify-self: start }
+.diary-workspace .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+.diary-workspace .actions { flex-wrap: wrap; gap: 6px }
+.diary-workspace .x-card .x-list { margin: 8px 0 0; gap: 0; padding-top: 0 }
+.diary-workspace .x-card .x-record { gap: 8px 14px; padding: 10px 6px; border-radius: 0; border-width: 1px 0 0; flex-wrap: wrap; min-width: 0 }
+.diary-workspace .x-record strong { font-size: 13px; margin-bottom: 2px }
+.diary-workspace .x-record span { font-size: 12px }
+.diary-workspace .diary-open { color: var(--primary); font-weight: 600 }
+.diary-workspace .stats-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,142px),1fr)); gap: 8px; margin: 10px 0 }
+.diary-workspace .stats-grid .stat-card { min-width: 0; padding: 10px 12px; display: grid; gap: 4px }
+.diary-workspace .stat-card strong { font-size: 18px; margin: 0 }
+.diary-workspace .diary-columns { display: grid; gap: 18px; align-items: start; margin-top: 12px; grid-template-columns: minmax(0,2fr) minmax(0,3fr) }
+.diary-workspace .diary-columns > * { min-width: 0 }
+.diary-workspace .diary-columns > .x-form { margin: 0 }
+.diary-workspace .diary-field-columns { grid-template-columns: minmax(0,1fr) minmax(0,2fr) }
+.diary-workspace .diary-field-columns .x-record label { flex: 1 1 168px }
+.diary-workspace :is(.diary-checks, .diary-assign) { min-width: 0; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; display: flex; align-items: end; gap: 10px 14px; flex-wrap: wrap }
+.diary-workspace .diary-assign label { flex: 1 1 220px }
+.diary-workspace :is(.diary-checks, .diary-assign) legend { font-size: 12px; color: var(--muted); padding: 0 6px }
+.diary-workspace .diary-checks label.x-check { flex-direction: row; align-items: center; gap: 8px }
+.diary-workspace .diary-checks input[type=checkbox] { flex: 0 0 17px; height: 17px; width: 17px; margin: 0; min-height: 17px; accent-color: var(--primary) }
+.diary-workspace .diary-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px }
+.diary-workspace .x-card details.diary-entry { padding: 0; margin: 0; border-radius: 0; border: 0; border-top: 1px solid var(--border) }
+.diary-workspace .x-card .diary-entry > summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; list-style: none; padding: 12px 0 }
+.diary-workspace .diary-entry > summary::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); margin: 0 6px }
+.diary-workspace .diary-entry[open] > summary::before { transform: rotate(45deg) }
+.diary-workspace .diary-entry > summary > span:first-child { flex: 1 1 185px; min-width: 0 }
+.diary-workspace .diary-entry small { margin-top: 2px; display: block }
+.diary-workspace .diary-entry[open] { padding-bottom: 10px }
+.diary-workspace .diary-entry[open] > summary { margin-bottom: 0 }
+@media (pointer:fine) and (min-width:761px) {
+  .diary-workspace .x-card :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+    font-size: 13px; font-weight: 400; min-height: 37px; padding: 7px 10px; line-height: 1.45;
+  }
+  .diary-workspace .x-card .search-field input[type=search] { padding-inline-start: 38px }
+  .diary-workspace .btn { min-height: 36px; padding: 7px 12px; font-size: 12px }
+}
+@container diary (max-width: 760px) {
+  .diary-workspace .diary-columns { grid-template-columns: minmax(0,1fr) }
+  .diary-workspace .diary-main-tabs > button { flex: 1 1 auto }
+  .diary-workspace .panel.x-card { padding: 12px 14px }
+  .diary-workspace .panel.x-card.diary-navigation { padding-bottom: 0 }
+}
+.diary-workspace .diary-navigation .diary-tab-picker { display: none }
+@container diary (max-width: 520px) {
+  .diary-workspace .diary-main-tabs { display: none }
+  .diary-workspace .diary-navigation .diary-tab-picker { display: grid; margin-bottom: 12px }
+  .diary-workspace .diary-subtabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .diary-workspace :is(.diary-main-tabs,.diary-subtabs) button { min-height: 44px; padding-inline: 6px }
+  .diary-workspace .x-card .x-heading { flex-wrap: wrap }
+  .diary-workspace .x-card .x-record .actions { flex: 1 1 100% }
+  .diary-workspace .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .diary-workspace .x-card :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size: 16px }
+  .diary-workspace .btn { min-height: 44px }
+}
+@media(max-width:600px) {
+  .review-toolbar.filter-bar > .search-field input[type=search] { font-size: 16px }
+  .review-toolbar.filter-bar > .search-field, .review-toolbar.filter-bar > select { flex: 1 1 100%; max-width: none }
+  .review-toolbar .btn,.review-table .btn { min-height: 44px; white-space: normal }
+  .audit-workspace .review-toolbar .btn { flex: 1 1 auto }
+}

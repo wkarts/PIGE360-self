@@ -52,6 +52,22 @@ class AssetProxyTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as error:urlopen(self.base+'/api/v1/public/website-model-assets/lab.jpg')
             self.assertEqual(error.exception.code,503)
 
+    def test_local_slogan_font_requires_exact_path_type_and_woff2_header(self):
+        path = '/api/v1/public/website-model-assets/caveat-bold.woff2'
+        with patch.object(website, 'fetch', return_value=(b'wOF2fixture', 'font/woff2')) as fetch:
+            with urlopen(self.base + path) as response:
+                self.assertEqual(response.headers['Content-Type'], 'font/woff2')
+                self.assertEqual(response.read(), b'wOF2fixture')
+            for bad in (path + '?foo=1', path.replace('caveat-bold', 'other')):
+                with self.assertRaises(HTTPError):
+                    urlopen(self.base + bad)
+            fetch.assert_called_once_with(path, limit=256 * 1024)
+        for body, mime in ((b'wOF2', 'text/html'), (b'unknown', 'font/woff2')):
+            with patch.object(website, 'fetch', return_value=(body, mime)):
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(self.base + path)
+                self.assertEqual(error.exception.code, 503)
+
     def test_credits_proxy_is_limited_to_local_artwork_and_expected_mime(self):
         prefix = '/api/v1/public/website/credits/'
         for name, mime in [('ww.png', 'image/png'), ('wwsoftwares.webp', 'image/webp')]:

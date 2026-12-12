@@ -13,7 +13,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
   }
 },workshops:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, normalizeClass: _normalizeClass, createElementVNode: _createElementVNode, vModelText: _vModelText, withDirectives: _withDirectives, vModelSelect: _vModelSelect, createTextVNode: _createTextVNode, withModifiers: _withModifiers, vModelCheckbox: _vModelCheckbox, withKeys: _withKeys, vShow: _vShow, Teleport: _Teleport, createBlock: _createBlock } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, normalizeClass: _normalizeClass, createElementVNode: _createElementVNode, vModelText: _vModelText, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelSelect: _vModelSelect, withModifiers: _withModifiers, vModelCheckbox: _vModelCheckbox, withKeys: _withKeys, vShow: _vShow, Teleport: _Teleport, createBlock: _createBlock } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       class: _normalizeClass({panel:!admin,'workshop-manager':admin}),
@@ -66,37 +66,44 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
         class: "dialog-fields"
       }, [
         (state.tab==='catalog')
-          ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("div", { class: "workshop-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, _toDisplayString(kinds[state.kind]), 1), _createElementVNode("p", null, _toDisplayString(sections[state.kind].guidance), 1)]), (can('workshops.manage') && !prerequisite())
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 0,
-                  type: "button",
-                  class: "btn btn-primary",
-                  onClick: $event => (edit())
-                }, _toDisplayString(sections[state.kind].create), 9, ["onClick"]))
-              : _createCommentVNode("", true)]), _createElementVNode("form", {
-              class: "filter-bar workshop-search-bar",
+          ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("h2", { class: "sr-only" }, _toDisplayString(kinds[state.kind]), 1), _createElementVNode("form", {
+              "data-workspace-filter": "",
               role: "search",
               "aria-label": 'Buscar em '+kinds[state.kind],
-              onSubmit: _withModifiers(() => {}, ["prevent"])
-            }, [
-              _createElementVNode("label", { class: "search-field" }, [_createElementVNode("span", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", { class: "ui-icon" }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })]))]), _withDirectives(_createElementVNode("input", {
+              onSubmit: _withModifiers(refreshCatalog, ["prevent"])
+            }, [_createElementVNode("div", { class: "filter-bar collection-bar" }, [
+              _createElementVNode("label", { class: "search-field" }, [(_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })])), _withDirectives(_createElementVNode("input", {
                 type: "search",
                 "onUpdate:modelValue": $event => ((state.catalogQuery) = $event),
                 "aria-label": "Buscar neste cadastro",
                 placeholder: 'Buscar em '+kinds[state.kind].toLocaleLowerCase('pt-BR')+'…'
               }, null, 8, ["onUpdate:modelValue", "placeholder"]), [[_vModelText, state.catalogQuery]])]),
-              (facetLabel() && facetOptions.length)
-                ? (_openBlock(), _createElementBlock("label", {
+              (facetLabel())
+                ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
-                    class: "field"
-                  }, [_createTextVNode(_toDisplayString(facetLabel()), 1), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.catalogFacet) = $event) }, [_createElementVNode("option", { value: "" }, "Todas as opções"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(facetOptions, (option) => {
-                    return (_openBlock(), _createElementBlock("option", {
-                      key: option.id,
-                      value: option.id
-                    }, _toDisplayString(option.name), 9, ["value"]))
-                  }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.catalogFacet]])]))
+                    type: "button",
+                    class: "registry-filter-toggle",
+                    "aria-expanded": state.filtersOpen,
+                    "aria-controls": workshopId+'-filters',
+                    onClick: $event => (state.filtersOpen=!state.filtersOpen)
+                  }, [(_openBlock(), _createElementBlock("svg", {
+                    class: "ui-icon",
+                    "aria-hidden": "true"
+                  }, [_createElementVNode("use", { href: "/ui-icons.svg#sliders" })])), _createTextVNode(" Filtros "), filterCount
+                    ? (_openBlock(), _createElementBlock("span", {
+                        key: 0,
+                        class: "badge"
+                      }, _toDisplayString(filterCount), 1))
+                    : _createCommentVNode("", true)], 8, ["aria-expanded", "aria-controls", "onClick"]))
                 : _createCommentVNode("", true),
-              (state.catalogQuery || state.catalogFacet)
+              _createElementVNode("span", {
+                class: "muted small",
+                role: "status"
+              }, _toDisplayString(visibleRows.length) + " de " + _toDisplayString(list(state.kind).length) + " " + _toDisplayString(list(state.kind).length===1?'registro':'registros'), 1),
+              (state.catalogQuery || filterCount)
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 1,
                     type: "button",
@@ -104,18 +111,42 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                     onClick: resetCatalogSearch
                   }, "Limpar busca", 8, ["onClick"]))
                 : _createCommentVNode("", true),
-              _createElementVNode("span", {
-                class: "muted small",
-                role: "status"
-              }, _toDisplayString(visibleRows.length) + " de " + _toDisplayString(list(state.kind).length) + " " + _toDisplayString(list(state.kind).length===1?'registro':'registros'), 1)
-            ], 40, ["aria-label", "onSubmit"]), (!list(state.kind).length && !state.busy && !state.error)
+              _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                type: "submit",
+                class: "btn btn-secondary"
+              }, "Atualizar"), (can('workshops.manage') && !prerequisite())
+                ? (_openBlock(), _createElementBlock("button", {
+                    key: 0,
+                    type: "button",
+                    class: "btn btn-primary",
+                    onClick: $event => (edit())
+                  }, _toDisplayString(sections[state.kind].create), 9, ["onClick"]))
+                : _createCommentVNode("", true)])
+            ]), (facetLabel())
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 0,
+                  id: workshopId+'-filters',
+                  class: _normalizeClass(["registry-filters collection-filters", {'filters-open':state.filtersOpen}])
+                }, [_createElementVNode("label", { class: "field" }, [_createTextVNode(_toDisplayString(facetLabel()), 1), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.catalogFacet) = $event) }, [_createElementVNode("option", { value: "" }, "Todas as opções"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(facetOptions, (option) => {
+                  return (_openBlock(), _createElementBlock("option", {
+                    key: option.id,
+                    value: option.id
+                  }, _toDisplayString(option.name), 9, ["value"]))
+                }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.catalogFacet]])]), hasPeriod
+                  ? (_openBlock(), _createElementBlock("label", {
+                      key: 0,
+                      class: "field"
+                    }, [_createTextVNode(_toDisplayString(state.kind==='campaigns'?'Período de inscrição em':'Vigente em'), 1), _withDirectives(_createElementVNode("input", {
+                      type: "date",
+                      "onUpdate:modelValue": $event => ((state.catalogDate) = $event)
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.catalogDate]])]))
+                  : _createCommentVNode("", true)], 10, ["id"]))
+              : _createCommentVNode("", true)], 40, ["aria-label", "onSubmit"]), (!list(state.kind).length && !state.busy && !state.error)
               ? (_openBlock(), _createElementBlock("div", {
                   key: 0,
                   class: "empty-state"
-                }, [_createElementVNode("h3", null, _toDisplayString(sections[state.kind].empty), 1), (state.kind==='activities')
-                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Comece pela atividade, depois abra uma turma para definir horários e vagas. Crie uma oferta para receber inscrições. A campanha só é necessária para divulgar online."))
-                  : _createCommentVNode("", true), (prerequisite())
-                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("p", null, "O primeiro passo é cadastrar " + _toDisplayString(({types:'um tipo de atividade',activities:'uma atividade',groups:'uma turma'})[prerequisite()]) + ".", 1), (can('workshops.manage'))
+                }, [_createElementVNode("h3", null, _toDisplayString(sections[state.kind].empty), 1), _createElementVNode("p", null, _toDisplayString(sections[state.kind].guidance), 1), (prerequisite())
+                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", null, "O primeiro passo é cadastrar " + _toDisplayString(({types:'um tipo de atividade',activities:'uma atividade',groups:'uma turma'})[prerequisite()]) + ".", 1), (can('workshops.manage'))
                       ? (_openBlock(), _createElementBlock("button", {
                           key: 0,
                           type: "button",
@@ -455,51 +486,41 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
             ], 40, ["onSubmit"]))
           : _createCommentVNode("", true),
         (admin && state.tab==='records')
-          ? (_openBlock(), _createElementBlock("div", {
-              key: 3,
-              class: "workshop-heading"
-            }, [_createElementVNode("div", null, [_createElementVNode("p", null, "Acompanhe os pedidos recebidos online e as inscrições feitas pela equipe da escola."), (can('workshops.enroll') && !state.offers.length && !state.busy)
-              ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Cadastre uma oferta para liberar a inscrição direta. Não é necessário criar campanha."))
-              : _createCommentVNode("", true)]), _createElementVNode("div", { class: "actions" }, [(can('workshops.enroll') && state.offers.length)
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 0,
-                  class: "btn btn-primary",
-                  type: "button",
-                  onClick: openOrder
-                }, "Nova inscrição", 8, ["onClick"]))
-              : (can('workshops.enroll') && can('workshops.manage') && !state.busy)
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 1,
-                    type: "button",
-                    class: "btn btn-secondary",
-                    onClick: $event => (visitCatalog('offers'))
-                  }, "Consultar ofertas e combos", 8, ["onClick"]))
-                : _createCommentVNode("", true)])]))
-          : _createCommentVNode("", true),
-        (admin && state.tab==='records')
-          ? (_openBlock(), _createElementBlock("form", {
-              key: 4,
+          ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [_createElementVNode("form", {
+              "data-workspace-filter": "",
               role: "search",
               "aria-label": "Buscar inscrições",
               onSubmit: _withModifiers(refreshRecords, ["prevent"])
-            }, [_createElementVNode("div", { class: "filter-bar workshop-search-bar workshop-records" }, [
+            }, [_createElementVNode("div", { class: "filter-bar collection-bar" }, [
               _createElementVNode("label", { class: "search-field" }, [_createElementVNode("span", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", { class: "ui-icon" }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })]))]), _withDirectives(_createElementVNode("input", {
                 type: "search",
                 "onUpdate:modelValue": $event => ((state.recordQuery) = $event),
                 placeholder: "Buscar aluno, protocolo ou atividade…",
                 "aria-label": "Buscar aluno, protocolo, oferta, atividade ou turma"
               }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.recordQuery]])]),
-              _createElementVNode("label", { class: "field" }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
-                "aria-label": "Situação",
-                "onUpdate:modelValue": $event => ((state.filter.status) = $event)
-              }, [_createElementVNode("option", { value: "" }, "Todas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(statuses, (v) => {
-                return (_openBlock(), _createElementBlock("option", { key: v }, _toDisplayString(v), 1))
-              }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.filter.status]])]),
-              _createElementVNode("label", { class: "field" }, [_createTextVNode("Solicitações da família"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.pendingOnly) = $event) }, [_createElementVNode("option", { value: false }, "Todas as inscrições", 8, ["value"]), _createElementVNode("option", { value: true }, "Com solicitação pendente", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.pendingOnly]])]),
+              _createElementVNode("button", {
+                type: "button",
+                class: "registry-filter-toggle",
+                "aria-expanded": state.filtersOpen,
+                "aria-controls": workshopId+'-filters',
+                onClick: $event => (state.filtersOpen=!state.filtersOpen)
+              }, [(_openBlock(), _createElementBlock("svg", {
+                class: "ui-icon",
+                "aria-hidden": "true"
+              }, [_createElementVNode("use", { href: "/ui-icons.svg#sliders" })])), _createTextVNode(" Filtros "), filterCount
+                ? (_openBlock(), _createElementBlock("span", {
+                    key: 0,
+                    class: "badge"
+                  }, _toDisplayString(filterCount), 1))
+                : _createCommentVNode("", true)], 8, ["aria-expanded", "aria-controls", "onClick"]),
               _createElementVNode("button", {
                 class: "btn btn-secondary",
                 type: "submit"
               }, "Buscar"),
+              _createElementVNode("span", {
+                class: "muted small",
+                role: "status"
+              }, _toDisplayString(filteredRegs.length) + " " + _toDisplayString(filteredRegs.length===1?'inscrição':'inscrições'), 1),
               hasFilters
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -507,8 +528,36 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                     class: "link-button",
                     onClick: clearRecords
                   }, "Limpar filtros", 8, ["onClick"]))
+                : _createCommentVNode("", true),
+              (can('workshops.enroll'))
+                ? (_openBlock(), _createElementBlock("div", {
+                    key: 1,
+                    class: "actions"
+                  }, [(state.offers.length)
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        class: "btn btn-primary",
+                        type: "button",
+                        onClick: openOrder
+                      }, "Nova inscrição", 8, ["onClick"]))
+                    : (can('workshops.manage') && !state.busy)
+                      ? (_openBlock(), _createElementBlock("button", {
+                          key: 1,
+                          type: "button",
+                          class: "btn btn-secondary",
+                          onClick: $event => (visitCatalog('offers'))
+                        }, "Consultar ofertas e combos", 8, ["onClick"]))
+                      : _createCommentVNode("", true)]))
                 : _createCommentVNode("", true)
-            ]), _createElementVNode("details", { class: "workshop-filters" }, [_createElementVNode("summary", null, "Mais filtros"), _createElementVNode("div", { class: "form-grid" }, [
+            ]), _createElementVNode("div", {
+              id: workshopId+'-filters',
+              class: _normalizeClass(["registry-filters collection-filters", {'filters-open':state.filtersOpen}])
+            }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", {
+              "aria-label": "Situação",
+              "onUpdate:modelValue": $event => ((state.filter.status) = $event)
+            }, [_createElementVNode("option", { value: "" }, "Todas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(statuses, (v) => {
+              return (_openBlock(), _createElementBlock("option", { key: v }, _toDisplayString(v), 1))
+            }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.filter.status]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Solicitações da família"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.pendingOnly) = $event) }, [_createElementVNode("option", { value: false }, "Todas as inscrições", 8, ["value"]), _createElementVNode("option", { value: true }, "Com solicitação pendente", 8, ["value"])], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.pendingOnly]])]), _createElementVNode("details", { class: "collection-more" }, [_createElementVNode("summary", null, "Mais filtros" + _toDisplayString(state.filter.campaign_id||state.filter.offer_id||state.filter.group_id||state.filter.day?' ativos':''), 1), _createElementVNode("div", { class: "collection-extra" }, [
               _createElementVNode("label", { class: "field" }, [_createTextVNode("Campanha"), _withDirectives(_createElementVNode("select", {
                 "aria-label": "Campanha",
                 "onUpdate:modelValue": $event => ((state.filter.campaign_id) = $event)
@@ -544,10 +593,21 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                 class: "btn btn-secondary",
                 type: "submit"
               }, "Aplicar filtros")
-            ])])], 40, ["onSubmit"]))
+            ])])], 10, ["id"])], 40, ["onSubmit"]), pendingSearch
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 0,
+                  role: "status",
+                  class: "muted small"
+                }, "Clique em Buscar para aplicar os novos filtros à lista."))
+              : _createCommentVNode("", true), (can('workshops.enroll') && !state.offers.length && !state.busy)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 1,
+                  class: "muted small"
+                }, "Cadastre uma oferta para liberar a inscrição direta. Não é necessário criar campanha."))
+              : _createCommentVNode("", true)], 64))
           : _createCommentVNode("", true),
         (state.tab==='records'||(!guest&&state.tab==='family'&&state.guardianId))
-          ? (_openBlock(), _createElementBlock("section", { key: 5 }, [
+          ? (_openBlock(), _createElementBlock("section", { key: 4 }, [
               (!admin)
                 ? (_openBlock(), _createElementBlock("h3", { key: 0 }, "Inscrições"))
                 : _createCommentVNode("", true),
@@ -652,7 +712,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
           : _createCommentVNode("", true),
         (!admin && state.action==='change')
           ? (_openBlock(), _createElementBlock("form", {
-              key: 6,
+              key: 5,
               class: "panel form-grid",
               onSubmit: _withModifiers(execute, ["prevent"])
             }, [
@@ -676,52 +736,95 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
             ], 40, ["onSubmit"]))
           : _createCommentVNode("", true),
         (state.tab==='agenda'||(state.tab==='family'&&!guest))
-          ? (_openBlock(), _createElementBlock("section", { key: 7 }, [
+          ? (_openBlock(), _createElementBlock("section", { key: 6 }, [
+              _createElementVNode("h3", { class: _normalizeClass({'sr-only':admin}) }, "Agenda de oficinas", 2),
               admin
-                ? (_openBlock(), _createElementBlock("div", {
-                    key: 0,
-                    class: "workshop-heading"
-                  }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Agenda de oficinas"), _createElementVNode("p", null, "Consulte os encontros e registre a frequência de cada turma.")]), (can('workshops.manage'))
-                    ? (_openBlock(), _createElementBlock("button", {
-                        key: 0,
-                        type: "button",
-                        class: "btn btn-secondary",
-                        onClick: $event => (visitCatalog('groups'))
-                      }, "Consultar turmas", 8, ["onClick"]))
-                    : _createCommentVNode("", true)]))
-                : (_openBlock(), _createElementBlock("h3", { key: 1 }, "Agenda de oficinas")),
-              (admin||teacher)
                 ? (_openBlock(), _createElementBlock("form", {
-                    key: 2,
-                    class: "filter-bar workshop-search-bar",
+                    key: 0,
+                    "data-workspace-filter": "",
                     role: "search",
                     "aria-label": "Consultar agenda",
                     onSubmit: _withModifiers(refreshAgenda, ["prevent"])
-                  }, [
-                    admin
-                      ? (_openBlock(), _createElementBlock("label", {
+                  }, [_createElementVNode("div", { class: "filter-bar collection-bar" }, [
+                    _createElementVNode("label", { class: "search-field" }, [(_openBlock(), _createElementBlock("svg", {
+                      class: "ui-icon",
+                      "aria-hidden": "true"
+                    }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })])), _withDirectives(_createElementVNode("input", {
+                      type: "search",
+                      "onUpdate:modelValue": $event => ((state.agendaQuery) = $event),
+                      "aria-label": "Buscar na agenda",
+                      placeholder: "Buscar turma, atividade, instrutor ou local…"
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.agendaQuery]])]),
+                    _createElementVNode("span", {
+                      class: "muted small",
+                      role: "status"
+                    }, _toDisplayString(visibleAgenda.length) + " " + _toDisplayString(visibleAgenda.length===1?'encontro':'encontros'), 1),
+                    (state.agendaQuery || state.attendanceFilter)
+                      ? (_openBlock(), _createElementBlock("button", {
                           key: 0,
-                          class: "search-field"
-                        }, [_createElementVNode("span", { "aria-hidden": "true" }, [(_openBlock(), _createElementBlock("svg", { class: "ui-icon" }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })]))]), _withDirectives(_createElementVNode("input", {
-                          type: "search",
-                          "onUpdate:modelValue": $event => ((state.agendaQuery) = $event),
-                          "aria-label": "Buscar na agenda",
-                          placeholder: "Buscar turma, atividade, instrutor ou local…"
-                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.agendaQuery]])]))
+                          type: "button",
+                          class: "link-button",
+                          onClick: $event => {state.agendaQuery='';state.attendanceFilter=''}
+                        }, "Limpar busca", 8, ["onClick"]))
                       : _createCommentVNode("", true),
+                    (can('workshops.manage'))
+                      ? (_openBlock(), _createElementBlock("div", {
+                          key: 1,
+                          class: "actions"
+                        }, [_createElementVNode("button", {
+                          type: "button",
+                          class: "btn btn-secondary",
+                          onClick: $event => (visitCatalog('groups'))
+                        }, "Consultar turmas", 8, ["onClick"])]))
+                      : _createCommentVNode("", true)
+                  ]), _createElementVNode("div", { class: "registry-filters collection-filters filters-open" }, [
                     _createElementVNode("label", { class: "field" }, [_createTextVNode("De"), _withDirectives(_createElementVNode("input", {
                       type: "date",
                       required: "",
+                      max: state.last,
                       "onUpdate:modelValue": $event => ((state.first) = $event)
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.first]])]),
+                    }, null, 8, ["max", "onUpdate:modelValue"]), [[_vModelText, state.first]])]),
                     _createElementVNode("label", { class: "field" }, [_createTextVNode("Até"), _withDirectives(_createElementVNode("input", {
                       type: "date",
                       required: "",
                       min: state.first,
                       "onUpdate:modelValue": $event => ((state.last) = $event)
                     }, null, 8, ["min", "onUpdate:modelValue"]), [[_vModelText, state.last]])]),
-                    _createElementVNode("button", { class: "btn btn-secondary" }, "Consultar agenda")
-                  ], 40, ["onSubmit"]))
+                    _createElementVNode("label", { class: "field" }, [_createTextVNode("Chamada"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.attendanceFilter) = $event) }, [
+                      _createElementVNode("option", { value: "" }, "Todos os encontros"),
+                      _createElementVNode("option", { value: "pending" }, "Pendente"),
+                      _createElementVNode("option", { value: "complete" }, "Concluída"),
+                      _createElementVNode("option", { value: "empty" }, "Sem confirmados")
+                    ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.attendanceFilter]])]),
+                    _createElementVNode("button", {
+                      type: "submit",
+                      class: "btn btn-primary"
+                    }, "Consultar agenda")
+                  ])], 40, ["onSubmit"]))
+                : teacher
+                  ? (_openBlock(), _createElementBlock("form", {
+                      key: 1,
+                      class: "filter-bar workshop-search-bar",
+                      role: "search",
+                      "aria-label": "Consultar agenda",
+                      onSubmit: _withModifiers(refreshAgenda, ["prevent"])
+                    }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("De"), _withDirectives(_createElementVNode("input", {
+                      type: "date",
+                      required: "",
+                      "onUpdate:modelValue": $event => ((state.first) = $event)
+                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.first]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Até"), _withDirectives(_createElementVNode("input", {
+                      type: "date",
+                      required: "",
+                      min: state.first,
+                      "onUpdate:modelValue": $event => ((state.last) = $event)
+                    }, null, 8, ["min", "onUpdate:modelValue"]), [[_vModelText, state.last]])]), _createElementVNode("button", { class: "btn btn-secondary" }, "Consultar agenda")], 40, ["onSubmit"]))
+                  : _createCommentVNode("", true),
+              (admin && pendingSearch)
+                ? (_openBlock(), _createElementBlock("p", {
+                    key: 2,
+                    class: "muted small",
+                    role: "status"
+                  }, "Clique em Consultar agenda para atualizar o período exibido."))
                 : _createCommentVNode("", true),
               (!state.agenda.length && !state.busy && !state.error)
                 ? (_openBlock(), _createElementBlock("div", {
@@ -735,11 +838,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                 ? (_openBlock(), _createElementBlock("div", {
                     key: 4,
                     class: "empty-state"
-                  }, [_createElementVNode("p", null, "Nenhuma aula corresponde à busca."), _createElementVNode("button", {
-                    type: "button",
-                    class: "link-button",
-                    onClick: $event => (state.agendaQuery='')
-                  }, "Limpar busca", 8, ["onClick"])]))
+                  }, [_createElementVNode("p", null, "Nenhuma aula corresponde à busca.")]))
                 : _createCommentVNode("", true),
               (admin && visibleAgenda.length)
                 ? (_openBlock(), _createElementBlock("div", {
@@ -763,7 +862,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         : _createCommentVNode("", true)])]),
                       _createElementVNode("td", { "data-label": "Instrutores" }, _toDisplayString(a.instructors.join(', ') || 'A definir'), 1),
                       _createElementVNode("td", { "data-label": "Ocupação" }, _toDisplayString(a.occupied) + " / " + _toDisplayString(a.capacity), 1),
-                      _createElementVNode("td", { "data-label": "Chamada" }, [_createElementVNode("span", { class: "badge" }, _toDisplayString(a.marked) + " / " + _toDisplayString(a.confirmed), 1)]),
+                      _createElementVNode("td", { "data-label": "Chamada" }, [_createElementVNode("span", { class: _normalizeClass(["badge", attendanceState(a)]) }, _toDisplayString(a.marked) + " / " + _toDisplayString(a.confirmed), 3), _createElementVNode("small", null, _toDisplayString(({pending:'Pendente',complete:'Concluída',empty:'Sem confirmados'})[attendanceState(a)]), 1)]),
                       _createElementVNode("td", { "data-label": "Ações" }, [_createElementVNode("button", {
                         type: "button",
                         class: "link-button",
@@ -844,7 +943,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
           : _createCommentVNode("", true),
         (admin && resultRows.length)
           ? (_openBlock(), _createElementBlock("div", {
-              key: 8,
+              key: 7,
               class: "pagination"
             }, [_createElementVNode("span", { role: "status" }, _toDisplayString(resultRows.length) + " " + _toDisplayString(resultRows.length===1?'registro':'registros') + " · Página " + _toDisplayString(state.page) + " de " + _toDisplayString(pages), 1), _createElementVNode("div", null, [_createElementVNode("button", {
               type: "button",
@@ -2875,7 +2974,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
   }
 },diary:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createTextVNode: _createTextVNode, Fragment: _Fragment, createElementVNode: _createElementVNode, renderList: _renderList, withModifiers: _withModifiers, normalizeClass: _normalizeClass, vModelSelect: _vModelSelect, withDirectives: _withDirectives, vModelText: _vModelText, vModelCheckbox: _vModelCheckbox, withKeys: _withKeys } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, renderList: _renderList, Fragment: _Fragment, withModifiers: _withModifiers, vModelSelect: _vModelSelect, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelText: _vModelText, vModelCheckbox: _vModelCheckbox, withKeys: _withKeys, normalizeClass: _normalizeClass } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       class: "diary-workspace",
@@ -2899,18 +2998,18 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
       disabled: state.busy,
       class: "portal-fieldset"
     }, [
-      pilot
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 0,
-            class: "diary-context"
-          }, [_createTextVNode(_toDisplayString(props.schoolName), 1), (state.selected)
-            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createTextVNode(" · " + _toDisplayString(state.selected.year_name) + " · " + _toDisplayString(state.selected.class_name) + " · " + _toDisplayString(state.selected.component_name), 1)], 64))
-            : _createCommentVNode("", true)]))
-        : _createCommentVNode("", true),
-      _createElementVNode("section", { class: "panel x-card diary-navigation" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Rotina pedagógica"), _createElementVNode("p", null, "Aulas, frequência e avaliações por turma.")]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-        class: "btn btn-secondary",
+      _createElementVNode("section", { class: "panel x-card diary-navigation" }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", { class: "diary-context" }, [(state.selected && !['dashboard','setup'].includes(state.tab))
+        ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(state.selected.class_name) + " · " + _toDisplayString(state.selected.component_name) + " · " + _toDisplayString(state.selected.year_name), 1))
+        : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(pilot?props.schoolName:'Rotina pedagógica'), 1)), (state.selected && !['dashboard','setup'].includes(state.tab))
+        ? (_openBlock(), _createElementBlock("button", {
+            key: 2,
+            class: "link-button",
+            onClick: chooseAnother
+          }, "Trocar diário", 8, ["onClick"]))
+        : _createCommentVNode("", true)]), _createElementVNode("button", {
+        class: "btn btn-secondary small-button",
         onClick: load
-      }, "Atualizar", 8, ["onClick"])])]), pilot
+      }, "Atualizar", 8, ["onClick"])]), pilot
         ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("nav", {
             class: "diary-links",
             "aria-label": "Áreas do Diário"
@@ -2934,81 +3033,80 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                   "aria-current": state.page===page.id?'page':null
                 }, _toDisplayString(page.label), 9, ["href", "onClick", "aria-current"]))
               }), 128))]))
-            : _createCommentVNode("", true), (state.selected)
-            ? (_openBlock(), _createElementBlock("button", {
-                key: 1,
-                class: "btn btn-secondary",
-                onClick: chooseAnother
-              }, "Trocar diário", 8, ["onClick"]))
             : _createCommentVNode("", true)], 64))
-        : (_openBlock(), _createElementBlock("div", {
+        : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("label", { class: "diary-tab-picker" }, [_createTextVNode("Área do Diário "), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.tab) = $event) }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(tabOptions, ([tab,caption]) => {
+            return (_openBlock(), _createElementBlock("option", {
+              key: tab,
+              value: tab
+            }, _toDisplayString(caption), 9, ["value"]))
+          }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.tab]])]), _createElementVNode("nav", {
+            "aria-label": "Áreas do Diário",
+            class: "diary-main-tabs"
+          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(tabOptions, ([tab,caption]) => {
+            return (_openBlock(), _createElementBlock("button", {
+              key: tab,
+              "aria-pressed": state.tab===tab,
+              onClick: $event => (state.tab=tab)
+            }, _toDisplayString(caption), 9, ["aria-pressed", "onClick"]))
+          }), 128))])], 64))]),
+      (state.selected&&!inYear(state.selected))
+        ? (_openBlock(), _createElementBlock("p", {
+            key: 0,
+            class: "alert warning"
+          }, "O diário de " + _toDisplayString(state.selected.year_name) + " continua aberto para preservar a edição. Salve suas alterações e use Trocar diário para consultar o ano selecionado.", 1))
+        : _createCommentVNode("", true),
+      (!pilot && !props.teacherPortal && state.selected && state.tab==='diaries')
+        ? (_openBlock(), _createElementBlock("nav", {
             key: 1,
-            class: "tabs"
+            class: "diary-subtabs",
+            "aria-label": "Trabalho com a turma"
           }, [
             _createElementVNode("button", {
-              class: _normalizeClass({active:state.tab==='dashboard'}),
-              onClick: $event => (state.tab='dashboard')
-            }, "Pendências", 10, ["onClick"]),
+              "aria-pressed": state.lessonSection==='diaries',
+              onClick: $event => (state.lessonSection='diaries')
+            }, "Aulas e chamada", 8, ["aria-pressed", "onClick"]),
             _createElementVNode("button", {
-              class: _normalizeClass({active:state.tab==='diaries'}),
-              onClick: $event => (state.tab='diaries')
-            }, "Diários", 10, ["onClick"]),
-            _createElementVNode("button", {
-              class: _normalizeClass({active:state.tab==='planning'}),
-              onClick: $event => (state.tab='planning')
-            }, "Planejamento", 10, ["onClick"]),
-            _createElementVNode("button", {
-              class: _normalizeClass({active:state.tab==='assessments'}),
-              onClick: $event => (state.tab='assessments')
-            }, "Avaliações", 10, ["onClick"]),
-            _createElementVNode("button", {
-              class: _normalizeClass({active:state.tab==='opinions'}),
-              onClick: $event => (state.tab='opinions')
-            }, "Pareceres", 10, ["onClick"]),
-            _createElementVNode("button", {
-              class: _normalizeClass({active:state.tab==='records'}),
-              onClick: $event => (state.tab='records')
-            }, "Registros pedagógicos", 10, ["onClick"]),
-            _createElementVNode("button", {
-              class: _normalizeClass({active:state.tab==='occurrences'}),
-              onClick: $event => (state.tab='occurrences')
-            }, "Ocorrências", 10, ["onClick"]),
-            (!props.teacherPortal || props.allowMaterials!==false)
+              "aria-pressed": state.lessonSection==='attendance',
+              onClick: $event => (state.lessonSection='attendance')
+            }, "Frequência", 8, ["aria-pressed", "onClick"]),
+            (can('diary.reports'))
               ? (_openBlock(), _createElementBlock("button", {
                   key: 0,
-                  class: _normalizeClass({active:state.tab==='materials'}),
-                  onClick: $event => (state.tab='materials')
-                }, "Materiais da turma", 10, ["onClick"]))
+                  "aria-pressed": state.lessonSection==='reports',
+                  onClick: $event => (state.lessonSection='reports')
+                }, "Relatórios", 8, ["aria-pressed", "onClick"]))
               : _createCommentVNode("", true),
-            (props.teacherPortal && can('diary.reports'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 1,
-                  class: _normalizeClass({active:state.tab==='bulletins'}),
-                  onClick: $event => (state.tab='bulletins')
-                }, "Boletins da turma", 10, ["onClick"]))
-              : _createCommentVNode("", true),
-            (can('communications.send'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 2,
-                  class: _normalizeClass({active:state.tab==='communications'}),
-                  onClick: $event => (state.tab='communications')
-                }, "Comunicações", 10, ["onClick"]))
-              : _createCommentVNode("", true),
-            (can('diary.configure'))
-              ? (_openBlock(), _createElementBlock("button", {
-                  key: 3,
-                  class: _normalizeClass({active:state.tab==='setup'}),
-                  onClick: $event => (state.tab='setup')
-                }, "Configuração", 10, ["onClick"]))
-              : _createCommentVNode("", true)
-          ]))]),
-      (props.teacherPortal && state.tab==='bulletins' && can('diary.reports'))
+            _createElementVNode("button", {
+              "aria-pressed": state.lessonSection==='review',
+              onClick: $event => (state.lessonSection='review')
+            }, "Revisão e fechamento", 8, ["aria-pressed", "onClick"])
+          ]))
+        : _createCommentVNode("", true),
+      (!pilot && !props.teacherPortal && state.selected && state.tab==='assessments')
+        ? (_openBlock(), _createElementBlock("nav", {
+            key: 2,
+            class: "diary-subtabs",
+            "aria-label": "Etapas da avaliação"
+          }, [_createElementVNode("button", {
+            "aria-pressed": state.assessmentSection==='assessments',
+            onClick: $event => (state.assessmentSection='assessments')
+          }, "Avaliações e notas", 8, ["aria-pressed", "onClick"]), _createElementVNode("button", {
+            "aria-pressed": state.assessmentSection==='results',
+            onClick: $event => (state.assessmentSection='results')
+          }, "Resultados do período", 8, ["aria-pressed", "onClick"]), (can('diary.configure'))
+            ? (_openBlock(), _createElementBlock("button", {
+                key: 0,
+                "aria-pressed": state.assessmentSection==='rules',
+                onClick: $event => (state.assessmentSection='rules')
+              }, "Regra de avaliação", 8, ["aria-pressed", "onClick"]))
+            : _createCommentVNode("", true)]))
+        : _createCommentVNode("", true),
+      (state.selected && props.teacherPortal && state.tab==='bulletins' && can('diary.reports'))
         ? (_openBlock(), _createElementBlock("section", {
-            key: 1,
+            key: 3,
             class: "panel x-card"
-          }, [_createElementVNode("h2", null, "Boletim do componente"), (!state.selected)
-            ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Selecione uma turma e um componente no menu Boletins da turma."))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("p", null, _toDisplayString(state.selected.class_name) + " · " + _toDisplayString(state.selected.component_name) + " · " + _toDisplayString(state.selected.year_name), 1), _createElementVNode("label", { class: "field" }, [_createTextVNode("Aluno do diário"), _withDirectives(_createElementVNode("select", {
+          }, [_createElementVNode("h2", null, "Boletim do componente"), (state.selected)
+            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", null, _toDisplayString(state.selected.class_name) + " · " + _toDisplayString(state.selected.component_name) + " · " + _toDisplayString(state.selected.year_name), 1), _createElementVNode("label", { class: "field" }, [_createTextVNode("Aluno do diário"), _withDirectives(_createElementVNode("select", {
                 "onUpdate:modelValue": $event => ((state.bulletinEnrollment) = $event),
                 onChange: $event => (readBulletin())
               }, [_createElementVNode("option", { value: "" }, "Selecione o aluno"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.selected.roster, (r) => {
@@ -3056,15 +3154,15 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         }, "Baixar boletim do componente em PDF", 8, ["onClick"]))
                       : _createCommentVNode("", true)
                   ], 64))
-                : _createCommentVNode("", true)], 64))]))
+                : _createCommentVNode("", true)], 64))
+            : _createCommentVNode("", true)]))
         : _createCommentVNode("", true),
-      (state.tab==='materials' && (!props.teacherPortal || props.allowMaterials!==false))
+      (state.selected && state.tab==='materials' && (!props.teacherPortal || props.allowMaterials!==false))
         ? (_openBlock(), _createElementBlock("section", {
-            key: 2,
+            key: 4,
             class: "panel x-card"
-          }, [_createElementVNode("h2", null, "Materiais da turma"), (!state.selected)
-            ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Abra o diário da turma em Diários para publicar ou imprimir."))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+          }, [_createElementVNode("h2", null, "Materiais da turma"), (state.selected)
+            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                 _createElementVNode("h3", null, _toDisplayString(state.selected.class_name) + " · " + _toDisplayString(state.selected.component_name), 1),
                 (can('diary.write') && state.selected.status==='open')
                   ? (_openBlock(), _createElementBlock("form", {
@@ -3109,116 +3207,144 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                     onClick: $event => (printMaterial(item.id))
                   }, "Baixar para imprimir", 8, ["onClick"])]))
                 }), 128))
-              ], 64))]))
+              ], 64))
+            : _createCommentVNode("", true)]))
         : _createCommentVNode("", true),
-      _createElementVNode("details", { class: "panel x-card diary-help" }, [_createElementVNode("summary", null, "Como usar o Diário"), _createElementVNode("ol", null, [
-        _createElementVNode("li", null, [_createTextVNode("Em "), _createElementVNode("strong", null, "Configuração"), _createTextVNode(", cadastre períodos e componentes e abra o diário da turma.")]),
-        _createElementVNode("li", null, "Selecione o diário, registre a aula e abra a chamada."),
-        _createElementVNode("li", null, [_createTextVNode("Em "), _createElementVNode("strong", null, "Avaliações"), _createTextVNode(", lance os resultados. A coordenação define a regra e consolida o período.")]),
-        _createElementVNode("li", null, "Preencha os demais registros e envie o diário para revisão antes do fechamento."),
-        _createElementVNode("li", null, "As comunicações ficam disponíveis no portal para responsáveis com acesso autorizado.")
-      ]), _createElementVNode("p", { class: "muted" }, [_createTextVNode("Alunos da chamada precisam estar matriculados na turma. "), (!props.teacherPortal)
-        ? (_openBlock(), _createElementBlock("a", {
-            key: 0,
-            href: "#/help"
-          }, "Consultar o guia de uso"))
-        : (_openBlock(), _createElementBlock("span", { key: 1 }, "Em caso de divergência na lista, procure a Secretaria."))])]),
       (state.tab==='setup' && can('diary.configure'))
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
-            _createElementVNode("div", { class: "x-grid" }, [(show('setup'))
-              ? (_openBlock(), _createElementBlock("section", {
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [
+            (!pilot)
+              ? (_openBlock(), _createElementBlock("nav", {
                   key: 0,
-                  class: "panel x-card"
+                  class: "diary-subtabs",
+                  "aria-label": "Configuração do Diário"
                 }, [
-                  _createElementVNode("h2", null, "Períodos letivos"),
-                  (!state.academicYears.length)
-                    ? (_openBlock(), _createElementBlock("p", {
-                        key: 0,
-                        class: "alert info"
-                      }, [_createTextVNode("Cadastre um ano letivo em "), _createElementVNode("a", { href: "#/academic" }, "Estrutura acadêmica"), _createTextVNode(" antes de criar períodos para o Diário.")]))
-                    : _createCommentVNode("", true),
-                  _createElementVNode("form", {
-                    class: "x-form",
-                    onSubmit: _withModifiers($event => (save(createPeriod)), ["prevent"])
-                  }, [
-                    _createElementVNode("label", null, [_createTextVNode("Ano letivo"), _withDirectives(_createElementVNode("select", {
-                      "onUpdate:modelValue": $event => ((state.periodForm.academic_year_id) = $event),
-                      onChange: $event => (state.periodForm.class_group_id=''),
-                      required: ""
-                    }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.academicYears, (year) => {
-                      return (_openBlock(), _createElementBlock("option", {
-                        key: year.id,
-                        value: year.id
-                      }, _toDisplayString(year.name) + " · " + _toDisplayString(date(year.starts_on)) + " a " + _toDisplayString(date(year.ends_on)), 9, ["value"]))
-                    }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.periodForm.academic_year_id]])]),
-                    _createElementVNode("label", null, [_createTextVNode("Calendário da turma"), _withDirectives(_createElementVNode("select", {
-                      "onUpdate:modelValue": $event => ((state.periodForm.class_group_id) = $event),
-                      onChange: loadCalendar
-                    }, [_createElementVNode("option", { value: "" }, "Padrão do ano letivo"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.groups.filter(g=>g.academic_year_id===state.periodForm.academic_year_id), (g) => {
-                      return (_openBlock(), _createElementBlock("option", {
-                        value: g.id,
-                        key: g.id
-                      }, _toDisplayString(g.name), 9, ["value"]))
-                    }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.periodForm.class_group_id]])]),
-                    _createElementVNode("label", null, [_createTextVNode("Nome"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((state.periodForm.name) = $event),
-                      required: "",
-                      maxlength: "80",
-                      placeholder: "Ex.: 1º bimestre"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.periodForm.name]])]),
-                    _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
-                      type: "date",
-                      "onUpdate:modelValue": $event => ((state.periodForm.starts_on) = $event),
-                      required: ""
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.periodForm.starts_on]])]), _createElementVNode("label", null, [_createTextVNode("Fim"), _withDirectives(_createElementVNode("input", {
-                      type: "date",
-                      "onUpdate:modelValue": $event => ((state.periodForm.ends_on) = $event),
-                      required: ""
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.periodForm.ends_on]])])]),
-                    _createElementVNode("label", null, [_createTextVNode("Ordem"), _withDirectives(_createElementVNode("input", {
-                      type: "number",
-                      min: "1",
-                      max: "30",
-                      "onUpdate:modelValue": $event => ((state.periodForm.order_index) = $event)
-                    }, null, 8, ["onUpdate:modelValue"]), [[
-                      _vModelText,
-                      state.periodForm.order_index,
-                      void 0,
-                      { number: true }
-                    ]])]),
-                    _createElementVNode("button", {
-                      class: "btn btn-primary",
-                      disabled: !state.academicYears.length
-                    }, "Criar período", 8, ["disabled"])
-                  ], 40, ["onSubmit"]),
-                  (state.periodForm.class_group_id)
-                    ? (_openBlock(), _createElementBlock("fieldset", { key: 1 }, [_createElementVNode("legend", null, "Períodos desta turma"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.periods.filter(p=>p.academic_year_id===state.periodForm.academic_year_id), (p) => {
-                        return (_openBlock(), _createElementBlock("label", { key: p.id }, [_withDirectives(_createElementVNode("input", {
-                          type: "checkbox",
-                          value: p.id,
-                          "onUpdate:modelValue": $event => ((state.calendarIds) = $event)
-                        }, null, 8, ["value", "onUpdate:modelValue"]), [[_vModelCheckbox, state.calendarIds]]), _createTextVNode(_toDisplayString(p.name), 1)]))
-                      }), 128)), _createElementVNode("button", {
-                        class: "btn btn-secondary",
-                        disabled: !state.calendarIds.length || state.busy,
-                        onClick: saveCalendar
-                      }, "Aplicar calendário à turma", 8, ["disabled", "onClick"])]))
-                    : _createCommentVNode("", true),
-                  _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.periods, (p) => {
-                    return (_openBlock(), _createElementBlock("div", {
-                      key: p.id,
-                      class: "x-record"
-                    }, [_createElementVNode("strong", null, _toDisplayString(p.name), 1), _createElementVNode("span", null, _toDisplayString(date(p.starts_on)) + " a " + _toDisplayString(date(p.ends_on)), 1)]))
-                  }), 128))])
+                  _createElementVNode("button", {
+                    "aria-pressed": state.setupSection==='new-diary',
+                    onClick: $event => (state.setupSection='new-diary')
+                  }, "Turmas e professores", 8, ["aria-pressed", "onClick"]),
+                  _createElementVNode("button", {
+                    "aria-pressed": state.setupSection==='setup',
+                    onClick: $event => (state.setupSection='setup'),
+                    "aria-label": "Períodos letivos"
+                  }, [_createTextVNode("Períodos letivos"), selectedYear
+                    ? (_openBlock(), _createElementBlock("span", { key: 0 }, " · " + _toDisplayString(selectedYear.name), 1))
+                    : _createCommentVNode("", true)], 8, ["aria-pressed", "onClick"]),
+                  _createElementVNode("button", {
+                    "aria-pressed": state.setupSection==='components',
+                    onClick: $event => (state.setupSection='components')
+                  }, "Componentes", 8, ["aria-pressed", "onClick"]),
+                  _createElementVNode("button", {
+                    "aria-pressed": state.setupSection==='fields',
+                    onClick: $event => (state.setupSection='fields')
+                  }, "Campos de aula e planejamento", 8, ["aria-pressed", "onClick"])
                 ]))
-              : _createCommentVNode("", true), (show('components'))
+              : _createCommentVNode("", true),
+            (show('setup'))
               ? (_openBlock(), _createElementBlock("section", {
                   key: 1,
+                  class: "panel x-card"
+                }, [_createElementVNode("h2", null, "Períodos letivos"), (!state.academicYears.length)
+                  ? (_openBlock(), _createElementBlock("p", {
+                      key: 0,
+                      class: "alert info"
+                    }, [_createTextVNode("Cadastre um ano letivo em "), _createElementVNode("a", { href: "#/academic" }, "Estrutura acadêmica"), _createTextVNode(" antes de criar períodos para o Diário.")]))
+                  : _createCommentVNode("", true), _createElementVNode("div", { class: "diary-columns" }, [_createElementVNode("form", {
+                  class: "x-form diary-compact-form",
+                  onSubmit: _withModifiers($event => (save(createPeriod)), ["prevent"])
+                }, [
+                  _createElementVNode("label", { "data-workspace-filter": "" }, [_createTextVNode("Ano letivo"), _withDirectives(_createElementVNode("select", {
+                    "onUpdate:modelValue": $event => ((state.periodForm.academic_year_id) = $event),
+                    onChange: $event => {state.periodForm.class_group_id='';state.calendarIds=[]},
+                    required: ""
+                  }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.academicYears, (year) => {
+                    return (_openBlock(), _createElementBlock("option", {
+                      key: year.id,
+                      value: year.id
+                    }, _toDisplayString(year.name) + " · " + _toDisplayString(date(year.starts_on)) + " a " + _toDisplayString(date(year.ends_on)), 9, ["value"]))
+                  }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.periodForm.academic_year_id]])]),
+                  _createElementVNode("label", { "data-workspace-filter": "" }, [_createTextVNode("Calendário da turma"), _withDirectives(_createElementVNode("select", {
+                    "onUpdate:modelValue": $event => ((state.periodForm.class_group_id) = $event),
+                    onChange: loadCalendar
+                  }, [_createElementVNode("option", { value: "" }, "Padrão do ano letivo"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.groups.filter(g=>g.academic_year_id===state.periodForm.academic_year_id), (g) => {
+                    return (_openBlock(), _createElementBlock("option", {
+                      value: g.id,
+                      key: g.id
+                    }, _toDisplayString(g.name), 9, ["value"]))
+                  }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.periodForm.class_group_id]])]),
+                  _createElementVNode("label", null, [_createTextVNode("Nome"), _withDirectives(_createElementVNode("input", {
+                    "onUpdate:modelValue": $event => ((state.periodForm.name) = $event),
+                    required: "",
+                    maxlength: "80",
+                    placeholder: "Ex.: 1º bimestre"
+                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.periodForm.name]])]),
+                  _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
+                    type: "date",
+                    "onUpdate:modelValue": $event => ((state.periodForm.starts_on) = $event),
+                    min: selectedYear?.starts_on,
+                    max: selectedYear?.ends_on,
+                    required: ""
+                  }, null, 8, ["onUpdate:modelValue", "min", "max"]), [[_vModelText, state.periodForm.starts_on]])]), _createElementVNode("label", null, [_createTextVNode("Fim"), _withDirectives(_createElementVNode("input", {
+                    type: "date",
+                    "onUpdate:modelValue": $event => ((state.periodForm.ends_on) = $event),
+                    min: state.periodForm.starts_on||selectedYear?.starts_on,
+                    max: selectedYear?.ends_on,
+                    required: ""
+                  }, null, 8, ["onUpdate:modelValue", "min", "max"]), [[_vModelText, state.periodForm.ends_on]])])]),
+                  _createElementVNode("label", null, [_createTextVNode("Ordem"), _withDirectives(_createElementVNode("input", {
+                    type: "number",
+                    min: "1",
+                    max: "30",
+                    "onUpdate:modelValue": $event => ((state.periodForm.order_index) = $event)
+                  }, null, 8, ["onUpdate:modelValue"]), [[
+                    _vModelText,
+                    state.periodForm.order_index,
+                    void 0,
+                    { number: true }
+                  ]])]),
+                  _createElementVNode("button", {
+                    class: "btn btn-primary",
+                    disabled: !state.academicYears.length
+                  }, "Criar período", 8, ["disabled"])
+                ], 40, ["onSubmit"]), _createElementVNode("div", null, [_createElementVNode("h3", null, "Calendário de " + _toDisplayString(selectedYear?.name||'períodos'), 1), (state.periodForm.class_group_id)
+                  ? (_openBlock(), _createElementBlock("fieldset", {
+                      key: 0,
+                      class: "diary-checks"
+                    }, [_createElementVNode("legend", null, "Períodos desta turma"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(yearPeriods, (p) => {
+                      return (_openBlock(), _createElementBlock("label", {
+                        class: "x-check",
+                        key: p.id
+                      }, [_withDirectives(_createElementVNode("input", {
+                        type: "checkbox",
+                        value: p.id,
+                        "onUpdate:modelValue": $event => ((state.calendarIds) = $event)
+                      }, null, 8, ["value", "onUpdate:modelValue"]), [[_vModelCheckbox, state.calendarIds]]), _createTextVNode(_toDisplayString(p.name) + " · " + _toDisplayString(date(p.starts_on)) + " a " + _toDisplayString(date(p.ends_on)), 1)]))
+                    }), 128)), _createElementVNode("button", {
+                      class: "btn btn-secondary",
+                      disabled: !state.calendarIds.length || state.busy,
+                      onClick: saveCalendar
+                    }, "Aplicar calendário à turma", 8, ["disabled", "onClick"])]))
+                  : (_openBlock(), _createElementBlock("div", {
+                      key: 1,
+                      class: "x-list"
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(yearPeriods, (p) => {
+                      return (_openBlock(), _createElementBlock("div", {
+                        key: p.id,
+                        class: "x-record"
+                      }, [_createElementVNode("strong", null, [_createTextVNode(_toDisplayString(p.name), 1), (p.class_calendar_only)
+                        ? (_openBlock(), _createElementBlock("small", { key: 0 }, " · Específico de turma"))
+                        : _createCommentVNode("", true)]), _createElementVNode("span", null, _toDisplayString(date(p.starts_on)) + " a " + _toDisplayString(date(p.ends_on)), 1)]))
+                    }), 128))])), (!yearPeriods.length)
+                  ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Nenhum período cadastrado neste ano."))
+                  : _createCommentVNode("", true)])])]))
+              : _createCommentVNode("", true),
+            (show('components'))
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 2,
                   class: "panel x-card"
                 }, [_createElementVNode("h2", {
                   id: "diary-component-heading",
                   tabindex: "-1"
-                }, "Componentes curriculares"), _createElementVNode("form", {
+                }, "Componentes curriculares"), _createElementVNode("div", { class: "diary-columns" }, [_createElementVNode("form", {
                   class: "x-form",
                   onSubmit: _withModifiers($event => (save(createComponent)), ["prevent"])
                 }, [
@@ -3247,10 +3373,16 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         key: 0,
                         type: "button",
                         class: "btn btn-secondary",
-                        onClick: resetComponent
+                        onClick: $event => {resetComponent();discardDraft()}
                       }, "Cancelar edição", 8, ["onClick"]))
                     : _createCommentVNode("", true)])
-                ], 40, ["onSubmit"]), _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.components, (c) => {
+                ], 40, ["onSubmit"]), _createElementVNode("div", null, [_createElementVNode("label", { "data-workspace-filter": "" }, [_createTextVNode("Pesquisar componente"), _withDirectives(_createElementVNode("input", {
+                  type: "search",
+                  placeholder: "Nome ou código",
+                  "onUpdate:modelValue": $event => ((state.componentQuery) = $event)
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.componentQuery]])]), (!matchingComponents.length)
+                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhum componente encontrado."))
+                  : _createCommentVNode("", true), _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(matchingComponents, (c) => {
                   return (_openBlock(), _createElementBlock("div", {
                     key: c.id,
                     class: "x-record"
@@ -3268,88 +3400,82 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         onClick: $event => (removeComponent(c))
                       }, "Retirar", 8, ["aria-label", "onClick"])]))
                     : _createCommentVNode("", true)]))
-                }), 128))])]))
-              : _createCommentVNode("", true)]),
-            (show('components'))
+                }), 128))])])])]))
+              : _createCommentVNode("", true),
+            (pilot ? show('components') : show('fields'))
               ? (_openBlock(), _createElementBlock("section", {
-                  key: 0,
-                  class: "panel x-card"
-                }, [
-                  _createElementVNode("h2", null, "Composição de aulas e planejamentos"),
-                  _createElementVNode("p", null, "Edite os nomes e a ordem dos campos usados pelos professores desta escola. Retirar um campo preserva os valores já registrados."),
-                  _createElementVNode("form", {
-                    class: "x-form",
-                    onSubmit: _withModifiers(addField, ["prevent"])
-                  }, [_createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Ficha"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.newFieldScope) = $event) }, [_createElementVNode("option", { value: "lesson" }, "Aula"), _createElementVNode("option", { value: "plan" }, "Planejamento")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.newFieldScope]])]), _createElementVNode("label", null, [_createTextVNode("Nome do novo campo"), _withDirectives(_createElementVNode("input", {
-                    "onUpdate:modelValue": $event => ((state.newFieldLabel) = $event),
+                  key: 3,
+                  class: "panel x-card diary-fields"
+                }, [_createElementVNode("h2", null, "Composição de aulas e planejamentos"), _createElementVNode("p", null, "Edite os nomes e a ordem dos campos usados pelos professores desta escola. Retirar um campo preserva os valores já registrados."), _createElementVNode("div", { class: "diary-columns diary-field-columns" }, [_createElementVNode("div", null, [_createElementVNode("form", {
+                  class: "x-form",
+                  onSubmit: _withModifiers(addField, ["prevent"])
+                }, [_createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Ficha"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.newFieldScope) = $event) }, [_createElementVNode("option", { value: "lesson" }, "Aula"), _createElementVNode("option", { value: "plan" }, "Planejamento")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.newFieldScope]])]), _createElementVNode("label", null, [_createTextVNode("Nome do novo campo"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((state.newFieldLabel) = $event),
+                  required: "",
+                  minlength: "2",
+                  maxlength: "100"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.newFieldLabel]])])]), _createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  disabled: state.configFields.length>=40
+                }, "Adicionar campo", 8, ["disabled"])], 40, ["onSubmit"]), (restorableFields.length)
+                  ? (_openBlock(), _createElementBlock("form", {
+                      key: 0,
+                      class: "x-form",
+                      onSubmit: _withModifiers(restoreField, ["prevent"])
+                    }, [_createElementVNode("label", null, [_createTextVNode("Restaurar campo padrão"), _withDirectives(_createElementVNode("select", {
+                      "onUpdate:modelValue": $event => ((state.restoreFieldId) = $event),
+                      required: ""
+                    }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(restorableFields, (id) => {
+                      return (_openBlock(), _createElementBlock("option", {
+                        key: id,
+                        value: id
+                      }, _toDisplayString(id.startsWith('standard-plan-')?'Planejamento':'Aula') + " · " + _toDisplayString(state.fields.standard_labels[id]), 9, ["value"]))
+                    }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.restoreFieldId]])]), _createElementVNode("button", { class: "btn btn-secondary" }, "Restaurar campo")], 40, ["onSubmit"]))
+                  : _createCommentVNode("", true)]), _createElementVNode("form", {
+                  class: "x-form",
+                  onSubmit: _withModifiers($event => (save(saveFields)), ["prevent"])
+                }, [_createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                  class: "btn btn-primary",
+                  disabled: !compositionDirty
+                }, "Salvar composição", 8, ["disabled"]), compositionDirty
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      type: "button",
+                      class: "btn btn-secondary",
+                      onClick: $event => {setComposition(state.fields);discardDraft()}
+                    }, "Descartar alterações na composição", 8, ["onClick"]))
+                  : _createCommentVNode("", true)]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.configFields, (field, index) => {
+                  return (_openBlock(), _createElementBlock("div", {
+                    key: field.id,
+                    class: "x-record"
+                  }, [_createElementVNode("label", null, [_createTextVNode(_toDisplayString(field.scope==='lesson'?'Aula':'Planejamento') + " · campo " + _toDisplayString(index+1), 1), _withDirectives(_createElementVNode("input", {
+                    "onUpdate:modelValue": $event => ((field.label) = $event),
                     required: "",
                     minlength: "2",
                     maxlength: "100"
-                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.newFieldLabel]])])]), _createElementVNode("button", {
+                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, field.label]])]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                    type: "button",
                     class: "btn btn-secondary",
-                    disabled: state.configFields.length>=40
-                  }, "Adicionar campo", 8, ["disabled"])], 40, ["onSubmit"]),
-                  (restorableFields.length)
-                    ? (_openBlock(), _createElementBlock("form", {
-                        key: 0,
-                        class: "x-form",
-                        onSubmit: _withModifiers(restoreField, ["prevent"])
-                      }, [_createElementVNode("label", null, [_createTextVNode("Restaurar campo padrão"), _withDirectives(_createElementVNode("select", {
-                        "onUpdate:modelValue": $event => ((state.restoreFieldId) = $event),
-                        required: ""
-                      }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(restorableFields, (id) => {
-                        return (_openBlock(), _createElementBlock("option", {
-                          key: id,
-                          value: id
-                        }, _toDisplayString(id.startsWith('standard-plan-')?'Planejamento':'Aula') + " · " + _toDisplayString(state.fields.standard_labels[id]), 9, ["value"]))
-                      }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.restoreFieldId]])]), _createElementVNode("button", { class: "btn btn-secondary" }, "Restaurar campo")], 40, ["onSubmit"]))
-                    : _createCommentVNode("", true),
-                  _createElementVNode("form", {
-                    class: "x-form",
-                    onSubmit: _withModifiers($event => (save(saveFields)), ["prevent"])
-                  }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.configFields, (field, index) => {
-                    return (_openBlock(), _createElementBlock("div", {
-                      key: field.id,
-                      class: "x-record"
-                    }, [_createElementVNode("label", null, [_createTextVNode(_toDisplayString(field.scope==='lesson'?'Aula':'Planejamento') + " · campo " + _toDisplayString(index+1), 1), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((field.label) = $event),
-                      required: "",
-                      minlength: "2",
-                      maxlength: "100"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, field.label]])]), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: $event => (moveField(index,-1)),
-                      disabled: index===0,
-                      "aria-label": 'Mover '+field.label+' para cima'
-                    }, "Subir", 8, ["onClick", "disabled", "aria-label"]), _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: $event => (moveField(index,1)),
-                      disabled: index===state.configFields.length-1,
-                      "aria-label": 'Mover '+field.label+' para baixo'
-                    }, "Descer", 8, ["onClick", "disabled", "aria-label"]), _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-secondary",
-                      onClick: $event => (state.configFields.splice(index,1)),
-                      "aria-label": 'Retirar campo '+field.label
-                    }, "Retirar campo", 8, ["onClick", "aria-label"])])]))
-                  }), 128)), _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                    class: "btn btn-primary",
-                    disabled: !compositionDirty
-                  }, "Salvar composição", 8, ["disabled"]), compositionDirty
-                    ? (_openBlock(), _createElementBlock("button", {
-                        key: 0,
-                        type: "button",
-                        class: "btn btn-secondary",
-                        onClick: $event => (setComposition(state.fields))
-                      }, "Descartar alterações na composição", 8, ["onClick"]))
-                    : _createCommentVNode("", true)])], 40, ["onSubmit"])
-                ]))
+                    onClick: $event => (moveField(index,-1)),
+                    disabled: index===0,
+                    "aria-label": 'Mover '+field.label+' para cima'
+                  }, "Subir", 8, ["onClick", "disabled", "aria-label"]), _createElementVNode("button", {
+                    type: "button",
+                    class: "btn btn-secondary",
+                    onClick: $event => (moveField(index,1)),
+                    disabled: index===state.configFields.length-1,
+                    "aria-label": 'Mover '+field.label+' para baixo'
+                  }, "Descer", 8, ["onClick", "disabled", "aria-label"]), _createElementVNode("button", {
+                    type: "button",
+                    class: "btn btn-secondary",
+                    onClick: $event => (state.configFields.splice(index,1)),
+                    "aria-label": 'Retirar campo '+field.label
+                  }, "Retirar campo", 8, ["onClick", "aria-label"])])]))
+                }), 128))], 40, ["onSubmit"])])]))
               : _createCommentVNode("", true),
             (pilot && props.catalogEnabled && state.page==='catalog')
               ? (_openBlock(), _createElementBlock("section", {
-                  key: 1,
+                  key: 4,
                   class: "panel x-card"
                 }, [
                   _createElementVNode("h2", null, "Catálogo e vigência"),
@@ -3441,12 +3567,12 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
               : _createCommentVNode("", true),
             (show('new-diary'))
               ? (_openBlock(), _createElementBlock("section", {
-                  key: 2,
+                  key: 5,
                   class: "panel x-card"
                 }, [_createElementVNode("h2", {
                   id: "diary-assignment-heading",
                   tabindex: "-1"
-                }, "Abrir diário ou vincular professor"), _createElementVNode("form", {
+                }, "Abrir diário ou vincular professor"), _createElementVNode("p", null, "Selecione a turma e o componente para abrir um diário ou atualizar a atribuição docente."), _createElementVNode("form", {
                   class: "x-form",
                   onSubmit: _withModifiers($event => (save(createDiary)), ["prevent"])
                 }, [
@@ -3454,11 +3580,11 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                     "onUpdate:modelValue": $event => ((state.diaryForm.class_group_id) = $event),
                     onChange: syncDiaryAssignment,
                     required: ""
-                  }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.groups, (g) => {
+                  }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(groupsForYear, (g) => {
                     return (_openBlock(), _createElementBlock("option", {
                       key: g.id,
                       value: g.id
-                    }, _toDisplayString(g.name), 9, ["value"]))
+                    }, _toDisplayString(g.name) + " · " + _toDisplayString(state.academicYears.find(y=>y.id===g.academic_year_id)?.name), 9, ["value"]))
                   }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.diaryForm.class_group_id]])]), _createElementVNode("label", null, [_createTextVNode("Componente"), _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": $event => ((state.diaryForm.component_id) = $event),
                     onChange: syncDiaryAssignment,
@@ -3485,7 +3611,10 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                     }, _toDisplayString(a.teacher_name) + " · " + _toDisplayString(a.subject_name||'Turma'), 9, ["value"]))
                   }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, state.diaryForm.teacher_assignment_id]])])]),
                   (can('staff.assignments.write') && can('people.read') && state.diaryForm.class_group_id && state.diaryForm.component_id && (!existingDiary || existingDiary.status==='open'))
-                    ? (_openBlock(), _createElementBlock("fieldset", { key: 0 }, [
+                    ? (_openBlock(), _createElementBlock("fieldset", {
+                        key: 0,
+                        class: "diary-assign"
+                      }, [
                         _createElementVNode("legend", null, "Vincular professor do cadastro"),
                         _createElementVNode("label", null, [_createTextVNode("Buscar professor por nome ou registro"), _withDirectives(_createElementVNode("input", {
                           type: "search",
@@ -3518,11 +3647,11 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                             : _createCommentVNode("", true)
                       ]))
                     : _createCommentVNode("", true),
-                  (!state.groups.length || !state.components.length)
+                  (!groupsForYear.length || !state.components.some(c=>c.active))
                     ? (_openBlock(), _createElementBlock("p", {
                         key: 1,
                         class: "alert info"
-                      }, [_createTextVNode("Antes de abrir o diário, cadastre uma turma em "), _createElementVNode("a", { href: "#/academic" }, "Estrutura acadêmica"), _createTextVNode(" e crie o componente curricular nesta aba.")]))
+                      }, [_createTextVNode("Antes de abrir o diário, cadastre uma turma em "), _createElementVNode("a", { href: "#/academic" }, "Estrutura acadêmica"), _createTextVNode(" e cadastre a disciplina em Componentes.")]))
                     : _createCommentVNode("", true),
                   existingDiary
                     ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Diário " + _toDisplayString(label(existingDiary.status)) + " · " + _toDisplayString(existingDiary.teacher_name||'Professor não definido') + ".", 1))
@@ -3533,7 +3662,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                       }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.diaryForm.notes]])])),
                   _createElementVNode("button", {
                     class: "btn btn-primary",
-                    disabled: !state.groups.length || !state.components.length || (existingDiary && (existingDiary.status!=='open' || !can('staff.assignments.write') || (!state.teacherPersonId && state.diaryForm.teacher_assignment_id===(existingDiary.teacher_assignment_id||''))))
+                    disabled: !groupsForYear.length || !state.components.some(c=>c.active) || (existingDiary && (existingDiary.status!=='open' || !can('staff.assignments.write') || (!state.teacherPersonId && state.diaryForm.teacher_assignment_id===(existingDiary.teacher_assignment_id||''))))
                   }, _toDisplayString(existingDiary?'Salvar vínculo docente':'Abrir diário'), 9, ["disabled"])
                 ], 40, ["onSubmit"])]))
               : _createCommentVNode("", true)
@@ -3541,18 +3670,15 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (state.tab==='dashboard')
         ? (_openBlock(), _createElementBlock("section", {
-            key: 4,
+            key: 6,
             class: "panel x-card"
-          }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Pendências do Diário"), _createElementVNode("p", null, "Chamadas, resultados, consolidações e revisão de ocorrências.")]), _createElementVNode("button", {
-            class: "btn btn-secondary",
-            onClick: load
-          }, "Atualizar", 8, ["onClick"])]), _createElementVNode("div", { class: "stats-grid" }, [
-            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Diários"), _createElementVNode("strong", null, _toDisplayString(state.dashboard.totals.diaries||0), 1)]),
-            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Chamadas"), _createElementVNode("strong", null, _toDisplayString(state.dashboard.totals.lessons_without_complete_attendance||0), 1)]),
-            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Resultados"), _createElementVNode("strong", null, _toDisplayString(state.dashboard.totals.assessment_results_pending||0), 1)]),
-            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Consolidações"), _createElementVNode("strong", null, _toDisplayString(state.dashboard.totals.consolidation_results_pending||0), 1)]),
-            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Ocorrências a revisar"), _createElementVNode("strong", null, _toDisplayString(state.dashboard.totals.occurrences_pending_review||0), 1)])
-          ]), _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.dashboard.items, (d) => {
+          }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Pendências do Diário"), _createElementVNode("p", null, "Chamadas, resultados, consolidações e revisão de ocorrências.")])]), _createElementVNode("div", { class: "stats-grid" }, [
+            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Diários"), _createElementVNode("strong", null, _toDisplayString(dashboard.totals.diaries||0), 1)]),
+            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Chamadas"), _createElementVNode("strong", null, _toDisplayString(dashboard.totals.lessons_without_complete_attendance||0), 1)]),
+            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Resultados"), _createElementVNode("strong", null, _toDisplayString(dashboard.totals.assessment_results_pending||0), 1)]),
+            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Consolidações"), _createElementVNode("strong", null, _toDisplayString(dashboard.totals.consolidation_results_pending||0), 1)]),
+            _createElementVNode("div", { class: "stat-card" }, [_createElementVNode("span", null, "Ocorrências a revisar"), _createElementVNode("strong", null, _toDisplayString(dashboard.totals.occurrences_pending_review||0), 1)])
+          ]), _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(dashboard.items, (d) => {
             return (_openBlock(), _createElementBlock("button", {
               key: d.id,
               class: "x-record",
@@ -3560,9 +3686,9 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
             }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(d.class_name) + " · " + _toDisplayString(d.component_name), 1), _createElementVNode("span", null, _toDisplayString(d.year_name) + " · " + _toDisplayString(label(d.status)), 1)]), _createElementVNode("span", null, "Chamada: " + _toDisplayString(d.pending.lessons_without_complete_attendance) + " · Avaliação: " + _toDisplayString(d.pending.assessment_results_pending) + " · Consolidação: " + _toDisplayString(d.pending.consolidation_results_pending) + " · Ocorrências: " + _toDisplayString(d.pending.occurrences_pending_review), 1)], 8, ["onClick"]))
           }), 128))])]))
         : _createCommentVNode("", true),
-      (!state.selected && (state.tab==='diaries' || (pilot && !['dashboard','setup'].includes(state.tab))))
+      (!state.selected && !['dashboard','setup'].includes(state.tab))
         ? (_openBlock(), _createElementBlock("section", {
-            key: 5,
+            key: 7,
             class: "panel x-card"
           }, [
             _createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("h2", null, "Diários disponíveis"), _createElementVNode("p", null, "Selecione a turma para continuar.")])]),
@@ -3578,26 +3704,35 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                     }, "Abrir configuração", 8, ["onClick"]))
                   : _createCommentVNode("", true)]))
               : _createCommentVNode("", true),
-            pilot
-              ? (_openBlock(), _createElementBlock("label", { key: 1 }, [_createTextVNode("Filtrar diários por ano, turma, componente ou professor"), _withDirectives(_createElementVNode("input", {
+            (state.diaries.length)
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 1,
+                  class: "filter-bar review-toolbar",
+                  "data-workspace-filter": ""
+                }, [_createElementVNode("label", { class: "search-field" }, [(_openBlock(), _createElementBlock("svg", {
+                  class: "ui-icon",
+                  "aria-hidden": "true"
+                }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })])), _withDirectives(_createElementVNode("input", {
                   type: "search",
-                  "onUpdate:modelValue": $event => ((state.diaryFilter) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.diaryFilter]])]))
+                  "onUpdate:modelValue": $event => ((state.diaryFilter) = $event),
+                  "aria-label": "Filtrar diários por ano, turma, componente ou professor",
+                  placeholder: "Ano, turma, componente ou professor…"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.diaryFilter]])]), _createElementVNode("small", { role: "status" }, _toDisplayString(filteredDiaries.length) + " " + _toDisplayString(filteredDiaries.length===1?'diário':'diários'), 1)]))
               : _createCommentVNode("", true),
-            (pilot && state.diaries.length && !filteredDiaries.length)
+            (state.diaries.length && !filteredDiaries.length)
               ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Nenhum diário corresponde ao filtro."))
               : _createCommentVNode("", true),
-            _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList((pilot ? filteredDiaries : state.diaries), (d) => {
+            _createElementVNode("div", { class: "x-list" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(filteredDiaries, (d) => {
               return (_openBlock(), _createElementBlock("button", {
                 key: d.id,
                 class: "x-record",
                 onClick: $event => (selectDiary(d))
-              }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(d.class_name) + " · " + _toDisplayString(d.component_name), 1), _createElementVNode("span", null, _toDisplayString(d.year_name) + " · " + _toDisplayString(d.teacher_name||'Professor não definido'), 1)]), _createElementVNode("span", { class: "badge" }, _toDisplayString(label(d.status)), 1), _createElementVNode("span", null, "→")], 8, ["onClick"]))
+              }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(d.class_name) + " · " + _toDisplayString(d.component_name), 1), _createElementVNode("span", null, _toDisplayString(d.year_name) + " · " + _toDisplayString(d.teacher_name||'Professor não definido'), 1)]), _createElementVNode("span", { class: "badge" }, _toDisplayString(label(d.status)), 1), _createElementVNode("span", { class: "diary-open" }, "Abrir")], 8, ["onClick"]))
             }), 128))])
           ]))
         : _createCommentVNode("", true),
       (state.tab==='diaries')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 6 }, [(state.selected)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 8 }, [(state.selected)
             ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                 (show('diaries','review'))
                   ? (_openBlock(), _createElementBlock("section", {
@@ -3609,15 +3744,9 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                           class: "btn btn-secondary",
                           onClick: $event => (configureTeacher(state.selected))
                         }, "Vincular professor", 8, ["onClick"]))
-                      : _createCommentVNode("", true), (!pilot)
-                      ? (_openBlock(), _createElementBlock("button", {
-                          key: 1,
-                          class: "btn btn-secondary",
-                          onClick: chooseAnother
-                        }, "← Voltar", 8, ["onClick"]))
                       : _createCommentVNode("", true), (can('diary.reports'))
                       ? (_openBlock(), _createElementBlock("button", {
-                          key: 2,
+                          key: 1,
                           class: "btn btn-secondary",
                           onClick: report
                         }, "Baixar PDF", 8, ["onClick"]))
@@ -3952,26 +4081,8 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
             : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (state.tab==='planning')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 7 }, [(!state.selected)
-            ? (_openBlock(), _createElementBlock("section", {
-                key: 0,
-                class: "panel x-card"
-              }, [_createElementVNode("h2", null, "Planejamento curricular"), _createElementVNode("label", null, [_createTextVNode("Escolha o diário"), _createElementVNode("select", {
-                onChange: $event => (selectDiary(state.diaries.find(d=>d.id===$event.target.value))),
-                disabled: !state.diaries.length
-              }, [_createElementVNode("option", {
-                value: "",
-                selected: "",
-                disabled: ""
-              }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.diaries, (d) => {
-                return (_openBlock(), _createElementBlock("option", {
-                  key: d.id,
-                  value: d.id
-                }, _toDisplayString(d.class_name) + " · " + _toDisplayString(d.component_name) + " · " + _toDisplayString(d.year_name), 9, ["value"]))
-              }), 128))], 40, ["onChange", "disabled"])]), (!state.diaries.length)
-                ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhum diário disponível nesta escola."))
-                : _createCommentVNode("", true)]))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [(can('diary.write') && state.selected.status==='open')
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 9 }, [(state.selected)
+            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [(can('diary.write') && state.selected.status==='open')
                 ? (_openBlock(), _createElementBlock("section", {
                     key: 0,
                     class: "panel x-card"
@@ -4047,15 +4158,12 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                       onClick: $event => (editPlan(p))
                     }, "Editar planejamento", 8, ["onClick"]))
                   : _createCommentVNode("", true)]))
-              }), 128))])], 64))], 64))
+              }), 128))])], 64))
+            : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (state.tab==='assessments')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 8 }, [(!state.selected)
-            ? (_openBlock(), _createElementBlock("section", {
-                key: 0,
-                class: "panel x-card"
-              }, [_createElementVNode("p", null, "Selecione um diário para lançar avaliações.")]))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 10 }, [(state.selected)
+            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                 (show('rules') && can('diary.configure'))
                   ? (_openBlock(), _createElementBlock("section", {
                       key: 0,
@@ -4141,7 +4249,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         class: "btn btn-primary",
                         disabled: !state.assessmentRuleForm.period_id
                       }, "Salvar regra", 8, ["disabled"])
-                    ], 40, ["onSubmit"]), _createElementVNode("p", { class: "muted" }, "Salve a regra e clique em Consolidar agora para atualizar os resultados do período.")]))
+                    ], 40, ["onSubmit"]), _createElementVNode("p", { class: "muted" }, "Salve a regra. Em Resultados do período, use Consolidar agora para atualizar os resultados.")]))
                   : _createCommentVNode("", true),
                 (show('results'))
                   ? (_openBlock(), _createElementBlock("section", {
@@ -4352,15 +4460,12 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         : _createCommentVNode("", true)
                     ]))
                   : _createCommentVNode("", true)
-              ], 64))], 64))
+              ], 64))
+            : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (state.tab==='opinions')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 9 }, [(!state.selected)
-            ? (_openBlock(), _createElementBlock("section", {
-                key: 0,
-                class: "panel x-card"
-              }, [_createElementVNode("p", null, "Selecione um diário para registrar pareceres descritivos.")]))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [(state.selected.status==='open' && can('diary.write'))
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 11 }, [(state.selected)
+            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [(state.selected.status==='open' && can('diary.write'))
                 ? (_openBlock(), _createElementBlock("section", {
                     key: 0,
                     class: "panel x-card"
@@ -4407,15 +4512,12 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                   key: o.id,
                   class: "x-charge"
                 }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("strong", null, _toDisplayString(label(o.status)), 1), _createElementVNode("small", null, _toDisplayString(date(o.updated_at)), 1)]), _createElementVNode("p", { class: "preserve-lines" }, _toDisplayString(o.text), 1)]))
-              }), 128))])], 64))], 64))
+              }), 128))])], 64))
+            : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (state.tab==='records')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 10 }, [(!state.selected)
-            ? (_openBlock(), _createElementBlock("section", {
-                key: 0,
-                class: "panel x-card"
-              }, [_createElementVNode("p", null, "Selecione um diário para consultar registros pedagógicos complementares.")]))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [(state.selected.status==='open' && can('diary.write'))
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 12 }, [(state.selected)
+            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [(state.selected.status==='open' && can('diary.write'))
                 ? (_openBlock(), _createElementBlock("section", {
                     key: 0,
                     class: "panel x-card"
@@ -4458,95 +4560,139 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                   key: r.id,
                   class: "x-charge"
                 }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("strong", null, _toDisplayString(label(r.kind)), 1), _createElementVNode("small", null, _toDisplayString(date(r.record_date)), 1)]), _createElementVNode("p", { class: "preserve-lines" }, _toDisplayString(r.text), 1)]))
-              }), 128))])], 64))], 64))
+              }), 128))])], 64))
+            : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
-      (state.tab==='occurrences')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 11 }, [(!state.selected)
+      (state.selected && state.tab==='occurrences')
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 13 }, [(state.writingOccurrence && state.selected.status==='open' && can('diary.write'))
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
-                class: "panel x-card"
-              }, [_createElementVNode("p", null, "Selecione um diário para registrar ocorrências.")]))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [(state.selected.status==='open' && can('diary.write'))
-                ? (_openBlock(), _createElementBlock("section", {
-                    key: 0,
-                    class: "panel x-card"
-                  }, [_createElementVNode("h2", null, "Nova ocorrência pedagógica"), _createElementVNode("form", {
-                    class: "x-form",
-                    onSubmit: _withModifiers($event => (save(saveOccurrence)), ["prevent"])
-                  }, [
-                    _createElementVNode("div", { class: "x-grid" }, [
-                      _createElementVNode("label", null, [_createTextVNode("Aluno"), _withDirectives(_createElementVNode("select", {
-                        "onUpdate:modelValue": $event => ((state.occurrenceForm.enrollment_id) = $event),
-                        required: ""
-                      }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.selected.roster||[], (r) => {
-                        return (_openBlock(), _createElementBlock("option", {
-                          key: r.enrollment_id,
-                          value: r.enrollment_id
-                        }, _toDisplayString(r.name) + " · " + _toDisplayString(r.number), 9, ["value"]))
-                      }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.enrollment_id]])]),
-                      _createElementVNode("label", null, [_createTextVNode("Data"), _withDirectives(_createElementVNode("input", {
-                        type: "date",
-                        "onUpdate:modelValue": $event => ((state.occurrenceForm.occurrence_date) = $event),
-                        required: ""
-                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.occurrenceForm.occurrence_date]])]),
-                      _createElementVNode("label", null, [_createTextVNode("Período"), _withDirectives(_createElementVNode("select", {
-                        "onUpdate:modelValue": $event => ((state.occurrenceForm.academic_period_id) = $event),
-                        required: ""
-                      }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(periodsFor(state.selected), (p) => {
-                        return (_openBlock(), _createElementBlock("option", {
-                          key: p.id,
-                          value: p.id
-                        }, _toDisplayString(p.name), 9, ["value"]))
-                      }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.academic_period_id]])]),
-                      _createElementVNode("label", null, [_createTextVNode("Tipo"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.occurrenceForm.kind) = $event) }, [
-                        _createElementVNode("option", { value: "positive" }, "Positiva"),
-                        _createElementVNode("option", { value: "pedagogical" }, "Pedagógica"),
-                        _createElementVNode("option", { value: "behavioral" }, "Comportamental"),
-                        _createElementVNode("option", { value: "safety" }, "Segurança"),
-                        _createElementVNode("option", { value: "other" }, "Outra")
-                      ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.kind]])]),
-                      _createElementVNode("label", null, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.occurrenceForm.status) = $event) }, [_createElementVNode("option", { value: "draft" }, "Aguardando revisão"), (can('diary.review'))
-                        ? (_openBlock(), _createElementBlock("option", {
-                            key: 0,
-                            value: "reviewed"
-                          }, "Revisada"))
-                        : _createCommentVNode("", true)], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.status]])])
-                    ]),
-                    _createElementVNode("label", null, [_createTextVNode("Título"), _withDirectives(_createElementVNode("input", {
-                      "onUpdate:modelValue": $event => ((state.occurrenceForm.title) = $event),
-                      required: "",
-                      minlength: "2",
-                      maxlength: "160"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.occurrenceForm.title]])]),
-                    _createElementVNode("label", null, [_createTextVNode("Descrição"), _withDirectives(_createElementVNode("textarea", {
-                      "onUpdate:modelValue": $event => ((state.occurrenceForm.description) = $event),
-                      required: "",
-                      minlength: "2",
-                      maxlength: "8000",
-                      rows: "4"
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.occurrenceForm.description]])]),
-                    _createElementVNode("p", { class: "muted" }, "Registre apenas informações pedagógicas necessárias. Este formulário não envia mensagem à família."),
-                    _createElementVNode("button", { class: "btn btn-primary" }, "Registrar")
-                  ], 40, ["onSubmit"])]))
-                : _createCommentVNode("", true), _createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("h2", null, "Ocorrências"), (!state.occurrences.length)
+                class: "panel x-card diary-compose"
+              }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("h2", {
+                id: "occurrence-heading",
+                tabindex: "-1"
+              }, _toDisplayString(state.editingOccurrence?'Editar ocorrência':'Nova ocorrência pedagógica'), 1), _createElementVNode("button", {
+                type: "button",
+                class: "btn btn-secondary",
+                onClick: $event => {resetOccurrence();discardDraft()}
+              }, "Cancelar", 8, ["onClick"])]), _createElementVNode("form", {
+                class: "x-form",
+                onSubmit: _withModifiers($event => (save(saveOccurrence)), ["prevent"])
+              }, [
+                _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Aluno"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((state.occurrenceForm.enrollment_id) = $event),
+                  required: ""
+                }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.selected.roster||[], (r) => {
+                  return (_openBlock(), _createElementBlock("option", {
+                    key: r.enrollment_id,
+                    value: r.enrollment_id
+                  }, _toDisplayString(r.name) + " · " + _toDisplayString(r.number), 9, ["value"]))
+                }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.enrollment_id]])]), _createElementVNode("label", null, [_createTextVNode("Data"), _withDirectives(_createElementVNode("input", {
+                  type: "date",
+                  "onUpdate:modelValue": $event => ((state.occurrenceForm.occurrence_date) = $event),
+                  required: ""
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.occurrenceForm.occurrence_date]])]), _createElementVNode("label", null, [_createTextVNode("Período"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((state.occurrenceForm.academic_period_id) = $event),
+                  required: ""
+                }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(periodsFor(state.selected), (p) => {
+                  return (_openBlock(), _createElementBlock("option", {
+                    key: p.id,
+                    value: p.id
+                  }, _toDisplayString(p.name), 9, ["value"]))
+                }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.academic_period_id]])])]),
+                _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Tipo"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.occurrenceForm.kind) = $event) }, [
+                  _createElementVNode("option", { value: "positive" }, "Positiva"),
+                  _createElementVNode("option", { value: "pedagogical" }, "Pedagógica"),
+                  _createElementVNode("option", { value: "behavioral" }, "Comportamental"),
+                  _createElementVNode("option", { value: "safety" }, "Segurança"),
+                  _createElementVNode("option", { value: "other" }, "Outra")
+                ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.kind]])]), _createElementVNode("label", null, [_createTextVNode("Título"), _withDirectives(_createElementVNode("input", {
+                  "onUpdate:modelValue": $event => ((state.occurrenceForm.title) = $event),
+                  required: "",
+                  minlength: "2",
+                  maxlength: "160"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.occurrenceForm.title]])]), (can('diary.review'))
+                  ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Situação"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.occurrenceForm.status) = $event) }, [_createElementVNode("option", { value: "draft" }, "Aguardando revisão"), _createElementVNode("option", { value: "reviewed" }, "Revisada")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceForm.status]])]))
+                  : _createCommentVNode("", true)]),
+                _createElementVNode("label", null, [_createTextVNode("Descrição"), _withDirectives(_createElementVNode("textarea", {
+                  "onUpdate:modelValue": $event => ((state.occurrenceForm.description) = $event),
+                  required: "",
+                  minlength: "2",
+                  maxlength: "8000",
+                  rows: "4"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.occurrenceForm.description]])]),
+                _createElementVNode("div", { class: "diary-actions" }, [_createElementVNode("p", null, "Uso interno. O registro não envia mensagem à família."), _createElementVNode("button", { class: "btn btn-primary" }, _toDisplayString(state.occurrenceForm.status==='reviewed'?'Concluir revisão':state.editingOccurrence?'Salvar alterações':'Registrar ocorrência'), 1)])
+              ], 40, ["onSubmit"])]))
+            : (_openBlock(), _createElementBlock("section", {
+                key: 1,
+                class: "panel x-card diary-history"
+              }, [_createElementVNode("div", {
+                class: "filter-bar review-toolbar",
+                "data-workspace-filter": ""
+              }, [
+                _createElementVNode("label", { class: "search-field" }, [(_openBlock(), _createElementBlock("svg", {
+                  class: "ui-icon",
+                  "aria-hidden": "true"
+                }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })])), _withDirectives(_createElementVNode("input", {
+                  type: "search",
+                  "onUpdate:modelValue": $event => ((state.occurrenceQuery) = $event),
+                  placeholder: "Aluno, tipo ou título…",
+                  "aria-label": "Buscar ocorrência"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.occurrenceQuery]])]),
+                _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((state.occurrenceStatus) = $event),
+                  "aria-label": "Filtrar ocorrências por situação"
+                }, [_createElementVNode("option", { value: "" }, "Todas as situações"), _createElementVNode("option", { value: "draft" }, "Aguardando revisão"), _createElementVNode("option", { value: "reviewed" }, "Revisadas")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.occurrenceStatus]]),
+                _createElementVNode("small", { role: "status" }, _toDisplayString(matchingOccurrences.length) + " " + _toDisplayString(matchingOccurrences.length===1?'ocorrência':'ocorrências'), 1),
+                (state.selected.status==='open' && can('diary.write'))
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 0,
+                      type: "button",
+                      class: "btn btn-primary review-refresh",
+                      onClick: $event => (writeOccurrence())
+                    }, "Nova ocorrência", 8, ["onClick"]))
+                  : _createCommentVNode("", true)
+              ]), (!matchingOccurrences.length)
                 ? (_openBlock(), _createElementBlock("p", {
                     key: 0,
                     class: "empty"
-                  }, "Nenhuma ocorrência registrada."))
-                : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.occurrences, (o) => {
-                return (_openBlock(), _createElementBlock("article", {
-                  key: o.id,
-                  class: "x-charge"
-                }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("strong", null, _toDisplayString(o.title) + " · " + _toDisplayString(label(o.status)), 1), _createElementVNode("small", null, _toDisplayString(date(o.occurrence_date)) + " · " + _toDisplayString(label(o.kind)), 1)]), _createElementVNode("p", null, [_createElementVNode("strong", null, _toDisplayString((state.selected.roster||[]).find(x=>x.enrollment_id===o.enrollment_id)?.name||'Aluno'), 1)]), _createElementVNode("p", { class: "preserve-lines" }, _toDisplayString(o.description), 1)]))
-              }), 128))])], 64))], 64))
+                  }, _toDisplayString(state.occurrences.length?'Nenhuma ocorrência corresponde à busca.':'Nenhuma ocorrência registrada neste diário.'), 1))
+                : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(matchingOccurrences, (o) => {
+                return (_openBlock(), _createElementBlock("details", {
+                  class: "diary-entry",
+                  key: o.id
+                }, [
+                  _createElementVNode("summary", null, [_createElementVNode("span", null, [_createElementVNode("strong", null, _toDisplayString(o.title), 1), _createElementVNode("small", null, _toDisplayString(studentName(o)) + " · " + _toDisplayString(date(o.occurrence_date)) + " · " + _toDisplayString(label(o.kind)), 1)]), _createElementVNode("span", { class: _normalizeClass(["badge", o.status==='reviewed'?'active':'pending']) }, _toDisplayString(o.status==='reviewed'?'Revisada':'Aguardando revisão'), 3)]),
+                  _createElementVNode("p", { class: "preserve-lines" }, _toDisplayString(o.description), 1),
+                  (o.status==='draft' && state.selected.status==='open' && can('diary.write'))
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: $event => (writeOccurrence(o))
+                      }, _toDisplayString(can('diary.review')?'Editar ou revisar':'Editar ocorrência'), 9, ["onClick"]))
+                    : _createCommentVNode("", true),
+                  (o.status==='reviewed' && can('communications.send') && !state.writingMessage)
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 1,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        onClick: $event => (prepareCommunication(o))
+                      }, "Preparar comunicado", 8, ["onClick"]))
+                    : _createCommentVNode("", true)
+                ]))
+              }), 128))]))], 64))
         : _createCommentVNode("", true),
-      (state.tab==='communications' && can('communications.send'))
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 12 }, [(!state.selected)
+      (state.selected && state.tab==='communications' && can('communications.send'))
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 14 }, [(state.writingMessage)
             ? (_openBlock(), _createElementBlock("section", {
                 key: 0,
-                class: "panel x-card"
-              }, [_createElementVNode("p", null, "Selecione um diário para enviar comunicados e consultar o histórico.")]))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("h2", null, "Comunicado no portal da família"), _createElementVNode("p", null, "O comunicado ficará disponível apenas para os responsáveis legais que confirmaram o vínculo e autorizaram o acesso ao Diário no portal. Esta tela não envia e-mail nem WhatsApp."), _createElementVNode("form", {
+                class: "panel x-card diary-compose"
+              }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("h2", null, "Comunicado no portal da família"), _createElementVNode("button", {
+                type: "button",
+                class: "btn btn-secondary",
+                onClick: $event => {resetCommunication();discardDraft()}
+              }, "Cancelar", 8, ["onClick"])]), _createElementVNode("form", {
                 class: "x-form",
                 onSubmit: _withModifiers($event => (save(sendCommunication)), ["prevent"])
               }, [
@@ -4559,38 +4705,58 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                     key: r.enrollment_id,
                     value: r.enrollment_id
                   }, _toDisplayString(r.name) + " · " + _toDisplayString(r.number), 9, ["value"]))
-                }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.communicationForm.enrollment_id]])]), _createElementVNode("label", null, [_createTextVNode("Período de referência"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((state.communicationForm.academic_period_id) = $event) }, [_createElementVNode("option", { value: "" }, "Sem período específico"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(periodsFor(state.selected), (p) => {
+                }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.communicationForm.enrollment_id]])]), _createElementVNode("label", null, [_createTextVNode("Período de referência"), _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((state.communicationForm.academic_period_id) = $event),
+                  disabled: !!state.communicationForm.occurrence_id
+                }, [_createElementVNode("option", { value: "" }, "Sem período específico"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(periodsFor(state.selected), (p) => {
                   return (_openBlock(), _createElementBlock("option", {
                     key: p.id,
                     value: p.id
                   }, _toDisplayString(p.name), 9, ["value"]))
-                }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.communicationForm.academic_period_id]])]), _createElementVNode("label", null, [_createTextVNode("Ocorrência revisada (opcional)"), _withDirectives(_createElementVNode("select", {
+                }), 128))], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, state.communicationForm.academic_period_id]])]), _createElementVNode("label", null, [_createTextVNode("Ocorrência revisada (opcional)"), _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": $event => ((state.communicationForm.occurrence_id) = $event),
-                  onChange: communicationOccurrenceChanged
+                  onChange: communicationOccurrenceChanged,
+                  disabled: !state.communicationForm.enrollment_id
                 }, [_createElementVNode("option", { value: "" }, "Sem ocorrência vinculada"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.occurrences.filter(x=>x.enrollment_id===state.communicationForm.enrollment_id&&x.status==='reviewed'), (o) => {
                   return (_openBlock(), _createElementBlock("option", {
                     key: o.id,
                     value: o.id
                   }, _toDisplayString(date(o.occurrence_date)) + " · " + _toDisplayString(o.title), 9, ["value"]))
-                }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, state.communicationForm.occurrence_id]])])]),
-                _createElementVNode("fieldset", {
-                  class: "x-form",
-                  disabled: !state.communicationRecipients.length
-                }, [_createElementVNode("legend", null, "Responsáveis autorizados"), (state.communicationForm.enrollment_id&&!state.communicationRecipients.length)
-                  ? (_openBlock(), _createElementBlock("p", {
+                }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, state.communicationForm.occurrence_id]])])]),
+                (state.communicationForm.enrollment_id)
+                  ? (_openBlock(), _createElementBlock("fieldset", {
                       key: 0,
-                      class: "empty"
-                    }, "Nenhum responsável legal com acesso consentido e contato verificado para este estudante."))
-                  : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.communicationRecipients, (recipient) => {
-                  return (_openBlock(), _createElementBlock("label", {
-                    key: recipient.guardian_link_id,
-                    class: "x-check"
-                  }, [_withDirectives(_createElementVNode("input", {
-                    type: "checkbox",
-                    value: recipient.guardian_link_id,
-                    "onUpdate:modelValue": $event => ((state.communicationForm.recipient_guardian_link_ids) = $event)
-                  }, null, 8, ["value", "onUpdate:modelValue"]), [[_vModelCheckbox, state.communicationForm.recipient_guardian_link_ids]]), _createTextVNode(_toDisplayString(recipient.name) + " · " + _toDisplayString(recipient.relationship) + " · " + _toDisplayString(recipient.portal_account_count) + " conta(s) do portal", 1)]))
-                }), 128))], 8, ["disabled"]),
+                      class: "diary-checks"
+                    }, [_createElementVNode("legend", null, "Responsáveis autorizados"), (state.loadingGuardians)
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 0,
+                          role: "status"
+                        }, "Consultando vínculos…"))
+                      : (state.recipientError)
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 1,
+                            class: "alert error",
+                            role: "alert"
+                          }, [_createTextVNode(_toDisplayString(state.recipientError) + " ", 1), _createElementVNode("button", {
+                            type: "button",
+                            onClick: loadCommunicationRecipients
+                          }, "Tentar novamente", 8, ["onClick"])]))
+                        : (!state.communicationRecipients.length)
+                          ? (_openBlock(), _createElementBlock("p", {
+                              key: 2,
+                              role: "status"
+                            }, "Nenhum responsável com acesso consentido e contato verificado para este estudante."))
+                          : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.communicationRecipients, (recipient) => {
+                      return (_openBlock(), _createElementBlock("label", {
+                        key: recipient.guardian_link_id,
+                        class: "x-check"
+                      }, [_withDirectives(_createElementVNode("input", {
+                        type: "checkbox",
+                        value: recipient.guardian_link_id,
+                        "onUpdate:modelValue": $event => ((state.communicationForm.recipient_guardian_link_ids) = $event)
+                      }, null, 8, ["value", "onUpdate:modelValue"]), [[_vModelCheckbox, state.communicationForm.recipient_guardian_link_ids]]), _createTextVNode(_toDisplayString(recipient.name) + " · " + _toDisplayString(recipient.relationship) + " · " + _toDisplayString(recipient.portal_account_count) + " conta(s) ", 1)]))
+                    }), 128))]))
+                  : _createCommentVNode("", true),
                 _createElementVNode("label", null, [_createTextVNode("Título"), _withDirectives(_createElementVNode("input", {
                   "onUpdate:modelValue": $event => ((state.communicationForm.title) = $event),
                   required: "",
@@ -4602,31 +4768,74 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                   required: "",
                   minlength: "2",
                   maxlength: "8000",
-                  rows: "5"
+                  rows: "4"
                 }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.communicationForm.message]])]),
-                _createElementVNode("button", {
+                _createElementVNode("div", { class: "diary-actions" }, [_createElementVNode("p", null, "Disponível só no portal dos responsáveis selecionados. Sem envio de e-mail ou WhatsApp."), _createElementVNode("button", {
                   class: "btn btn-primary",
-                  disabled: !state.communicationForm.recipient_guardian_link_ids.length
-                }, "Disponibilizar no portal", 8, ["disabled"])
-              ], 40, ["onSubmit"])]), _createElementVNode("section", { class: "panel x-card" }, [_createElementVNode("h2", null, "Histórico de comunicados"), (!state.communications.length)
+                  disabled: state.loadingGuardians||!state.communicationForm.recipient_guardian_link_ids.length
+                }, "Disponibilizar no portal", 8, ["disabled"])])
+              ], 40, ["onSubmit"])]))
+            : (_openBlock(), _createElementBlock("section", {
+                key: 1,
+                class: "panel x-card diary-history"
+              }, [_createElementVNode("div", {
+                class: "filter-bar review-toolbar",
+                "data-workspace-filter": ""
+              }, [
+                _createElementVNode("label", { class: "search-field" }, [(_openBlock(), _createElementBlock("svg", {
+                  class: "ui-icon",
+                  "aria-hidden": "true"
+                }, [_createElementVNode("use", { href: "/ui-icons.svg#search" })])), _withDirectives(_createElementVNode("input", {
+                  type: "search",
+                  "onUpdate:modelValue": $event => ((state.messageQuery) = $event),
+                  "aria-label": "Buscar comunicado",
+                  placeholder: "Aluno, responsável ou título…"
+                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, state.messageQuery]])]),
+                _withDirectives(_createElementVNode("select", {
+                  "onUpdate:modelValue": $event => ((state.messageRead) = $event),
+                  "aria-label": "Filtrar por leitura"
+                }, [_createElementVNode("option", { value: "" }, "Todos os comunicados"), _createElementVNode("option", { value: "unread" }, "Não lidos"), _createElementVNode("option", { value: "read" }, "Lidos")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, state.messageRead]]),
+                _createElementVNode("small", { role: "status" }, _toDisplayString(matchingMessages.length) + " " + _toDisplayString(matchingMessages.length===1?'comunicado':'comunicados'), 1),
+                _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-primary review-refresh",
+                  onClick: $event => (state.writingMessage=true)
+                }, "Novo comunicado", 8, ["onClick"])
+              ]), (!matchingMessages.length)
                 ? (_openBlock(), _createElementBlock("p", {
                     key: 0,
                     class: "empty"
-                  }, "Nenhum comunicado enviado por este Diário."))
-                : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.communications, (item) => {
-                return (_openBlock(), _createElementBlock("article", {
-                  key: item.id,
-                  class: "x-charge"
-                }, [_createElementVNode("div", { class: "x-heading" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(item.title), 1), _createElementVNode("small", null, [_createTextVNode(_toDisplayString(item.student_name) + " · " + _toDisplayString(item.guardian_name) + " · " + _toDisplayString(date(item.sent_at)), 1), (item.academic_period_id)
-                  ? (_openBlock(), _createElementBlock("span", { key: 0 }, " · " + _toDisplayString(state.periods.find(p=>p.id===item.academic_period_id)?.name||'Período'), 1))
-                  : _createCommentVNode("", true)])]), _createElementVNode("span", { class: "badge" }, _toDisplayString(item.read_at?'Lido no portal':'Disponível no portal'), 1)]), (item.occurrence_title)
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 0,
-                      class: "muted"
-                    }, "Ocorrência: " + _toDisplayString(item.occurrence_title), 1))
-                  : _createCommentVNode("", true), _createElementVNode("p", { class: "preserve-lines" }, _toDisplayString(item.message), 1)]))
-              }), 128))])], 64))], 64))
-        : _createCommentVNode("", true)
+                  }, _toDisplayString(state.communications.length?'Nenhum comunicado corresponde à busca.':'Nenhum comunicado enviado por este diário.'), 1))
+                : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(matchingMessages, (item) => {
+                return (_openBlock(), _createElementBlock("details", {
+                  class: "diary-entry",
+                  key: item.id
+                }, [
+                  _createElementVNode("summary", null, [_createElementVNode("span", null, [_createElementVNode("strong", null, _toDisplayString(item.title), 1), _createElementVNode("small", null, [_createTextVNode(_toDisplayString(item.student_name) + " · " + _toDisplayString(item.guardian_name) + " · " + _toDisplayString(date(item.sent_at)), 1), (item.academic_period_id)
+                    ? (_openBlock(), _createElementBlock("span", { key: 0 }, " · " + _toDisplayString(state.periods.find(p=>p.id===item.academic_period_id)?.name||'Período'), 1))
+                    : _createCommentVNode("", true)])]), _createElementVNode("span", { class: _normalizeClass(["badge", item.read_at?'active':'pending']) }, _toDisplayString(item.read_at?'Lido no portal':'Não lido'), 3)]),
+                  (item.occurrence_title)
+                    ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Ocorrência vinculada a " + _toDisplayString(item.occurrence_title), 1))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("p", { class: "preserve-lines" }, _toDisplayString(item.message), 1),
+                  (item.read_at)
+                    ? (_openBlock(), _createElementBlock("small", { key: 1 }, "Leitura em " + _toDisplayString(date(item.read_at)), 1))
+                    : _createCommentVNode("", true)
+                ]))
+              }), 128))]))], 64))
+        : _createCommentVNode("", true),
+      _createElementVNode("details", { class: "diary-help" }, [_createElementVNode("summary", null, "Como usar o Diário"), _createElementVNode("ol", null, [
+        _createElementVNode("li", null, [_createTextVNode("Em "), _createElementVNode("strong", null, "Configuração"), _createTextVNode(", cadastre períodos e componentes e abra o diário da turma.")]),
+        _createElementVNode("li", null, "Selecione o diário, registre a aula e abra a chamada."),
+        _createElementVNode("li", null, [_createTextVNode("Em "), _createElementVNode("strong", null, "Avaliações"), _createTextVNode(", lance os resultados. A coordenação define a regra e consolida o período.")]),
+        _createElementVNode("li", null, "Preencha os demais registros e envie o diário para revisão antes do fechamento."),
+        _createElementVNode("li", null, "As comunicações ficam disponíveis no portal para responsáveis com acesso autorizado.")
+      ]), _createElementVNode("p", { class: "muted" }, [_createTextVNode("Alunos da chamada precisam estar matriculados na turma. "), (!props.teacherPortal)
+        ? (_openBlock(), _createElementBlock("a", {
+            key: 0,
+            href: "#/help"
+          }, "Consultar o guia de uso"))
+        : (_openBlock(), _createElementBlock("span", { key: 1 }, "Em caso de divergência na lista, procure a Secretaria."))])])
     ], 40, ["onInput", "disabled"])], 8, ["aria-busy", "data-workspace-dirty"]))
   }
 },portalMail:function render(_ctx, _cache) {

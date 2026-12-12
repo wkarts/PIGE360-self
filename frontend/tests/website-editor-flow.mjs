@@ -156,8 +156,9 @@ await ctx.previewModel();ctx.s.website.headline='Alteração após a prévia';as
 const beforeFailure=JSON.stringify(ctx.s.website);failModelPreview=true;await ctx.previewModel();assert.match(ctx.s.error,/Prévia indisponível/);assert.equal(ctx.modelReady(),false);assert.equal(ctx.s.resolvedModel,null);assert.equal(JSON.stringify(ctx.s.website),beforeFailure);failModelPreview=false;
 ctx.s.website.design.pages=Array.from({length:20},(_,i)=>({slug:'p-'+i,title:'Página',published:false,sections:[]}));ctx.addSitePage();assert.equal(ctx.s.website.design.pages.length,20);
 ctx.s.website.design.pages=[];
-ctx.s.website.design.demonstration=true;const beforePublish=calls.length;await ctx.publishWebsite();assert.equal(calls.length,beforePublish,'No request without explicit demo consent');assert.match(ctx.s.error,/Confirme explicitamente/);ctx.s.website.design.hero_image={url:'/api/v1/public/website-model-assets/garden.jpg',alt:'demo',focal_x:50,focal_y:50};await ctx.markDemoReplaced();assert.equal(ctx.s.website.design.demonstration,true);ctx.s.website.design.hero_image=null;await ctx.markDemoReplaced();assert.equal(ctx.s.website.design.demonstration,false);
-
+assert.doesNotMatch(communityTemplate,/demoConfirmed|markDemoReplaced|faixa demonstrativa/);
+assert.match(communityTemplate,/Slogan da capa<textarea v-model="s.website.headline"/);
+assert.match(communityTemplate,/Subtítulo da capa<textarea v-model="s.website.introduction"/);
 ctx.s.website.design.sections=[];ctx.s.sectionKind='gallery';ctx.addSection();ctx.addSection();assert.notEqual(ctx.s.website.design.sections[0].id,ctx.s.website.design.sections[1].id);
 const first=ctx.s.website.design.sections[0];ctx.move(ctx.s.website.design.sections,0,1);assert.equal(ctx.s.website.design.sections[1],first);ctx.move(ctx.s.website.design.sections,1,1);assert.equal(ctx.s.website.design.sections[1],first);
 first.image=ctx.newImage();first.image.url='https://images.test/example.png';first.image.alt='Espaço escolar';first.image.focal_x=70;first.action=ctx.newLink();first.action.label='Conheça';first.action.url='#contato';first.items.push(ctx.newItem());first.items[0].image=ctx.newImage();render();
@@ -197,6 +198,39 @@ assert.equal(reloaded.s.website.design.direction,'patio');assert.equal(reloaded.
 await reloaded.restoreModelCheckpoint();assert.equal(reloaded.s.website.headline,'Preservado após recarregar');assert.equal(reloaded.s.hasModelCheckpoint,false);
 sandbox.Vue.onMounted=()=>{};for(const access of [{publicMode:true},{portalMode:true},{permissions:[]}]){const reader=sandbox.PigeCommunity.component.setup({schoolId:'school-test',permissions:['schools.manage'],request,...access});assert.equal(reader.manage(),false);assert.equal(reader.s.websiteOpen,false);sandbox.PigeRenders.community.call(reader,reader,[]);}
 assert.equal(calls.filter(c=>c.url.endsWith('/publish')).length,0,'Editing, complete-model application, restoration and draft save never publish');
+// Cover shortcuts always preview the home page, keeping the current internal page selected.
+const poster=sandbox.PigeCommunity.component.setup({schoolId:'school-test',permissions:['schools.manage'],request});
+await poster.toggleWebsite();
+const focused=[];
+const shortcut={currentTarget:{closest:()=>({querySelector:selector=>({focus:()=>focused.push(selector),scrollIntoView(){}})})}};
+await poster.editCover(shortcut);
+assert.equal(poster.s.siteGuide,'identity');
+assert.deepEqual(focused,['[data-cover-title]']);
+poster.s.website.headline='Crescer é\nvoar juntos.';
+poster.s.website.introduction='Uma escola para a comunidade.';
+poster.s.website.design.demonstration=true; // Existing draft with a catalog image.
+poster.s.website.design.hero_image={url:'/api/v1/public/website-model-assets/aviao.jpg',alt:'Avião',focal_x:69,focal_y:45};
+poster.addSitePage();
+await poster.previewCover(shortcut);
+assert.equal(poster.s.sitePageIndex,0);
+assert.equal(focused.at(-1),'.website-preview');
+assert.ok(calls.at(-1).url.endsWith('/website/preview'));
+assert.equal(JSON.parse(calls.at(-1).options.body).headline,poster.s.website.headline);
+const beforePublish=calls.length;
+decide=async()=>false;
+await poster.publishWebsite();
+assert.equal(calls.length,beforePublish);
+decide=async()=>true;
+await poster.publishWebsite();
+assert.equal(poster.s.error,'');
+assert.match(poster.s.notice,/publicado com sucesso/);
+assert.equal(saved.design.hero_image.url,'/api/v1/public/website-model-assets/aviao.jpg');
+const publication=calls.find(call=>call.url.endsWith('/website/publish'));
+assert.deepEqual(Object.keys(JSON.parse(publication.options.body)),['version']);
+poster.editingPage().published=false;
+poster.addPageToMenu();
+assert.match(poster.s.error,/publicação/);
+assert.equal(poster.s.notice,'');
 // A transport may ignore AbortSignal: late results/errors must still be discarded.
 const pending=[];
 const race=sandbox.PigeCommunity.component.setup({schoolId:'preview-race',permissions:['schools.manage'],request:(url,options)=>new Promise((resolve,reject)=>pending.push({url,options,resolve,reject}))});

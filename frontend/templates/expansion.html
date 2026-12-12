@@ -18,14 +18,14 @@
               </select></label>
               <label>Processo<select v-model="admissions.filter.campaign_id">
                 <option value="">Todos</option>
-                <option v-for="c in s.campaigns" :key="c.id" :value="c.id">{{c.title}}</option>
+                <option v-for="c in campaignsForYear(admissions.filter.academic_year_id)" :key="c.id" :value="c.id">{{c.title}}</option>
               </select></label>
             </div>
             <div class="admissions-search-actions">
               <details v-if="s.campaignYears.length || s.campaignUnits.length" class="admissions-extra">
                 <summary>{{admissions.filter.academic_year_id||admissions.filter.unit_id?'Ano e unidade · filtro ativo':'Ano e unidade'}}</summary>
                 <div class="x-grid">
-                  <label>Ano letivo<select v-model="admissions.filter.academic_year_id"><option value="">Todos</option><option v-for="y in s.campaignYears" :key="y.id" :value="y.id">{{y.name}}</option></select></label>
+                  <label>Ano letivo<select v-model="admissions.filter.academic_year_id" @change="admissions.filter.campaign_id=''"><option value="">Todos</option><option v-for="y in s.campaignYears" :key="y.id" :value="y.id">{{y.name}}</option></select></label>
                   <label>Unidade<select v-model="admissions.filter.unit_id"><option value="">Todas</option><option v-for="unit in s.campaignUnits" :key="unit.id" :value="unit.id">{{unit.name}}</option></select></label>
                 </div>
               </details>
@@ -36,8 +36,8 @@
             </div>
           </form>
           <p v-if="filterPending()" class="small" role="status">Use Pesquisar para aplicar as alterações.</p>
-          <div v-if="admissions.summaryLoaded" class="admissions-counts" role="group" aria-label="Totais da escola por situação">
-            <span>Totais da escola</span>
+          <div v-if="admissions.summaryLoaded" class="admissions-counts" role="group" :aria-label="admissions.applied.academic_year_id?'Totais do ano letivo por situação':'Totais da escola por situação'">
+            <span>{{admissions.applied.academic_year_id?'Totais do ano letivo':'Totais da escola'}}</span>
             <button v-for="item in queueShortcuts" :key="item.status" type="button" :aria-pressed="admissions.applied.status===item.status" @click="filterStatus(item.status)">
               {{item.label}} <strong>{{s.counts[item.status]||0}}</strong>
             </button>
@@ -71,7 +71,7 @@
           </div>
           <label v-if="s.campaigns.length>1">Buscar processo<input type="search" v-model="admissions.campaignSearch" placeholder="Nome ou endereço do link"></label>
           <p v-if="!s.campaigns.length" class="empty">Confira o ano letivo e as turmas na Estrutura acadêmica antes de criar o primeiro processo.</p>
-          <p v-else-if="!matchingCampaigns().length">Nenhum processo encontrado. Revise sua busca.</p>
+          <p v-else-if="!matchingCampaigns().length">Nenhum processo encontrado. Revise a busca e o ano letivo.</p>
           <article v-for="c in matchingCampaigns()" :key="c.id" class="admissions-process">
             <div class="x-heading"><h3>{{c.title}}</h3><span class="badge">{{availability(c.id)}}</span></div>
             <p>{{date(c.opens_on)}} a {{date(c.closes_on)}} · {{c.groups.length===1?'1 turma disponível':c.groups.length+' turmas disponíveis'}} · Termos v{{c.terms_version}}</p>

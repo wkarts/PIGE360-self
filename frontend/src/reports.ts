@@ -2,7 +2,7 @@ namespace PigeReports {
   type Catalog = {module:string;id:string;title:string;description:string;date_basis:string;statuses:{value:string;label:string}[];filters:string[]};
   type Metric = {key:string;label:string;value:unknown;type:string};
   type Report = {module:string;school_name:string;generated_at:string;status_summary:{label:string;count:number}[];title:string;description:string;date_basis:string;period:{date_from:string;date_to:string;label:string};filters:{label:string;value:string}[];columns:{key:string;label:string;type:string}[];items:Record<string,unknown>[];total:number;page:number;page_size:number;summary:Metric[];monthly:{month:string;label:string;count:number;amount?:string}[];notes:string[]};
-  export const component = {props:['schoolId','catalogs','identity','canConfigure','canIssue','canSign'],render:PigeRenders.reports,setup(props:{schoolId:string;canConfigure:boolean;canIssue:boolean;canSign:boolean;catalogs:Record<string,PigeAPI.Row[]>}) {
+  export const component = {props:['schoolId','movementYear','catalogs','identity','canConfigure','canIssue','canSign'],render:PigeRenders.reports,setup(props:{schoolId:string;movementYear?:string;canConfigure:boolean;canIssue:boolean;canSign:boolean;catalogs:Record<string,PigeAPI.Row[]>}) {
     const state=Vue.reactive({busy:false,generating:false,catalogSearch:'',area:'',error:'',reportLogo:'',catalog:[] as Catalog[],kind:'enrollments',dateFrom:'',dateTo:'',preset:'last-three',academicYear:'',classGroup:'',unit:'',status:'',q:'',page:1,result:null as Report|null,appliedQuery:''});
     type Family='management'|'bulletins'|'records'|'diary';
     type Model=Family|'enrollment';
@@ -13,7 +13,7 @@ namespace PigeReports {
       enrollment_declarations_rich_text?:Block['rich_text'];
       enrollment_declarations:string;bulletin:string;color:string;font_family:string;student:string;employee:string;teacher:string;watermark_documents:string[];version:number};
     type Recipient={id:string;name:string;number:string;class_name:string;revision?:number;last_revision?:number;operation?:string;failure?:string;checked?:boolean};
-    const kit=Vue.reactive({active:false,prefs:null as Preferences|null,year:'',grade:'',group:'',offset:0,more:false,
+    const kit=Vue.reactive({active:false,prefs:null as Preferences|null,year:props.movementYear||'',grade:'',group:'',offset:0,more:false,
       recipients:[] as Recipient[],notice:''});
     const settingsPath=()=>'/schools/'+props.schoolId+'/report-preferences';
     const models:Record<Model,string>={
@@ -202,7 +202,15 @@ namespace PigeReports {
     function query():string {const q=new URLSearchParams({date_from:state.dateFrom,date_to:state.dateTo});
       for(const [k,v] of Object.entries({academic_year_id:state.academicYear,class_group_id:state.classGroup,unit_id:state.unit,status:state.status,q:state.q.trim()}))if(v)q.set(k,v);return q.toString();}
     function changed():boolean{return Boolean(state.result)&&state.appliedQuery!==state.kind+'?'+query();}
-    function changeKind():void{state.q='';state.status='';state.academicYear='';state.classGroup='';state.unit='';state.result=null;state.page=1;state.error='';}
+    function syncMovementYear():void{
+      if(!filterAllowed('academic_year_id'))return;
+      state.academicYear=props.movementYear||'';state.classGroup='';state.page=1;
+      state.result=null;state.appliedQuery='';
+    }
+    function changeKind():void{
+      state.q='';state.status='';state.academicYear='';state.classGroup='';state.unit='';state.result=null;state.page=1;state.error='';
+      syncMovementYear();
+    }
     async function run(action:()=>Promise<void>):Promise<void>{if(state.busy)return;state.busy=true;state.error='';try{await action();}catch(e){state.error=e instanceof Error?e.message:'Não foi possível gerar o relatório.';}finally{state.busy=false;}}
     async function generate(page=1):Promise<void>{
       await run(async()=>{
@@ -232,8 +240,18 @@ namespace PigeReports {
         if(!live)return;
         state.catalog=c.items;state.reportLogo=c.report_logo;
         if(!c.items.some(i=>i.id===state.kind))state.kind=c.items[0]?.id||'';
+        if(props.movementYear)syncMovementYear();
       });
     }
+    let currentMovement=props.movementYear||'';
+    Vue.watch(()=>state.busy?null:props.movementYear||'',year=>{
+      if(year===null||year===currentMovement)return;
+      currentMovement=year;syncMovementYear();
+      // Uma seleção de boletins em conferência só muda por ação expressa nesta guia.
+      if(!selectedRecipients().length){
+        kit.year=year;kit.group='';resetRecipients();
+      }
+    });
     Vue.onMounted(()=>{period();void loadCatalog();});
     return{state,permissions:props,kit,openKit,openReports,loadCatalog,clearFilters,extraCount,
       get matches(){return matches.value;},showCatalog,chooseReport,clearCatalog,eligible,selectedRecipients,selectPage,designer,models,openDesigner,closeDesigner,currentBlock,updateBlock,

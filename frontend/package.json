@@ -8,6 +8,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.editor.json && tsc -p tsconfig.portal.json --noEmit && tsc -p tsconfig.news.json --noEmit && tsc -p tsconfig.family.json --noEmit && tsc -p tsconfig.teacher.json --noEmit"
   },
   "devDependencies": {
+    "@fontsource/caveat": "5.2.8",
     "esbuild": "0.28.2",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.3",

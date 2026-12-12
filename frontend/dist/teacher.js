@@ -119,7 +119,9 @@ var PigeWorkshops;
                 page: 1,
                 step: 0,
                 catalogQuery: '',
-                catalogFacet: '', recordQuery: '', agendaQuery: '', appliedFilters: false,
+                catalogFacet: '', catalogDate: '', filtersOpen: false,
+                recordQuery: '', agendaQuery: '', attendanceFilter: '',
+                appliedFilters: '', appliedPeriod: '',
                 returnKind: '',
                 items: [],
                 instructors: [],
@@ -376,7 +378,10 @@ var PigeWorkshops;
                 const map = state.kind === 'offers' ? offerFormats : state.kind === 'campaigns' ? campaignStates : {};
                 return Object.entries(map).map(([id, name]) => ({ id, name }));
             });
-            function resetCatalogSearch() { state.catalogQuery = ''; state.catalogFacet = ''; }
+            const hasPeriod = Vue.computed(() => ['groups', 'offers', 'campaigns'].includes(state.kind));
+            function resetCatalogSearch() {
+                state.catalogQuery = state.catalogFacet = state.catalogDate = '';
+            }
             function groupActivity(groupId) {
                 const group = byId.value.get(groupId);
                 return byId.value.get(group?.config.activity_id)?.name || '';
@@ -386,6 +391,8 @@ var PigeWorkshops;
                 return list(state.kind).filter(row => {
                     const facet = row.kind === 'activities' ? row.config.type_id : row.kind === 'groups' ? row.config.activity_id : row.kind === 'offers' ? row.config.kind : row.state;
                     return (!state.catalogFacet || facet === state.catalogFacet) &&
+                        (!hasPeriod.value || !state.catalogDate ||
+                            (row.config.starts <= state.catalogDate && row.config.ends >= state.catalogDate)) &&
                         (!q || [row.name, ...catalogCells(row), ...(instructorLabels.value.get(row.id) || [])].some(v => normalize(v).includes(q)));
                 });
             });
@@ -416,18 +423,25 @@ var PigeWorkshops;
                 state.crm = data.crm || '';
                 state.offers = list('offers').map((x) => x.offer);
             }
+            const recordQuery = () => new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v)).toString();
+            const periodQuery = () => new URLSearchParams({ first: state.first, last: state.last }).toString();
             async function records() {
-                const query = new URLSearchParams(Object.entries(state.filter).filter(([, v]) => v));
+                const query = recordQuery();
                 state.regs = await call(base + '/registrations?' + query);
-                state.appliedFilters = query.size > 0;
+                state.appliedFilters = query;
             }
             async function schedule(preserveLesson = false) {
                 if (!preserveLesson) {
                     state.roster = [];
                     state.lesson = null;
                 }
-                state.agenda = await call(base + '/agenda?first=' + state.first + '&last=' + state.last);
+                const query = periodQuery();
+                state.agenda = await call(base + '/agenda?' + query);
+                state.appliedPeriod = query;
             }
+            // A busca textual é imediata. Datas e filtros da API só valem depois de uma resposta.
+            const pendingSearch = Vue.computed(() => !state.busy && !state.error && (state.tab === 'records' ? state.appliedFilters !== recordQuery() :
+                state.tab === 'agenda' && state.appliedPeriod !== periodQuery()));
             async function loadFamily() {
                 if (!guest && props.studentId) {
                     const own = await call(family);
@@ -514,6 +528,7 @@ var PigeWorkshops;
                     return;
                 state.returnKind = '';
                 state.kind = kind;
+                state.filtersOpen = false;
                 resetCatalogSearch();
                 state.error = state.notice = '';
                 state.form = null;
@@ -745,16 +760,31 @@ var PigeWorkshops;
                 const q = normalize(state.recordQuery);
                 return state.regs.filter(r => (!state.pendingOnly || pendingCount(r) > 0) && matches(q, [r.student, r.protocol, r.name, ...r.selected, ...r.groups.map(groupActivity)]));
             });
+            function attendanceState(lesson) {
+                if (!lesson.confirmed)
+                    return 'empty';
+                return lesson.marked < lesson.confirmed ? 'pending' : 'complete';
+            }
             const visibleAgenda = Vue.computed(() => {
-                const q = admin ? normalize(state.agendaQuery) : '';
-                return state.agenda.filter(a => matches(q, [a.name, groupActivity(a.group_id), a.location, ...a.instructors]));
+                if (!admin)
+                    return state.agenda;
+                const q = normalize(state.agendaQuery);
+                return state.agenda.filter(a => (!state.attendanceFilter || attendanceState(a) === state.attendanceFilter) &&
+                    matches(q, [a.name, groupActivity(a.group_id), a.location, ...a.instructors]));
+            });
+            const filterCount = Vue.computed(() => {
+                if (state.tab === 'records')
+                    return Object.values(state.filter).filter(Boolean).length + Number(state.pendingOnly);
+                if (state.tab === 'agenda')
+                    return Number(Boolean(state.attendanceFilter));
+                return [state.catalogFacet, state.catalogDate].filter(Boolean).length;
             });
             const rosterRows = Vue.computed(() => state.roster.filter(r => matches(normalize(state.rosterQuery), [r.name])));
             const resultRows = Vue.computed(() => state.tab === 'records' ? filteredRegs.value : state.tab === 'agenda' ? visibleAgenda.value : visibleRows.value);
             const pageSize = 30;
             const pages = Vue.computed(() => Math.max(1, Math.ceil(resultRows.value.length / pageSize)));
             const pageRows = Vue.computed(() => resultRows.value.slice((state.page - 1) * pageSize, state.page * pageSize));
-            Vue.watch(() => JSON.stringify([state.kind, state.catalogQuery, state.catalogFacet, state.recordQuery, state.pendingOnly, state.agendaQuery]), () => { state.page = 1; });
+            Vue.watch(() => JSON.stringify([state.kind, state.catalogQuery, state.catalogFacet, state.catalogDate, state.recordQuery, state.pendingOnly, state.agendaQuery, state.attendanceFilter]), () => { state.page = 1; });
             Vue.watch(() => pages.value, (count) => { state.page = Math.min(state.page, count); });
             const hasFilters = Vue.computed(() => state.recordQuery || state.pendingOnly || state.appliedFilters || Object.values(state.filter).some(Boolean));
             const previewRow = Vue.computed(() => byId.value.get(state.preview?.id));
@@ -895,7 +925,8 @@ var PigeWorkshops;
                 guest,
                 dialogTarget, dialogTitle, dialogDirty, closeDialog, submitDialog,
                 steps, changeStep, closeOnlyFooter, previewRow, rosterRows, markDirty, choiceTaken,
-                pageRows, pages, resultRows, hasFilters, groupActivity,
+                pageRows, pages, resultRows, hasFilters, groupActivity, hasPeriod, filterCount, pendingSearch, attendanceState,
+                refreshCatalog: () => run(catalog),
                 uploadPoster,
                 kinds,
                 statuses,
@@ -1798,9 +1829,12 @@ var PigeDiary;
         history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
     PigeDiary.clearPilotContext = clearPilotContext;
-    PigeDiary.component = { props: ['schoolId', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, emits: ['busy-change'], setup(props, { emit }) {
+    PigeDiary.component = { props: ['schoolId', 'movementYear', 'schoolName', 'catalogEnabled', 'permissions', 'teacherPortal', 'allowMaterials', 'requestedDiary'], render: PigeRenders.diary, emits: ['busy-change'], setup(props, { emit }) {
             const state = Vue.reactive({
                 busy: false, error: '', notice: '', tab: 'diaries', page: 'diaries', diaryFilter: '', lessonPeriod: '', dirty: false,
+                setupSection: 'new-diary', lessonSection: 'diaries', assessmentSection: 'assessments',
+                componentQuery: '', occurrenceQuery: '', occurrenceStatus: '', messageQuery: '', messageRead: '',
+                writingOccurrence: false, editingOccurrence: null, writingMessage: false, loadingGuardians: false, recipientError: '',
                 diaries: [], selected: null, academicYears: [], periods: [], components: [], groups: [], assignments: [], plans: [],
                 calendarIds: [], periodForm: { academic_year_id: '', class_group_id: '', name: '', starts_on: '', ends_on: '', order_index: 1, active: true },
                 fields: { version: 0, fields: [], standard_columns: {} }, configFields: [], configVersion: 0, newFieldLabel: '', restoreFieldId: '', newFieldScope: 'lesson',
@@ -1887,10 +1921,41 @@ var PigeDiary;
             const materialsAllowed = () => !props.teacherPortal || props.allowMaterials !== false;
             const navigation = Vue.computed(() => groups.map(group => ({ ...group, pages: group.pages.filter(page => (page.id !== 'bulletins' || props.teacherPortal === true) && (page.id !== 'materials' || materialsAllowed()) && (!page.permission || can(page.permission)) && (page.id !== 'catalog' || props.catalogEnabled === true)) })).filter(group => group.pages.length));
             const activeGroup = Vue.computed(() => navigation.value.find(group => group.pages.some(page => page.id === state.page)));
+            const tabOptions = Vue.computed(() => [
+                ['dashboard', 'Pendências'], ['diaries', 'Diários'], ['planning', 'Planejamento'],
+                ['assessments', 'Avaliações'], ['opinions', 'Pareceres'], ['records', 'Registros pedagógicos'],
+                ['occurrences', 'Ocorrências'], ...(materialsAllowed() ? [['materials', 'Materiais da turma']] : []),
+                ...(props.teacherPortal && can('diary.reports') ? [['bulletins', 'Boletins da turma']] : []),
+                ...(can('communications.send') ? [['communications', 'Comunicações']] : []),
+                ...(can('diary.configure') ? [['setup', 'Configuração']] : [])
+            ]);
+            const searchText = (values) => values.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+            const inYear = (row) => !props.movementYear || row.academic_year_id === props.movementYear;
             const filteredDiaries = Vue.computed(() => {
-                const term = state.diaryFilter.trim().toLocaleLowerCase('pt-BR');
-                return state.diaries.filter(d => [d.year_name, d.class_name, d.component_name, d.teacher_name].join(' ').toLocaleLowerCase('pt-BR').includes(term));
+                const term = searchText([state.diaryFilter]);
+                return state.diaries.filter(d => inYear(d) && searchText([d.year_name, d.class_name, d.component_name, d.teacher_name]).includes(term));
             });
+            const dashboard = Vue.computed(() => {
+                if (!props.movementYear)
+                    return state.dashboard;
+                const items = state.dashboard.items.filter(inYear);
+                const totals = { diaries: items.length };
+                for (const item of items) {
+                    for (const [key, value] of Object.entries(item.pending || {}))
+                        totals[key] = (totals[key] || 0) + Number(value);
+                }
+                return { items, totals };
+            });
+            const groupsForYear = Vue.computed(() => state.groups.filter(g => inYear(g) || g.id === state.diaryForm.class_group_id));
+            const selectedYear = Vue.computed(() => state.academicYears.find(y => y.id === state.periodForm.academic_year_id));
+            const yearPeriods = Vue.computed(() => state.periods.filter(p => p.academic_year_id === state.periodForm.academic_year_id));
+            const matchingComponents = Vue.computed(() => state.components.filter(c => searchText([c.name, c.code]).includes(searchText([state.componentQuery]))));
+            const rosterNames = Vue.computed(() => new Map(state.selected?.roster?.map(r => [r.enrollment_id, r.name])));
+            const studentName = (row) => rosterNames.value.get(String(row.enrollment_id)) || 'Aluno';
+            const matchingOccurrences = Vue.computed(() => state.occurrences.filter(o => (!state.occurrenceStatus || o.status === state.occurrenceStatus) &&
+                searchText([studentName(o), o.title, label(o.kind)]).includes(searchText([state.occurrenceQuery]))));
+            const matchingMessages = Vue.computed(() => state.communications.filter(m => (!state.messageRead || Boolean(m.read_at) === (state.messageRead === 'read')) &&
+                searchText([m.student_name, m.guardian_name, m.title]).includes(searchText([state.messageQuery]))));
             const lessons = Vue.computed(() => (state.selected?.lessons || []).filter(lesson => !pilot || !state.lessonPeriod || lesson.academic_period_id === state.lessonPeriod));
             async function filterPeriod(event) {
                 const select = event.target;
@@ -1945,14 +2010,29 @@ var PigeDiary;
                         void run(catalogList);
                 }
             }
-            function show(...pages) { return !pilot || pages.includes(state.page); }
+            function show(...pages) {
+                if (pilot)
+                    return pages.includes(state.page);
+                if (state.tab === 'setup')
+                    return pages.includes(state.setupSection);
+                if (!props.teacherPortal && state.tab === 'diaries')
+                    return pages.includes(state.lessonSection);
+                if (!props.teacherPortal && state.tab === 'assessments')
+                    return pages.includes(state.assessmentSection);
+                return true;
+            }
             const draftPages = new Set();
             const tracksDrafts = pilot || props.teacherPortal === true;
-            const draftSection = () => pilot ? state.page : state.tab;
+            const draftSection = () => pilot ? state.page : state.tab === 'setup' ? state.setupSection : state.tab;
+            function discardDraft() {
+                draftPages.delete(draftSection());
+                state.dirty = draftPages.size > 0;
+            }
             async function save(action) {
                 if (state.busy)
                     return;
                 const page = draftSection();
+                state.notice = '';
                 await action();
                 if (!state.error && state.notice) {
                     draftPages.delete(page);
@@ -1960,7 +2040,10 @@ var PigeDiary;
                 }
             }
             function markDraft(event) {
-                if (tracksDrafts && event.target.closest('form,.x-form,td')) {
+                const field = event.target;
+                if (field.closest('[data-workspace-filter]'))
+                    return;
+                if ((tracksDrafts || ['occurrences', 'communications', 'setup'].includes(state.tab)) && field.closest('form,.x-form,td')) {
                     draftPages.add(draftSection());
                     state.dirty = true;
                 }
@@ -1973,6 +2056,9 @@ var PigeDiary;
                 state.lessonPeriod = '';
                 state.selected = null;
                 state.selectedLesson = null;
+                state.attendance = [];
+                state.selectedAssessment = null;
+                state.assessmentRoster = [];
                 syncLink();
             }
             if (pilot && !navigatePage(initial.get('guia') || 'dashboard'))
@@ -2015,8 +2101,9 @@ var PigeDiary;
                 else
                     setComposition(current);
                 if (!state.periodForm.academic_year_id && state.academicYears.length) {
-                    const year = state.academicYears.find(x => x.status === 'active' || x.active) || state.academicYears[0];
-                    state.periodForm.academic_year_id = str(year.id);
+                    const year = state.academicYears.find(x => x.id === props.movementYear) ||
+                        state.academicYears.find(x => x.status === 'active' || x.active) || state.academicYears[0];
+                    state.periodForm.academic_year_id = year.id;
                 }
             }
             async function load() { await run(loadBase); }
@@ -2051,6 +2138,12 @@ var PigeDiary;
                 state.periodResults = [];
                 state.materials = materials;
                 if (changed) {
+                    state.lessonSection = 'diaries';
+                    state.assessmentSection = 'assessments';
+                    state.occurrenceQuery = '';
+                    state.occurrenceStatus = '';
+                    state.messageQuery = '';
+                    state.messageRead = '';
                     state.materialForm = { client_key: PigeOnline.newId(), kind: 'Atividade', title: '', body: '', enrollment_id: '' };
                     resetPlan();
                     resetLesson();
@@ -2061,11 +2154,12 @@ var PigeDiary;
                     state.reportEnrollment = '';
                     state.closePeriod = '';
                 }
-                state.occurrenceForm = { academic_period_id: '', enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' };
+                if (changed) {
+                    resetOccurrence();
+                    resetCommunication();
+                }
                 const firstPeriod = periodsFor(d)[0];
                 selectRulePeriod(firstPeriod ? str(firstPeriod.id) : '');
-                state.communicationRecipients = [];
-                state.communicationForm = { enrollment_id: '', academic_period_id: '', occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() };
             }
             async function selectDiary(d, discardApproved = false) {
                 if (state.selected?.id !== d.id && discardApproved !== true && workspaceDirty.value && !await confirmLeave())
@@ -2085,17 +2179,123 @@ var PigeDiary;
                 return; await run(async () => { const r = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/periods/' + state.assessmentRuleForm.period_id + '/results'); state.periodResults = r.items; }); }
             async function consolidatePeriod() { if (!state.selected || !state.assessmentRuleForm.period_id)
                 return; await run(async () => { const r = await PigeAPI.post(base() + '/diaries/' + state.selected.id + '/periods/' + state.assessmentRuleForm.period_id + '/consolidate', { version: state.selected.version }); state.periodResults = r.results; state.notice = 'Período consolidado. ' + r.pending + ' resultado(s) pendente(s).'; await loadBase(); }); }
-            async function saveOccurrence() { if (!state.selected)
-                return; await run(async () => { const f = state.occurrenceForm; await PigeAPI.post(base() + '/diaries/' + state.selected.id + '/occurrences', { ...f, academic_period_id: f.academic_period_id || null }); state.occurrences = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/occurrences'); state.occurrenceForm = { academic_period_id: f.academic_period_id, enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' }; state.notice = 'Ocorrência registrada no Diário.'; }); }
-            async function loadCommunicationRecipients() { if (!state.selected || !state.communicationForm.enrollment_id) {
+            function resetOccurrence() {
+                state.writingOccurrence = false;
+                state.editingOccurrence = null;
+                state.occurrenceForm = { academic_period_id: '', enrollment_id: '', occurrence_date: today(), kind: 'pedagogical', title: '', description: '', status: 'draft' };
+            }
+            function writeOccurrence(row) {
+                if (!can('diary.write') || state.selected?.status !== 'open' || (row && row.status !== 'draft'))
+                    return;
+                resetOccurrence();
+                if (row) {
+                    state.editingOccurrence = row;
+                    state.occurrenceForm = { academic_period_id: str(row.academic_period_id), enrollment_id: str(row.enrollment_id),
+                        occurrence_date: str(row.occurrence_date), kind: str(row.kind), title: str(row.title), description: str(row.description), status: 'draft' };
+                }
+                state.writingOccurrence = true;
+                focusHeading('occurrence-heading');
+            }
+            async function saveOccurrence() {
+                const diary = state.selected;
+                if (!diary || diary.status !== 'open' || !can('diary.write'))
+                    return;
+                const f = state.occurrenceForm, row = state.editingOccurrence;
+                const reviewed = f.status === 'reviewed';
+                if (reviewed && (!can('diary.review') || !await PigeDialogs.confirm('Após a revisão, esta ocorrência não poderá ser editada. A família não receberá uma mensagem automaticamente.', { title: 'Finalizar a revisão?', confirmLabel: 'Finalizar revisão', cancelLabel: 'Continuar editando' })))
+                    return;
+                if (!active || diary !== state.selected || f !== state.occurrenceForm)
+                    return;
+                await run(async () => {
+                    const path = base() + '/diaries/' + diary.id + '/occurrences';
+                    const data = { ...f, academic_period_id: f.academic_period_id || null };
+                    const saved = row
+                        ? await PigeAPI.request(path + '/' + row.id, { method: 'PATCH', body: JSON.stringify({ ...data, version: row.version }) })
+                        : await PigeAPI.post(path, data);
+                    state.occurrences = [saved, ...state.occurrences.filter(item => item.id !== saved.id)];
+                    resetOccurrence();
+                    discardDraft();
+                    state.occurrenceQuery = '';
+                    state.occurrenceStatus = '';
+                    state.notice = reviewed ? 'Revisão concluída.' : 'Ocorrência registrada e aguardando revisão.';
+                    state.dashboard = await PigeAPI.request(base() + '/diary-dashboard');
+                });
+            }
+            let recipientRequest = 0;
+            function resetCommunication() {
+                recipientRequest++;
+                state.loadingGuardians = false;
+                state.recipientError = '';
+                state.writingMessage = false;
                 state.communicationRecipients = [];
-                state.communicationForm.recipient_guardian_link_ids = [];
-                return;
-            } const query = '?enrollment_id=' + encodeURIComponent(state.communicationForm.enrollment_id); state.communicationRecipients = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/communication-recipients' + query); state.communicationForm.recipient_guardian_link_ids = []; }
-            function communicationOccurrenceChanged() { const occurrence = state.occurrences.find(x => x.id === state.communicationForm.occurrence_id); if (occurrence?.academic_period_id)
-                state.communicationForm.academic_period_id = str(occurrence.academic_period_id); }
-            async function sendCommunication() { if (!state.selected)
-                return; await run(async () => { const f = state.communicationForm; const result = await PigeAPI.post(base() + '/diaries/' + state.selected.id + '/communications', { ...f, academic_period_id: f.academic_period_id || null, occurrence_id: f.occurrence_id || null }); state.communications = await PigeAPI.request(base() + '/diaries/' + state.selected.id + '/communications'); state.communicationForm = { ...f, occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() }; state.communicationRecipients = []; state.notice = result.created ? 'Comunicado disponibilizado no portal para ' + result.created + ' conta(s).' : 'Esta operação já havia sido processada; nenhum comunicado duplicado foi criado.'; }); }
+                state.communicationForm = { enrollment_id: '', academic_period_id: '', occurrence_id: '', recipient_guardian_link_ids: [], title: '', message: '', client_key: PigeOnline.newId() };
+            }
+            async function loadCommunicationRecipients() {
+                const request = ++recipientRequest;
+                const form = state.communicationForm, diary = state.selected;
+                const enrollment = form.enrollment_id;
+                state.communicationRecipients = [];
+                form.recipient_guardian_link_ids = [];
+                form.occurrence_id = '';
+                state.recipientError = '';
+                state.loadingGuardians = false;
+                if (!diary || !enrollment)
+                    return;
+                const current = () => active && request === recipientRequest && diary.id === state.selected?.id && form === state.communicationForm && enrollment === form.enrollment_id;
+                state.loadingGuardians = true;
+                try {
+                    const result = await PigeAPI.request(base() + '/diaries/' + diary.id + '/communication-recipients?enrollment_id=' + encodeURIComponent(enrollment));
+                    if (current())
+                        state.communicationRecipients = result;
+                }
+                catch (error) {
+                    if (current())
+                        state.recipientError = error instanceof Error ? error.message : 'Não foi possível consultar os responsáveis.';
+                }
+                finally {
+                    if (current())
+                        state.loadingGuardians = false;
+                }
+            }
+            async function prepareCommunication(occurrence) {
+                if (occurrence.status !== 'reviewed' || !can('communications.send') || state.writingMessage)
+                    return;
+                if (pilot) {
+                    await go('communications');
+                    if (state.page !== 'communications')
+                        return;
+                }
+                else
+                    state.tab = 'communications';
+                state.writingMessage = true;
+                state.communicationForm.enrollment_id = str(occurrence.enrollment_id);
+                const request = loadCommunicationRecipients();
+                state.communicationForm.occurrence_id = occurrence.id;
+                communicationOccurrenceChanged();
+                await request;
+            }
+            function communicationOccurrenceChanged() {
+                const occurrence = state.occurrences.find(x => x.id === state.communicationForm.occurrence_id);
+                if (occurrence?.academic_period_id)
+                    state.communicationForm.academic_period_id = str(occurrence.academic_period_id);
+            }
+            async function sendCommunication() {
+                if (!state.selected || state.loadingGuardians || !can('communications.send'))
+                    return;
+                await run(async () => {
+                    const f = state.communicationForm;
+                    if (!f.recipient_guardian_link_ids.length || f.recipient_guardian_link_ids.some(id => !state.communicationRecipients.some(r => r.guardian_link_id === id)))
+                        throw new Error('Selecione um responsável autorizado para o estudante.');
+                    const path = base() + '/diaries/' + state.selected.id + '/communications';
+                    const result = await PigeAPI.post(path, { ...f, academic_period_id: f.academic_period_id || null, occurrence_id: f.occurrence_id || null });
+                    resetCommunication();
+                    discardDraft();
+                    state.messageQuery = '';
+                    state.messageRead = '';
+                    state.notice = result.created ? 'Comunicado disponibilizado no portal para ' + result.created + ' conta(s).' : 'Este comunicado já estava disponível no portal.';
+                    state.communications = await PigeAPI.request(path);
+                });
+            }
             function periodsFor(d) {
                 const group = state.groups.find(g => g.id === d.class_group_id);
                 const ids = group?.academic_period_ids || d.academic_period_ids;
@@ -2218,8 +2418,10 @@ var PigeDiary;
                     if (state.page !== 'new-diary')
                         return;
                 }
-                else
+                else {
                     state.tab = 'setup';
+                    state.setupSection = 'new-diary';
+                }
                 state.diaryForm.class_group_id = d.class_group_id;
                 state.diaryForm.component_id = d.component_id;
                 syncDiaryAssignment();
@@ -2331,6 +2533,7 @@ var PigeDiary;
             }
             function resetLesson() { state.lessonEditing = null; state.lessonValues = {}; state.lessonForm = emptyLesson(); }
             async function editLesson(row) {
+                state.lessonSection = 'diaries';
                 if (pilot && state.page !== 'diaries') {
                     await go('diaries');
                     if (state.page !== 'diaries')
@@ -2459,6 +2662,37 @@ var PigeDiary;
             }
             const workspaceDirty = Vue.computed(() => state.dirty || compositionDirty.value || changedAttendance.value.length > 0 ||
                 Boolean(state.selectedAssessment && gradeValues() !== state.assessmentBaseline));
+            function applyMovement() {
+                if (state.busy || workspaceDirty.value)
+                    return;
+                if (state.selected && !inYear(state.selected)) {
+                    state.selected = null;
+                    state.selectedLesson = null;
+                    state.selectedAssessment = null;
+                    state.lessonPeriod = '';
+                    syncLink();
+                }
+                if (props.movementYear && state.academicYears.some(y => y.id === props.movementYear)) {
+                    state.periodForm.academic_year_id = props.movementYear;
+                    state.periodForm.class_group_id = '';
+                    state.calendarIds = [];
+                }
+                if (!state.groups.some(g => g.id === state.diaryForm.class_group_id && inYear(g))) {
+                    state.diaryForm.class_group_id = '';
+                    syncDiaryAssignment();
+                }
+            }
+            let movementPending = false;
+            Vue.watch(() => props.movementYear, () => {
+                movementPending = state.busy;
+                applyMovement();
+            });
+            Vue.watch(() => state.busy, busy => {
+                if (movementPending && !busy) {
+                    movementPending = false;
+                    applyMovement();
+                }
+            });
             async function openAssessment(a) {
                 if (!state.selected)
                     return;
@@ -2587,7 +2821,7 @@ var PigeDiary;
                     return;
                 }
                 if (pilot && (!props.teacherPortal || location.hash === '#diario')) {
-                    const diary = state.diaries.find(item => item.id === initial.get('diario'));
+                    const diary = state.diaries.find(item => item.id === initial.get('diario') && inYear(item));
                     if (diary) {
                         await selectDiary(diary);
                         const period = initial.get('periodo');
@@ -2601,7 +2835,7 @@ var PigeDiary;
                 }
             });
             Vue.onUnmounted(() => { active = false; emit('busy-change', false); });
-            return { props, state, readBulletin, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
+            return { props, state, inYear, tabOptions, matchingComponents, selectedYear, yearPeriods, groupsForYear, dashboard, matchingOccurrences, matchingMessages, studentName, writeOccurrence, resetOccurrence, prepareCommunication, resetCommunication, discardDraft, readBulletin, workspaceDirty, existingDiary, matchingAssignments, configureTeacher, syncDiaryAssignment, resetTeacherSearch, searchTeachers, compositionDirty, setComposition, restorableFields, restoreField, addField, moveField, saveFields, editComponent, resetComponent, removeComponent, editLesson, resetLesson, removeLesson, editPlan, resetPlan, storedFields, markPendingPresent, pendingAttendance, changedAttendance, closeAttendance, periodsFor, loadCalendar, saveCalendar, pilot, catalog, catalogImpact, suggest, decide, lessons, filterPeriod, save, navigation, activeGroup, filteredDiaries, pageLink, go, show, chooseAnother, markDraft, publishMaterial, printMaterial, can, str, date, label, load, selectDiary, loadCommunicationRecipients, communicationOccurrenceChanged, sendCommunication, createPeriod, createComponent, createDiary, createPlan, createLesson, openAttendance, saveAttendance, createAssessment, editAssessment, cancelAssessmentEdit, openAssessment, saveAssessmentResults, saveOpinion, createPedagogicalRecord, submitDiary, reviewDiary, closeDiary, resumeDiary, reopenDiary, report, selectRulePeriod, saveAssessmentRule, loadPeriodResults, consolidatePeriod, saveOccurrence };
         } };
 })(PigeDiary || (PigeDiary = {}));
 var PigeSupport;

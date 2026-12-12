@@ -91,6 +91,35 @@ def test_uploaded_images_private_until_publish_and_withdrawn(api,client):
     assert duplicate.json()['id']==image['id']
 
 
+def test_photo_preview_is_private_proportional_and_scoped_to_school(api, client):
+    from base64 import b64decode
+    from io import BytesIO
+    from PIL import Image
+    from conftest import API
+    from test_school_community import role_api
+    from test_school_website_domains import another_school
+
+    raw = BytesIO()
+    Image.new('RGB', (1200, 1800), 'purple').save(raw, format='JPEG')
+    uploaded = api.call('POST', '/website/assets', expect=201,
+                        files={'image': ('retrato.jpg', raw.getvalue(), 'image/jpeg')})
+    path = '/website/assets/' + uploaded['id'] + '/preview'
+    assert client.get(api.base + path).status_code == 401
+    role_api(api, 'viewer').call('GET', path, expect=403)
+    other = API(client, api.headers, another_school(client, api.headers))
+    other.call('GET', path, expect=404)
+    response = client.get(api.base + path, headers=api.headers)
+    assert response.status_code == 200 and response.headers['cache-control'] == 'no-store'
+    assert set(response.json()) == {'preview'}
+    mime, data = response.json()['preview'].split(',', 1)
+    assert mime == 'data:image/jpeg;base64'
+    with Image.open(BytesIO(b64decode(data, validate=True))) as photo:
+        assert photo.format == 'JPEG' and photo.size == (667, 1000)
+    assert client.get(uploaded['url']).status_code == 404
+    api.call('DELETE', '/website/assets/' + uploaded['id'])
+    api.call('GET', path, expect=404)
+
+
 def test_upload_rejects_invalid_bytes_and_cross_school_reference(api,client):
     from test_school_website_domains import another_school
     from conftest import API

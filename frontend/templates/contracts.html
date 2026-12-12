@@ -122,6 +122,10 @@
           <span>{{state.draft.source_docx_file_id?'Trocar DOCX':'Importar DOCX'}}</span>
           <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Selecionar DOCX de até 8 MB" :disabled="state.busy" @change="importDocx">
         </label>
+        <button type="button" v-if="can('academic.write')" class="contract-word-export" aria-label="Exportar DOCX" title="Exportar modelo editável para o Word" :disabled="state.busy" @click="exportWord">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Exportar DOCX</span>
+        </button>
         <button v-if="can('academic.write')" class="btn btn-primary contract-save" type="button" aria-label="Salvar modelo" title="Salvar modelo" :disabled="state.busy" @click="save">Salvar</button>
       </div>
       <div v-if="state.error || state.notice || state.editableCopy" class="contract-feedback" :class="{invalid:state.error}" :role="state.error?'alert':'status'">
@@ -129,9 +133,13 @@
         <button v-if="state.editableCopy" type="button" class="link-button" :disabled="state.busy" @click="restoreWord">Voltar ao Word original</button>
         <button v-if="state.error || state.notice" type="button" class="link-button" aria-label="Fechar aviso do modelo" @click="state.error='';state.notice=''">×</button>
       </div>
+      <details class="contract-import-alert" v-if="state.importWarnings.length&&['edit','preview'].includes(state.editorPane)">
+        <summary>Observações da importação ({{state.importWarnings.length}})</summary>
+        <p v-for="item in state.importWarnings" :key="item">{{item}}</p>
+      </details>
       <div v-show="state.editorPane==='edit'" role="tabpanel" :id="editorId+'-pane-edit'" :aria-labelledby="editorId+'-tab-edit'" class="contract-edit-pane">
         <template v-if="!state.draft.source_docx_file_id">
-          <document-editor has-save-action with-margins :letterhead-url="state.letterheadUrl"
+          <document-editor has-save-action with-margins :allow-signatures="contractKind(state.draft.kind)" :letterhead-url="state.letterheadUrl"
             :header="state.draft.header" :header-rich-text="state.draft.header_rich_text"
             :footer="state.draft.footer" :footer-rich-text="state.draft.footer_rich_text"
             @change-header="changeMargin('header',$event)" @change-footer="changeMargin('footer',$event)"
@@ -146,6 +154,7 @@
           <div class="contract-review-head">
             <div><strong>{{state.draft.docx_mapping.length-pendingMappings().length}} de {{state.draft.docx_mapping.length}} trechos revisados</strong>
               <p>Escolha o que será preenchido pela matrícula. O restante do documento mantém o formato do Word.</p></div>
+            <button type="button" v-if="can('academic.write')" class="btn btn-secondary" :disabled="state.busy" @click="makeEditableCopy">Editar uma cópia</button>
             <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="downloadOriginal">Baixar original</button>
           </div>
           <div class="contract-review-tools" v-if="state.draft.docx_mapping.length">
@@ -188,6 +197,7 @@
             <span v-else class="contract-source-tag">Word original</span>
           </template>
           <span v-else class="contract-source-tag">Prévia do modelo</span>
+          <button class="link-button contract-required" type="button" @click="openPane('fields')" :disabled="state.busy" :title="requiredKeys().map(fieldLabel).join(', ')||'Definir obrigatoriedade dos campos'">Campos obrigatórios ({{requiredKeys().length}})</button>
           <div v-if="state.proofPages.length" class="contract-proof-paging">
             <select :value="state.proofPage" aria-label="Ir para página da prévia" @change="goToPage(Number($event.target.value))">
               <option v-for="(_,i) in state.proofPages" :key="i" :value="i+1">Pág. {{i+1}} de {{state.proofPages.length}}</option>
@@ -203,7 +213,7 @@
           <label v-else-if="!state.showOriginal" class="x-check"><input type="checkbox" :disabled="state.busy || !state.docxPreviewed" v-model="state.draft.docx_reviewed" @change="!state.draft.docx_reviewed && (state.draft.active=false)">Conferi todas as páginas e os campos</label>
           <button v-if="state.draft.docx_reviewed&&!state.draft.active" type="button" class="link-button" @click="reveal('activation')">Ir à ativação</button>
           <div class="contract-copy-choice">
-            <span>A cópia pode mudar a paginação e converter tabelas em texto.</span>
+            <span>Confira tabelas e paginação ao converter.</span>
             <button type="button" class="link-button" @click="makeEditableCopy" :disabled="state.busy">Editar uma cópia</button>
           </div>
         </div>

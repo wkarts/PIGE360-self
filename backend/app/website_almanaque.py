@@ -3,10 +3,10 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 
-def _edition(site, design):
+def _edition(site):
     # O site é uma edição dinâmica. O dia de leitura não é a data de uma notícia.
     label = '<small>Edição especial</small>'
-    if site.get('public_url') and not design.get('demonstration'):
+    if site.get('public_url'):
         today = datetime.now(ZoneInfo('America/Bahia')).date()
         months = ('janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
                   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro')
@@ -68,4 +68,4 @@ def render_cover(site, design, hero_image, cover_actions, escape, paragraphs, pi
     return (f'<section class="almanaque-cover container"><div class="alm-front">'
             f'<div class="hero-copy"><div class="{title_class}">{eyebrow}<h1>{title}</h1></div>'
             f'<div class="alm-intro">{intro}{links}</div></div>{photo}{highlights}</div>'
-            f'{_edition(site, design)}</section>')
+            f'{_edition(site)}</section>')

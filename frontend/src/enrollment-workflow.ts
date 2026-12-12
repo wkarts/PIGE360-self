@@ -3,8 +3,8 @@ namespace PigeEnrollmentWorkflow {
   type Item={student_id:string;class_group_id:string;financial_person_id:string|null};
   type Plan={preview_hash:string;eligible:number;blocked:number;academic_year:string;effect:string;rows:{index:number;student_name:string;class_name:string;status:string;reason:string;warnings:string[]}[]};
   type Batch={id:string;status:string;created_at:string;payload:{academic_year_id:string;enrolled_on:string;items:Item[];activate:boolean};results:{index:number;student_id:string;status:string;reason:string;enrollment_id?:string;academic_status?:string}[]};
-  type Props={schoolId:string;permissions:string[];role:string};
-  export const component={props:['schoolId','permissions','role'],emits:['new-student','new-person','view-enrollment','changed'],components:{'contracts-panel':PigeContracts.component},render:PigeRenders.enrollmentWorkflow,setup(props:Props,{emit}:{emit:(event:string,id?:string)=>void}){
+  type Props={schoolId:string;movementYear?:string;permissions:string[];role:string};
+  export const component={props:['schoolId','movementYear','permissions','role'],emits:['new-student','new-person','view-enrollment','changed'],components:{'contracts-panel':PigeContracts.component},render:PigeRenders.enrollmentWorkflow,setup(props:Props,{emit}:{emit:(event:string,id?:string)=>void}){
     const batchLimit=100;
     const emptyFinance=()=>({amount:'',installments:1,due:'',description:'',required:false});
     const emptyLink=()=>({person_id:'',relationship:'',legal:true,financial:true,active:true});
@@ -75,6 +75,7 @@ namespace PigeEnrollmentWorkflow {
         resetContext();s.mode=mode;
         const [years,groups,grades]=await Promise.all([PigeAPI.request<Row[]>(base()+'/academic-years'),PigeAPI.request<Row[]>(base()+'/class-groups'),PigeAPI.request<Row[]>(base()+'/grades')]);
         s.years=years;s.groups=groups;s.grades=grades;
+        if(props.movementYear&&years.some(year=>year.id===props.movementYear&&year.status==='active'))s.year=props.movementYear;
         await search();
       });
     }

@@ -10,7 +10,7 @@ from . import models as m, schemas as s
 from .common import audit, number, output
 from .access_security import permissions_for
 from .db import now
-from .dashboard import OPEN_PROTOCOLS, SCHOOL_ZONE, capacity_summary, school_operations
+from .dashboard import OPEN_PROTOCOLS, SCHOOL_ZONE, capacity_summary, school_operations, students_in_year
 from .documents import checklist, render_pdf
 from .registry import validate
 from .security import Actor, DB, Scope, check_version, fail, lock_school, require, scoped
@@ -104,10 +104,18 @@ def pendencies(db, school_id, student_limit=5000):
 
 
 @router.get('/dashboard')
-def dashboard(db: DB, user: Actor, school: Scope, days: int = 7):
+def dashboard(db: DB, user: Actor, school: Scope, days: int = 7, academic_year_id: str = ''):
     require(user, 'dashboard.read')
     if days not in (7, 30, 90):
         fail(422, 'Selecione um período de 7, 30 ou 90 dias.')
+    enrollment_scope = student_scope = document_scope = True
+    if academic_year_id:
+        scoped(db, m.AcademicYear, academic_year_id, school.id)
+        enrollment_scope = m.Enrollment.academic_year_id == academic_year_id
+        students = students_in_year(school.id, academic_year_id)
+        student_scope = m.Student.id.in_(students)
+        document_scope = m.StudentDocument.student_id.in_(students)
+
     def count(model, *filters):
         return db.scalar(select(func.count()).select_from(model).where(model.school_id == school.id, *filters)) or 0
     from .enrollments import enrollment_output
@@ -115,14 +123,16 @@ def dashboard(db: DB, user: Actor, school: Scope, days: int = 7):
     permissions = permissions_for(user, db, school.id)
     instant = now()
     if 'enrollments.read' in permissions:
-        recent = db.scalars(select(m.Enrollment).where(m.Enrollment.school_id == school.id)
+        recent = db.scalars(select(m.Enrollment).where(m.Enrollment.school_id == school.id, enrollment_scope)
                             .order_by(m.Enrollment.created_at.desc()).limit(6)).all()
-    return {'students': count(m.Student, m.Student.status == 'active'), 'enrollments': count(m.Enrollment, m.Enrollment.status == 'active'),
-            'drafts': count(m.Enrollment, m.Enrollment.status == 'draft'), **capacity_summary(db, school.id),
+    return {'students': count(m.Student, m.Student.status == 'active', student_scope),
+            'enrollments': count(m.Enrollment, m.Enrollment.status == 'active', enrollment_scope),
+            'drafts': count(m.Enrollment, m.Enrollment.status == 'draft', enrollment_scope),
+            **capacity_summary(db, school.id, academic_year_id),
             'open_protocols':count(m.Protocol, m.Protocol.status.in_(OPEN_PROTOCOLS)),
             'overdue_protocols':count(m.Protocol, m.Protocol.status.in_(OPEN_PROTOCOLS), m.Protocol.due_on < instant.astimezone(SCHOOL_ZONE).date()),
-            'received_documents':count(m.StudentDocument, m.StudentDocument.status == 'received'),
-            'operations':school_operations(db, school.id, user, permissions, instant, days),
+            'received_documents':count(m.StudentDocument, m.StudentDocument.status == 'received', document_scope),
+            'operations':school_operations(db, school.id, user, permissions, instant, days, academic_year_id),
             'recent_enrollments':[enrollment_output(db,e) for e in recent]}
 
 @router.get('/document-pendencies')
