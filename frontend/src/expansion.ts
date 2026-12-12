@@ -22,14 +22,26 @@ namespace PigeExpansion {
   export const component={get components(){return {'asaas-panel':PigeAsaas.component,'contract-value-field':PigeContractFields.component,'signing-panel':PigeSigning.component};},props:['schoolId','page','permissions','role'],emits:['view-student','workshop-campaigns'],render:PigeRenders.expansion,setup(props:Props,context?:{emit:(name:string,id:string)=>void}){
     const s=Vue.reactive({bankTab:props.permissions.includes('banking.read')?'charges':props.permissions.includes('asaas.reports.read')?'reports':'monitor',identificationFooter:false,confirmFrozenWithoutValues:false,bridgeConfig:{enabled:false,base_url:'',issuer_id:'',account_id:'',environment:'sandbox'} as BridgeConfig,bridgeSecret:'',bridgeMessage:'',bridgeCharge:'',bridgeClient:'',bridgeInvoice:'',bridgePayer:'',bridgeBilling:'PIX',bridgeProvider:'asaas',bridgeBB:{payer_address:'',payer_district:'',payer_zip:'',payer_city:'',payer_state:'',species:'',acceptance:''},bridgeRecovery:{} as Record<string,string>,bridgeExternal:[] as BridgeExternal[],bridgeRequests:[] as BridgeRequest[],readiness:null as null|{ready:boolean;server_date:string;issues:{code:string;message:string}[];campaigns:{id:string;title:string;ready:boolean;reasons:string[]}[]},busy:false,error:'',notice:'',q:'',status:'',page:1,total:0,tab:'queue',rows:[] as Admission[],selected:null as Admission|null,campaigns:[] as Campaign[],campaignForm:emptyCampaign(),feeAccounts:[] as {id:string;environment:string}[],feeAccountsError:false,editingCampaign:false,groups:[] as PigeAPI.Row[],campaignYears:[] as PigeAPI.Row[],campaignUnits:[] as PigeAPI.Row[],admissionStage:'documents',contractDraftKey:'',contractDraftVersion:0,contractDraftIssueRevision:1,contractDraftDirty:false,finalReadiness:null as EnrollmentReadiness|null,contractTargetId:'',contractChangeReason:'',admissionReopenReason:'',contractReopenReason:'',contractTemplates:[] as ContractTemplate[],contractFields:[] as {key:string;label:string;source:string}[],contractPreview:null as ContractPreview|null,contractValues:{} as Record<string,string>,contractPreviewStale:false,counts:{} as Record<string,number>,reason:'',action:'review',identity:false,existingStudent:'',existingGuardian:'',financialPerson:'',eligiblePayers:[] as {id:string;name:string}[],matchQ:'',studentMatchQ:'',guardianMatchQ:'',matchWarnings:[] as string[],matchNotice:'',matchError:'',matchTruncated:false,reviewPreset:'',studentMatches:[] as PigeAPI.Student[],guardianMatches:[] as PigeAPI.Row[],message:'',internal:false,charges:[] as Charge[],bankSummary:[] as {status:string;count:number;amount:string}[],bankDueFrom:'',bankDueTo:'',bankingStatus:null as BankingStatus|null,webhookEmail:'',showBankOperations:false,selectedCharge:null as Charge|null,bankEvents:[] as (PigeOnline.BankEvent&{details?:{amount?:string;paid_on?:string;reference?:string}})[],receiptForm:{amount:'',paid_on:'',payment_method:'cash',reference:'',client_key:PigeOnline.newId()},bankReason:'',chargeOpen:false,chargeInitial:'',chargeForm:{admission_id:'',enrollment_id:'',amount:'',due_on:'',description:'',collection_mode:'manual',billing_type:'MANUAL',client_key:PigeOnline.newId(),installment_count:1,use_recurring_card:false,required_for_enrollment:false},enrollmentQ:'',enrollmentMatches:[] as PigeAPI.Row[],connections:[] as PigeOnline.Connection[],jobs:[] as PigeOnline.Job[],jobTotal:0,jobPage:1,jobStatus:'',provider:'asaas',connectionForm:{version:undefined as number|undefined,enabled:false,environment:'sandbox',api_key:'',webhook_token:'',config:connectConfig()},editingConnection:false,connect:{configured:false,base_url:'',api_key_configured:false,instance_prefix:'PG360',host_policy:'base_url',effective_host:''},connectInstances:[] as ConnectInstance[],connectTab:'instances',connectInstanceOpen:'',connectRemote:[] as RemoteConnectInstance[],connectInventoryLoaded:false,connectAdoptName:'',connectLegacyReview:false,connectLegacyReason:'',connectUnits:[] as ConnectUnitPreference[],connectJobs:[] as ConnectJob[],connectJobTotal:0,connectJobPage:1,connectJobStatus:'',connectLabel:'',connectPrimary:false,connectCreatePhone:'',connectPhoneDrafts:{} as Record<string,string>,connectOperation:{instanceId:'',kind:''},connectQr:{instanceId:'',base64:'',code:'',pairingCode:'',pending:false,connected:false,kind:''} as ConnectQrDisplay});
     let active=true;
-    const draftDirty=()=>s.contractDraftDirty;
+    let initialCampaign=emptyCampaign();
+    const campaignDirty=()=>s.editingCampaign && JSON.stringify(initialCampaign)!==JSON.stringify(s.campaignForm);
+    const draftDirty=()=>s.contractDraftDirty || campaignDirty();
     if(props.page==='online')hasUnsavedChanges=draftDirty;
     const base=()=>'/schools/'+props.schoolId;
     const can=(p:string)=>props.permissions.includes(p);
     const str=(v:unknown)=>v==null?'':String(v);
     async function run(action:()=>Promise<void>):Promise<void>{if(s.busy)return;s.busy=true;s.error='';s.notice='';try{await action();}catch(e){s.error=e instanceof Error?e.message:String(e);}finally{s.busy=false;}}
     function campaignYearId():string{return s.campaignForm.academic_year_id;}
-    function changeCampaignYear():void{s.campaignForm.class_group_ids=[];s.campaignForm.contract_template_id='';s.notice='Período alterado. Selecione novamente as turmas e o contrato.';}
+    const previousGroups=new Map<string,string[]>();
+    let selectedYear='';
+    function changeCampaignYear():void {
+      const form=s.campaignForm;
+      previousGroups.set(selectedYear,form.class_group_ids.slice());
+      selectedYear=campaignYearId();
+      form.class_group_ids=previousGroups.get(selectedYear)?.slice()||[];
+      admissions.groupSearch='';admissions.groupError='';
+      // Um contrato incompatível precisa de uma decisão explícita, nunca desvinculá-lo ao mudar o ano.
+      s.error='';
+    }
     function isSigningContract(template:ContractTemplate):boolean {
       return template.active && template.require_signature &&
         template.kind.split('_').some(part=>['contract','contracts','contrato','contratos'].includes(part));
@@ -41,7 +53,7 @@ namespace PigeExpansion {
         (!closes_on || !template.valid_from || template.valid_from<=closes_on) &&
         (!opens_on || !template.valid_until || template.valid_until>=opens_on));
     }
-    function templateName(id:unknown):string{return s.contractTemplates.find(template=>template.id===id)?.name||'Nenhum contrato obrigatório';}
+    function templateName(id:unknown):string{return s.contractTemplates.find(template=>template.id===id)?.name||(id?'Modelo vinculado':'Nenhum contrato obrigatório');}
     function selectedContractVersion():number{return Number(s.selected?.contract_template_version||s.selected?.contract?.template_version||0);}
     function canChangeContract():boolean{return ['admin','direction'].includes(props.role||'')&&can('admissions.write')&&can('documents.generate')&&can('documents.read')&&s.selected?.status==='approved'&&(s.selected.contract_correction_open||['draft','cancelled'].includes(s.selected.enrollment?.status||''));}
     function canReopenAdmission():boolean {
@@ -74,7 +86,7 @@ namespace PigeExpansion {
       await queue();
       s.notice=contract?'Contrato reaberto. Prepare o rascunho, corrija os dados e emita a nova via. O histórico anterior foi preservado.':updated.contract_correction_open?'Inscrição reaberta para correção. A matrícula e as cobranças foram preservadas.':'Inscrição reaberta. O responsável pode corrigir os dados e reenviar pelo portal.';
     });}
-    function admissionContractTemplates():ContractTemplate[]{const year=s.selected?.contract.academic_year_id;const today=new Date().toISOString().slice(0,10);return s.contractTemplates.filter(t=>isSigningContract(t)&&(!t.academic_year_id||t.academic_year_id===year)&&(!t.valid_from||t.valid_from<=today)&&(!t.valid_until||t.valid_until>=today));}
+    function admissionContractTemplates():ContractTemplate[]{const year=s.selected?.contract.academic_year_id;const today=s.readiness?.server_date||new Date().toISOString().slice(0,10);return s.contractTemplates.filter(t=>isSigningContract(t)&&(!t.academic_year_id||t.academic_year_id===year)&&(!t.valid_from||t.valid_from<=today)&&(!t.valid_until||t.valid_until>=today));}
     function contractChoiceChanged():boolean{const target=admissionContractTemplates().find(t=>t.id===s.contractTargetId);return Boolean(target&&(target.id!==s.selected?.contract.template_id||target.version!==selectedContractVersion()));}
     async function reloadContractTemplates():Promise<void>{
       await run(async()=>{
@@ -146,9 +158,24 @@ namespace PigeExpansion {
         s.selected=null;s.contractDraftDirty=false;s.contractDraftKey='';
       });
     }
+    function revealAdmissions(selector:string):void{
+      void Vue.nextTick(()=>{
+        if(!active)return;
+        const target=document.querySelector<HTMLElement>('.admissions-page '+selector);
+        if(!target || !target.getClientRects().length)return;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',inline:'nearest'});
+      });
+    }
+    async function selectAdmissionsTab(tab:'queue'|'campaigns'):Promise<void>{
+      if(s.selected)await closeAdmission();
+      if(!active||s.selected||s.editingCampaign||s.busy)return;
+      s.tab=tab;
+      revealAdmissions('.admissions-tabs button[aria-pressed=true]');
+    }
     function openStudentRegistry():void{if(!s.selected?.student_id)return;if(s.contractDraftDirty){s.error='Salve o rascunho do contrato antes de abrir o cadastro.';return;}context?.emit('view-student',s.selected.student_id);}
     async function refreshAdmissionStatus():Promise<void>{await run(async()=>{if(s.selected)await openAdmission(s.selected.id);});}
-    function showReadinessStage(stage:string):void{s.admissionStage=['registry','documents','contract','finalize'].includes(stage)?stage:'finalize';if(stage==='charges'){const target=document.getElementById('admission-charges') as HTMLDetailsElement|null;if(target)target.open=true;}}
+    function showReadinessStage(stage:string):void{s.admissionStage=['registry','documents','contract','finalize'].includes(stage)?stage:'finalize';if(stage==='charges'){const target=document.getElementById('admission-charges') as HTMLDetailsElement|null;if(target){target.open=true;revealAdmissions('#admission-charges summary');}}else revealAdmissions('.admission-stage-nav button[aria-current=step]');}
     async function loadContractDraft(templateId:string,version:number,enrollmentId:string):Promise<void>{const key=templateId+':'+version+':'+enrollmentId+':'+(s.selected?.contract.issue_revision||1);if(s.contractDraftKey===key)return;const draft=await PigeAPI.request<{version:number;issue_revision:number;values:Record<string,string>}>(base()+'/document-templates/'+templateId+'/preparation?enrollment_id='+enrollmentId+'&template_version='+version);s.contractValues=draft.values||{};s.contractDraftVersion=draft.version;s.contractDraftIssueRevision=draft.issue_revision||1;s.contractDraftKey=key;s.contractDraftDirty=false;}
     async function saveContractDraft():Promise<void>{await run(async()=>{const a=s.selected;if(!a?.enrollment_id||!a.contract?.template_id)return;const result=await PigeAPI.request<{version:number}>(base()+'/document-templates/'+a.contract.template_id+'/preparation',{method:'PUT',body:JSON.stringify({enrollment_id:a.enrollment_id,template_version:selectedContractVersion(),issue_revision:s.contractDraftIssueRevision,version:s.contractDraftVersion,values:s.contractValues})});s.contractDraftVersion=result.version;s.contractDraftDirty=false;s.notice='Rascunho salvo nesta matrícula e revisão. Você pode retomar o preenchimento.';});}
     async function previewFrozenContract():Promise<void>{await run(async()=>{const admission=s.selected,templateId=admission?.contract?.template_id||admission?.contract_template_id,version=selectedContractVersion();
@@ -181,7 +208,67 @@ namespace PigeExpansion {
       const details=await PigeAPI.request<{file_id:string}>(base()+'/issued-documents/'+documentId+'/signatures');
       await PigeAPI.download(base()+'/files/'+details.file_id+'/download','contrato-matricula.pdf');
     });}
-    async function queue():Promise<void>{const result=await PigeAPI.request<PigeOnline.Page<Admission>>(base()+`/admissions?page=${s.page}&q=${encodeURIComponent(s.q)}&status=${s.status}`);s.rows=result.items;s.total=result.total;const summary=await PigeAPI.request<{counts:Record<string,number>}>(base()+'/admissions-summary');s.counts=summary.counts;}
+    const emptyFilters=()=>({q:'',status:'',campaign_id:'',academic_year_id:'',unit_id:''});
+    const admissions=Vue.reactive({
+      filter:emptyFilters(),applied:emptyFilters(),loaded:false,summaryLoaded:false,pageSize:30,
+      groupSearch:'',groupError:'',campaignSearch:'',feeLoading:false
+    });
+    const queueShortcuts=[
+      {status:'submitted',label:'Enviadas'},{status:'under_review',label:'Em análise'},
+      {status:'changes_requested',label:'Correções'},{status:'waitlisted',label:'Lista de espera'},
+      {status:'approved',label:'Aprovadas'},{status:'enrolled',label:'Efetivadas'}
+    ];
+    const filterPending=()=>JSON.stringify(admissions.filter)!==JSON.stringify(admissions.applied);
+    const filterActive=()=>Object.values(admissions.applied).some(Boolean);
+    async function queue(page=s.page,filters=admissions.applied):Promise<void>{
+      const query={...filters,q:filters.q.trim()};
+      async function requestPage(number:number){
+        const params=new URLSearchParams({page:String(number)});
+        for(const [key,value] of Object.entries(query))if(value)params.set(key,value);
+        return PigeAPI.request<PigeOnline.Page<Admission>>(base()+'/admissions?'+params);
+      }
+      const [first,summary]=await Promise.all([
+        requestPage(page),
+        PigeAPI.request<{counts:Record<string,number>}>(base()+'/admissions-summary').catch(()=>null)
+      ]);
+      // A última inscrição da página pode ter saído da fila após análise.
+      const lastPage=Math.max(1,Math.ceil(first.total/(first.page_size||30)));
+      const result=page>lastPage?await requestPage(lastPage):first;
+      if(!active)return;
+      s.page=result.page||Math.min(page,lastPage);s.rows=result.items;s.total=result.total;
+      admissions.pageSize=result.page_size||30;
+      admissions.loaded=true;admissions.applied=query;
+      admissions.summaryLoaded=Boolean(summary);s.counts=summary?.counts||{};
+    }
+    async function searchAdmissions(changes:Partial<ReturnType<typeof emptyFilters>>={}):Promise<void>{
+      await run(async()=>{
+        const filters={...admissions.filter,...changes};
+        await queue(1,filters);
+        admissions.filter={...admissions.applied};
+        s.tab='queue';
+      });
+    }
+    function filterStatus(status:string):Promise<void>{
+      return searchAdmissions({status:admissions.applied.status===status?'':status});
+    }
+    async function campaignQueue(id:string):Promise<void>{
+      await searchAdmissions({...emptyFilters(),campaign_id:id});
+      if(s.tab==='queue')revealAdmissions('.admissions-tabs button[aria-pressed=true]');
+    }
+    async function queuePage(offset:number):Promise<void>{
+      await run(()=>queue(s.page+offset));
+      if(!s.error)revealAdmissions('.admissions-queue .x-record');
+    }
+    function availability(campaignId:string):string{
+      const item=s.readiness?.campaigns.find(c=>c.id===campaignId);
+      if(!item)return 'Disponibilidade não verificada';
+      if(item.ready)return 'Recebendo inscrições';
+      const reasons:Record<string,string>={
+        not_published:'Não publicado',not_started:'Abertura futura',closed:'Prazo encerrado',
+        no_active_groups:'Sem turma ativa em ano letivo ativo',inactive_school:'Unidade inativa'
+      };
+      return item.reasons.map(code=>reasons[code]||'Verifique o processo').join(' · ');
+    }
     function bankFilters():string{return new URLSearchParams({q:s.q,status:s.status,...(s.bankDueFrom?{due_from:s.bankDueFrom}:{}),...(s.bankDueTo?{due_to:s.bankDueTo}:{})}).toString();}
     async function bankHealth():Promise<void>{s.bankingStatus=await PigeAPI.request<BankingStatus>(base()+'/banking-status');}
     async function bankList():Promise<void>{
@@ -274,14 +361,20 @@ namespace PigeExpansion {
     }
     async function connectTest():Promise<void>{await run(async()=>{const result=await PigeAPI.post<{message:string}>(base()+'/connect/test',{});s.notice=result.message;});}
     async function connectRetry(job:ConnectJob):Promise<void>{await run(async()=>{await PigeAPI.post(base()+'/connect/jobs/'+job.id+'/retry',{reason:s.reason});await connectJobs();s.notice='Mensagem devolvida à fila do WhatsApp.';});}
-    async function load():Promise<void>{if(props.page==='online'){const [readiness,campaigns,groups,templates,fields,years,units]=await Promise.all([
+    async function loadCampaigns():Promise<void>{
+      const [readiness,campaigns,groups,templates,fields,years,units]=await Promise.all([
       PigeAPI.request<typeof s.readiness>(base()+'/admission-readiness'),PigeAPI.request<Campaign[]>(base()+'/admission-campaigns'),
-      can('admissions.manage')?PigeAPI.request<PigeAPI.Row[]>(base()+'/class-groups'):Promise.resolve([]),
+      can('admissions.manage')&&can('academic.read')?PigeAPI.request<PigeAPI.Row[]>(base()+'/class-groups'):Promise.resolve([]),
       can('documents.read')?PigeAPI.request<{items:ContractTemplate[]}>(base()+'/document-templates?include_inactive=true'):Promise.resolve({items:[]}),
       can('documents.read')?PigeAPI.request<{fields:typeof s.contractFields}>(base()+'/document-templates/fields'):Promise.resolve({fields:[]}),
-      can('admissions.manage')?PigeAPI.request<PigeAPI.Row[]>(base()+'/academic-years'):Promise.resolve([]),
-      can('admissions.manage')?PigeAPI.request<PigeAPI.Row[]>(base()+'/units'):Promise.resolve([])]);
-      s.readiness=readiness;s.campaigns=campaigns;s.groups=groups;s.contractTemplates=templates.items;s.contractFields=fields.fields;s.campaignYears=years;s.campaignUnits=units;await queue();
+      can('academic.read')?PigeAPI.request<PigeAPI.Row[]>(base()+'/academic-years'):Promise.resolve([]),
+      can('academic.read')?PigeAPI.request<PigeAPI.Row[]>(base()+'/units'):Promise.resolve([])]);
+      s.readiness=readiness;s.campaigns=campaigns;s.groups=groups;s.contractTemplates=templates.items;s.contractFields=fields.fields;s.campaignYears=years;s.campaignUnits=units;
+    }
+    async function load():Promise<void>{if(props.page==='online'){
+      const [list,catalog]=await Promise.allSettled([queue(),loadCampaigns()]);
+      if(list.status==='rejected')throw list.reason;
+      if(catalog.status==='rejected')throw catalog.reason;
     }else if(props.page==='banking'&&can('banking.read')){await Promise.all([bankList(),bankHealth()]);}else if(props.page==='banking'){return;}else if(props.page==='connect'){await connectLoad();}else{s.connections=await PigeAPI.request<PigeOnline.Connection[]>(base()+'/integrations');await Promise.all([jobs(),bankHealth(),loadBridge()]);}}
     async function loadBridge():Promise<void>{const [configuration,requests]=await Promise.all([PigeAPI.request<{configuration:BridgeConfig|null;message:string}>(base()+'/crm-bridge/configuration'),PigeAPI.request<{items:BridgeRequest[]}>(base()+'/crm-bridge/requests')]);if(configuration.configuration)s.bridgeConfig=configuration.configuration;s.bridgeMessage=configuration.message;s.bridgeRequests=requests.items;const external=await PigeAPI.request<{items:BridgeExternal[]}>(base()+'/crm-bridge/charges');s.bridgeExternal=external.items;}
     async function saveBridge():Promise<void>{await run(async()=>{const {id,secret_configured,...data}=s.bridgeConfig;await PigeAPI.request(base()+'/crm-bridge/configuration',{method:'PUT',body:JSON.stringify({...data,secret:s.bridgeSecret})});s.bridgeSecret='';await loadBridge();s.notice='Configuração da ponte salva. Cobranças nativas permanecem independentes.';});}
@@ -294,36 +387,120 @@ namespace PigeExpansion {
     async function queueBridge():Promise<void>{await run(async()=>{if(!s.bridgeConfig.id)throw new Error('Configure a ponte antes de solicitar.');const client=Number(s.bridgeClient);if(!Number.isSafeInteger(client)||client<1||client>2147483647)throw new Error('Informe o ID do cliente existente no CRM para esta cobrança.');await PigeAPI.post(base()+'/crm-bridge/invoices',{charge_id:s.bridgeCharge,connection_id:s.bridgeConfig.id,client_id:client});s.bridgeCharge='';s.bridgeClient='';await loadBridge();s.notice='Fatura local CRM solicitada. Não emite boleto/Pix nem efetua baixa acadêmica.';});}
     async function statusBridge(row:BridgeRequest):Promise<void>{await run(async()=>{await PigeAPI.post(base()+'/crm-bridge/requests/'+row.id+'/invoice-status',{});await loadBridge();s.notice='Estado remoto consultado sem emitir, reenviar ou baixar cobrança.';});}
     async function retryBridge(row:BridgeRequest):Promise<void>{await run(async()=>{await PigeAPI.post(base()+'/crm-bridge/requests/'+row.id+'/reconcile',{});await loadBridge();s.notice='Reenvio do mesmo evento solicitado para conciliação.';});}
-    async function search():Promise<void>{s.page=1;await run(()=>props.page==='online'?queue():bankList());}
-    async function paginate(n:number):Promise<void>{s.page+=n;await run(()=>props.page==='online'?queue():bankList());}
+    async function search():Promise<void>{if(props.page==='online')return searchAdmissions();s.page=1;await run(bankList);}
+    async function paginate(n:number):Promise<void>{if(props.page==='online')return queuePage(n);s.page+=n;await run(bankList);}
     async function paginateJobs(n:number):Promise<void>{s.jobPage+=n;await run(jobs);}
-    function campaignSlug():void{if(!s.campaignForm.id&&!s.campaignForm.slug)s.campaignForm.slug=s.campaignForm.title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);}
-    function campaignGroupLabel(group:PigeAPI.Row):string{const year=s.campaignYears.find(item=>item.id===group.academic_year_id);const unit=s.campaignUnits.find(item=>item.id===group.unit_id);return [group.name,year?.name,unit?.name].filter(Boolean).join(' · ');}
-    function campaignGroups():PigeAPI.Row[]{return s.groups.filter(group=>group.academic_year_id===campaignYearId()&&(s.campaignForm.class_group_ids.includes(group.id)||(group.active&&s.campaignYears.some(year=>year.id===group.academic_year_id&&year.status==='active'))));}
+    function campaignSlug():void{if(!s.campaignForm.id&&!s.campaignForm.slug)s.campaignForm.slug=s.campaignForm.title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,80).replace(/^-|-$/g,'');}
+    function campaignGroupLabel(group:PigeAPI.Row):string{
+      const unit=group.unit_name||s.campaignUnits.find(item=>item.id===group.unit_id)?.name;
+      return [group.name,group.grade_name,group.shift_name,unit].filter(Boolean).join(' · ');
+    }
+    function normalized(value:string):string{
+      return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+    }
+    function matchingCampaigns():Campaign[]{
+      const query=normalized(admissions.campaignSearch);
+      return s.campaigns.filter(c=>normalized(c.title+' '+c.slug).includes(query));
+    }
+    function campaignGroups():PigeAPI.Row[]{
+      const year=campaignYearId();
+      if(!s.campaignYears.some(y=>y.id===year && y.status==='active'))return [];
+      return s.groups.filter(g=>g.academic_year_id===year && g.active!==false &&
+        !s.campaignUnits.some(unit=>unit.id===g.unit_id && unit.active===false));
+    }
+    function visibleGroups():PigeAPI.Row[]{
+      const query=normalized(admissions.groupSearch);
+      return campaignGroups().filter(g=>normalized(campaignGroupLabel(g)).includes(query));
+    }
+    function unavailableGroupIds():string[]{
+      if(!can('academic.read'))return [];
+      const eligible=new Set(campaignGroups().map(g=>g.id));
+      return s.campaignForm.class_group_ids.filter(id=>!eligible.has(id));
+    }
+    function removeUnavailableGroups():void{
+      const invalid=new Set(unavailableGroupIds());
+      s.campaignForm.class_group_ids=s.campaignForm.class_group_ids.filter(id=>!invalid.has(id));
+    }
+    function chooseVisibleGroups(select:boolean):void{
+      const visible=new Set(visibleGroups().map(g=>g.id));
+      const current=s.campaignForm.class_group_ids;
+      const next=select?[...new Set([...current,...visible])]:current.filter(id=>!visible.has(id));
+      if(next.length>100){admissions.groupError='Cada processo aceita até 100 turmas. Refine a pesquisa antes de selecionar.';return;}
+      admissions.groupError='';s.error='';s.campaignForm.class_group_ids=next;
+    }
+    function templateMismatch():boolean {
+      const id=s.campaignForm.contract_template_id;
+      return Boolean(id && can('documents.read') && !eligibleContractTemplates().some(t=>t.id===id));
+    }
+    function termsMismatch():boolean{
+      const form=s.campaignForm;
+      return Boolean(form.id && form.privacy_notice.trim()!==initialCampaign.privacy_notice.trim() &&
+        form.terms_version.trim()===initialCampaign.terms_version.trim());
+    }
+    function publicationHint():string{
+      const form=s.campaignForm,today=s.readiness?.server_date;
+      if(!form.active)return 'O processo ficará fora do portal para novas inscrições.';
+      if(!today||!form.opens_on||!form.closes_on||form.opens_on>form.closes_on)return 'Confira o período de inscrição.';
+      if(form.closes_on<today)return 'O prazo já terminou. Publicar não reabre as inscrições.';
+      if(form.opens_on>today)return 'Abertura prevista para '+PigeOnline.date(form.opens_on)+'.';
+      return 'Dentro do prazo. Confira a disponibilidade após salvar.';
+    }
     function admissionActions():{value:string;label:string}[]{
       const status=s.selected?.status||'';
       return [{value:'review',label:'Iniciar análise',from:['submitted','waitlisted']},{value:'request_changes',label:'Solicitar correção',from:['submitted','under_review','waitlisted']},{value:'waitlist',label:'Colocar na lista de espera',from:['submitted','under_review']},{value:'reject',label:'Indeferir inscrição',from:['submitted','under_review','waitlisted','changes_requested']},{value:'withdraw',label:'Registrar desistência',from:['draft','submitted','under_review','waitlisted','changes_requested']}].filter(item=>item.from.includes(status));
     }
+    let accountRequest=0;
     async function loadFeeAccounts():Promise<void>{
-      s.feeAccountsError=false;s.feeAccounts=[];
+      const request=++accountRequest;
+      admissions.feeLoading=true;s.feeAccountsError=false;s.feeAccounts=[];
       const school=base();
       try{
         const result=await PigeAPI.request<{items:typeof s.feeAccounts}>(school+'/admission-fee-accounts');
-        if(base()===school)s.feeAccounts=result.items;
-      }catch{if(base()===school)s.feeAccountsError=true;}
+        if(active&&base()===school&&request===accountRequest)s.feeAccounts=result.items;
+      }catch{if(active&&base()===school&&request===accountRequest)s.feeAccountsError=true;}
+      finally{if(request===accountRequest)admissions.feeLoading=false;}
     }
-    function newCampaign():void{void loadFeeAccounts();s.tab='campaigns';s.campaignForm=emptyCampaign();s.editingCampaign=true;}
-    function editCampaign(c:Campaign):void{void loadFeeAccounts();const {id,version,slug,title,instructions,privacy_notice,terms_version,class_group_ids,opens_on,closes_on,active,show_student_portal_button,require_verified_contact,require_documents,require_payment_before_enrollment,payment_reservation_hours,contract_template_id}=c;s.campaignForm={fee_enabled:!!c.fee_enabled,fee_amount:c.fee_amount||'',fee_billing_type:c.fee_billing_type||'PIX',fee_connection_id:c.fee_connection_id||'',fee_due_days:c.fee_due_days??3,academic_year_id:c.academic_year_id||str(s.groups.find(g=>class_group_ids.includes(g.id))?.academic_year_id),id,version,slug,title,instructions,privacy_notice,terms_version,class_group_ids:[...class_group_ids],opens_on,closes_on,active,show_student_portal_button,require_verified_contact,require_documents,require_payment_before_enrollment,payment_reservation_hours:payment_reservation_hours||null,contract_template_id:contract_template_id||''};s.editingCampaign=true;}
-    async function saveCampaign():Promise<void>{await run(async()=>{const {id,version,...data}=s.campaignForm;
+    function beginCampaign():void{
+      s.tab='campaigns';s.notice='';s.error='';
+      initialCampaign={...s.campaignForm,class_group_ids:[...s.campaignForm.class_group_ids]};
+      previousGroups.clear();selectedYear=campaignYearId();admissions.groupSearch='';admissions.groupError='';
+      s.editingCampaign=true;
+      revealAdmissions('.admissions-editor');
+      void loadFeeAccounts();
+    }
+    async function closeCampaign():Promise<void>{
+      await run(async()=>{
+        if(campaignDirty()&&!await PigeDialogs.confirm('Os dados alterados neste processo ainda não foram salvos.',
+          {title:'Descartar alterações do processo?',confirmLabel:'Descartar e voltar',cancelLabel:'Continuar editando',destructive:true}))return;
+        if(active)s.editingCampaign=false;
+      });
+    }
+    function newCampaign():void{
+      if(!can('admissions.manage')||s.editingCampaign)return;
+      s.campaignForm=emptyCampaign();
+      if(s.readiness?.server_date)s.campaignForm.opens_on=s.readiness.server_date;
+      beginCampaign();
+    }
+    function editCampaign(c:Campaign):void{if(!can('admissions.manage')||s.editingCampaign)return;const {id,version,slug,title,instructions,privacy_notice,terms_version,class_group_ids,opens_on,closes_on,active,show_student_portal_button,require_verified_contact,require_documents,require_payment_before_enrollment,payment_reservation_hours,contract_template_id}=c;s.campaignForm={fee_enabled:!!c.fee_enabled,fee_amount:c.fee_amount||'',fee_billing_type:c.fee_billing_type||'PIX',fee_connection_id:c.fee_connection_id||'',fee_due_days:c.fee_due_days??3,academic_year_id:c.academic_year_id||str(s.groups.find(g=>class_group_ids.includes(g.id))?.academic_year_id),id,version,slug,title,instructions,privacy_notice,terms_version,class_group_ids:[...class_group_ids],opens_on,closes_on,active,show_student_portal_button,require_verified_contact,require_documents,require_payment_before_enrollment,payment_reservation_hours:payment_reservation_hours||null,contract_template_id:contract_template_id||''};beginCampaign();}
+    async function saveCampaign():Promise<void>{await run(async()=>{
+      if(!can('admissions.manage')||!s.editingCampaign)return;
+      const {id,version,...data}=s.campaignForm;
       if(!data.class_group_ids.length)throw new Error('Selecione pelo menos uma turma para o processo.');
       if(!campaignYearId())throw new Error('Selecione turmas de um único ano letivo.');
+      if(data.class_group_ids.length>100)throw new Error('Cada processo aceita até 100 turmas.');
+      if(unavailableGroupIds().length)throw new Error('Revise as turmas indisponíveis antes de salvar.');
+      if(termsMismatch())throw new Error('Atualize a versão dos termos ao alterar o aviso de privacidade.');
       if(data.closes_on<data.opens_on)throw new Error('O encerramento deve ser igual ou posterior ao início.');
-      if(can('documents.read')&&data.contract_template_id&&(!campaignYearId()||!eligibleContractTemplates().some(template=>template.id===data.contract_template_id)))throw new Error('Selecione um contrato ativo que exige assinatura e seja válido para o ano letivo das turmas.');
+      if(templateMismatch())throw new Error('Selecione um contrato ativo que exige assinatura e seja válido para o ano letivo das turmas.');
       if(data.require_payment_before_enrollment&&!data.payment_reservation_hours)throw new Error('Defina o prazo de reserva para pagamento em horas.');
       if(data.fee_enabled && (!data.fee_connection_id || !Number.isFinite(Number(data.fee_amount)) || Number(data.fee_amount)<5))throw new Error('Selecione a conta do processo e informe uma taxa de pelo menos R$ 5,00.');
+      if(data.fee_enabled && (admissions.feeLoading||!s.feeAccounts.some(account=>account.id===data.fee_connection_id)))throw new Error('Confira a conta da taxa de inscrição antes de salvar.');
       const payload={...data,fee_amount:data.fee_enabled?String(data.fee_amount):null,fee_connection_id:data.fee_enabled?data.fee_connection_id:null,contract_template_id:data.contract_template_id||null};
       if(id)await PigeAPI.patch(base()+'/admission-campaigns/'+id,{...payload,version});else await PigeAPI.post(base()+'/admission-campaigns',payload);
-      s.editingCampaign=false;await load();s.notice=data.active?'Processo salvo e publicado. O link está disponível na lista de processos.':'Processo salvo como rascunho. Publique quando estiver pronto para receber inscrições.';});}
+      s.editingCampaign=false;admissions.campaignSearch='';
+      s.notice=data.active?'Processo salvo e publicado. '+publicationHint():'Processo salvo como rascunho. Publique quando estiver pronto para receber inscrições.';
+      await loadCampaigns();
+    });}
     const reviewPresets=[{label:'Iniciar conferência',text:'Inscrição recebida para conferência dos dados, documentos e vínculos informados.'},{label:'Solicitar documento legível',text:'Solicitamos o reenvio do documento indicado em imagem completa e legível, sem cortes ou reflexos. Confira as pendências no portal.'},{label:'Solicitar correção cadastral',text:'Solicitamos a revisão dos dados indicados pela Secretaria e a confirmação das informações conforme os documentos oficiais.'},{label:'Lista de espera',text:'Inscrição mantida em lista de espera. A família será informada pelo portal quando houver nova atualização sobre a vaga.'},{label:'Documentação conferida',text:'Documento conferido pela Secretaria, com dados legíveis e compatíveis com a finalidade solicitada.'},{label:'Documento recusado',text:'O documento apresentado não permite concluir a conferência. Consulte a orientação da Secretaria e envie uma nova versão.'},{label:'Aprovação após conferência',text:'Identidade, documentos e legitimidade dos vínculos conferidos pela Secretaria. Inscrição aprovada para preparação da matrícula.'},{label:'Efetivação após conferência',text:'Requisitos da matrícula conferidos pela Secretaria. Solicitada a efetivação e a emissão do comprovante.'},{label:'Desistência informada',text:'Desistência informada pelo responsável e registrada pela Secretaria para encerramento da inscrição.'}];
     async function useReviewPreset():Promise<void>{
       const preset=reviewPresets.find(item=>item.label===s.reviewPreset);
@@ -366,7 +543,7 @@ namespace PigeExpansion {
       await refreshEnrollmentReadiness();
       return true;
     }
-    async function view(id:string):Promise<void>{await run(async()=>{await openAdmission(id);});}
+    async function view(id:string):Promise<void>{await run(async()=>{await openAdmission(id);});if(s.selected&&!s.error)revealAdmissions('.admission-workspace');}
     async function action():Promise<void>{await run(async()=>{const a=s.selected;if(!a)return;await PigeAPI.post(base()+'/admissions/'+a.id+'/actions',{version:a.version,action:s.action,reason:s.reason});await openAdmission(a.id);await queue();s.reason='';});}
     async function match():Promise<void>{await run(async()=>{s.existingStudent='';s.existingGuardian='';s.financialPerson='';s.eligiblePayers=[];await loadMatches();});}
     async function loadEligiblePayers():Promise<void>{
@@ -416,6 +593,8 @@ namespace PigeExpansion {
     const connectionFor=(provider:string)=>s.connections.find(c=>c.provider===provider);
     Vue.onMounted(()=>{void run(load);});
     Vue.onUnmounted(()=>{active=false;if(hasUnsavedChanges===draftDirty)hasUnsavedChanges=()=>false;});
-    return {profileRows:PigeOnline.profileRows,dialogTarget:Vue.inject<HTMLElement|string>('school-dialog-host','body')||'body',s,props,canReopenAdmission,canReopenAdmissionContract,reopenAdmission,closeAdmission,reloadContractRegistry,openStudentRegistry,contractFieldGroups:PigeContractFields.groups,contractFieldMeta,contractGroupKeys,setContractFieldValue,saveContractDraft,showReadinessStage,refreshAdmissionStatus,reviewPresets,useReviewPreset,saveBridge,testBridge,queueBridge,retryBridge,statusBridge,loadBridge,issueExternal,externalCommand,campaignSlug,campaignGroupLabel,campaignGroups,admissionActions,bankCards,bankPeriod,reconcileBank,bankError,bankOperation,activateBankWebhook,identity:PigeInstitution.state,changeCollectionMode,chargeMethod,chargeStatus,receiptMethods,receiptDate,receiveManualCharge,receiptPdf,closeCharge,chargeTotal,can,str,run,load,search,paginate,paginateJobs,newCampaign,editCampaign,saveCampaign,campaignYearId,changeCampaignYear,eligibleContractTemplates,templateName,selectedContractVersion,canChangeContract,admissionContractTemplates,contractChoiceChanged,reloadContractTemplates,applyContractChoice,downloadContractHistory,contractHistoryPolicy,loadContractHistoryPolicy,setContractHistoryPolicy,removeContractHistory,contractStatus,contractPreviewKeys,contractFieldLabel,contractValue,contractAutomatic,setContractValue,previewFrozenContract,previewFrozenPdf,issueFrozenContract,notifyFrozenContract,downloadSignedContract,view,action,match,approve,loadEligiblePayers,finalize,reviseContract,renewReservation,reviewDoc,message,whatsapp,download,newCharge,findEnrollments,createCharge,inspectCharge,chargeAction,configure,saveConnection,testConnection,retry,copy,connectionFor,jobs,connectTabs,connectStatus,connectTabKeys,connectLoad,connectJobs,connectInventory,connectAdopt,connectAdoptNamed,connectReleaseLegacy,connectPrefer,connectPreferUnit,connectRestart,connectCreate,connectSync,connectQr,connectPairingCode,connectSavePhone,connectLogout,connectDelete,connectTest,connectRetry,clearConnectQr,label:PigeOnline.label,date:PigeOnline.date,dateTime:PigeOnline.dateTime,money:PigeOnline.money,publicURL:PigeOnline.publicURL,safeLink:PigeOnline.safeLink,origin:location.origin,statuses:PigeOnline.statuses};
+    return {admissions,selectAdmissionsTab,queueShortcuts,searchAdmissions,emptyFilters,filterPending,filterActive,filterStatus,campaignQueue,queuePage,availability,
+      matchingCampaigns,visibleGroups,unavailableGroupIds,removeUnavailableGroups,chooseVisibleGroups,templateMismatch,termsMismatch,publicationHint,
+      campaignDirty,closeCampaign,loadFeeAccounts,profileRows:PigeOnline.profileRows,dialogTarget:Vue.inject<HTMLElement|string>('school-dialog-host','body')||'body',s,props,canReopenAdmission,canReopenAdmissionContract,reopenAdmission,closeAdmission,reloadContractRegistry,openStudentRegistry,contractFieldGroups:PigeContractFields.groups,contractFieldMeta,contractGroupKeys,setContractFieldValue,saveContractDraft,showReadinessStage,refreshAdmissionStatus,reviewPresets,useReviewPreset,saveBridge,testBridge,queueBridge,retryBridge,statusBridge,loadBridge,issueExternal,externalCommand,campaignSlug,campaignGroupLabel,campaignGroups,admissionActions,bankCards,bankPeriod,reconcileBank,bankError,bankOperation,activateBankWebhook,identity:PigeInstitution.state,changeCollectionMode,chargeMethod,chargeStatus,receiptMethods,receiptDate,receiveManualCharge,receiptPdf,closeCharge,chargeTotal,can,str,run,load,search,paginate,paginateJobs,newCampaign,editCampaign,saveCampaign,campaignYearId,changeCampaignYear,eligibleContractTemplates,templateName,selectedContractVersion,canChangeContract,admissionContractTemplates,contractChoiceChanged,reloadContractTemplates,applyContractChoice,downloadContractHistory,contractHistoryPolicy,loadContractHistoryPolicy,setContractHistoryPolicy,removeContractHistory,contractStatus,contractPreviewKeys,contractFieldLabel,contractValue,contractAutomatic,setContractValue,previewFrozenContract,previewFrozenPdf,issueFrozenContract,notifyFrozenContract,downloadSignedContract,view,action,match,approve,loadEligiblePayers,finalize,reviseContract,renewReservation,reviewDoc,message,whatsapp,download,newCharge,findEnrollments,createCharge,inspectCharge,chargeAction,configure,saveConnection,testConnection,retry,copy,connectionFor,jobs,connectTabs,connectStatus,connectTabKeys,connectLoad,connectJobs,connectInventory,connectAdopt,connectAdoptNamed,connectReleaseLegacy,connectPrefer,connectPreferUnit,connectRestart,connectCreate,connectSync,connectQr,connectPairingCode,connectSavePhone,connectLogout,connectDelete,connectTest,connectRetry,clearConnectQr,label:PigeOnline.label,date:PigeOnline.date,dateTime:PigeOnline.dateTime,money:PigeOnline.money,publicURL:PigeOnline.publicURL,safeLink:PigeOnline.safeLink,origin:location.origin,statuses:PigeOnline.statuses};
   }};
 }

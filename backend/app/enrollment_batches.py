@@ -10,7 +10,7 @@ from . import models as m, schemas as s
 from .db import Base, Record
 from .common import audit, output
 from .security import Actor, DB, Scope, fail, lock_school, require, scoped
-from .enrollments import create_record, check_group, activation_validation, movement
+from .enrollments import create_record, check_group, check_annual_enrollment, activation_validation, movement
 from .lifecycle_models import require_available
 
 router=APIRouter(prefix='/api/v1/schools/{school_id}/enrollment-batches',tags=['Matrículas em lote'])
@@ -65,8 +65,7 @@ def plan(db,school,data):
             if group.academic_year_id!=year.id:fail(422,'Turma de outro período letivo.')
             if item.student_id in seen:fail(409,'Aluno repetido na seleção.')
             seen.add(item.student_id)
-            existing=db.scalar(select(m.Enrollment).where(m.Enrollment.activation_key==f'{school.id}:{student.id}:{year.id}'))
-            if existing:fail(409,'Já existe matrícula neste período. Retome a matrícula existente.')
+            key=check_annual_enrollment(db,school.id,student.id,year.id)
             links=list(db.scalars(select(m.GuardianLink).where(m.GuardianLink.student_id==student.id,m.GuardianLink.school_id==school.id,m.GuardianLink.active.is_(True)).order_by(m.GuardianLink.id)))
             if item.financial_person_id:
                 scoped(db,m.Person,item.financial_person_id,school.id)
@@ -77,7 +76,7 @@ def plan(db,school,data):
             occupied=occupancy(db,group.id)
             if occupied>=group.capacity:row['warnings'].append('Turma sem vaga para efetivação; esta simulação não reserva lugar.')
             if data.activate:
-                candidate=m.Enrollment(id='preview-only',school_id=school.id,student_id=student.id,class_group_id=group.id,academic_year_id=year.id,status='draft')
+                candidate=m.Enrollment(id='preview-only',school_id=school.id,student_id=student.id,class_group_id=group.id,academic_year_id=year.id,status='draft',activation_key=key)
                 activation_validation(db,school,candidate,group)
                 if occupied+reserved.get(group.id,0)>=group.capacity:fail(409,'Capacidade insuficiente para os alunos selecionados.')
                 reserved[group.id]=reserved.get(group.id,0)+1

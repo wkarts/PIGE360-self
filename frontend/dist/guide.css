@@ -61,7 +61,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.guide-feature-icon { padding: 10px; }
+.guide-feature-icon { padding: 7px; width: 34px; height: 34px; flex-basis: 34px; }
 .guide-category {
   color: var(--muted);
   font-size: .8rem;

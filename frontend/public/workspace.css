@@ -152,7 +152,7 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 30px 32px 24px;
+  padding: 20px 26px 24px;
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 24px;
@@ -176,7 +176,7 @@
 .skip-content { position: fixed; top: -100px; left: 12px; z-index: 120; padding: 12px 18px; border: 2px solid var(--primary); background: var(--surface, #fff); border-radius: 8px; }
 .skip-content:focus { top: 12px; }
 @media (800px < width <= 1150px) {
-  .workspace .main-content { padding: 24px; }
+  .workspace .main-content { padding: 18px; }
   .workspace .topbar { padding-inline: 24px; }
 }
 @media (max-width: 800px) {
@@ -204,7 +204,7 @@
   .topbar .school-switch select { max-width: 100%; min-height: 44px; font-size: 16px; }
   .topbar .school-switch > span { display: none; }
   .topbar .topbar-actions { gap: 4px; }
-  .workspace .main-content { padding: 22px 18px max(24px, env(safe-area-inset-bottom)); }
+  .workspace .main-content { padding: 14px 16px max(76px, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 560px) {
   .sidebar-brand { padding-block: 10px; }
@@ -223,7 +223,7 @@
 
 /* Navegação compacta em telas largas; conteúdo continua aproveitando toda a área. */
 @media (min-width: 1600px) {
-  .workspace .main-content { padding: 36px 44px 28px; }
+  .workspace .main-content { padding: 24px 32px 28px; }
   .workspace .topbar { padding-inline: 44px; }
 }
 @media (max-width: 420px) {
@@ -276,11 +276,12 @@
 @media (max-width: 800px) {
   .workspace .sidebar { width: min(320px, calc(100vw - 44px)); }
   .workspace .menu-button { border: 1px solid var(--border); }
-  .workspace .page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 12px; }
+  .workspace .page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; }
   .workspace .page-header > div:first-child { width: 100%; }
   .workspace .page-header .breadcrumb { display: none; }
+  .workspace .page-header .page-help { padding: 8px 10px; }
   .workspace .page-heading-title { align-items: flex-start; }
-  .workspace .page-heading-title h1 { padding-top: 4px; }
+  .workspace .page-heading-title h1 { padding-top: 7px; }
   .workspace .page-header > .actions { display: contents; }
   .workspace .page-header > .actions > .btn { grid-column: 1 / -1; }
   .workspace .page-header > .actions > .page-help { grid-column: 2; grid-row: 1; align-self: start; }
@@ -424,3 +425,76 @@ html[data-dialog-short-viewport] .modal .modal-footer { padding-block: 8px; min-
 
 .dashboard-grid > .panel { min-width: 0; }
 .dashboard-enrollment-link { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+
+/* A busca mantém os grupos e a posição dos itens no menu original. */
+.sidebar .menu-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 4px 14px;
+}
+.menu-search input {
+  min-width: 0;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px 7px 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.menu-search .ui-icon, .search-field > .ui-icon {
+  width: 16px;
+  height: 16px;
+  position: absolute;
+  left: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sidebar .menu-results ~ :is(nav, .sidebar-label) { display: none; }
+.menu-results p { padding: 0 10px 6px; }
+.menu-results a span { min-width: 0; overflow-wrap: anywhere; }
+
+/* A ação continua com área de toque própria, independente do desenho. */
+.workspace .topbar .ui-icon,
+.workspace .main-content :is(.btn, .link-button, .empty-state, .stat-card) .ui-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+.workspace .main-content .empty-state > .ui-icon { margin-bottom: 8px; }
+.workspace .main-content .page-header { margin-bottom: 16px; }
+.workspace .main-content .page-header h1 { font-size: clamp(21px, 1.2vw + 10px, 26px); line-height: 1.25; letter-spacing: -.4px; }
+.workspace .page-header > .actions { padding-top: 0; min-width: 0; }
+.workspace .main-content .page-header .actions > button { white-space: normal; overflow-wrap: anywhere; }
+.workspace .main-content :is(.panel-header, .section-actions, .x-heading) { gap: 10px 14px; flex-wrap: wrap; }
+.workspace .main-content :is(.panel-header, .section-actions, .x-heading) > :is(.actions, h2, h3, button) { min-width: 0; max-width: 100%; }
+.workspace .main-content .x-heading > div:first-child { flex-basis: 220px; }
+.workspace .main-content :is(.x-heading, .panel-header) h2 { font-size: 17px; overflow-wrap: anywhere; }
+.workspace .main-content .panel-header { padding: 14px 18px; }
+.workspace .main-content .empty-state { padding: 26px 16px; }
+.workspace .main-content .x-card:not(.school-flow) { padding: clamp(14px, 1.3vw, 20px); }
+.workspace .main-content .x-card > .x-heading { margin-bottom: 12px; }
+.workspace .main-content :is(.actions, .x-filter) > .btn { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+.workspace .main-content .list-filters { padding: 14px 16px; margin-bottom: 14px; }
+.list-filters .filter-actions { gap: 8px; margin-top: 12px; border: 0; padding-top: 0; }
+.list-filter-toggle.btn { display: none; }
+.document-progress { font-size: 13px; margin-block: 6px; color: var(--muted); }
+@media (max-width: 800px) {
+  .menu-search input { min-height: 44px; font-size: 16px; }
+  .workspace .main-content .page-header { margin-bottom: 12px; }
+  .workspace .main-content .list-filters { padding: 12px; }
+  .list-filters .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .list-filters .list-query { grid-column: 1/-1; }
+  .list-filter-toggle.btn { display: inline-flex; grid-column: 1/-1; }
+  .list-filters .filter-grid:not(.filters-open) > .field:not(.list-query) { display: none; }
+  .list-filters .filter-grid > .field:last-child:nth-child(odd) { grid-column: 1/-1; }
+  .list-filters .filter-actions .actions { gap: 8px; }
+  .workspace .main-content .list-filters .filter-actions .btn { padding: 8px; }
+  .workspace .main-content .list-filters select { padding-inline: 8px; text-overflow: ellipsis; }
+  .workspace .main-content .x-heading > div:first-child { flex-basis: 160px; }
+}
+@media (max-width: 380px) {
+  .list-filters .filter-grid { grid-template-columns: minmax(0, 1fr); }
+}

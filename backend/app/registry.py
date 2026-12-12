@@ -1,6 +1,7 @@
 from datetime import date
 from fastapi import APIRouter, Request
 from sqlalchemy import func, select
+from sqlalchemy.orm import defer
 from pydantic import ValidationError
 from fastapi.exceptions import RequestValidationError
 from . import models as m, schemas as s
@@ -10,12 +11,17 @@ from .lifecycle_models import ArchiveFilter, archive_output, filter_archived, re
 
 router = APIRouter(prefix='/api/v1', tags=['Institucional e estrutura acadêmica'])
 
+def _school_output(school):
+    # A seleção de escola é compartilhada entre perfis. Os modelos de relatório
+    # têm leitura e gravação próprias, limitadas a quem administra a escola.
+    return output(school, ('report_preferences',))
+
 @router.get('/schools')
 def schools(db: DB, user: Actor):
-    stmt = select(m.School).where(m.School.active.is_(True))
+    stmt = select(m.School).options(defer(m.School.report_preferences)).where(m.School.active.is_(True))
     stmt = stmt.join(m.SchoolAccess, m.SchoolAccess.school_id == m.School.id).where(
         m.SchoolAccess.user_id == user.id, m.SchoolAccess.active.is_(True), m.SchoolAccess.archived_at.is_(None))
-    return [output(x) for x in db.scalars(stmt.order_by(m.School.name))]
+    return [_school_output(x) for x in db.scalars(stmt.order_by(m.School.name))]
 
 @router.get('/companies')
 def companies(db: DB, user: Actor):
@@ -52,7 +58,7 @@ def add_school(data: s.SchoolInput, db: DB, user: Actor, request: Request):
     obj = m.School(**data.model_dump(exclude_none=True)); db.add(obj); db.flush()
     db.add(m.SchoolAccess(user_id=user.id, school_id=obj.id))
     audit(db, request, user, 'school.created', obj, obj.id)
-    return output(obj)
+    return _school_output(obj)
 
 @router.patch('/schools/{school_id}')
 def edit_school(data: s.Edit, db: DB, user: Actor, school: Scope, request: Request):
@@ -63,12 +69,14 @@ def edit_school(data: s.Edit, db: DB, user: Actor, school: Scope, request: Reque
     payload = validate(s.SchoolInput, data.data)
     if payload.company_id != school.company_id:
         fail(422, 'A empresa da escola não pode ser trocada nesta versão.')
-    before = output(school)
+    before = _school_output(school)
     for key, value in payload.model_dump(exclude_none=True).items():
         setattr(school, key, value)
     school.version += 1
-    audit(db, request, user, 'school.updated', school, school.id, {'before': before, 'after': output(school)})
-    db.flush(); return output(school)
+    db.flush()
+    after = _school_output(school)
+    audit(db, request, user, 'school.updated', school, school.id, {'before': before, 'after': after})
+    return after
 
 def validate(schema, payload):
     try:
