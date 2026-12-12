@@ -177,6 +177,7 @@ export function create(root:HTMLElement,o:PigeDocumentEditor.Options) {
     focus();
   }
   return {command,selectRange,focus,
+    caretBounds:()=>view.coordsAtPos(view.state.selection.head),
     insert:(text:string)=>{if(!disabled){view.dispatch(view.state.tr.insertText(text.replace(/[\r\n]+/g,' ')).scrollIntoView());focus();}},
     destroy:()=>view.destroy(),
     load:(text:string,rich:Rich|null)=>{

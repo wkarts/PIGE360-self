@@ -4,12 +4,13 @@ var PigeDocumentEditor;
     const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     PigeDocumentEditor.component = {
         props: { id: String, text: String, richText: Object, label: String, placeholder: String, variables: Array, disabled: Boolean,
+            withMargins: Boolean, header: String, footer: String, headerRichText: Object, footerRichText: Object,
             hasSaveAction: Boolean, canPreview: Boolean, canSave: Boolean, documentTitle: String, maxLength: Number, error: String, notice: String },
-        emits: ['change', 'preview', 'save'], render: PigeRenders.documentEditor,
+        emits: ['change', 'preview', 'save', 'change-header', 'change-footer'], render: PigeRenders.documentEditor,
         setup(props, context) {
             const uid = 'writer-' + Vue.useId();
             const findEl = (suffix) => document.getElementById(uid + suffix);
-            const ui = Vue.reactive({ panel: '', query: '', term: '', replace: '', hit: -1, zoom: 100, full: false,
+            const ui = Vue.reactive({ panel: '', query: '', term: '', replace: '', hit: -1, zoom: 100, full: false, active: 'body', regionsOpen: false,
                 mark: { bold: false, italic: false, underline: false, size: 0, font: '', color: '#182b3f', align: 'left', undo: false, redo: false, selected: false } });
             const fields = Vue.computed(() => {
                 const terms = normalize(ui.query).split(/\s+/);
@@ -18,14 +19,72 @@ var PigeDocumentEditor;
                     return terms.every(term => text.includes(term));
                 });
             });
-            const stats = Vue.computed(() => ({ words: (props.text || '').match(/\S+/g)?.length ?? 0, chars: props.text?.length || 0 }));
-            let engine;
-            let last;
+            // Uma barra de ferramentas compartilha três regiões com seleção e histórico independentes.
+            const regions = props.withMargins ? ['header', 'body', 'footer'] : ['body'];
+            const names = { header: 'Cabeçalho', body: 'Corpo do contrato', footer: 'Rodapé' };
+            const regionText = (key) => key === 'body' ? props.text || '' : props[key] || '';
+            const regionRich = (key) => key === 'body' ? props.richText : key === 'header' ? props.headerRichText : props.footerRichText;
+            const stats = Vue.computed(() => {
+                const value = regionText(ui.active);
+                return { words: value.match(/\S+/g)?.length || 0, chars: value.length, limit: ui.active === 'body' ? props.maxLength : 500 };
+            });
+            const views = new Map();
+            const last = new Map();
+            const marks = new Map();
+            const engine = () => views.get(ui.active);
             const save = () => { if (!props.disabled && props.canSave)
                 context.emit('save'); };
-            const focus = () => engine?.focus();
-            const insertText = (s) => engine?.insert(s);
-            const selectRange = (a, b) => engine?.selectRange(a, b);
+            const focus = () => engine()?.focus();
+            const insertText = (s) => engine()?.insert(s);
+            const selectRange = (a, b) => engine()?.selectRange(a, b);
+            function syncEditable() {
+                for (const [key, view] of views)
+                    view.setDisabled(props.disabled || key !== ui.active);
+            }
+            function selectRegion(region, scroll = true) {
+                if (!regions.includes(region) || props.disabled)
+                    return;
+                ui.active = region;
+                if (region !== 'body')
+                    ui.regionsOpen = true;
+                ui.hit = -1;
+                ui.panel = '';
+                syncEditable();
+                const selection = marks.get(region);
+                if (selection)
+                    ui.mark = selection;
+                Vue.nextTick(() => {
+                    if (ui.active !== region)
+                        return;
+                    focus();
+                    if (!scroll)
+                        return;
+                    const canvas = findEl('-canvas');
+                    if (!canvas)
+                        return;
+                    // Não deslocar a barra de ferramentas para fora da tela ao editar o rodapé.
+                    if (region === 'footer')
+                        canvas.scrollTop = canvas.scrollHeight;
+                    else if (region === 'header')
+                        canvas.scrollTop = 0;
+                    else {
+                        // Em documentos longos, o corpo pode estar visível enquanto o cursor ficou em outra página.
+                        const viewport = canvas.getBoundingClientRect(), caret = engine()?.caretBounds();
+                        if (caret && (caret.top < viewport.top || caret.bottom > viewport.bottom))
+                            canvas.scrollTop += caret.top - viewport.top - canvas.clientHeight / 3;
+                    }
+                });
+            }
+            function toggleRegions() {
+                ui.regionsOpen = !ui.regionsOpen;
+                ui.panel = '';
+                if (!ui.regionsOpen && ui.active !== 'body')
+                    selectRegion('body');
+            }
+            function activateRegion(key) {
+                if (key !== ui.active)
+                    selectRegion(key, false);
+            }
             const close = () => { ui.panel = ''; focus(); };
             const panel = (name) => {
                 if (name === ui.panel) {
@@ -37,7 +96,7 @@ var PigeDocumentEditor;
                 ui.query = '';
                 Vue.nextTick(() => findEl('-filter')?.focus());
             };
-            const matches = Vue.computed(() => { void props.text; return engine?.matches(ui.term) || []; });
+            const matches = Vue.computed(() => { void regionText(ui.active); return engine()?.matches(ui.term) || []; });
             function seek(direction = 1) {
                 const all = matches.value;
                 if (!all.length)
@@ -54,7 +113,7 @@ var PigeDocumentEditor;
                 ui.hit = -1;
             }
             const insertField = (field) => { ui.panel = ''; insertText(field.token); };
-            const command = (name, value) => engine?.command(name, value);
+            const command = (name, value) => engine()?.command(name, value);
             function expand() {
                 const elem = findEl('-editor');
                 if (!elem)
@@ -77,11 +136,13 @@ var PigeDocumentEditor;
                 Vue.nextTick(focus);
             }
             function handleKeys(e) {
-                if (e.key === 'Escape' && (ui.panel || ui.full)) {
+                if (e.key === 'Escape' && (ui.panel || ui.regionsOpen || ui.full)) {
                     e.preventDefault();
                     e.stopPropagation();
                     if (ui.panel)
                         close();
+                    else if (ui.regionsOpen)
+                        toggleRegions();
                     else
                         expand();
                 }
@@ -98,25 +159,37 @@ var PigeDocumentEditor;
                     }
                 }
             }
-            function refresh() {
-                if (!engine)
+            function refresh(key) {
+                const text = regionText(key), rich = regionRich(key);
+                const emitted = last.get(key);
+                if (emitted && text === emitted.text && rich && emitted.rich_text === Vue.toRaw(rich))
                     return;
-                if (last && last.text === props.text && props.richText && last.rich_text === Vue.toRaw(props.richText))
-                    return;
-                engine.load(props.text || '', props.richText ?? null);
+                views.get(key)?.load(text, rich ?? null);
             }
             Vue.onMounted(() => {
-                const host = findEl('-host');
-                if (!host)
-                    return;
-                engine = PigeEngine.create(host, { id: props.id || uid + '-content', label: props.label || 'Editar documento',
-                    text: props.text || '', rich: props.richText ?? null, disabled: !!props.disabled, save, find: () => panel('find'),
-                    onChange: c => { last = c; ui.hit = -1; context.emit('change', c); }, onSelection: s => { ui.mark = s; } });
+                for (const key of regions) {
+                    const host = findEl('-' + key);
+                    if (!host)
+                        continue;
+                    const id = props.id || uid + '-content';
+                    const view = PigeEngine.create(host, {
+                        id: key === 'body' ? id : id + '-' + key, label: key === 'body' ? props.label || 'Editar documento' : names[key],
+                        text: regionText(key), rich: regionRich(key) ?? null, disabled: props.disabled || key !== ui.active, save, find: () => panel('find'),
+                        onChange: c => {
+                            last.set(key, c);
+                            ui.hit = -1;
+                            context.emit(key === 'body' ? 'change' : 'change-' + key, c);
+                        }, onSelection: s => { marks.set(key, s); if (ui.active === key)
+                            ui.mark = s; }
+                    });
+                    views.set(key, view);
+                }
             });
-            Vue.watch(() => props.disabled, disabled => engine?.setDisabled(disabled));
-            Vue.watch(() => [props.text, props.richText], refresh);
-            Vue.onBeforeUnmount(() => { engine?.destroy(); engine = undefined; });
-            return { ui, uid, fields, stats, command, expand, close, panel, insertField, save, seek, replaceHit, matches, handleKeys,
+            Vue.watch(() => props.disabled, syncEditable);
+            for (const key of regions)
+                Vue.watch(() => [regionText(key), regionRich(key)], () => refresh(key));
+            Vue.onBeforeUnmount(() => { views.forEach(view => view.destroy()); views.clear(); });
+            return { ui, uid, fields, stats, regions, names, regionText, selectRegion, toggleRegions, activateRegion, command, expand, close, panel, insertField, save, seek, replaceHit, matches, handleKeys,
                 focus, insertText, selectRange, focusAt: (offset) => selectRange(offset, offset),
                 sizes: Array.from({ length: 29 }, (_, i) => i + 8),
                 alignments: [['left', 'Alinhar à esquerda'], ['center', 'Centralizar'], ['right', 'Alinhar à direita'], ['justify', 'Justificar']] };
@@ -5629,7 +5702,8 @@ var PigeEducacenso;
 var PigeContracts;
 (function (PigeContracts) {
     PigeContracts.hasUnsavedChanges = () => false;
-    const emptyDraft = () => ({ field_options: {}, source_docx_file_id: null, docx_mapping: [], docx_reviewed: false, rich_text: null, name: '', kind: 'educational_contract', header: '', body: '', footer: '', academic_year_id: '', valid_from: '', valid_until: '', active: true, require_signature: true });
+    const margins = (source = {}) => ({ header_rich_text: source.header_rich_text ?? null, footer_rich_text: source.footer_rich_text ?? null });
+    const emptyDraft = () => ({ ...margins(), field_options: {}, source_docx_file_id: null, docx_mapping: [], docx_reviewed: false, rich_text: null, name: '', kind: 'educational_contract', header: '', body: '', footer: '', academic_year_id: '', valid_from: '', valid_until: '', active: true, require_signature: true });
     function runStyle(run) {
         return {
             fontWeight: run.bold ? 'bold' : undefined, fontStyle: run.italic ? 'italic' : undefined, textDecoration: run.underline ? 'underline' : undefined,
@@ -5903,7 +5977,7 @@ var PigeContracts;
                     const model = result.items[0];
                     if (!model)
                         throw new Error('Modelo indisponível. Tente novamente.');
-                    state.draft = { ...emptyDraft(), rich_text: model.rich_text || null, name: model.name, kind: model.kind, header: model.header, body: model.body, footer: model.footer, active: false, require_signature: true };
+                    state.draft = { ...emptyDraft(), ...margins(model), rich_text: model.rich_text || null, name: model.name, kind: model.kind, header: model.header, body: model.body, footer: model.footer, active: false, require_signature: true };
                     state.notice = 'Modelo carregado. Selecione o ano letivo, confira os dados e salve. Os campos da escola, aluno e responsáveis são preenchidos a partir da matrícula; condições financeiras e testemunhas são informadas na emissão.';
                 });
             }
@@ -5917,7 +5991,7 @@ var PigeContracts;
                     state.selected = template;
                     state.docxPrepared = true;
                     state.docxPreviewed = Boolean(template.docx_reviewed);
-                    state.draft = { rich_text: template.rich_text || null, field_options: template.field_options || {}, source_docx_file_id: template.source_docx_file_id || null, docx_mapping: template.docx_mapping || [], docx_reviewed: Boolean(template.docx_reviewed), name: template.name, kind: template.kind, header: str(template.header), body: template.body, footer: str(template.footer), academic_year_id: str(template.academic_year_id), valid_from: str(template.valid_from), valid_until: str(template.valid_until), active: Boolean(template.active), require_signature: Boolean(template.require_signature) || contractKind(template.kind) };
+                    state.draft = { ...margins(template), rich_text: template.rich_text || null, field_options: template.field_options || {}, source_docx_file_id: template.source_docx_file_id || null, docx_mapping: template.docx_mapping || [], docx_reviewed: Boolean(template.docx_reviewed), name: template.name, kind: template.kind, header: str(template.header), body: template.body, footer: str(template.footer), academic_year_id: str(template.academic_year_id), valid_from: str(template.valid_from), valid_until: str(template.valid_until), active: Boolean(template.active), require_signature: Boolean(template.require_signature) || contractKind(template.kind) };
                     placeholders().forEach(key => variableOptions(key));
                     state.savedDraft = JSON.stringify(state.draft);
                     state.importWarnings = [];
@@ -6077,7 +6151,7 @@ var PigeContracts;
                     const source = await PigeAPI.request(base() + '/document-sources/inspect', { method: 'POST', body });
                     const prepared = await PigeAPI.post(base() + '/document-sources/prepare', { source_file_id: source.source_file_id, mapping: source.suggestions });
                     clearWordCopy();
-                    state.draft = { ...state.draft, rich_text: null, body: prepared.body, header: prepared.header || '', footer: prepared.footer || '', name: state.draft.name || source.name, source_docx_file_id: source.source_file_id, docx_mapping: source.suggestions, docx_reviewed: false, active: false };
+                    state.draft = { ...state.draft, ...margins(), rich_text: null, body: prepared.body, header: prepared.header || '', footer: prepared.footer || '', name: state.draft.name || source.name, source_docx_file_id: source.source_file_id, docx_mapping: source.suggestions, docx_reviewed: false, active: false };
                     mappingChanged();
                     state.docxPrepared = true;
                     state.importFileName = file.name;
@@ -6099,7 +6173,7 @@ var PigeContracts;
                     originalWord = { selected: state.selected, draft: state.draft, savedDraft: state.savedDraft, previewed: state.docxPreviewed };
                     state.draft = { ...state.draft, name: (state.draft.name.slice(0, 142) + ' (cópia editável)').trim(),
                         field_options: Object.fromEntries(Object.entries(state.draft.field_options).map(([key, options]) => [key, { ...options }])), source_docx_file_id: null, docx_mapping: [], docx_reviewed: false,
-                        body: prepared.body, header: prepared.header || '', footer: prepared.footer || '', rich_text: prepared.rich_text || null, active: false };
+                        body: prepared.body, header: prepared.header || '', footer: prepared.footer || '', ...margins(prepared), rich_text: prepared.rich_text || null, active: false };
                     state.selected = null;
                     state.editableCopy = true;
                     state.savedDraft = JSON.stringify(emptyDraft());
@@ -6176,28 +6250,25 @@ var PigeContracts;
                     const year = requestedYear ? state.years.find(item => String(item.name).includes(requestedYear)) : undefined;
                     const kind = typeof raw.kind === 'string' ? raw.kind : 'educational_contract', needsA1 = contractKind(kind);
                     clearWordCopy();
-                    state.draft = { rich_text: null, field_options: raw.field_options && typeof raw.field_options === 'object' && !Array.isArray(raw.field_options) ? raw.field_options : {}, source_docx_file_id: null, docx_mapping: [], docx_reviewed: false, name: raw.name.slice(0, 160), kind, header: str(raw.header), body: raw.body, footer: str(raw.footer), academic_year_id: str(year?.id) || '', valid_from: typeof raw.valid_from === 'string' ? raw.valid_from : '', valid_until: typeof raw.valid_until === 'string' ? raw.valid_until : '', active: false, require_signature: needsA1 || Boolean(raw.require_signature) };
+                    state.draft = { ...margins(), rich_text: null, field_options: raw.field_options && typeof raw.field_options === 'object' && !Array.isArray(raw.field_options) ? raw.field_options : {}, source_docx_file_id: null, docx_mapping: [], docx_reviewed: false, name: raw.name.slice(0, 160), kind, header: str(raw.header), body: raw.body, footer: str(raw.footer), academic_year_id: str(year?.id) || '', valid_from: typeof raw.valid_from === 'string' ? raw.valid_from : '', valid_until: typeof raw.valid_until === 'string' ? raw.valid_until : '', active: false, require_signature: needsA1 || Boolean(raw.require_signature) };
                     state.importFileName = file.name;
                     state.importWarnings = needsA1 && raw.require_signature === false ? ['Este é um contrato: a assinatura A1 da escola foi ativada para cumprir a regra de emissão.'] : [];
                     state.notice = 'Modelo JSON carregado somente no editor. Confira o ano letivo e o texto; após salvar, envie o timbrado e ative quando estiver revisado.';
                     reveal('body');
                 });
             }
-            function insertMarginField(section, event) {
-                const select = event.target;
-                const key = select.value;
-                select.value = '';
-                const target = document.getElementById(editorId + '-' + section);
-                if (!target || !state.fields.some(f => f.key === key))
+            function changeMargin(section, change) {
+                if (state.busy || !can('academic.write') || state.draft.source_docx_file_id)
                     return;
-                const value = state.draft[section], start = target.selectionStart, end = target.selectionEnd, marker = '{{' + key + '}}';
-                const next = value.slice(0, start) + marker + value.slice(end);
-                if (next.length > 500) {
-                    state.error = 'O campo não cabe. O limite desta área é de 500 caracteres.';
-                    return;
-                }
-                state.draft[section] = next;
-                void Vue.nextTick(() => { target.focus(); target.setSelectionRange(start + marker.length, start + marker.length); });
+                state.draft[section] = change.text;
+                state.draft[section === 'header' ? 'header_rich_text' : 'footer_rich_text'] = change.text ? change.rich_text : null;
+            }
+            function previewBlocks(doc) {
+                return [
+                    { key: 'header', text: doc.header, rich: doc.header_rich_text },
+                    { key: 'body', text: 'body' in doc ? doc.body || 'O texto do documento aparecerá aqui.' : doc.content, rich: doc.rich_text },
+                    { key: 'footer', text: doc.footer, rich: doc.footer_rich_text }
+                ].filter(block => block.text);
             }
             const category = (key) => key.startsWith('aluno.') ? 'Aluno' : key.startsWith('contratante') || key.startsWith('responsavel.') ? 'Responsáveis' : key.startsWith('financeiro.') ? 'Financeiro' : key.startsWith('escola.') ? 'Escola' : key.startsWith('matricula.') ? 'Matrícula' : key.startsWith('assinatura.') || key.startsWith('testemunha') ? 'Assinaturas' : 'Outros';
             const variableList = Vue.computed(() => state.fields.map(field => ({ label: field.label, token: '{{' + field.key + '}}', group: category(field.key) })));
@@ -6442,7 +6513,7 @@ var PigeContracts;
             const hasDocumentContext = () => Boolean(state.documentEnrollmentId || state.documentIssuedId);
             return { editorId, initialEnrollment: Boolean(props.enrollmentId), reveal, pageTemplates, resetFilters, preferredTemplate, templateChanged, kindLabel, enrollmentLabel, validity, startIssue,
                 changeMappingField, pendingMappings, firstMapping, missingValues, firstMissing, previewBlocked, needsFinancialConfirmation, canNotify, clearSearchResults,
-                hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, insertMarginField, documentVariables, runStyle, changeDocument, previewModel, makeEditableCopy, restoreWord, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
+                hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, changeMargin, previewBlocks, documentVariables, runStyle, changeDocument, previewModel, makeEditableCopy, restoreWord, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
         } };
 })(PigeContracts || (PigeContracts = {}));
 var PigeSigning;

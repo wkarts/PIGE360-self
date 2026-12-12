@@ -6,13 +6,22 @@ Base de desenvolvimento `efa6d9adf65cf0db67db6a0d73f200c7a61ed740` de `develop`.
 
 1. Pesquise o modelo por nome, categoria ou ano. Use **Editar** ou crie um modelo. Em **Dados e configuração do modelo**, confira a categoria, o período, a vigência e a exigência de assinatura.
 2. Escreva diretamente na folha. Use **Ampliar editor** para trabalhar com a tela inteira. Selecione um ou mais parágrafos para aplicar título, subtítulo, numeração ou marcadores. Os prefixos de listas fazem parte do texto. No celular, o seletor de parágrafos fica na barra inferior.
-3. Posicione o cursor e escolha **Inserir campo**. Pesquise aluno, escola, matrícula ou responsável. Os termos destacados ficam vinculados aos dados da emissão. Defina a obrigatoriedade em **Parâmetros dos campos**.
-4. Confira a **Prévia PDF** antes de salvar. Na edição, os campos aparecem identificados por nome. Na emissão, os valores vêm do registro escolhido. O PDF é a referência de paginação, timbre e fontes. O zoom só altera o tamanho na tela.
-5. Salve o modelo. A nova versão preserva o histórico das vias anteriores. Na emissão, confira o aluno, as pendências e os responsáveis pelas assinaturas.
+3. Para personalizar as margens, abra **Cabeçalho e rodapé**. Escolha uma das áreas na própria folha e use a mesma barra para formatar. Cada parte tem seu histórico de desfazer. Selecione **Corpo do contrato** para voltar ao ponto onde parou. Clique novamente em **Cabeçalho e rodapé** para recolher os controles.
+4. Posicione o cursor no cabeçalho, no corpo ou no rodapé e escolha **Inserir campo**. Pesquise aluno, escola, matrícula ou responsável. Os termos destacados ficam vinculados aos dados da emissão. Defina a obrigatoriedade em **Parâmetros dos campos**.
+5. Confira a **Prévia PDF** antes de salvar. Na edição, os campos aparecem identificados por nome. Na emissão, os valores vêm do registro escolhido. O PDF é a referência de paginação, timbre e fontes. O zoom só altera o tamanho na tela.
+6. Salve o modelo. A nova versão preserva o histórico das vias anteriores. Na emissão, confira o aluno, as pendências e os responsáveis pelas assinaturas.
 
 ![Editor de modelo em tela ampliada](contrato-1366.png)
 
-[Celular](contrato-360.png) · [Escolha de campos](campos-1366.png) · [Biblioteca no celular](contratos-360.png)
+[Prévia gerada pelo sistema](contrato-exemplo.pdf) · [Celular](contrato-360.png) · [Escolha de campos](campos-1366.png) · [Biblioteca no celular](contratos-360.png)
+
+### Cabeçalho e rodapé
+
+[Editar o cabeçalho](cabecalho-1366.png) · [Editar o rodapé](rodape-1366.png) · [Cabeçalho no celular](cabecalho-360.png) · [Rodapé no celular](rodape-360.png)
+
+O cabeçalho e o rodapé se repetem nas páginas de conteúdo do contrato. A folha de assinaturas mantém seu formato próprio. Cada margem aceita até 500 caracteres. A prévia também confere se o texto cabe no espaço reservado. Se necessário, reduza a fonte ou a quantidade de linhas. A emissão confere novamente o espaço com os valores preenchidos.
+
+### Teclado
 
 | Atalho no editor | Ação |
 | --- | --- |
@@ -24,7 +33,7 @@ Base de desenvolvimento `efa6d9adf65cf0db67db6a0d73f200c7a61ed740` de `develop`.
 
 ### Importar um arquivo do Word
 
-Use um DOCX de até 8 MB. O formato binário antigo DOC precisa ser convertido para DOCX antes da importação. Para preservar o desenho original, revise o mapeamento e confira o PDF no modo Word. Para alterar cláusulas, escolha **Editar uma cópia**. A cópia inicia inativa e preserva o arquivo original. Formatação direta compatível é aproveitada. Tabelas viram texto na cópia e elementos complexos podem mudar de posição ou deixar de aparecer. Revise antes de ativar.
+Use um DOCX de até 8 MB. O formato binário antigo DOC precisa ser convertido para DOCX antes da importação. Para preservar o desenho original, revise o mapeamento e confira o PDF no modo Word. Para alterar cláusulas, escolha **Editar uma cópia**. A cópia inicia inativa e preserva o arquivo original. Formatação direta compatível é aproveitada. A cópia usa um cabeçalho e um rodapé para todas as páginas, inclusive se o arquivo tiver seções diferentes. Tabelas viram texto na cópia e elementos complexos podem mudar de posição ou deixar de aparecer. Revise antes de ativar.
 
 [Exemplo de cópia editável](copia-editavel-1366.png)
 
@@ -47,7 +56,7 @@ As tabelas, os cálculos e os registros escolares continuam gerados pelo sistema
 
 ## Validação técnica
 
-O editor usa ProseMirror empacotado localmente. A PWA versiona o código pelo conteúdo. Os modelos continuam trazendo texto simples. O formato `rich_text` mantém uma linha por parágrafo, com alinhamento e trechos validados no servidor. Os modelos de contratos usam o JSON da revisão. Os relatórios usam as preferências versionadas da escola. Não há migração, variável de ambiente nova ou serviço adicional.
+O editor usa ProseMirror empacotado localmente. A PWA versiona o código pelo conteúdo. Os modelos continuam trazendo texto simples. O formato `rich_text` mantém uma linha por parágrafo, com alinhamento e trechos validados no servidor. As três áreas do contrato usam o JSON da revisão com as chaves `rich_text`, `header_rich_text` e `footer_rich_text`. O componente compartilhado ativa as margens apenas nos modelos de contrato. Os relatórios usam as preferências versionadas da escola. Não há migração, variável de ambiente nova ou serviço adicional.
 
 Execute com Node 22 e Python 3.13, dependências do projeto e Chromium instalado. Os dois testes abaixo usam HTTP e SQLite descartável.
 

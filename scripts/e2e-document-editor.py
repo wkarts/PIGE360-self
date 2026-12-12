@@ -22,9 +22,59 @@ def seed(api):
 
 
 def editor_body(editor):
-    body = editor.locator('[role="textbox"][contenteditable="true"]')
+    body = editor.locator('[role="textbox"][contenteditable="true"]:visible')
+    expect(body).to_have_count(1)
     expect(body).to_be_editable()
     return body
+
+
+def insert_field(editor, name):
+    button(editor, "Inserir campo").click()
+    editor.get_by_label("Buscar campo", exact=True).fill(name)
+    button(editor, name).click()
+
+
+def select_region(editor, name):
+    button(editor, name).click()
+    body = editor_body(editor)
+    expect(body).to_have_accessible_name("Cláusulas e conteúdo" if name == "Corpo do contrato" else name)
+    return body
+
+
+def edit_margins(page, editor, output):
+    # Uma única barra serve às três regiões, inclusive na tela pequena.
+    expect(button(editor, "Cabeçalho")).not_to_be_visible()
+    button(editor, "Cabeçalho e rodapé").click()
+    header = select_region(editor, "Cabeçalho")
+    for name in ("Cabeçalho", "Rodapé", "Corpo do contrato", "Inserir campo"):
+        control = button(editor, name)
+        expect(control).to_be_in_viewport(ratio=1)
+        assert control.evaluate("""el => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))
+                && el.scrollWidth <= el.clientWidth + 1;
+        }"""), f"Controle do editor encoberto ou cortado: {name}"
+    insert_field(editor, "Nome da escola")
+    expect(header.locator(".de-token")).to_have_text("{{escola.nome}}")
+    header.press("Control+a")
+    button(editor, "Negrito").click()
+    check_bold(header, "{{escola.nome}}")
+    header.press("Control+End")
+    ui["layout"](page, "editor-cabecalho", output)
+
+    footer = select_region(editor, "Rodapé")
+    insert_field(editor, "Número da matrícula")
+    expect(footer.locator(".de-token")).to_have_text("{{matricula.numero}}")
+    footer.press("Control+a")
+    button(editor, "Sublinhado").click()
+    button(editor, "Alinhar à direita").click()
+    expect(footer.locator("p").first).to_have_css("text-align", "right")
+    footer.press("Control+End")
+    ui["layout"](page, "editor-rodape", output)
+    body = select_region(editor, "Corpo do contrato")
+    expect(body.locator(".de-token")).to_have_text("{{aluno.nome}}")
+    button(editor, "Cabeçalho e rodapé").click()
+    expect(button(editor, "Rodapé")).not_to_be_visible()
 
 
 def edit(page, editor, title, detail):
@@ -56,7 +106,7 @@ def check_bold(body, title):
     assert title in bold, (title, bold)
 
 
-def check_preview(page, editor, name, output, title, detail):
+def check_preview(page, editor, name, output, title, detail, *, margins=False):
     ui["layout"](page, name, output)
     assert editor.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Editor exige rolagem lateral"
     with page.expect_download() as pending:
@@ -74,6 +124,10 @@ def check_preview(page, editor, name, output, title, detail):
     content = " ".join(p.extract_text(visitor_text=read_font) for p in pdf.pages)
     assert title in "".join(bold), (title, bold)
     assert detail in " ".join(content.split()), (detail, content)
+    if margins:
+        assert "[Nome da escola]" in "".join(bold), bold
+        assert "[Número da matrícula]" in " ".join(content.split()), content
+        assert "{{" not in content, content
 
 
 def save(page, editor, method, path, label="Salvar"):
@@ -91,11 +145,28 @@ def contract(page, width, output):
     editor = page.locator(".contract-editor .document-editor")
     expect(editor_body(editor)).to_contain_text("Contrato educacional da {{escola.nome}}.")
     button(editor, "Ampliar editor").click()
+    # Voltar do rodapé em um modelo longo precisa trazer o ponto de edição à vista.
+    body = editor_body(editor)
+    body.fill("Trecho para conferir a posição do cursor. " * 200)
+    body.press("Control+Home")
+    body.press("Shift+Control+ArrowRight")
+    selected = page.evaluate("getSelection().toString()")
+    assert selected.strip() == "Trecho"
+    button(editor, "Cabeçalho e rodapé").click()
+    select_region(editor, "Rodapé")
+    expect(editor.locator(".de-footer")).to_be_in_viewport()
+    select_region(editor, "Corpo do contrato")
+    page.wait_for_function("""text => {
+        const selection = getSelection();
+        if (!selection.rangeCount || selection.toString() !== text) return false;
+        const box = selection.getRangeAt(0).getBoundingClientRect();
+        const viewport = document.querySelector(".de-canvas").getBoundingClientRect();
+        return box.top >= viewport.top && box.bottom <= viewport.bottom;
+    }""", arg=selected, timeout=4000)
+    button(editor, "Cabeçalho e rodapé").click()
     title = "Cláusula inicial"
     body = edit(page, editor, title, "Matrícula de ")
-    button(editor, "Inserir campo").click()
-    editor.get_by_label("Buscar campo", exact=True).fill("Nome do aluno")
-    button(editor, "Nome do aluno").click()
+    insert_field(editor, "Nome do aluno")
     expect(body).to_contain_text("Matrícula de {{aluno.nome}}")
     check_bold(body, title)
     expect(body.locator(".de-token")).to_have_text("{{aluno.nome}}")
@@ -106,18 +177,29 @@ def contract(page, width, output):
     expect(body.locator("p").first).to_have_css("text-align", "left")
     button(editor, "Refazer").click()
     expect(body.locator("p").first).to_have_css("text-align", "center")
-    check_preview(page, editor, "editor-contrato", output, title, "[Nome do aluno]")
+    edit_margins(page, editor, output)
+    check_preview(page, editor, "editor-contrato", output, title, "[Nome do aluno]", margins=True)
     button(editor, "Sair do modo ampliado").click()
     result = save(page, page, "PATCH", "/document-templates/", "Salvar modelo")
     assert result["version"] == 2 and result["rich_text"], result
     assert "{{aluno.nome}}" in result["body"]
     title_block = result["rich_text"]["paragraphs"][0]
     assert title_block["align"] == "center" and title_block["runs"][0]["size"] == 18
+    assert result["header"] == "{{escola.nome}}" and result["footer"] == "{{matricula.numero}}"
+    assert result["header_rich_text"]["paragraphs"][0]["runs"][0]["bold"]
+    footer_block = result["footer_rich_text"]["paragraphs"][0]
+    assert footer_block["align"] == "right" and footer_block["runs"][0]["underline"]
     expect(page.locator(".contracts")).to_have_attribute("aria-busy", "false")
     page.reload()
     button(model, "Editar").click()
     check_bold(editor_body(editor), title)
     expect(editor_body(editor)).to_contain_text("Matrícula de {{aluno.nome}}")
+    button(editor, "Cabeçalho e rodapé").click()
+    check_bold(select_region(editor, "Cabeçalho"), "{{escola.nome}}")
+    footer = select_region(editor, "Rodapé")
+    expect(footer.locator(".de-token")).to_have_text("{{matricula.numero}}")
+    expect(footer.locator("p").first).to_have_css("text-align", "right")
+    select_region(editor, "Corpo do contrato")
 
 
 def report(page, width, output):
@@ -132,6 +214,7 @@ def report(page, width, output):
         button(designer, "Abertura").click()
 
     open_designer()
+    expect(button(editor, "Cabeçalho e rodapé")).to_have_count(0)
     title, detail = "Visão da escola", "Dados para conferência."
     body = edit(page, editor, title, detail)
     body.press("Shift+Home")

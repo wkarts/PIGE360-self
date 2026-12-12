@@ -1,7 +1,7 @@
 /* Vue pré-compilado; sem eval em runtime. */
 var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, withModifiers: _withModifiers, renderList: _renderList, Fragment: _Fragment, normalizeStyle: _normalizeStyle, vModelText: _vModelText, withKeys: _withKeys, withDirectives: _withDirectives, normalizeClass: _normalizeClass, vModelSelect: _vModelSelect } = _Vue
+    const { toDisplayString: _toDisplayString, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, vShow: _vShow, withDirectives: _withDirectives, withModifiers: _withModifiers, normalizeStyle: _normalizeStyle, vModelText: _vModelText, withKeys: _withKeys, normalizeClass: _normalizeClass, vModelSelect: _vModelSelect } = _Vue
 
     return (_openBlock(), _createElementBlock("section", {
       id: uid+'-editor',
@@ -14,7 +14,28 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         "data-workspace-filter": ""
       }, [(ui.full)
         ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(documentTitle || label), 1))
-        : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(label), 1)), _createElementVNode("div", { class: "de-actions" }, [
+        : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(label), 1)), withMargins
+        ? (_openBlock(), _createElementBlock("button", {
+            key: 2,
+            class: "de-margins-toggle",
+            type: "button",
+            disabled: disabled,
+            "aria-label": "Cabeçalho e rodapé",
+            title: "Cabeçalho e rodapé",
+            "aria-expanded": ui.regionsOpen,
+            "aria-controls": uid+'-regions',
+            onClick: toggleRegions
+          }, [(_openBlock(), _createElementBlock("svg", {
+            viewBox: "0 0 24 24",
+            "aria-hidden": "true"
+          }, [_createElementVNode("rect", {
+            x: "4",
+            y: "2.8",
+            width: "16",
+            height: "18.4",
+            rx: "2"
+          }), _createElementVNode("path", { d: "M4 7h16M4 17h16" })])), _createElementVNode("span", null, "Cabeçalho e rodapé")], 8, ["disabled", "aria-expanded", "aria-controls", "onClick"]))
+        : _createCommentVNode("", true), _createElementVNode("div", { class: "de-actions" }, [
         (variables?.length)
           ? (_openBlock(), _createElementBlock("button", {
               key: 0,
@@ -57,6 +78,23 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
           "aria-hidden": "true"
         }, [_createElementVNode("path", { d: ui.full?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6' }, null, 8, ["d"])]))], 8, ["aria-label", "title", "onClick"])
       ])]),
+      withMargins
+        ? _withDirectives((_openBlock(), _createElementBlock("div", {
+            key: 0,
+            id: uid+'-regions',
+            class: "de-region-switch",
+            role: "group",
+            "aria-label": "Parte do contrato"
+          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(regions, (key) => {
+            return (_openBlock(), _createElementBlock("button", {
+              key: key,
+              type: "button",
+              "aria-pressed": ui.active===key,
+              disabled: disabled,
+              onClick: $event => (selectRegion(key))
+            }, _toDisplayString(names[key]), 9, ["aria-pressed", "disabled", "onClick"]))
+          }), 128)), _createElementVNode("small", null, "O cabeçalho e o rodapé se repetem em cada página do contrato.")], 8, ["id"])), [[_vShow, ui.regionsOpen]])
+        : _createCommentVNode("", true),
       _createElementVNode("div", {
         class: "de-toolbar",
         role: "group",
@@ -220,7 +258,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
       ]),
       (ui.panel)
         ? (_openBlock(), _createElementBlock("div", {
-            key: 0,
+            key: 1,
             class: "de-panel",
             "data-workspace-filter": ""
           }, [(ui.panel==='fields')
@@ -298,28 +336,43 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (ui.full && (error||notice))
         ? (_openBlock(), _createElementBlock("div", {
-            key: 1,
+            key: 2,
             role: error?'alert':'status',
             class: _normalizeClass(["de-feedback", {invalid:error}])
           }, _toDisplayString(error||notice), 11, ["role"]))
         : _createCommentVNode("", true),
-      _createElementVNode("div", { class: "de-canvas" }, [_createElementVNode("div", {
+      _createElementVNode("div", {
+        class: "de-canvas",
+        id: uid+'-canvas'
+      }, [_createElementVNode("div", {
         class: "de-page",
         style: _normalizeStyle({zoom:ui.zoom/100}),
         onClick: _withModifiers(focus, ["self"])
-      }, [_createElementVNode("div", {
-        class: "de-writing",
-        id: uid+'-host'
-      }, null, 8, ["id"]), (!text)
-        ? (_openBlock(), _createElementBlock("span", {
-            key: 0,
-            class: "de-placeholder"
-          }, _toDisplayString(placeholder || 'Comece a escrever aqui.'), 1))
-        : _createCommentVNode("", true)], 12, ["onClick"])]),
+      }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(regions, (key) => {
+        return _withDirectives((_openBlock(), _createElementBlock("div", {
+          key: key,
+          class: _normalizeClass(["de-region", ['de-'+key,{'de-active':ui.active===key,'de-editing':ui.regionsOpen}]]),
+          onPointerdown: $event => (activateRegion(key)),
+          onClick: _withModifiers($event => (selectRegion(key,false)), ["self"])
+        }, [_createElementVNode("div", {
+          class: "de-writing",
+          id: uid+'-'+key
+        }, null, 8, ["id"]), (!regionText(key))
+          ? (_openBlock(), _createElementBlock("span", {
+              key: 0,
+              class: "de-placeholder"
+            }, _toDisplayString(key==='body'?(placeholder||'Comece a escrever aqui.'):names[key]+' opcional'), 1))
+          : _createCommentVNode("", true)], 42, ["onPointerdown", "onClick"])), [[_vShow, key==='body'||ui.regionsOpen||regionText(key)]])
+      }), 128))], 12, ["onClick"])], 8, ["id"]),
       _createElementVNode("footer", {
         class: "de-status",
         "data-workspace-filter": ""
-      }, [_createElementVNode("span", null, [_createTextVNode(_toDisplayString(stats.words) + " " + _toDisplayString(stats.words===1?'palavra':'palavras') + " ", 1), _createElementVNode("span", { class: _normalizeClass({invalid:maxLength&&stats.chars>maxLength}) }, "· " + _toDisplayString(stats.chars) + _toDisplayString(maxLength?' / '+maxLength:'') + " caracteres", 3)]), _createElementVNode("select", {
+      }, [(ui.active==='body')
+        ? (_openBlock(), _createElementBlock("span", { key: 0 }, [_createTextVNode(_toDisplayString(stats.words) + " " + _toDisplayString(stats.words===1?'palavra':'palavras') + " ", 1), _createElementVNode("span", { class: _normalizeClass({invalid:maxLength&&stats.chars>maxLength}) }, "· " + _toDisplayString(stats.chars) + _toDisplayString(maxLength?' / '+maxLength:'') + " caracteres", 3)]))
+        : (_openBlock(), _createElementBlock("span", {
+            key: 1,
+            class: _normalizeClass({invalid:stats.chars>stats.limit})
+          }, _toDisplayString(stats.chars) + " / " + _toDisplayString(stats.limit), 3)), _createElementVNode("select", {
         class: "de-paragraph-mobile",
         "aria-label": "Formatar parágrafos",
         disabled: disabled,
@@ -13511,7 +13564,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                         value: id
                       }, _toDisplayString(s.schools[id]||id), 9, ["value"]))
                     }), 128))], 40, ["value", "onChange", "disabled"])]))
-                  : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(s.schools[s.schoolId] || identity.display_name), 1))]),
+                  : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(identity.display_name || s.schools[s.schoolId]), 1))]),
                 _createElementVNode("div", { class: "family-account" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.account.name), 1), _createElementVNode("small", null, _toDisplayString(s.account.role==='student'?'Aluno':'Responsável'), 1)]), _createElementVNode("span", {
                   class: "family-avatar",
                   "aria-hidden": "true"
@@ -22333,6 +22386,13 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                 (!state.draft.source_docx_file_id)
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createVNode(_component_document_editor, {
                       "has-save-action": "",
+                      "with-margins": "",
+                      header: state.draft.header,
+                      "header-rich-text": state.draft.header_rich_text,
+                      footer: state.draft.footer,
+                      "footer-rich-text": state.draft.footer_rich_text,
+                      onChangeHeader: $event => (changeMargin('header',$event)),
+                      onChangeFooter: $event => (changeMargin('footer',$event)),
                       id: editorId+'-body',
                       text: state.draft.body,
                       "rich-text": state.draft.rich_text,
@@ -22349,21 +22409,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                       onChange: changeDocument,
                       onPreview: previewModel,
                       onSave: save
-                    }, null, 8, ["id", "text", "rich-text", "variables", "max-length", "document-title", "can-save", "can-preview", "disabled", "error", "notice", "onChange", "onPreview", "onSave"]), _createElementVNode("details", { class: "panel x-card contract-extra" }, [_createElementVNode("summary", null, "Cabeçalho e rodapé"), _createElementVNode("div", { class: "contract-fields" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['header','footer'], (section) => {
-                      return (_openBlock(), _createElementBlock("div", { key: section }, [_createElementVNode("label", { class: "field" }, [_createTextVNode(_toDisplayString(section==='header'?'Cabeçalho (opcional)':'Rodapé (opcional)') + " ", 1), _withDirectives(_createElementVNode("textarea", {
-                        id: editorId+'-'+section,
-                        "data-section": section,
-                        "onUpdate:modelValue": $event => ((state.draft[section]) = $event),
-                        rows: "3",
-                        maxlength: "500",
-                        placeholder: "Texto de até 500 caracteres"
-                      }, null, 8, ["id", "data-section", "onUpdate:modelValue"]), [[_vModelText, state.draft[section]]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Inserir campo no " + _toDisplayString(section==='header'?'cabeçalho':'rodapé') + " ", 1), _createElementVNode("select", { onChange: $event => (insertMarginField(section,$event)) }, [_createElementVNode("option", { value: "" }, "Escolha o campo"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(state.fields, (field) => {
-                        return (_openBlock(), _createElementBlock("option", {
-                          key: field.key,
-                          value: field.key
-                        }, _toDisplayString(field.label), 9, ["value"]))
-                      }), 128))], 40, ["onChange"])])]))
-                    }), 128))])]), _createElementVNode("details", {
+                    }, null, 8, ["header", "header-rich-text", "footer", "footer-rich-text", "onChangeHeader", "onChangeFooter", "id", "text", "rich-text", "variables", "max-length", "document-title", "can-save", "can-preview", "disabled", "error", "notice", "onChange", "onPreview", "onSave"]), _createElementVNode("details", {
                       class: "panel x-card contract-extra",
                       onToggle: $event => (state.textPreviewOpen=$event.target.open)
                     }, [_createElementVNode("summary", null, "Prévia do texto"), (state.textPreviewOpen)
@@ -22392,33 +22438,25 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                                   }, null, 8, ["src", "alt"]))
                                 : _createCommentVNode("", true), _createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(identity.display_name), 1), _createElementVNode("small", null, "Documento da instituição")])]))
                             : _createCommentVNode("", true),
-                          _createElementVNode("div", { class: "contract-paper-content" }, [(state.draft.header)
-                            ? (_openBlock(), _createElementBlock("p", {
-                                key: 0,
-                                class: "preserve"
-                              }, _toDisplayString(state.draft.header), 1))
-                            : _createCommentVNode("", true), (state.draft.rich_text)
-                            ? (_openBlock(true), _createElementBlock(_Fragment, { key: 1 }, _renderList(state.draft.rich_text.paragraphs, (paragraph, i) => {
-                                return (_openBlock(), _createElementBlock("p", {
-                                  key: i,
-                                  class: "contract-rich-line",
-                                  style: _normalizeStyle({textAlign:paragraph.align})
-                                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraph.runs, (run, j) => {
-                                  return (_openBlock(), _createElementBlock("span", {
-                                    key: j,
-                                    style: _normalizeStyle(runStyle(run))
-                                  }, _toDisplayString(run.text), 5))
-                                }), 128))], 4))
-                              }), 128))
-                            : (_openBlock(), _createElementBlock("p", {
-                                key: 2,
-                                class: "preserve"
-                              }, _toDisplayString(state.draft.body || 'O texto do documento aparecerá aqui.'), 1)), (state.draft.footer)
-                            ? (_openBlock(), _createElementBlock("p", {
-                                key: 3,
-                                class: "preserve"
-                              }, _toDisplayString(state.draft.footer), 1))
-                            : _createCommentVNode("", true)]),
+                          _createElementVNode("div", { class: "contract-paper-content" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(previewBlocks(state.draft), (block) => {
+                            return (_openBlock(), _createElementBlock(_Fragment, { key: block.key }, [(block.rich)
+                              ? (_openBlock(true), _createElementBlock(_Fragment, { key: 0 }, _renderList(block.rich.paragraphs, (paragraph, i) => {
+                                  return (_openBlock(), _createElementBlock("p", {
+                                    key: i,
+                                    class: "contract-rich-line",
+                                    style: _normalizeStyle({textAlign:paragraph.align})
+                                  }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraph.runs, (run, j) => {
+                                    return (_openBlock(), _createElementBlock("span", {
+                                      key: j,
+                                      style: _normalizeStyle(runStyle(run))
+                                    }, _toDisplayString(run.text), 5))
+                                  }), 128))], 4))
+                                }), 128))
+                              : (_openBlock(), _createElementBlock("p", {
+                                  key: 1,
+                                  class: "preserve"
+                                }, _toDisplayString(block.text), 1))], 64))
+                          }), 128))]),
                           (!state.letterheadUrl)
                             ? (_openBlock(), _createElementBlock("div", {
                                 key: 2,
@@ -22741,24 +22779,25 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                                   src: identity.logo_url,
                                   alt: 'Logotipo de '+identity.display_name
                                 }, null, 8, ["src", "alt"]))
-                              : _createCommentVNode("", true), _createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(identity.display_name), 1), _createElementVNode("small", null, "Prévia de emissão · versão " + _toDisplayString(state.preview.template_version), 1)])]), _createElementVNode("div", { class: "contract-paper-content preserve" }, [(state.preview.header)
-                              ? (_openBlock(), _createElementBlock("p", { key: 0 }, _toDisplayString(state.preview.header), 1))
-                              : _createCommentVNode("", true), (state.preview.rich_text)
-                              ? (_openBlock(true), _createElementBlock(_Fragment, { key: 1 }, _renderList(state.preview.rich_text.paragraphs, (paragraph, i) => {
-                                  return (_openBlock(), _createElementBlock("p", {
-                                    key: i,
-                                    class: "contract-rich-line",
-                                    style: _normalizeStyle({textAlign:paragraph.align})
-                                  }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraph.runs, (run, j) => {
-                                    return (_openBlock(), _createElementBlock("span", {
-                                      key: j,
-                                      style: _normalizeStyle(runStyle(run))
-                                    }, _toDisplayString(run.text), 5))
-                                  }), 128))], 4))
-                                }), 128))
-                              : (_openBlock(), _createElementBlock("p", { key: 2 }, _toDisplayString(state.preview.content), 1)), (state.preview.footer)
-                              ? (_openBlock(), _createElementBlock("p", { key: 3 }, _toDisplayString(state.preview.footer), 1))
-                              : _createCommentVNode("", true)]), _createElementVNode("div", { class: "contract-paper-foot" }, _toDisplayString(identity.display_name), 1)])]))
+                              : _createCommentVNode("", true), _createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(identity.display_name), 1), _createElementVNode("small", null, "Prévia de emissão · versão " + _toDisplayString(state.preview.template_version), 1)])]), _createElementVNode("div", { class: "contract-paper-content preserve" }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(previewBlocks(state.preview), (block) => {
+                              return (_openBlock(), _createElementBlock(_Fragment, { key: block.key }, [(block.rich)
+                                ? (_openBlock(true), _createElementBlock(_Fragment, { key: 0 }, _renderList(block.rich.paragraphs, (paragraph, i) => {
+                                    return (_openBlock(), _createElementBlock("p", {
+                                      key: i,
+                                      class: "contract-rich-line",
+                                      style: _normalizeStyle({textAlign:paragraph.align})
+                                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(paragraph.runs, (run, j) => {
+                                      return (_openBlock(), _createElementBlock("span", {
+                                        key: j,
+                                        style: _normalizeStyle(runStyle(run))
+                                      }, _toDisplayString(run.text), 5))
+                                    }), 128))], 4))
+                                  }), 128))
+                                : (_openBlock(), _createElementBlock("p", {
+                                    key: 1,
+                                    class: "preserve"
+                                  }, _toDisplayString(block.text), 1))], 64))
+                            }), 128))]), _createElementVNode("div", { class: "contract-paper-foot" }, _toDisplayString(identity.display_name), 1)])]))
                           : _createCommentVNode("", true),
                         (!state.previewStale && state.preview.financial_review)
                           ? (_openBlock(), _createElementBlock("section", {

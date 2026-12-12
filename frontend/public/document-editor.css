@@ -132,3 +132,39 @@ body:has(.document-editor.de-full) > button.argws-launcher {display:none!importa
   .document-editor .de-status select{padding-inline:1px;font-size:11px}
   .document-editor select.de-paragraph-mobile{max-width:92px}
 }
+
+/* Margens opcionais do contrato. As três áreas usam a mesma barra de edição. */
+.document-editor button.de-margins-toggle{color:var(--primary-dark);padding:4px 7px;font-size:12px;min-width:0}
+.document-editor .de-region-switch{display:flex;align-items:center;gap:4px;padding:5px 12px;border-bottom:1px solid var(--de-border)}
+.document-editor .de-region-switch small{font-size:12px;color:var(--muted);margin-left:8px}
+.document-editor .de-page{display:flex;flex-direction:column}
+.document-editor .de-region{position:relative;min-width:0}
+.document-editor .de-body{flex:1 0 auto}
+.document-editor .de-region .de-placeholder{inset:0}
+.document-editor .de-region:is(.de-header,.de-footer){font-size:10pt;min-height:2em}
+.document-editor .de-header{margin-bottom:18px}
+.document-editor .de-footer{margin-top:18px}
+.document-editor .de-region:is(.de-header,.de-footer) :is(.ProseMirror,.de-placeholder){min-height:2em;font-size:inherit;line-height:1.35}
+.document-editor .de-region.de-footer{font-size:9pt}
+.document-editor .de-region:is(.de-header,.de-footer).de-editing{outline:1px dashed #9eb1bc;outline-offset:5px}
+.document-editor .de-region:is(.de-header,.de-footer).de-active{outline:2px solid var(--primary)}
+.document-editor .de-region.de-editing:not(.de-active) .de-writing{opacity:.68}
+.document-editor .de-region.de-editing:not(.de-active) .ProseMirror{cursor:pointer}
+.document-editor .de-region .de-writing{min-width:0}
+@container writer (max-width:840px) {
+  .document-editor .de-region-switch small {display:none}
+  .document-editor .de-title>strong{flex:1}
+}
+@container writer (max-width:740px) {
+  .document-editor .de-region-switch {justify-content:center;padding:4px;gap:2px}
+  .document-editor .de-region-switch button{min-height:40px;font-size:12px;padding:4px 6px;white-space:normal;line-height:1.2}
+  .document-editor button.de-margins-toggle{margin-left:auto;min-height:36px;flex-shrink:0}
+  .document-editor .de-actions{width:100%;margin:0}
+  .document-editor .de-region.de-header{margin-bottom:15px}
+  .document-editor .de-region.de-footer{margin-top:15px}
+}
+@container writer (max-width:520px) {
+  .document-editor .de-title>strong{font-size:12px}
+  .document-editor .de-title button.de-margins-toggle{font-size:11px;padding:3px 4px}
+  .document-editor .de-title .de-margins-toggle svg{display:none}
+}

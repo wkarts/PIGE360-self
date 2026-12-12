@@ -2,6 +2,11 @@
   <header class="de-title" data-workspace-filter>
     <strong v-if="ui.full">{{documentTitle || label}}</strong>
     <strong v-else>{{label}}</strong>
+    <button v-if="withMargins" class="de-margins-toggle" type="button" :disabled="disabled" aria-label="Cabeçalho e rodapé"
+      title="Cabeçalho e rodapé" :aria-expanded="ui.regionsOpen" :aria-controls="uid+'-regions'" @click="toggleRegions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.8" width="16" height="18.4" rx="2"/><path d="M4 7h16M4 17h16"/></svg>
+      <span>Cabeçalho e rodapé</span>
+    </button>
     <div class="de-actions">
       <button v-if="variables?.length" type="button" class="de-fields" :aria-expanded="ui.panel==='fields'" :disabled="disabled" @click="panel('fields')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v7l-2 2 2 2v7h3M16 3h3v7l2 2-2 2v7h-3M9 12h6M12 9v6"/></svg>Inserir campo
@@ -13,6 +18,10 @@
       </button>
     </div>
   </header>
+  <div v-if="withMargins" v-show="ui.regionsOpen" :id="uid+'-regions'" class="de-region-switch" role="group" aria-label="Parte do contrato">
+    <button v-for="key in regions" :key="key" type="button" :aria-pressed="ui.active===key" :disabled="disabled" @click="selectRegion(key)">{{names[key]}}</button>
+    <small>O cabeçalho e o rodapé se repetem em cada página do contrato.</small>
+  </div>
   <div class="de-toolbar" role="group" aria-label="Formatação de texto" data-workspace-filter>
     <div class="de-group">
       <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" :disabled="disabled||!ui.mark.undo" @mousedown.prevent @click="command('undo')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h10a6 6 0 0 1 0 12h-4M9 6l-5 5 5 5" transform="translate(0 -3)"/></svg></button>
@@ -69,14 +78,18 @@
     </div>
   </div>
   <div v-if="ui.full && (error||notice)" :role="error?'alert':'status'" class="de-feedback" :class="{invalid:error}">{{error||notice}}</div>
-  <div class="de-canvas">
+  <div class="de-canvas" :id="uid+'-canvas'">
     <div class="de-page" :style="{zoom:ui.zoom/100}" @click.self="focus">
-      <div class="de-writing" :id="uid+'-host'"></div>
-      <span class="de-placeholder" v-if="!text">{{placeholder || 'Comece a escrever aqui.'}}</span>
+      <div v-for="key in regions" :key="key" class="de-region" :class="['de-'+key,{'de-active':ui.active===key,'de-editing':ui.regionsOpen}]"
+        v-show="key==='body'||ui.regionsOpen||regionText(key)" @pointerdown="activateRegion(key)" @click.self="selectRegion(key,false)">
+        <div class="de-writing" :id="uid+'-'+key"></div>
+        <span class="de-placeholder" v-if="!regionText(key)">{{key==='body'?(placeholder||'Comece a escrever aqui.'):names[key]+' opcional'}}</span>
+      </div>
     </div>
   </div>
   <footer class="de-status" data-workspace-filter>
-    <span>{{stats.words}} {{stats.words===1?'palavra':'palavras'}} <span :class="{invalid:maxLength&&stats.chars>maxLength}">· {{stats.chars}}{{maxLength?' / '+maxLength:''}} caracteres</span></span>
+    <span v-if="ui.active==='body'">{{stats.words}} {{stats.words===1?'palavra':'palavras'}} <span :class="{invalid:maxLength&&stats.chars>maxLength}">· {{stats.chars}}{{maxLength?' / '+maxLength:''}} caracteres</span></span>
+    <span v-else :class="{invalid:stats.chars>stats.limit}">{{stats.chars}} / {{stats.limit}}</span>
     <select class="de-paragraph-mobile" aria-label="Formatar parágrafos" :disabled="disabled" @change="command('paragraph',$event.target.value);$event.target.value=''">
       <option value="" disabled selected>Parágrafo</option>
       <option value="normal">Normal</option><option value="title">Título</option><option value="subtitle">Subtítulo</option>

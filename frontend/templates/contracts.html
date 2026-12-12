@@ -149,42 +149,30 @@
 
         </details>
         <template v-if="!state.draft.source_docx_file_id">
-          <document-editor has-save-action :id="editorId+'-body'" :text="state.draft.body" :rich-text="state.draft.rich_text"
+          <document-editor has-save-action with-margins
+            :header="state.draft.header" :header-rich-text="state.draft.header_rich_text"
+            :footer="state.draft.footer" :footer-rich-text="state.draft.footer_rich_text"
+            @change-header="changeMargin('header',$event)" @change-footer="changeMargin('footer',$event)"
+            :id="editorId+'-body'" :text="state.draft.body" :rich-text="state.draft.rich_text"
             label="Cláusulas e conteúdo" placeholder="Escreva as cláusulas e use Inserir campo para incluir dados da escola, do aluno ou da matrícula."
             :variables="documentVariables()" :max-length="100000" :document-title="state.draft.name || 'Novo modelo'"
             :can-save="can('academic.write')" :can-preview="can('academic.write')" :disabled="state.busy || !can('academic.write')"
             :error="state.error" :notice="state.notice"
             @change="changeDocument" @preview="previewModel" @save="save"></document-editor>
-          <details class="panel x-card contract-extra">
-            <summary>Cabeçalho e rodapé</summary>
-            <div class="contract-fields">
-              <div v-for="section in ['header','footer']" :key="section">
-                <label class="field">{{section==='header'?'Cabeçalho (opcional)':'Rodapé (opcional)'}}
-                  <textarea :id="editorId+'-'+section" :data-section="section" v-model="state.draft[section]" rows="3" maxlength="500" placeholder="Texto de até 500 caracteres"></textarea>
-                </label>
-                <label class="field">Inserir campo no {{section==='header'?'cabeçalho':'rodapé'}}
-                  <select @change="insertMarginField(section,$event)">
-                    <option value="">Escolha o campo</option>
-                    <option v-for="field in state.fields" :key="field.key" :value="field.key">{{field.label}}</option>
-                  </select>
-                </label>
-              </div>
-            </div>
-          </details>
           <details class="panel x-card contract-extra" @toggle="state.textPreviewOpen=$event.target.open">
             <summary>Prévia do texto</summary>
             <section v-if="state.textPreviewOpen" class="contract-paper panel" aria-label="Prévia textual da página">
               <img v-if="state.letterheadUrl" class="contract-letterhead" :src="state.letterheadUrl" alt="Papel timbrado do modelo">
               <div v-if="!state.letterheadUrl" class="contract-paper-head"><img v-if="identity.logo_url" :src="identity.logo_url" :alt="'Logotipo de '+identity.display_name"><div><strong>{{identity.display_name}}</strong><small>Documento da instituição</small></div></div>
               <div class="contract-paper-content">
-                <p v-if="state.draft.header" class="preserve">{{state.draft.header}}</p>
-                <template v-if="state.draft.rich_text">
-                  <p v-for="(paragraph,i) in state.draft.rich_text.paragraphs" :key="i" class="contract-rich-line" :style="{textAlign:paragraph.align}">
-                    <span v-for="(run,j) in paragraph.runs" :key="j" :style="runStyle(run)">{{run.text}}</span>
-                  </p>
+                <template v-for="block in previewBlocks(state.draft)" :key="block.key">
+                  <template v-if="block.rich">
+                    <p v-for="(paragraph,i) in block.rich.paragraphs" :key="i" class="contract-rich-line" :style="{textAlign:paragraph.align}">
+                      <span v-for="(run,j) in paragraph.runs" :key="j" :style="runStyle(run)">{{run.text}}</span>
+                    </p>
+                  </template>
+                  <p v-else class="preserve">{{block.text}}</p>
                 </template>
-                <p class="preserve" v-else>{{state.draft.body || 'O texto do documento aparecerá aqui.'}}</p>
-                <p v-if="state.draft.footer" class="preserve">{{state.draft.footer}}</p>
               </div>
               <div v-if="!state.letterheadUrl" class="contract-paper-foot">{{identity.display_name}}</div>
             </section>
@@ -301,7 +289,14 @@
           <span v-if="can('documents.generate')" class="small muted" role="status">{{state.draftDirty?'Alterações ainda não salvas':state.issued?'Documento emitido':state.draftVersion?'Rascunho salvo nesta revisão':'Nenhum rascunho salvo'}}</span>
         </div>
         <p v-if="state.previewStale" class="alert info">Prévia desatualizada. Atualize para conferir o conteúdo e os valores antes de emitir.</p>
-        <details v-if="!state.previewStale" class="contract-preview-toggle"><summary>Conferir conteúdo do documento</summary><div class="contract-paper panel" aria-label="Prévia do conteúdo preenchido"><div class="contract-paper-head"><img v-if="identity.logo_url" :src="identity.logo_url" :alt="'Logotipo de '+identity.display_name"><div><strong>{{identity.display_name}}</strong><small>Prévia de emissão · versão {{state.preview.template_version}}</small></div></div><div class="contract-paper-content preserve"><p v-if="state.preview.header">{{state.preview.header}}</p><template v-if="state.preview.rich_text"><p v-for="(paragraph,i) in state.preview.rich_text.paragraphs" :key="i" class="contract-rich-line" :style="{textAlign:paragraph.align}"><span v-for="(run,j) in paragraph.runs" :key="j" :style="runStyle(run)">{{run.text}}</span></p></template><p v-else>{{state.preview.content}}</p><p v-if="state.preview.footer">{{state.preview.footer}}</p></div><div class="contract-paper-foot">{{identity.display_name}}</div></div></details>
+        <details v-if="!state.previewStale" class="contract-preview-toggle"><summary>Conferir conteúdo do documento</summary><div class="contract-paper panel" aria-label="Prévia do conteúdo preenchido"><div class="contract-paper-head"><img v-if="identity.logo_url" :src="identity.logo_url" :alt="'Logotipo de '+identity.display_name"><div><strong>{{identity.display_name}}</strong><small>Prévia de emissão · versão {{state.preview.template_version}}</small></div></div><div class="contract-paper-content preserve"><template v-for="block in previewBlocks(state.preview)" :key="block.key">
+                  <template v-if="block.rich">
+                    <p v-for="(paragraph,i) in block.rich.paragraphs" :key="i" class="contract-rich-line" :style="{textAlign:paragraph.align}">
+                      <span v-for="(run,j) in paragraph.runs" :key="j" :style="runStyle(run)">{{run.text}}</span>
+                    </p>
+                  </template>
+                  <p v-else class="preserve">{{block.text}}</p>
+                </template></div><div class="contract-paper-foot">{{identity.display_name}}</div></div></details>
         <section v-if="!state.previewStale && state.preview.financial_review" aria-label="Conferência dos valores">
           <h4>Conferência dos valores do contrato</h4>
           <div v-if="state.preview.financial_review.previous_issue_revision" class="small muted">Via anterior {{state.preview.financial_review.previous_issue_revision}} e preenchimento atual.</div>

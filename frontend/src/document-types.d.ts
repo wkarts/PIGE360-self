@@ -9,6 +9,7 @@ declare namespace PigeDocumentEditor {
 declare const PigeEngine:{create:(root:HTMLElement,options:PigeDocumentEditor.Options)=>{
   command:(key:string,value?:string)=>void; selectRange:(start:number,end:number)=>void;
   insert:(text:string)=>void; focus:()=>void; destroy:()=>void;
+  caretBounds:()=>{top:number;bottom:number};
   load:(text:string,rich:PigeDocumentEditor.RichText|null)=>void;
   setDisabled:(value:boolean)=>void;matches:(term:string)=>[number,number][];
 }};
