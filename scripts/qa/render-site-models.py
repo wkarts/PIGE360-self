@@ -6,18 +6,14 @@ Uses generic generated/licensed demonstration photos and fictional identity, not
 """
 import argparse
 import base64
-import importlib.util
+import sys
 import json
 from pathlib import Path
 import re
 
 ROOT=Path(__file__).resolve().parents[2]
 
-def module(name, file):
-    spec=importlib.util.spec_from_file_location(name,ROOT/file)
-    result=importlib.util.module_from_spec(spec);spec.loader.exec_module(result)
-    return result
-
+sys.path.insert(0, str(ROOT / "backend"))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -26,15 +22,14 @@ def main():
     if out==ROOT or ROOT in out.parents:
         parser.error('Use a directory outside the repository for generated artifacts.')
     out.mkdir(parents=True,exist_ok=True)
-    models=module('qa_site_models','backend/app/website_models.py')
-    renderer=module('qa_site_renderer','backend/app/website_render.py')
+    from app import website_models as models, website_render as renderer
     manifest=[]
     for model in models.catalog()['items']:
         site=model['website']
         data={'school':{'name':'SUA ESCOLA','address':'Endereço ilustrativo — substitua no PIGE','email':'','phone':''},
               'identity':{'display_name':'SUA ESCOLA','primary_color':'#A68B52','secondary_color':'#17334B','font_family':'system'},
               'website':site,'posts':[]}
-        if model['id'] == 'revista':
+        if model['id'] in {'revista', 'asas', 'patio', 'farol'}:
             # Fixture only. The actual catalog never seeds posts, dates or tenant URLs.
             data['identity'].update(display_name='Escola Horizonte', primary_color='#B87830', secondary_color='#113D42')
             data['school'].update(name='Escola Horizonte', address='', email='secretaria@horizonte.example.test')
@@ -51,6 +46,10 @@ def main():
                 dict(kind='event', title='Encontro de famílias', location='Pátio da escola',
                      event_start='2027-03-20T10:00:00-03:00', content='Roda de conversa sobre as atividades do semestre às 10h.'),
             ]
+        if not model['legacy']:
+            folder = out / model['id'] / 'site/agendar-visita'
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder/'index.html').write_text('<p>Agenda de demonstração</p><a href="/">Início</a>')
         variants=[('',None)]+[(page['slug'],page) for page in site['design']['pages']]
         routes=[]
         for slug,site_page in variants:

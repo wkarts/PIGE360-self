@@ -21,9 +21,16 @@ vm.runInContext(fs.readFileSync(path.join(dist,'app.js'),'utf8'),sandbox);
 sandbox.PigeDialogs.confirm=(...args)=>decide(...args);
 const pageSlugs=['historia','ensino','espacos','noticias','agenda','contato'];
 const models=['horizon','editorial','culture','campus'].map(id=>({id,name:id,description:'Composição completa',website:{theme:id,headline:'Exemplo '+id,design:{configured:true,composition_version:2,demonstration:true,sections:[{id:'exemplo',kind:'cards',layout:'default',visible:true,title:'Exemplo preenchido',text:'Conteúdo demonstrativo',image:null,action:null,items:[]}],menu:pageSlugs.map(slug=>({label:slug,url:'/'+slug})),pages:pageSlugs.map(slug=>({slug,title:'Página '+slug,published:true,show_contact_details:slug==='contato',sections:[{id:'conteudo-'+slug,kind:slug==='noticias'?'news':slug==='agenda'?'agenda':'text',title:'Conteúdo '+slug,text:'Texto demonstrativo',visible:true,items:[]}]}))}}}));
-for(const [id,theme,direction] of [['familias','horizon','standard'],['atelier','horizon','atelier'],['rota','editorial','rota'],['nucleo','campus','nucleo']]){
+for(const [id,theme,direction] of [['familias','horizon','standard'],['atelier','horizon','atelier'],['rota','editorial','rota'],['nucleo','campus','nucleo'],['revista','horizon','revista'],['praca','horizon','praca'],['caderno','horizon','caderno']]){
  const prototype=structuredClone(models[0]);prototype.id=id;prototype.name=id;prototype.website.theme=theme;prototype.website.headline='Exemplo '+id;prototype.website.design.direction=direction;models.push(prototype);
 }
+for(const model of models)model.legacy=true;
+const modernIds=['asas','patio','farol'];
+models.unshift(...modernIds.map(id=>{
+ const item=structuredClone(models[0]);
+ item.id=item.name=id;item.legacy=false;item.website.design.direction=id;
+ return item;
+}));
 const resolveModel=input=>{
  const preset=structuredClone(models.find(m=>m.id===input.model_id).website);
  const pages=structuredClone(input.website.design.pages);const mapped={};
@@ -71,9 +78,12 @@ const render=()=>sandbox.PigeRenders.community.call(ctx,ctx,[]);
 assert.match(communityTemplate,/class="editor-steps"/);assert.match(communityTemplate,/aria-label="Estado da publicação e matrícula"/);
 ctx.edit();assert.equal(ctx.s.editorStep,'content');ctx.nextEditorStep();assert.equal(ctx.s.editorStep,'media');ctx.nextEditorStep();assert.equal(ctx.s.editorStep,'publish');ctx.previousEditorStep();assert.equal(ctx.s.editorStep,'media');await ctx.closeEditor();
 render();await ctx.toggleWebsite();render();
-await ctx.loadSiteModels();assert.equal(ctx.s.modelChoice,'','Opening the catalog does not select a parent theme');assert.equal(ctx.s.models.length,8);await ctx.loadAdmissionReadiness();assert.equal(ctx.s.admissionReadiness.ready,true);readinessOpen=false;await ctx.loadAdmissionReadiness();assert.equal(ctx.s.admissionReadiness.campaigns[0].ready,false);assert.deepEqual(ctx.s.admissionReadiness.campaigns[0].reasons,['closed']);readinessOpen=true;
+await ctx.loadSiteModels();assert.equal(ctx.s.modelChoice,'','Opening the catalog does not select a parent theme');assert.equal(ctx.s.models.length,14);
+assert.deepEqual(Array.from(ctx.catalog(false),m=>m.id),modernIds);
+assert.equal(ctx.catalog(true).length,11);
+await ctx.loadAdmissionReadiness();assert.equal(ctx.s.admissionReadiness.ready,true);readinessOpen=false;await ctx.loadAdmissionReadiness();assert.equal(ctx.s.admissionReadiness.campaigns[0].ready,false);assert.deepEqual(ctx.s.admissionReadiness.campaigns[0].reasons,['closed']);readinessOpen=true;
 ctx.s.website.design.header_sticky=true;ctx.s.website.design.mobile_actions=true;ctx.s.website.headline='Conteúdo original';ctx.s.website.public_url='https://school.test';ctx.s.website.design.pages=[{slug:'historia',title:'História existente',published:true,sections:[]}];
-for(const theme of ['horizon','editorial','culture','campus']){ctx.s.modelChoice=theme;const before=JSON.stringify(ctx.s.website);await ctx.previewModel();const previewBody=JSON.parse(calls.at(-1).options.body);assert.equal(calls.at(-1).url.endsWith('/website/preview-model'),true);assert.equal(previewBody.website.design.header_sticky,true);assert.equal(previewBody.website.design.mobile_actions,true);assert.equal(ctx.s.resolvedModel.design.pages.length,7);assert.equal(ctx.modelNewPages().length,6);assert.equal(ctx.modelRenames()[0],'/historia → /historia-2');assert.equal(ctx.s.resolvedModel.design.menu[0].url,'/historia-2');assert.equal(ctx.s.resolvedModel.design.pages.at(-1).show_contact_details,true);let onPreviewClick;ctx.bindPreviewLinks({currentTarget:{contentDocument:{querySelector:()=>null,getElementById:()=>null,addEventListener(name,handler){assert.equal(name,'click');onPreviewClick=handler;}}}});let prevented=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>'/historia-2'})},preventDefault(){prevented=true;}});while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));assert.equal(prevented,true);assert.equal(ctx.s.modelPreviewPage,'historia-2');for(const target of ['#contato','/#contato','https://other.test','/unknown','/historia-2?x=1']){let intercepted=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>target})},preventDefault(){intercepted=true;}});assert.equal(intercepted,true,target);while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));}ctx.s.modelPreviewPage='historia-2';await ctx.previewModelPage();assert.ok(calls.at(-1).url.endsWith('/website/preview?page=historia-2'));assert.equal(JSON.parse(calls.at(-1).options.body).design.pages.length,7);render();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Catalog preview never mutates editor');decide=async()=>false;await ctx.applyModel();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Cancel never overwrites');decide=async()=>true;await ctx.applyModel();assert.equal(ctx.s.website.design.composition_version,2);assert.equal(ctx.s.website.design.sections[0].title,'Exemplo preenchido');assert.equal(ctx.s.website.public_url,'https://school.test');assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.website.design.pages.length,7);assert.equal(ctx.s.website.design.menu[0].url,'/historia-2');assert.equal(ctx.s.website.design.demonstration,true);render();await ctx.restoreModelCheckpoint();assert.equal(ctx.s.website.headline,JSON.parse(before).headline);assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.hasModelCheckpoint,false);}
+for(const theme of ['horizon','editorial','culture','campus',...modernIds]){ctx.s.modelChoice=theme;const before=JSON.stringify(ctx.s.website);await ctx.previewModel();const previewBody=JSON.parse(calls.at(-1).options.body);assert.equal(calls.at(-1).url.endsWith('/website/preview-model'),true);assert.equal(previewBody.website.design.header_sticky,true);assert.equal(previewBody.website.design.mobile_actions,true);assert.equal(ctx.s.resolvedModel.design.pages.length,7);assert.equal(ctx.modelNewPages().length,6);assert.equal(ctx.modelRenames()[0],'/historia → /historia-2');assert.equal(ctx.s.resolvedModel.design.menu[0].url,'/historia-2');assert.equal(ctx.s.resolvedModel.design.pages.at(-1).show_contact_details,true);let onPreviewClick;ctx.bindPreviewLinks({currentTarget:{contentDocument:{querySelector:()=>null,getElementById:()=>null,addEventListener(name,handler){assert.equal(name,'click');onPreviewClick=handler;}}}});let prevented=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>'/historia-2'})},preventDefault(){prevented=true;}});while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));assert.equal(prevented,true);assert.equal(ctx.s.modelPreviewPage,'historia-2');for(const target of ['/site/agendar-visita','#contato','/#contato','https://other.test','/unknown','/historia-2?x=1']){let intercepted=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>target})},preventDefault(){intercepted=true;}});assert.equal(intercepted,true,target);while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));}ctx.s.modelPreviewPage='historia-2';await ctx.previewModelPage();assert.ok(calls.at(-1).url.endsWith('/website/preview?page=historia-2'));assert.equal(JSON.parse(calls.at(-1).options.body).design.pages.length,7);render();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Catalog preview never mutates editor');decide=async()=>false;await ctx.applyModel();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Cancel never overwrites');decide=async()=>true;await ctx.applyModel();assert.equal(ctx.currentModelId(ctx.s.website),theme);assert.equal(ctx.s.website.design.composition_version,2);assert.equal(ctx.s.website.design.sections[0].title,'Exemplo preenchido');assert.equal(ctx.s.website.public_url,'https://school.test');assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.website.design.pages.length,7);assert.equal(ctx.s.website.design.menu[0].url,'/historia-2');assert.equal(ctx.s.website.design.demonstration,true);render();await ctx.restoreModelCheckpoint();assert.equal(ctx.s.website.headline,JSON.parse(before).headline);assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.hasModelCheckpoint,false);}
 for(const [id,direction] of [['atelier','atelier'],['rota','rota'],['nucleo','nucleo']]){ctx.s.modelChoice=id;await ctx.previewModel();assert.equal(ctx.s.resolvedModel.design.direction,direction);assert.equal(ctx.s.resolvedModel.design.pages.length,7);ctx.clearModelPreview();}
 await ctx.previewModel();ctx.s.website.headline='Alteração após a prévia';assert.equal(ctx.modelReady(),false);const writesBefore=calls.filter(c=>c.url.endsWith('/website/apply-model')).length;await ctx.applyModel();assert.equal(calls.filter(c=>c.url.endsWith('/website/apply-model')).length,writesBefore,'Changed content must be previewed again, not applied silently');ctx.clearModelPreview();
 const beforeFailure=JSON.stringify(ctx.s.website);failModelPreview=true;await ctx.previewModel();assert.match(ctx.s.error,/Prévia indisponível/);assert.equal(ctx.modelReady(),false);assert.equal(ctx.s.resolvedModel,null);assert.equal(JSON.stringify(ctx.s.website),beforeFailure);failModelPreview=false;
@@ -170,4 +180,55 @@ toggleNode().props.onClick();assert.equal(readiness.s.websiteOpen,true);
 assert.ok(delayed[2].url.endsWith('/website/models'));delayed[2].resolve({items:models});await tick();
 toggleNode().props.onClick();assert.equal(readiness.s.websiteOpen,false,'Close remains available once idle');
 sandbox.Vue.onMounted=()=>{};
-console.log('Website editor: five preserved models plus three opt-in directions, independent pages, editor steps, sections, order, photo focus, persistence, preview, cancel and no implicit publish OK.');
+
+// A agenda não altera o rascunho. Um pedido novo exige a versão e o contexto da confirmação.
+const visitCalls=[];
+const visitSlot={id:'slot',version:2,starts_at:'2099-01-10T12:15:00Z',status:'pending',
+ request:{name:'Pessoa de teste',phone:'5571999992027',email:'visita@example.com',stage:'Infantil'}};
+const visitProps=sandbox.Vue.reactive({schoolId:'escola-a',permissions:['schools.manage'],request:async(url,opts={})=>{
+ visitCalls.push({url,body:opts.body?JSON.parse(opts.body):null});
+ if(!opts.body)return {slots:[{...visitSlot,id:'old',starts_at:'2020-01-10T12:15:00Z'},visitSlot]};
+ if(url.endsWith('/visits'))return {id:'new',version:1,status:'available',starts_at:JSON.parse(opts.body).starts_at,request:null};
+ return {...visitSlot,status:'confirmed',version:3,notifications:{email:'completed',whatsapp:'unavailable'}};
+}});
+const visitEditor=sandbox.PigeCommunity.component.setup(visitProps);
+visitEditor.s.websiteOpen=true;
+const agenda=visitEditor.visits;
+visitEditor.configureVisitLink();
+assert.equal(visitEditor.s.website.design.primary_action.url,'/site/agendar-visita');
+const beforeAgenda=JSON.stringify(visitEditor.s.website);
+await visitEditor.chooseSiteGuide('visits');
+assert.equal(visitCalls[0].url,'/schools/escola-a/website/visits');
+assert.equal(agenda.pendingCount(),2);
+assert.equal(agenda.canConfirm(agenda.rows()[1]),false);
+assert.equal(agenda.canCancel(agenda.rows()[1]),true);
+agenda.start();agenda.state.day='2001-01-01';agenda.state.time='10:30';await agenda.create();
+assert.equal(visitCalls.length,1);
+assert.match(agenda.state.error,/futuros/);
+agenda.state.day='2099-01-16';await agenda.create();
+assert.deepEqual(visitCalls[1].body,{starts_at:'2099-01-16T10:30:00-03:00'});
+assert.equal(agenda.count(),3);
+agenda.state.filterDay='2099-01-10';
+assert.equal(agenda.count(),1);
+assert.equal(agenda.rows()[0].id,'slot');
+decide=async()=>false;
+await agenda.change(agenda.rows()[0],'confirm');
+assert.equal(visitCalls.length,2);
+decide=async()=>true;
+await agenda.change(agenda.rows()[0],'confirm');
+assert.deepEqual(visitCalls[2],{url:'/schools/escola-a/website/visits/slot',body:{action:'confirm',version:2}});
+assert.equal(agenda.notification(agenda.rows()[0],'email'),'Aceito para envio');
+assert.equal(agenda.notification(agenda.rows()[0],'whatsapp'),'Canal indisponível');
+sandbox.PigeRenders.community.call(visitEditor,visitEditor,[]);
+let releaseVisit;
+decide=()=>new Promise(resolve=>{releaseVisit=resolve;});
+const cancelling=agenda.change(agenda.rows()[0],'cancel');
+visitProps.schoolId='escola-b';
+releaseVisit(true);await cancelling;await tick();
+assert.equal(visitCalls.length,3);
+assert.equal(agenda.count(),0);
+assert.equal(visitEditor.s.siteGuide,'models');
+assert.equal(JSON.stringify(visitEditor.s.website),beforeAgenda);
+visitProps.permissions=[];await visitEditor.chooseSiteGuide('visits');
+assert.equal(visitCalls.length,3);
+console.log('Site da escola, modelos atuais e anteriores, prévia privada, rascunho, restauração e agenda de visitas OK.');

@@ -4,9 +4,11 @@ Os seis JPEGs originais (`garden`, `community`, `library`, `theatre`, `lab`, `sp
 
 São usados somente pelo catálogo demonstrativo solicitado explicitamente no editor. A leitura do catálogo não altera configurações, publicações nem banco de dados. Cada instância inclui `design.demonstration=true`; a publicação exige `confirm_demonstration=true` em cada operação de publicação. A presença de uma URL deste catálogo mantém o marcador demonstrativo, mesmo que um cliente tente removê-lo. Para publicar sem a identificação demonstrativa, substitua todas estas fotos e revise os textos/datas antes de desmarcar a opção.
 
-Arquivos públicos permitidos: `garden.jpg`, `community.jpg`, `library.jpg`, `theatre.jpg`, `lab.jpg` `sport.jpg` e `preschool.jpg`. A rota aceita apenas esses nomes, entrega `image/jpeg` com `nosniff` e cache de 24 horas. Prévia administrativa embute esses arquivos como dados JPEG para funcionar entre domínios sem dependência de cookies.
+Arquivos públicos permitidos: `garden.jpg`, `community.jpg`, `library.jpg`, `theatre.jpg`, `lab.jpg`, `sport.jpg`, `preschool.jpg`, `aviao.jpg`, `patio.jpg` e `farol.jpg`. A rota aceita apenas esses nomes, entrega `image/jpeg` com `nosniff` e cache de 24 horas. Prévia administrativa embute esses arquivos como dados JPEG para funcionar entre domínios sem dependência de cookies.
 
 Não substituir silenciosamente estas imagens por fotos reais. Fotos enviadas pela escola continuam usando o armazenamento e as verificações de propriedade/publicação do site escolar.
+
+As capas de Ganhar Asas, Pátio e Farol são ilustrações geradas por IA para demonstração. Os três arquivos foram otimizados em JPEG. A identidade visual é lida da configuração institucional em tempo de exibição.
 
 ## Fotografia infantil licenciada
 

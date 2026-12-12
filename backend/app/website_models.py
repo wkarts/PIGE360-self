@@ -2,7 +2,7 @@
 from pathlib import Path
 from copy import deepcopy
 
-ASSET_NAMES=frozenset({'garden','community','library','theatre','lab','sport','preschool'})
+ASSET_NAMES=frozenset({'garden','community','library','theatre','lab','sport','preschool','aviao','patio','farol'})
 ASSET_ROOT=Path(__file__).with_name('site_model_assets')
 ASSET_PREFIX='/api/v1/public/website-model-assets/'
 
@@ -10,7 +10,10 @@ ASSET_PREFIX='/api/v1/public/website-model-assets/'
 def image(name,caption=''):
     if name=='preschool':
         return {'url':ASSET_PREFIX+name+'.jpg','alt':'Fotografia ilustrativa de infância: criança brincando com tinta. Senjuti Kundu / Unsplash. Não representa alunos desta escola.','caption':caption,'focal_x':50,'focal_y':25 if name=='theatre' else 50}
-    return {'url':ASSET_PREFIX+name+'.jpg','alt':caption or 'Ilustração gerada por IA: '+{'garden':'grupo cultivando uma horta','community':'encontro de famílias na escola','library':'estudantes compartilhando uma leitura','theatre':'grupo em apresentação teatral','lab':'estudantes construindo um circuito','sport':'estudantes jogando basquete'}[name],
+    return {'url':ASSET_PREFIX+name+'.jpg','alt':caption or 'Ilustração gerada por IA: '+{'garden':'grupo cultivando uma horta','community':'encontro de famílias na escola','library':'estudantes compartilhando uma leitura','theatre':'grupo em apresentação teatral','lab':'estudantes construindo um circuito','sport':'estudantes jogando basquete',
+            'aviao':'estudante sorrindo com um avião de papel amarelo',
+            'patio':'criança com as mãos pintadas na oficina de cores',
+            'farol':'estudantes montando um robô sobre rodas'}[name],
             'caption':caption,'focal_x':50,'focal_y':25 if name=='theatre' else 50}
 
 
@@ -131,6 +134,123 @@ def magazine_model():
     return entry
 
 
+# The content below is illustrative. All identity, channels and dates come
+# from the installation. Presets contain only fields the editor can change.
+VISIT_URL = '/site/agendar-visita'
+
+
+def current_model(key):
+    visit = link('Agende uma visita', VISIT_URL)
+    invitation = section('visita', 'cta', 'Venha conhecer a escola.',
+                         'Explore os espaços, converse com a equipe e tire suas dúvidas.',
+                         eyebrow='Matrículas', action=visit)
+    introductions = [
+        ('infantil', 'Educação Infantil', 'Quando brincar é descobrir',
+         'Quanto azul cabe numa gota de tinta? Entre histórias, música e brincadeiras, as crianças exploram as cores, aprendem novas palavras e fazem as primeiras amizades.',
+         'preschool', 'A roda de leitura abre o ateliê de cores. Depois de misturar tintas com esponjas, cada criança mostra a sua pintura e conta como chegou à sua cor favorita.'),
+        ('iniciais', 'Fundamental I', 'Da semente à primeira frase',
+         'A turma mede o crescimento das folhas, escreve um diário da horta e divide as tarefas de cuidado.',
+         'garden', 'Em duplas, os alunos medem as folhas e anotam as diferenças da semana. Na sala, organizam um gráfico e escrevem juntos as legendas para o diário da horta.'),
+        ('finais', 'Fundamental II', 'Ideias que ganham movimento',
+         'Um carrinho precisa vencer uma rampa. Para montar o protótipo, os estudantes combinam ciência, programação e trabalho em equipe.',
+         'lab', 'Cada grupo desenha o carrinho, testa motores e rodas e altera uma variável por vez. Na apresentação, a equipe compara os resultados e conta o que faria diferente.'),
+    ]
+    school = section('espacos', 'gallery', 'Um passeio pela escola', items=[
+        item('Pátio', 'Entre uma aula e outra, o pátio reúne colegas, professores e famílias.', 'community', ''),
+        item('Biblioteca', 'Um espaço para descobrir autores e dividir histórias com os amigos.', 'library', ''),
+        item('Oficina', 'Em pequenos grupos, a turma testa ideias e aprende com cada tentativa.', 'lab', ''),
+    ])
+    common_pages = [
+        ('escola', 'A escola', 'Veja alguns dos lugares onde a turma aprende e convive.', [school, invitation]),
+        ('matriculas', 'Matrículas', 'Conheça as etapas de ingresso e converse com a secretaria.', [
+            section('ingresso', 'steps', 'Da inscrição à matrícula', items=[
+                item('Escolha a etapa', 'Consulte os turnos e as turmas que atendem à sua família.', label=''),
+                item('Acompanhe a inscrição', 'Guarde o protocolo para verificar o andamento e responder a pedidos da secretaria.', label=''),
+                item('Confirme a matrícula', 'A secretaria orienta a entrega dos documentos e a assinatura do contrato.', label=''),
+            ]), invitation]),
+        ('noticias', 'Notícias', '', [section('mural', 'news', '')]),
+        ('agenda', 'Agenda', '', [section('encontros', 'agenda', '')]),
+    ]
+    news = section('noticias', 'news', 'Notícias da escola', action=link('Todas as notícias', '/noticias'))
+    agenda = section('agenda', 'agenda', 'Agenda escolar', action=link('Ver agenda', '/agenda'))
+    visit_school = link('Conheça a escola', '/escola')
+    if key == 'asas':
+        name = 'Ganhar Asas'
+        description = 'Uma capa panorâmica com avião de papel, etapas interativas e visita à escola.'
+        headline = 'Aprender é ganhar asas.'
+        intro = 'Da Educação Infantil ao Ensino Fundamental, cada pergunta abre caminho para uma nova descoberta.'
+        levels, level_pages = [], []
+        for slug, label, title, copy, photo, day in introductions:
+            levels.append(item(title, copy, photo, 'Como é um dia de aula?', '/' + slug, label))
+            level_pages.append((slug, label, title, [
+                section('rotina', 'split', 'Um dia na turma', day, photo=photo, action=visit)]))
+        stages = section('ensino', 'cards', 'Cada fase, uma descoberta', eyebrow='Etapas de ensino', items=levels)
+        projects = section('vida', 'gallery', 'Por dentro da escola', eyebrow='Vida escolar', items=[
+            item('Um livro, muitos finais', 'A turma cria novos desfechos para a mesma história.', 'library', 'Conhecer a biblioteca', '/escola', 'Leitura'),
+            item('A quadra recebe os jogos de integração', 'Times de diferentes turmas aprendem a jogar juntos.', 'sport', 'Consultar a agenda', '/agenda', 'Esporte'),
+            item('Do primeiro ensaio ao palco', 'Os estudantes inventam personagens, criam falas e desenham figurinos.', 'theatre', 'Ler notícias', '/noticias', 'Arte e cultura')])
+        layout = design('horizon', [stages, projects, news, agenda, invitation], 'aviao', direction=key)
+        layout['hero_image'].update(focal_x=69, focal_y=45)
+        layout.update(eyebrow='', primary_action=visit, secondary_action=visit_school,
+                      menu=[link('A escola', '/escola'), link('Ensino', '#ensino'),
+                            link('Vida escolar', '#vida'), link('Agenda', '/agenda')])
+        common_pages += level_pages
+    elif key == 'patio':
+        name = 'Pátio'
+        description = 'Álbum de descobertas com recortes de fotografias e oficinas para explorar em família.'
+        headline = 'Onde a curiosidade vira brincadeira'
+        intro = 'Um pouco de tinta, uma semente, uma história. A aventura começa com o que temos nas mãos.'
+        workshops = [
+            ('cores', 'Cores em movimento', 'patio', 'O que acontece quando o amarelo encontra o azul?',
+             'Com as mãos, folhas e esponjas, as crianças carimbam um grande painel. Depois, comparam as marcas e dão nomes às cores que inventaram.'),
+            ('horta', 'O tempo de uma semente', 'garden', 'Quanto tempo leva para aparecer a primeira folha?',
+             'A turma acompanha o crescimento de uma muda. A cada visita à horta, um novo desenho registra as mudanças.'),
+            ('teatro', 'De faz de conta', 'theatre', 'Quem inventou o final da história?',
+             'Um tecido vira cortina e uma cadeira vira castelo. A turma escolhe os personagens e convida as famílias a assistir à peça.'),
+        ]
+        activities = section('oficinas', 'gallery', 'Mãos à obra', eyebrow='Oficinas da escola',
+                             items=[item(title, question, photo, 'Explorar a oficina', '/' + slug)
+                                    for slug, title, photo, question, _ in workshops])
+        common_pages += [(slug, title, question, [
+            section('experiencia', 'split', 'Como a turma participa', text, photo=photo, action=visit)])
+            for slug, title, photo, question, text in workshops]
+        layout = design('horizon', [activities, news, agenda, invitation], 'patio',
+                        [image(p) for p in ('garden', 'theatre', 'library')], direction=key)
+        layout.update(eyebrow='Infância e descobertas', primary_action=visit,
+                      secondary_action=link('Explorar oficinas', '#oficinas'),
+                      menu=[link('A escola', '/escola'), link('Oficinas', '#oficinas'),
+                            link('Notícias', '/noticias'), link('Agenda', '/agenda')])
+    else:
+        name = 'Farol'
+        description = 'Um projeto em destaque, navegação lateral e a agenda da comunidade na mesma tela.'
+        headline = 'Como nasce um robô?'
+        intro = 'Na oficina de robótica, as turmas transformam um desenho em um carrinho capaz de seguir a pista.'
+        common_pages.append(('projeto', 'Oficina de robótica', 'Uma pista, um carrinho e muitas tentativas.', [
+            section('bancada', 'split', 'Da bancada à pista',
+                    'A turma montou o circuito, escolheu os sensores e testou os motores em dupla. Para contornar cada curva, foi preciso mudar a velocidade das rodas.',
+                    photo='farol', action=visit),
+            section('caderno', 'steps', 'O que aprendemos', items=[
+                item('Desenhar', 'O esboço ajuda a explicar os componentes aos colegas.', label=''),
+                item('Testar', 'Uma mudança por vez permite entender o efeito de cada escolha.', label=''),
+                item('Apresentar', 'No fim do percurso, a equipe compartilha os erros e as soluções.', label='')])]))
+        explore = section('caminhos', 'cards', 'Explore a escola', items=[
+            item('Espaços da escola', 'Conheça a biblioteca, o pátio e a oficina.', 'library', 'Visitar', '/escola'),
+            item('Calendário', 'Acompanhe os próximos eventos.', 'sport', 'Consultar', '/agenda'),
+            item('Ingresso', 'Confira as etapas da matrícula.', 'community', 'Ver orientações', '/matriculas')])
+        layout = design('horizon', [agenda, news, explore, invitation], 'farol',
+                        [image(p) for p in ('sport', 'library', 'theatre')], direction=key)
+        layout.update(eyebrow='Projeto em destaque', primary_action=link('Conhecer o projeto', '/projeto'),
+                      secondary_action=visit, menu=[link('A escola', '/escola'), link('Projetos', '/projeto'),
+                                                    link('Agenda', '/agenda'), link('Notícias', '/noticias')])
+    layout.update(header_sticky=key != 'asas', topline='', heading_style='inherit', hero_caption='', footer_text='',
+                  pages=[dict(slug=slug, model_origin=key + ':' + slug, title=title, published=True,
+                              introduction=lead, show_family_links=slug == 'matriculas', sections=deepcopy(sections))
+                         for slug, title, lead, sections in common_pages])
+    return dict(id=key, name=name, description=description, legacy=False,
+                demonstration_notice='Conteúdo ilustrativo. Revise as fotos, os textos e os links antes da publicação.',
+                website=dict(theme='horizon', headline=headline, introduction=intro, about='', notice='', design=layout))
+
+
 def catalog():
     visit=section('visita','cta','Venha sentir a nossa escola.','Conheça os espaços, a equipe e nosso jeito de aprender.',eyebrow='O próximo passo pode ser uma conversa',action=link('Agendar visita','#contato'))
     horizon=[section('pilares','cards','',layout='pillars',items=[item('Aprendizagem com sentido','Projetos conectados ao mundo.',label=''),item('Olhar para cada estudante','Acompanhamento próximo e humano.',label=''),item('Família presente','Diálogo que fortalece a jornada.',label='')]),
@@ -193,6 +313,9 @@ def catalog():
         preset['website']=multipage_website(preset['website'])
         result['items'].append(preset)
     result['items'].extend([special_model('praca'), special_model('caderno'), magazine_model()])
+    for entry in result['items']:
+        entry['legacy'] = True
+    result['items'] = [current_model(key) for key in ('asas', 'patio', 'farol')] + result['items']
     return result
 
 

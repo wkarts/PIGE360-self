@@ -55,7 +55,12 @@ def inspect_page(page,theme,width,slug,output):
         assert page.locator('.is-internal').count()==1
         assert page.locator('.hero-gallery').count()==0,name+': repeated home mosaic'
     else:
-        assert page.locator('.content-section').count()<=2,name+': home is not a summary'
+        count = page.locator('.content-section').count()
+        if theme in {'asas','patio','farol'}:
+            assert count == (5 if theme=='asas' else 4), name
+            assert page.locator('.section-news,.section-agenda,.section-cta').count() == 3
+        else:
+            assert count<=2,name+': home is not a summary'
     return {'theme':theme,'route':'/'+slug,'width':width,'images':page.locator('img').count(),
             'height':page.evaluate('document.documentElement.scrollHeight'),'footer_height':footer['height'],'geometry':geometry,'secondary_text':secondary_text}
 
@@ -108,7 +113,23 @@ def main():
                                     page.goto(base+'/',wait_until='load')
                                     if width<761:page.locator('.mobile-menu summary').click()
                                     nav='.mobile-menu' if width<761 else '.desktop-nav'
-                                    page.locator(f'{nav} a[href="/{route["slug"]}"]').click()
+                                    link=page.locator(f'{nav} a[href="/{route["slug"]}"]')
+                                    if theme in {'asas','patio','farol'} and not link.count():
+                                        # Details such as stage pages are reached via their
+                                        # section link rather than the primary navigation.
+                                        if width<761:page.locator('.mobile-menu summary').click()
+                                        link=page.locator(f'a[href="/{route["slug"]}"]')
+                                        if route['slug']=='matriculas':
+                                            assert page.locator('.admission-button').count()
+                                            page.goto(base+'/matriculas/')
+                                        else:
+                                            assert link.count(),route
+                                            if theme=='asas' and not link.first.is_visible():
+                                                panel=link.first.locator('xpath=ancestor::div[contains(@class,"asas-panel")]')
+                                                page.locator(f'label:has([aria-controls="{panel.get_attribute("id")}"])').click()
+                                            link.first.click()
+                                    else:
+                                        link.click()
                                     page.wait_for_url(base+'/'+route['slug']+'/')
                                     assert page.locator('h1').inner_text()==route['title']
                                     results.append(inspect_page(page,theme,width,route['slug'],args.output))
@@ -123,7 +144,7 @@ def main():
                                     if width<761:page.locator('.mobile-menu summary').click()
                                     page.locator(f'{nav} a[href="/"]').click()
                                     page.wait_for_url(base+'/')
-                                    assert page.locator('h1').inner_text()==model['routes'][0]['title']
+                                    assert ' '.join(page.locator('h1').text_content().split())==model['routes'][0]['title']
                                     assert page.locator(f'{nav} a[aria-current="page"]').get_attribute('href')=='/'
                             assert not errors,errors
                             page.close()
