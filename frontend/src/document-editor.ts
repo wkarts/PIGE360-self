@@ -2,13 +2,21 @@ namespace PigeDocumentEditor {
   type Region='header'|'body'|'footer';
   type Field={label:string;token:string;group?:string};
   type Props={id?:string;text:string;richText?:RichText|null;label:string;placeholder?:string;variables?:Field[];
-    withMargins:boolean;header?:string;footer?:string;headerRichText?:RichText|null;footerRichText?:RichText|null;
+    withMargins:boolean;letterheadUrl?:string;header?:string;footer?:string;headerRichText?:RichText|null;footerRichText?:RichText|null;
     disabled:boolean;canPreview:boolean;canSave:boolean;documentTitle?:string;maxLength?:number;error?:string;notice?:string};
   type Engine=ReturnType<typeof PigeEngine.create>;
   const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  export function runStyle(run:RichText['paragraphs'][number]['runs'][number]){
+    return {
+      fontWeight:run.bold?'bold':undefined,fontStyle:run.italic?'italic':undefined,textDecoration:run.underline?'underline':undefined,
+      fontFamily:run.font==='serif'?'"Times New Roman", serif':run.font==='sans'?'Arial, sans-serif':run.font==='mono'?'"Courier New", monospace':undefined,
+      fontSize:run.size&&run.size>=8&&run.size<=36?run.size+'pt':undefined,
+      color:run.color&&/^#[a-f\d]{6}$/i.test(run.color)?run.color:undefined,
+    };
+  }
   export const component={
     props:{id:String,text:String,richText:Object,label:String,placeholder:String,variables:Array,disabled:Boolean,
-      withMargins:Boolean,header:String,footer:String,headerRichText:Object,footerRichText:Object,
+      withMargins:Boolean,letterheadUrl:String,header:String,footer:String,headerRichText:Object,footerRichText:Object,
       hasSaveAction:Boolean,canPreview:Boolean,canSave:Boolean,documentTitle:String,maxLength:Number,error:String,notice:String},
     emits:['change','preview','save','change-header','change-footer'],render:PigeRenders.documentEditor,
     setup(props:Props,context:{emit:(name:string,data?:Change)=>void}){
@@ -40,6 +48,60 @@ namespace PigeDocumentEditor {
       const focus=()=>engine()?.focus();
       const insertText=(s:string)=>engine()?.insert(s);
       const selectRange=(a:number,b:number)=>engine()?.selectRange(a,b);
+      // A largura útil do canvas define a escala de ajuste. O zoom amplia a folha inteira,
+      // inclusive as réguas, sem transformar uma única folha em várias páginas.
+      const paper=Vue.reactive({width:794,height:1123,top:162,bottom:121,left:83,right:83,gap:20,fit:1,count:1,current:1,ruler:true});
+      const stride=()=>paper.height+paper.gap;
+      const zoomFactor=()=>paper.fit*(ui.zoom||100)/100;
+      const indentCM=()=>Math.min(4,Math.round((ui.mark.indent||0)*254/14400)/10);
+      function setIndent(event:Event){
+        const input=event.currentTarget as HTMLInputElement;
+        if(props.disabled||ui.active!=='body')return;
+        const twips=Math.round(input.valueAsNumber*1440/2.54);
+        engine()?.command('indent',String(twips));
+        // As setas do teclado continuam ajustando o marcador, sem perder a seleção.
+        input.focus({preventScroll:true});
+      }
+      function measurePaper(){
+        const pane=findEl('-canvas');
+        if(!props.withMargins||!pane||!pane.clientWidth)return;
+        const box=getComputedStyle(pane);
+        const available=Math.min(794,pane.clientWidth-parseFloat(box.paddingLeft)-parseFloat(box.paddingRight));
+        if(available<100)return;
+        const layout=props.richText?.paragraphs[0]?.word_layout;
+        // A cópia do Word usa tamanhos em pontos. Ajuste a folha inteira para preservar as seções.
+        const width=layout?.top!=null||!ui.zoom?794:available;
+        paper.fit=available/width;
+        const scale=width/794;
+        const inset=(value:number|undefined,mm:number)=>Math.round((value==null?mm*794/210:value/15)*scale);
+        paper.width=width;paper.height=Math.round(width*297/210);
+        paper.left=inset(layout?.left,22);paper.right=inset(layout?.right,22);
+        paper.top=Math.max(inset(layout?.top,43),55);paper.bottom=Math.max(inset(layout?.bottom,32),50);
+        Vue.nextTick(()=>{views.get('body')?.repaginate();paperScroll();});
+      }
+      const pageStyle=()=>props.withMargins?{
+        '--de-sheet':paper.height+'px','--de-top':paper.top+'px','--de-bottom':paper.bottom+'px','--de-gap':paper.gap+'px',
+        '--de-left':paper.left+'px','--de-right':paper.right+'px','--de-width':paper.width+'px',
+        '--de-length':(stride()*paper.count-paper.gap)+'px',zoom:zoomFactor()
+      }:{zoom:ui.zoom/100};
+      function paperScroll(){
+        if(!props.withMargins)return;
+        const canvas=findEl('-canvas'),page=findEl('-paper');
+        if(!canvas||!page||!canvas.clientHeight)return;
+        const delta=canvas.getBoundingClientRect().top-page.getBoundingClientRect().top+canvas.clientHeight*.45;
+        paper.current=Math.min(paper.count,Math.max(1,1+Math.floor(delta/(stride()*zoomFactor()))));
+      }
+      function goPage(num:number){
+        const canvas=findEl('-canvas'),page=findEl('-paper');
+        if(!canvas||!page)return;
+        const index=Math.max(1,Math.min(paper.count,num));
+        canvas.scrollTop+=page.getBoundingClientRect().top-canvas.getBoundingClientRect().top+
+          (index-1)*stride()*zoomFactor()-(paper.ruler?30:8);
+        paper.current=index;
+      }
+      let observer:ResizeObserver|undefined;
+      Vue.watch(()=>ui.zoom,()=>Vue.nextTick(()=>{measurePaper();goPage(paper.current);}));
+      Vue.watch(()=>props.richText?.paragraphs[0]?.word_layout,()=>measurePaper());
       function syncEditable(){
         for(const [key,view] of views)view.setDisabled(props.disabled||key!==ui.active);
       }
@@ -109,6 +171,10 @@ namespace PigeDocumentEditor {
         }
         Vue.nextTick(focus);
       }
+      function requestPreview(){
+        if(props.withMargins&&ui.full)expand();
+        context.emit('preview');
+      }
       function handleKeys(e:KeyboardEvent){
         if(e.key==='Escape'&&(ui.panel||ui.regionsOpen||ui.full)){
           e.preventDefault();e.stopPropagation();
@@ -127,11 +193,19 @@ namespace PigeDocumentEditor {
         views.get(key)?.load(text,rich??null);
       }
       Vue.onMounted(()=>{
+        if(props.withMargins){
+          measurePaper();
+          observer=new ResizeObserver(measurePaper);
+          const canvas=findEl('-canvas');
+          if(canvas)observer.observe(canvas);
+        }
         for(const key of regions){
           const host=findEl('-'+key);
           if(!host)continue;
           const id=props.id||uid+'-content';
           const view=PigeEngine.create(host,{
+            paginated:props.withMargins&&key==='body',
+            onPages:count=>{paper.count=count;Vue.nextTick(paperScroll);},
             id:key==='body'?id:id+'-'+key,label:key==='body'?props.label||'Editar documento':names[key],
             text:regionText(key),rich:regionRich(key)??null,disabled:props.disabled||key!==ui.active,save,find:()=>panel('find'),
             onChange:c=>{
@@ -144,8 +218,8 @@ namespace PigeDocumentEditor {
       });
       Vue.watch(()=>props.disabled,syncEditable);
       for(const key of regions)Vue.watch(()=>[regionText(key),regionRich(key)],()=>refresh(key));
-      Vue.onBeforeUnmount(()=>{views.forEach(view=>view.destroy());views.clear();});
-      return {ui,uid,fields,stats,regions,names,regionText,selectRegion,toggleRegions,activateRegion,command,expand,close,panel,insertField,save,seek,replaceHit,matches,handleKeys,
+      Vue.onBeforeUnmount(()=>{observer?.disconnect();views.forEach(view=>view.destroy());views.clear();});
+      return {ui,uid,paper,regionRich,runStyle,indentCM,setIndent,zoomFactor,pageStyle,goPage,paperScroll,stride,fields,stats,regions,names,regionText,selectRegion,toggleRegions,activateRegion,command,expand,requestPreview,close,panel,insertField,save,seek,replaceHit,matches,handleKeys,
         focus,insertText,selectRange,focusAt:(offset:number)=>selectRange(offset,offset),
         sizes:Array.from({length:29},(_,i)=>i+8),
         alignments:[['left','Alinhar à esquerda'],['center','Centralizar'],['right','Alinhar à direita'],['justify','Justificar']]};

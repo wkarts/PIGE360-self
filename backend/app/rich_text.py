@@ -1,12 +1,15 @@
 """Estilos v1 do editor escolar. O texto oficial continua sendo a fonte de conteúdo."""
 from bisect import bisect_right
 from html import escape
+from pathlib import Path
 import re
 
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
 from reportlab.lib.fonts import ps2tt, tt2ps
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.platypus import Paragraph, Spacer
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import PageBreak, Paragraph, Spacer
 
 
 _ALIGN = {'left': TA_LEFT, 'center': TA_CENTER, 'right': TA_RIGHT, 'justify': TA_JUSTIFY}
@@ -16,6 +19,13 @@ _RUN_KEYS = {'text', 'font', 'color', 'size', *_FLAGS}
 _MARKER = re.compile(r'\{\{[^{}]*\}\}')
 _COLOR = re.compile(r'#[0-9A-Fa-f]{6}')
 _INVALID = re.compile(r'[\x00-\x08\x0b-\x1f\ud800-\udfff\ufffe\uffff]')
+# Medidas do Word em vigésimos de ponto, restritas ao corpo editável.
+WORD_LIMITS = {
+    'top': (600, 6000), 'bottom': (600, 3200), 'left': (400, 2800), 'right': (400, 2800),
+    'line': (20, 1800), 'before': (0, 2400), 'after': (0, 2400), 'indent': (0, 4000),
+    'size': (160, 720),
+}
+_PARAGRAPH_KEYS = {'align', 'runs', 'page_break_before', 'word_layout'}
 
 
 def paragraph_text(paragraph: dict) -> str:
@@ -26,7 +36,7 @@ def plain_text(value: dict) -> str:
     return '\n'.join(paragraph_text(p) for p in value['paragraphs'])
 
 
-def _check(value, *, rendered=False):
+def _check(value, *, rendered=False, allow_page_breaks=False):
     """Nenhum atributo recebido como HTML, CSS, caminho, imagem ou URL."""
     if (not isinstance(value, dict) or value.keys() != {'version', 'paragraphs'}
             or type(value['version']) is not int or value['version'] != 1):
@@ -36,10 +46,19 @@ def _check(value, *, rendered=False):
         raise ValueError('Informe uma lista de até 10.000 parágrafos.')
     run_count = 0
     for p in paragraphs:
-        if (not isinstance(p, dict) or p.keys() != {'align', 'runs'}
+        if (not isinstance(p, dict) or not {'align', 'runs'} <= p.keys() <= _PARAGRAPH_KEYS
                 or not isinstance(p['align'], str) or p['align'] not in _ALIGN
                 or not isinstance(p['runs'], list)):
             raise ValueError('Confira o alinhamento e os trechos do parágrafo.')
+        if 'page_break_before' in p and (not allow_page_breaks or p['page_break_before'] is not True):
+            raise ValueError('Quebra de página inválida. Insira quebras apenas no corpo do contrato.')
+        if 'word_layout' in p:
+            layout = p['word_layout']
+            if (not allow_page_breaks or not isinstance(layout, dict) or not layout
+                    or not layout.keys() <= WORD_LIMITS.keys()
+                    or any(type(v) is not int or not WORD_LIMITS[k][0] <= v <= WORD_LIMITS[k][1]
+                           for k, v in layout.items())):
+                raise ValueError('Confira as medidas do parágrafo.')
         run_count += len(p['runs'])
         if not rendered and run_count > 20_000:
             raise ValueError('O documento admite até 20.000 trechos formatados.')
@@ -107,14 +126,14 @@ def apply_edits(paragraph: dict, edits) -> dict:
     keep(cursor, length)
     if chunks:
         output.append({**last_style, 'text': ''.join(chunks)})
-    return {'align': paragraph['align'], 'runs': output}
+    return {**paragraph, 'runs': output}
 
 
-def validate_rich_text(value: dict | None, plain_text: str) -> dict | None:
+def validate_rich_text(value: dict | None, plain_text: str, *, allow_page_breaks=False) -> dict | None:
     """Recusa qualquer divergência do texto oficial, exceto o trim já feito pelo formulário."""
     if value is None:
         return None
-    _check(value)
+    _check(value, allow_page_breaks=allow_page_breaks)
     raw = '\n'.join(paragraph_text(p) for p in value['paragraphs'])
     if raw == plain_text:
         return value
@@ -141,9 +160,27 @@ def trim_document(value: dict) -> dict:
     return {'version': 1, 'paragraphs': kept}
 
 
-def _face(run, default):
+def _word_face(family, bold, italic):
+    base = {'sans': 'LiberationSans', 'serif': 'LiberationSerif', 'mono': 'LiberationMono'}[family]
+    variant = ('Bold' if bold else '') + ('Italic' if italic else '') or 'Regular'
+    face = base + '-' + variant
+    if face not in pdfmetrics.getRegisteredFontNames():
+        for folder in ('liberation2', 'liberation'):
+            source = Path('/usr/share/fonts/truetype') / folder / (face + '.ttf')
+            if source.is_file():
+                pdfmetrics.registerFont(TTFont(face, str(source)))
+                pdfmetrics.registerFontFamily(face, normal=face)
+                break
+        else:
+            return tt2ps(_FAMILY[family], bold, italic)
+    return face
+
+
+def _face(run, default, word=False):
     bold, italic = int(run.get('bold', False)), int(run.get('italic', False))
     if 'font' in run:
+        if word:
+            return _word_face(run['font'], bold, italic)
         return tt2ps(_FAMILY[run['font']], bold, italic)
     if not bold and not italic:
         return default
@@ -157,7 +194,7 @@ def _face(run, default):
     return face
 
 
-def _fragment(run, style):
+def _fragment(run, style, word=False):
     # Só a aplicação produz tags. O parser do ReportLab nunca interpreta o
     # conteúdo digitado nem os valores vindos de cadastros como marcação.
     text = run['text'].replace('\r\n', '\n').replace('\r', '\n').replace('\t', '    ')
@@ -168,14 +205,15 @@ def _fragment(run, style):
         content = '<u>' + content + '</u>'
     attrs = []
     if any(key in run for key in ('font', 'bold', 'italic')):
-        attrs.append('name="' + escape(_face(run, style.fontName), quote=True) + '"')
+        attrs.append('name="' + escape(_face(run, style.fontName, word), quote=True) + '"')
     for key in ('size', 'color'):
         if key in run:
             attrs.append(f'{key}="{run[key]}"')
     return '<font ' + ' '.join(attrs) + '>' + content + '</font>' if attrs else content
 
 
-def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None) -> list:
+def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None, *,
+                    allow_page_breaks=False, word_margins=None) -> list:
     """Produz elementos pagináveis a partir de texto validado ou já preenchido.
 
     O callback opcional recebe cada marcador completo. Modelos com regras de
@@ -183,9 +221,12 @@ def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None) 
     """
     if value is None:
         return []
-    _check(value, rendered=True)
+    _check(value, rendered=True, allow_page_breaks=allow_page_breaks)
     flow = []
+    pending_break = has_content = False
     for paragraph in value['paragraphs']:
+        # Omitir quebras iniciais e finais ou antes de um campo que ficou vazio.
+        pending_break |= paragraph.get('page_break_before', False) and has_content
         if substitute:
             source = paragraph_text(paragraph)
             edits = [(m.start(), m.end(), substitute(m[0])) for m in _MARKER.finditer(source)]
@@ -194,11 +235,40 @@ def rich_paragraphs(value: dict | None, style: ParagraphStyle, substitute=None) 
                 if not paragraph_text(paragraph).strip():
                     continue
         runs = [r for r in paragraph['runs'] if r['text']]
+        layout = paragraph.get('word_layout', {})
+        starts_page = pending_break or not has_content
+        if pending_break:
+            if not paragraph_text(paragraph).strip():
+                continue
+            flow.append(PageBreak())
+            pending_break = False
         if not runs:
-            flow.append(Spacer(1, style.leading))
+            flow.append(Spacer(1, layout.get('line', style.leading * 20) / 20))
             continue
+        if layout and word_margins and starts_page:
+            offset = layout.get('top', 0) / 20 - word_margins['top']
+            if offset > 0:
+                flow.append(Spacer(1, offset))
+        has_content |= bool(paragraph_text(paragraph).strip())
+        # O seletor do editor usa inteiros. Conservar os meios pontos do Word
+        # até que o operador escolha outro tamanho para o trecho.
+        if 'size' in layout:
+            original = layout['size'] / 20
+            runs = [dict(r, size=original) if r.get('size') == int(original + 0.5) else r for r in runs]
         size = max(run.get('size', style.fontSize) for run in runs)
         block = ParagraphStyle('Editor', parent=style, alignment=_ALIGN[paragraph['align']],
                                leading=max(style.leading, size*1.25), splitLongWords=True)
-        flow.append(Paragraph(''.join(_fragment(run, block) for run in runs), block))
+        # A régua também pode recuar parágrafos nativos, sem trocar fonte ou espaçamento.
+        if 'indent' in layout:
+            block.leftIndent = layout['indent'] / 20
+        word = bool(layout.keys() - {'indent'})
+        if word:
+            if 'line' in layout:
+                block.leading = max(layout['line'] / 20, size * 1.15)
+            block.spaceBefore = layout.get('before', 0) / 20
+            block.spaceAfter = layout.get('after', 0) / 20
+            if word_margins:
+                block.leftIndent += max(0, layout.get('left', 0) / 20 - word_margins['left'])
+                block.rightIndent = max(0, layout.get('right', 0) / 20 - word_margins['right'])
+        flow.append(Paragraph(''.join(_fragment(run, block, word) for run in runs), block))
     return flow

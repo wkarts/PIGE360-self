@@ -2,9 +2,18 @@
 var PigeDocumentEditor;
 (function (PigeDocumentEditor) {
     const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    function runStyle(run) {
+        return {
+            fontWeight: run.bold ? 'bold' : undefined, fontStyle: run.italic ? 'italic' : undefined, textDecoration: run.underline ? 'underline' : undefined,
+            fontFamily: run.font === 'serif' ? '"Times New Roman", serif' : run.font === 'sans' ? 'Arial, sans-serif' : run.font === 'mono' ? '"Courier New", monospace' : undefined,
+            fontSize: run.size && run.size >= 8 && run.size <= 36 ? run.size + 'pt' : undefined,
+            color: run.color && /^#[a-f\d]{6}$/i.test(run.color) ? run.color : undefined,
+        };
+    }
+    PigeDocumentEditor.runStyle = runStyle;
     PigeDocumentEditor.component = {
         props: { id: String, text: String, richText: Object, label: String, placeholder: String, variables: Array, disabled: Boolean,
-            withMargins: Boolean, header: String, footer: String, headerRichText: Object, footerRichText: Object,
+            withMargins: Boolean, letterheadUrl: String, header: String, footer: String, headerRichText: Object, footerRichText: Object,
             hasSaveAction: Boolean, canPreview: Boolean, canSave: Boolean, documentTitle: String, maxLength: Number, error: String, notice: String },
         emits: ['change', 'preview', 'save', 'change-header', 'change-footer'], render: PigeRenders.documentEditor,
         setup(props, context) {
@@ -37,6 +46,69 @@ var PigeDocumentEditor;
             const focus = () => engine()?.focus();
             const insertText = (s) => engine()?.insert(s);
             const selectRange = (a, b) => engine()?.selectRange(a, b);
+            // A largura útil do canvas define a escala de ajuste. O zoom amplia a folha inteira,
+            // inclusive as réguas, sem transformar uma única folha em várias páginas.
+            const paper = Vue.reactive({ width: 794, height: 1123, top: 162, bottom: 121, left: 83, right: 83, gap: 20, fit: 1, count: 1, current: 1, ruler: true });
+            const stride = () => paper.height + paper.gap;
+            const zoomFactor = () => paper.fit * (ui.zoom || 100) / 100;
+            const indentCM = () => Math.min(4, Math.round((ui.mark.indent || 0) * 254 / 14400) / 10);
+            function setIndent(event) {
+                const input = event.currentTarget;
+                if (props.disabled || ui.active !== 'body')
+                    return;
+                const twips = Math.round(input.valueAsNumber * 1440 / 2.54);
+                engine()?.command('indent', String(twips));
+                // As setas do teclado continuam ajustando o marcador, sem perder a seleção.
+                input.focus({ preventScroll: true });
+            }
+            function measurePaper() {
+                const pane = findEl('-canvas');
+                if (!props.withMargins || !pane || !pane.clientWidth)
+                    return;
+                const box = getComputedStyle(pane);
+                const available = Math.min(794, pane.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight));
+                if (available < 100)
+                    return;
+                const layout = props.richText?.paragraphs[0]?.word_layout;
+                // A cópia do Word usa tamanhos em pontos. Ajuste a folha inteira para preservar as seções.
+                const width = layout?.top != null || !ui.zoom ? 794 : available;
+                paper.fit = available / width;
+                const scale = width / 794;
+                const inset = (value, mm) => Math.round((value == null ? mm * 794 / 210 : value / 15) * scale);
+                paper.width = width;
+                paper.height = Math.round(width * 297 / 210);
+                paper.left = inset(layout?.left, 22);
+                paper.right = inset(layout?.right, 22);
+                paper.top = Math.max(inset(layout?.top, 43), 55);
+                paper.bottom = Math.max(inset(layout?.bottom, 32), 50);
+                Vue.nextTick(() => { views.get('body')?.repaginate(); paperScroll(); });
+            }
+            const pageStyle = () => props.withMargins ? {
+                '--de-sheet': paper.height + 'px', '--de-top': paper.top + 'px', '--de-bottom': paper.bottom + 'px', '--de-gap': paper.gap + 'px',
+                '--de-left': paper.left + 'px', '--de-right': paper.right + 'px', '--de-width': paper.width + 'px',
+                '--de-length': (stride() * paper.count - paper.gap) + 'px', zoom: zoomFactor()
+            } : { zoom: ui.zoom / 100 };
+            function paperScroll() {
+                if (!props.withMargins)
+                    return;
+                const canvas = findEl('-canvas'), page = findEl('-paper');
+                if (!canvas || !page || !canvas.clientHeight)
+                    return;
+                const delta = canvas.getBoundingClientRect().top - page.getBoundingClientRect().top + canvas.clientHeight * .45;
+                paper.current = Math.min(paper.count, Math.max(1, 1 + Math.floor(delta / (stride() * zoomFactor()))));
+            }
+            function goPage(num) {
+                const canvas = findEl('-canvas'), page = findEl('-paper');
+                if (!canvas || !page)
+                    return;
+                const index = Math.max(1, Math.min(paper.count, num));
+                canvas.scrollTop += page.getBoundingClientRect().top - canvas.getBoundingClientRect().top +
+                    (index - 1) * stride() * zoomFactor() - (paper.ruler ? 30 : 8);
+                paper.current = index;
+            }
+            let observer;
+            Vue.watch(() => ui.zoom, () => Vue.nextTick(() => { measurePaper(); goPage(paper.current); }));
+            Vue.watch(() => props.richText?.paragraphs[0]?.word_layout, () => measurePaper());
             function syncEditable() {
                 for (const [key, view] of views)
                     view.setDisabled(props.disabled || key !== ui.active);
@@ -135,6 +207,11 @@ var PigeDocumentEditor;
                 }
                 Vue.nextTick(focus);
             }
+            function requestPreview() {
+                if (props.withMargins && ui.full)
+                    expand();
+                context.emit('preview');
+            }
             function handleKeys(e) {
                 if (e.key === 'Escape' && (ui.panel || ui.regionsOpen || ui.full)) {
                     e.preventDefault();
@@ -167,12 +244,21 @@ var PigeDocumentEditor;
                 views.get(key)?.load(text, rich ?? null);
             }
             Vue.onMounted(() => {
+                if (props.withMargins) {
+                    measurePaper();
+                    observer = new ResizeObserver(measurePaper);
+                    const canvas = findEl('-canvas');
+                    if (canvas)
+                        observer.observe(canvas);
+                }
                 for (const key of regions) {
                     const host = findEl('-' + key);
                     if (!host)
                         continue;
                     const id = props.id || uid + '-content';
                     const view = PigeEngine.create(host, {
+                        paginated: props.withMargins && key === 'body',
+                        onPages: count => { paper.count = count; Vue.nextTick(paperScroll); },
                         id: key === 'body' ? id : id + '-' + key, label: key === 'body' ? props.label || 'Editar documento' : names[key],
                         text: regionText(key), rich: regionRich(key) ?? null, disabled: props.disabled || key !== ui.active, save, find: () => panel('find'),
                         onChange: c => {
@@ -188,8 +274,8 @@ var PigeDocumentEditor;
             Vue.watch(() => props.disabled, syncEditable);
             for (const key of regions)
                 Vue.watch(() => [regionText(key), regionRich(key)], () => refresh(key));
-            Vue.onBeforeUnmount(() => { views.forEach(view => view.destroy()); views.clear(); });
-            return { ui, uid, fields, stats, regions, names, regionText, selectRegion, toggleRegions, activateRegion, command, expand, close, panel, insertField, save, seek, replaceHit, matches, handleKeys,
+            Vue.onBeforeUnmount(() => { observer?.disconnect(); views.forEach(view => view.destroy()); views.clear(); });
+            return { ui, uid, paper, regionRich, runStyle, indentCM, setIndent, zoomFactor, pageStyle, goPage, paperScroll, stride, fields, stats, regions, names, regionText, selectRegion, toggleRegions, activateRegion, command, expand, requestPreview, close, panel, insertField, save, seek, replaceHit, matches, handleKeys,
                 focus, insertText, selectRange, focusAt: (offset) => selectRange(offset, offset),
                 sizes: Array.from({ length: 29 }, (_, i) => i + 8),
                 alignments: [['left', 'Alinhar à esquerda'], ['center', 'Centralizar'], ['right', 'Alinhar à direita'], ['justify', 'Justificar']] };
@@ -5704,14 +5790,6 @@ var PigeContracts;
     PigeContracts.hasUnsavedChanges = () => false;
     const margins = (source = {}) => ({ header_rich_text: source.header_rich_text ?? null, footer_rich_text: source.footer_rich_text ?? null });
     const emptyDraft = () => ({ ...margins(), field_options: {}, source_docx_file_id: null, docx_mapping: [], docx_reviewed: false, rich_text: null, name: '', kind: 'educational_contract', header: '', body: '', footer: '', academic_year_id: '', valid_from: '', valid_until: '', active: true, require_signature: true });
-    function runStyle(run) {
-        return {
-            fontWeight: run.bold ? 'bold' : undefined, fontStyle: run.italic ? 'italic' : undefined, textDecoration: run.underline ? 'underline' : undefined,
-            fontFamily: run.font === 'serif' ? '"Times New Roman", serif' : run.font === 'sans' ? 'Arial, sans-serif' : run.font === 'mono' ? '"Courier New", monospace' : undefined,
-            fontSize: run.size && run.size >= 8 && run.size <= 36 ? run.size + 'pt' : undefined,
-            color: run.color && /^#[a-f\d]{6}$/i.test(run.color) ? run.color : undefined,
-        };
-    }
     const contractKind = (kind) => kind.split('_').some(token => ['contract', 'contracts', 'contrato', 'contratos'].includes(token));
     const str = (value) => value == null ? '' : String(value);
     const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
@@ -5734,11 +5812,20 @@ var PigeContracts;
                     pendingFocus = section;
                     return;
                 }
-                if (['kind', 'until', 'activation'].includes(section))
-                    state.detailsOpen = true;
+                if (['kind', 'until', 'activation'].includes(section)) {
+                    resetProof();
+                    state.editorPane = 'options';
+                }
+                if (section === 'review' || section === 'body' || section.startsWith('mapping-')) {
+                    resetProof();
+                    state.editorPane = 'edit';
+                    state.reviewFilter = '';
+                    state.pendingOnly = false;
+                }
                 void Vue.nextTick(() => {
                     const target = document.getElementById?.(editorId + '-' + section);
-                    target?.scrollIntoView({ block: 'nearest' });
+                    if (section !== 'body')
+                        target?.scrollIntoView({ block: 'nearest' });
                     target?.focus({ preventScroll: true });
                 });
             }
@@ -5746,7 +5833,9 @@ var PigeContracts;
                 busy: false, loading: false, error: '', notice: '', tab: props.issuedId ? 'signatures' : 'templates',
                 templates: [], applicable: [], years: [], fields: [],
                 librarySearch: '', libraryStatus: '', libraryYear: '', preferredId: '', searchedEnrollment: '',
-                selected: null, editing: false, draft: emptyDraft(), savedDraft: '', detailsOpen: false, editableCopy: false, textPreviewOpen: false,
+                selected: null, editing: false, draft: emptyDraft(), savedDraft: '', editorPane: 'edit', editableCopy: false,
+                proofLoading: false, proofPages: [], proofError: '', showOriginal: false, proofPage: 1, proofZoom: 100,
+                reviewFilter: '', pendingOnly: false, copyLetterhead: '',
                 docxPrepared: false, docxPreviewed: false, importWarnings: [], importFileName: '', letterheadName: '', letterheadUrl: '',
                 enrollmentSearch: '', enrollmentChoices: [], enrollment: null,
                 documentEnrollmentId: props.enrollmentId || '', documentIssuedId: props.issuedId || '',
@@ -5956,7 +6045,7 @@ var PigeContracts;
             }
             function resetEditor() {
                 clearLetterhead();
-                state.detailsOpen = false;
+                resetPanels();
                 clearWordCopy();
                 state.selected = null;
                 state.draft = emptyDraft();
@@ -5986,7 +6075,7 @@ var PigeContracts;
                     return;
                 await run(async () => {
                     const template = await PigeAPI.request(base() + '/document-templates/' + item.id);
-                    state.detailsOpen = false;
+                    resetPanels();
                     clearWordCopy();
                     state.selected = template;
                     state.docxPrepared = true;
@@ -5998,11 +6087,14 @@ var PigeContracts;
                     state.importFileName = '';
                     state.editing = true;
                     state.tab = 'templates';
-                    await hydrateLetterhead(template);
+                    if (template.source_docx_file_id && can('academic.write'))
+                        void showProof();
+                    else
+                        await hydrateLetterhead(template);
                 });
             }
             async function cancelEdit() { if (editorDirty() && !await confirmChange('Descartar alterações não salvas?'))
-                return; state.editing = false; state.selected = null; state.textPreviewOpen = false; clearWordCopy(); state.importWarnings = []; state.importFileName = ''; clearLetterhead(); }
+                return; state.editing = false; state.selected = null; resetPanels(); clearWordCopy(); state.importWarnings = []; state.importFileName = ''; clearLetterhead(); }
             function clearLetterhead() { if (state.letterheadUrl)
                 URL.revokeObjectURL(state.letterheadUrl); state.letterheadUrl = ''; state.letterheadName = ''; letterheadFile = null; }
             async function hydrateLetterhead(template) { clearLetterhead(); if (template.letterhead_file_id)
@@ -6060,8 +6152,10 @@ var PigeContracts;
                     reveal(draft.source_docx_file_id ? 'review' : 'body');
                     throw new Error('Escreva entre 10 e 100 mil caracteres no conteúdo do modelo.');
                 }
-                if (draft.header.length > 500 || draft.footer.length > 500)
-                    throw new Error('O cabeçalho e o rodapé aceitam até 500 caracteres cada.');
+                if (draft.header.length > 500 || draft.footer.length > 500) {
+                    reveal('body');
+                    throw new Error((draft.header.length > 500 ? 'O cabeçalho' : 'O rodapé') + ' aceita até 500 caracteres.');
+                }
             }
             function validateDraft() {
                 const draft = state.draft;
@@ -6082,19 +6176,170 @@ var PigeContracts;
             function modelData() {
                 const draft = state.draft;
                 const field_options = Object.fromEntries(placeholders().map(key => [key, variableOptions(key)]));
-                return { ...draft, field_options, name: draft.name.trim(), kind: draft.kind.trim(), require_signature: draft.require_signature || contractKind(draft.kind),
+                return { ...draft, ...(state.copyLetterhead && !state.selected ? { letterhead_source_id: state.copyLetterhead } : {}),
+                    field_options, name: draft.name.trim(), kind: draft.kind.trim(), require_signature: draft.require_signature || contractKind(draft.kind),
                     academic_year_id: draft.academic_year_id || null, valid_from: draft.valid_from || null, valid_until: draft.valid_until || null };
             }
-            async function previewModel() {
-                if (state.draft.source_docx_file_id || !can('academic.write'))
+            // O editor permanece montado ao trocar de guia. A prévia é transitória e nunca entra no rascunho.
+            let pendingPreview = null;
+            let proofFile = '';
+            function resetProof() {
+                pendingPreview?.abort();
+                pendingPreview = null;
+                state.proofLoading = false;
+                state.proofPages = [];
+                state.proofError = '';
+                proofFile = '';
+                state.proofPage = 1;
+                state.showOriginal = false;
+            }
+            function resetPanels() {
+                resetProof();
+                state.editorPane = 'edit';
+                state.reviewFilter = '';
+                state.pendingOnly = false;
+                state.proofZoom = 100;
+                state.copyLetterhead = '';
+            }
+            function proofInput(original) {
+                if (state.draft.source_docx_file_id) {
+                    return { resource: '/document-sources', payload: { ...sourcePayload(), ...(original ? { mapping: [] } : {}) },
+                        filename: original ? 'original.pdf' : 'previa-mapeada.pdf' };
+                }
+                validateContent();
+                const data = modelData();
+                return { resource: '/document-templates', payload: { ...data, name: data.name || undefined, template_id: state.selected?.id },
+                    filename: 'previa-modelo.pdf' };
+            }
+            async function showProof(original = false) {
+                if (!can('academic.write') || disposed)
+                    return;
+                resetProof();
+                state.editorPane = 'preview';
+                state.showOriginal = original;
+                state.notice = '';
+                state.error = '';
+                const task = new AbortController();
+                pendingPreview = task;
+                state.proofLoading = true;
+                try {
+                    const { resource, payload } = proofInput(original);
+                    const data = await PigeAPI.request(base() + resource + '/preview-pages', { method: 'POST', body: JSON.stringify(payload), signal: task.signal });
+                    if (task.signal.aborted || disposed)
+                        return;
+                    if (!data.pages?.length || data.pages.length !== data.page_count || !data.pdf_base64)
+                        throw new Error('A prévia está incompleta. Baixe o PDF para conferir o documento.');
+                    proofFile = data.pdf_base64;
+                    state.proofPages = data.pages;
+                    if (!original && state.draft.source_docx_file_id)
+                        state.docxPreviewed = true;
+                }
+                catch (error) {
+                    if (task.signal.aborted || disposed)
+                        return;
+                    state.proofError = error instanceof Error ? error.message : String(error);
+                }
+                finally {
+                    if (pendingPreview === task) {
+                        pendingPreview = null;
+                        state.proofLoading = false;
+                    }
+                }
+            }
+            async function downloadProof() {
+                if (!can('academic.write') || state.proofLoading)
                     return;
                 await run(async () => {
-                    validateContent();
-                    const data = modelData();
-                    await PigeAPI.downloadPost(base() + '/document-templates/preview.pdf', { ...data, name: data.name || undefined, template_id: state.selected?.id }, 'previa-modelo.pdf');
-                    state.notice = 'Prévia gerada com os nomes dos campos. Os dados do aluno entram na emissão.';
+                    const { resource, payload, filename } = proofInput(state.showOriginal);
+                    if (proofFile) {
+                        // Baixar o próprio PDF que gerou as páginas, sem renderizar novamente no servidor.
+                        const bytes = Uint8Array.from(atob(proofFile), char => char.charCodeAt(0));
+                        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+                        const anchor = document.createElement('a');
+                        anchor.href = url;
+                        anchor.download = filename;
+                        anchor.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 10000);
+                    }
+                    else {
+                        await PigeAPI.downloadPost(base() + resource + '/preview.pdf', payload, filename);
+                        if (!state.showOriginal && state.draft.source_docx_file_id)
+                            state.docxPreviewed = true;
+                    }
                 });
             }
+            function proofScroll(event) {
+                const viewport = event.currentTarget;
+                const middle = viewport.getBoundingClientRect().top + viewport.clientHeight / 2;
+                const pages = Array.from(viewport.querySelectorAll('img'));
+                const index = pages.findIndex(image => image.getBoundingClientRect().bottom > middle);
+                state.proofPage = index < 0 ? pages.length : index + 1;
+            }
+            function resizeProof() {
+                const index = state.proofPage;
+                void Vue.nextTick(() => goToPage(index));
+            }
+            function goToPage(index) {
+                const pane = document.getElementById(editorId + '-proof');
+                const page = pane?.querySelectorAll('img')[index - 1];
+                if (!pane || !page)
+                    return;
+                pane.scrollTop += page.getBoundingClientRect().top - pane.getBoundingClientRect().top - 12;
+                state.proofPage = index;
+            }
+            const panes = () => [
+                { id: 'edit', name: state.draft.source_docx_file_id ? 'Vínculos' : 'Editar' },
+                ...(can('academic.write') ? [{ id: 'preview', name: 'Prévia' }] : []),
+                { id: 'fields', name: 'Campos' }, { id: 'options', name: 'Opções' }
+            ];
+            async function openPane(pane) {
+                if (state.busy || disposed)
+                    return;
+                if (pane === state.editorPane)
+                    return;
+                if (pane === 'preview') {
+                    await showProof();
+                    return;
+                }
+                resetProof();
+                state.error = '';
+                state.notice = '';
+                if (pane === 'fields' && state.draft.source_docx_file_id && !state.docxPrepared) {
+                    await run(prepareSource);
+                    if (state.error)
+                        return;
+                }
+                state.editorPane = pane;
+            }
+            function switchPane(event) {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+                    return;
+                event.preventDefault();
+                const tabs = panes(), index = tabs.findIndex(t => t.id === state.editorPane);
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+                    (index + tabs.length + (event.key === 'ArrowRight' ? 1 : -1)) % tabs.length;
+                document.getElementById(editorId + '-tab-' + tabs[next].id)?.focus();
+                void openPane(tabs[next].id);
+            }
+            const isPending = (item) => !(item.accepted && item.field) && !(item.preserve && item.confidence !== 'explicit');
+            function reviewItems() {
+                const query = normalize(state.reviewFilter);
+                return state.draft.docx_mapping.filter(item => (!state.pendingOnly || isPending(item)) &&
+                    (!query || normalize(item.context + ' ' + fieldLabel(item.field) + ' ' + item.field).includes(query)));
+            }
+            const remaining = () => pendingMappings().filter(item => item.confidence !== 'explicit');
+            async function keepRemaining() {
+                const items = remaining();
+                if (!items.length || !await confirmChange('Manter os ' + items.length + ' trechos pendentes como estão no Word? As lacunas desses trechos continuarão impressas no contrato.', 'Manter texto original'))
+                    return;
+                for (const item of items) {
+                    item.accepted = false;
+                    item.preserve = true;
+                }
+                mappingChanged();
+                state.pendingOnly = false;
+            }
+            function previewModel() { return showProof(); }
             async function save() {
                 if (!can('academic.write'))
                     return;
@@ -6116,6 +6361,7 @@ var PigeContracts;
                         ? await PigeAPI.patch(base() + '/document-templates/' + state.selected.id, { ...data, version: state.selected.version })
                         : await PigeAPI.post(base() + '/document-templates', data);
                     clearWordCopy();
+                    state.copyLetterhead = '';
                     state.draft.field_options = data.field_options;
                     state.selected = saved;
                     placeholders().forEach(key => variableOptions(key));
@@ -6143,6 +6389,8 @@ var PigeContracts;
                     state.error = 'O Word excede 8 MB. Reduza as imagens no documento e tente novamente.';
                     return;
                 }
+                if (!state.editing && !await beginNew())
+                    return;
                 if (state.draft.body.trim() && !await confirmChange('Importar outro original e revisar o mapeamento deste modelo?', 'Importar original'))
                     return;
                 await run(async () => {
@@ -6151,12 +6399,13 @@ var PigeContracts;
                     const source = await PigeAPI.request(base() + '/document-sources/inspect', { method: 'POST', body });
                     const prepared = await PigeAPI.post(base() + '/document-sources/prepare', { source_file_id: source.source_file_id, mapping: source.suggestions });
                     clearWordCopy();
+                    clearLetterhead();
+                    resetPanels();
                     state.draft = { ...state.draft, ...margins(), rich_text: null, body: prepared.body, header: prepared.header || '', footer: prepared.footer || '', name: state.draft.name || source.name, source_docx_file_id: source.source_file_id, docx_mapping: source.suggestions, docx_reviewed: false, active: false };
                     mappingChanged();
                     state.docxPrepared = true;
                     state.importFileName = file.name;
-                    state.notice = 'Word importado com o layout original. Confira o PDF e revise os campos antes de ativar.';
-                    reveal('review');
+                    void showProof();
                 });
             }
             function clearWordCopy() { originalWord = null; state.editableCopy = false; }
@@ -6177,10 +6426,13 @@ var PigeContracts;
                     state.selected = null;
                     state.editableCopy = true;
                     state.savedDraft = JSON.stringify(emptyDraft());
-                    state.detailsOpen = false;
+                    resetPanels();
                     clearLetterhead();
-                    state.notice = (prepared.rich_text ? 'Cópia com formatação básica. ' : 'Cópia em texto simples. ') +
-                        'Confira os campos, as tabelas convertidas em texto e o timbre antes de ativar. O Word original permanece separado.';
+                    if (prepared.has_letterhead && prepared.letterhead_url) {
+                        state.letterheadUrl = prepared.letterhead_url;
+                        state.copyLetterhead = originalWord.draft.source_docx_file_id || '';
+                    }
+                    state.notice = (state.copyLetterhead ? 'Timbre preservado. ' : '') + (prepared.rich_text ? 'Tabelas viram texto. ' : 'Cópia em texto simples. ') + 'Confira as páginas na prévia.';
                     reveal('body');
                 });
             }
@@ -6194,19 +6446,19 @@ var PigeContracts;
                     state.savedDraft = original.savedDraft;
                     state.docxPreviewed = original.previewed;
                     clearWordCopy();
-                    if (state.selected)
-                        await hydrateLetterhead(state.selected);
-                    reveal('review');
+                    clearLetterhead();
+                    resetPanels();
+                    void showProof();
                 });
             }
-            function mappingChanged() { state.docxPrepared = false; state.docxPreviewed = false; state.draft.docx_reviewed = false; state.draft.active = false; }
+            function mappingChanged() { resetProof(); state.docxPrepared = false; state.docxPreviewed = false; state.draft.docx_reviewed = false; state.draft.active = false; }
             function changeMappingField(item) {
                 item.accepted = false;
                 item.preserve = false;
                 mappingChanged();
             }
             function pendingMappings() {
-                return state.draft.docx_mapping.filter(item => !(item.accepted && item.field) && !(item.preserve && item.confidence !== 'explicit'));
+                return state.draft.docx_mapping.filter(isPending);
             }
             function firstMapping() {
                 const next = pendingMappings()[0];
@@ -6215,8 +6467,6 @@ var PigeContracts;
             }
             const sourcePayload = () => ({ source_file_id: state.draft.source_docx_file_id, mapping: state.draft.docx_mapping });
             async function prepareSource() { const result = await PigeAPI.post(base() + '/document-sources/prepare', sourcePayload()); state.draft.body = result.body; state.draft.header = result.header || ''; state.draft.footer = result.footer || ''; state.docxPrepared = true; }
-            async function previewSource(original = false) { await run(async () => { await prepareSource(); await PigeAPI.downloadPost(base() + '/document-sources/preview.pdf', { ...sourcePayload(), ...(original ? { mapping: [] } : {}) }, original ? 'original.pdf' : 'previa-mapeada.pdf'); if (!original)
-                state.docxPreviewed = true; }); }
             async function downloadOriginal() { await run(() => PigeAPI.download(base() + '/files/' + state.draft.source_docx_file_id + '/download', 'original.docx')); }
             async function importJson(event) {
                 const input = event.target;
@@ -6228,6 +6478,8 @@ var PigeContracts;
                     state.error = 'Selecione um modelo JSON de até 1 MB.';
                     return;
                 }
+                if (!state.editing && !await beginNew())
+                    return;
                 if (state.draft.body.trim() && !await confirmChange('Substituir o conteúdo atual pelo modelo JSON?', 'Substituir conteúdo'))
                     return;
                 await run(async () => {
@@ -6250,6 +6502,8 @@ var PigeContracts;
                     const year = requestedYear ? state.years.find(item => String(item.name).includes(requestedYear)) : undefined;
                     const kind = typeof raw.kind === 'string' ? raw.kind : 'educational_contract', needsA1 = contractKind(kind);
                     clearWordCopy();
+                    clearLetterhead();
+                    resetPanels();
                     state.draft = { ...margins(), rich_text: null, field_options: raw.field_options && typeof raw.field_options === 'object' && !Array.isArray(raw.field_options) ? raw.field_options : {}, source_docx_file_id: null, docx_mapping: [], docx_reviewed: false, name: raw.name.slice(0, 160), kind, header: str(raw.header), body: raw.body, footer: str(raw.footer), academic_year_id: str(year?.id) || '', valid_from: typeof raw.valid_from === 'string' ? raw.valid_from : '', valid_until: typeof raw.valid_until === 'string' ? raw.valid_until : '', active: false, require_signature: needsA1 || Boolean(raw.require_signature) };
                     state.importFileName = file.name;
                     state.importWarnings = needsA1 && raw.require_signature === false ? ['Este é um contrato: a assinatura A1 da escola foi ativada para cumprir a regra de emissão.'] : [];
@@ -6509,11 +6763,11 @@ var PigeContracts;
             } }
             Vue.onMounted(() => { void load().then(() => { if (props.enrollmentId)
                 void activateEnrollment(props.enrollmentId); }); });
-            Vue.onUnmounted(() => { disposed = true; originalWord = null; PigeContracts.hasUnsavedChanges = () => false; clearLetterhead(); });
+            Vue.onUnmounted(() => { disposed = true; resetProof(); originalWord = null; PigeContracts.hasUnsavedChanges = () => false; clearLetterhead(); });
             const hasDocumentContext = () => Boolean(state.documentEnrollmentId || state.documentIssuedId);
             return { editorId, initialEnrollment: Boolean(props.enrollmentId), reveal, pageTemplates, resetFilters, preferredTemplate, templateChanged, kindLabel, enrollmentLabel, validity, startIssue,
                 changeMappingField, pendingMappings, firstMapping, missingValues, firstMissing, previewBlocked, needsFinancialConfirmation, canNotify, clearSearchResults,
-                hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, previewSource, downloadOriginal, mappingChanged, importJson, changeMargin, previewBlocks, documentVariables, runStyle, changeDocument, previewModel, makeEditableCopy, restoreWord, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
+                hasDocumentContext, leaveCorrection, loadContracts, beginReopenContract, reopenContract, resumePreparation, contractStatus, downloadContract, state, identity, can, str, date, load, fieldKinds: PigeContractFields.kinds, fieldGroups: PigeContractFields.groups, variableOptions, fieldMeta, groupKeys, setFieldValue, savePreparation, beginNew, useBuiltin, beginEdit, cancelEdit, save, importDocx, showProof, downloadProof, proofScroll, goToPage, resizeProof, panes, openPane, switchPane, reviewItems, keepRemaining, remaining, downloadOriginal, mappingChanged, importJson, changeMargin, previewBlocks, documentVariables, runStyle: PigeDocumentEditor.runStyle, changeDocument, previewModel, makeEditableCopy, restoreWord, yearName, contractKind, syncContractSignature, editorDirty, placeholders, fieldLabel, automaticValue, searchEnrollments, chooseEnrollment, clearEnrollment, selectTemplate, previewKeys, displayValue, setValue, preview, issue, notifyContract, downloadPdfPreview, downloadIssued, letterheadChanged, uploadLetterhead, removeLetterhead };
         } };
 })(PigeContracts || (PigeContracts = {}));
 var PigeSigning;
