@@ -253,7 +253,7 @@ def compose_student_document(db, school, student, person, enrollment_id, kind, i
                            ('Observações cadastrais', person.notes)]
         sections.append({'title': 'Informações escolares complementares', 'fields': additional})
     if full_form:
-        sections.append({'title': 'Declarações do responsável',
+        sections.append({'title': 'Declarações do responsável', 'declarations': True,
                          'text': report_preferences['enrollment_declarations'] or 'Não informado.'})
         sections.append({'title': 'Conferência e assinatura', 'fields': [
             ('Local e data', '________________________________, _____/_____/________')]})

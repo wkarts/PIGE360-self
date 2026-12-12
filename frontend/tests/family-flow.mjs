@@ -31,6 +31,22 @@ function text(v){return nodes(v).map(n=>typeof n.children==='string'?n.children:
 const student=(id,financial=true)=>({id,name:'Aluno '+id,number:'001',financial_authorized:financial,enrollments:[{id:'enr-'+id,number:'M1',class_name:'Turma A',year_name:'2027',status:'active'}],documents:[{id:'doc-'+id,type_name:'Autorização',status:'pending',file_id:null}]});
 const account={id:'guardian',name:'Responsável Teste',role:'guardian',school_ids:['school-a','school-b']};
 {
+ const {ctx,render}=fixture();
+ const schools={'school-a':'Unidade Centro','school-b':'Unidade Norte'};
+ Object.assign(ctx.s,{ready:true,schoolId:'school-a',schools,account:{...account,school_ids:['school-a']}});
+ ctx.identity.display_name='Colégio Horizonte Vivo';
+ const header=()=>nodes(render()).find(n=>n.props?.class==='family-header-school');
+ const name=()=>text(nodes(header()).find(n=>n.type==='strong'));
+ assert.equal(name(),ctx.identity.display_name,'Com um vínculo, o cabeçalho usa a identidade pública da instituição');
+ ctx.identity.display_name='';
+ assert.equal(name(),schools['school-a'],'Sem nome institucional, exibe a escola ativa');
+ ctx.identity.display_name='Colégio Horizonte Vivo';
+ ctx.s.account=account;
+ const picker=nodes(header()).find(n=>n.props?.id==='family-school');
+ assert.equal(picker.props.value,ctx.s.schoolId);
+ assert.deepEqual(nodes(picker).filter(n=>n.type==='option').map(text),Object.values(schools),'Vários vínculos preservam os nomes das escolas no seletor');
+}
+{
  const {ctx,sandbox}=fixture();
  ctx.s.account=account;ctx.s.schoolId='school-a';ctx.s.studentId='a';ctx.s.students=[student('a')];
  const authorization={id:'auth-1',version:3,status:'ACTIVE',frequency:'MONTHLY',cycles:[]};

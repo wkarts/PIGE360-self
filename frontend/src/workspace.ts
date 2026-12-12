@@ -52,7 +52,7 @@ namespace PigeWorkspace {
       if(sidebar()?.classList.contains('visible'))toggle()?.click();
     }
     function controls():HTMLElement[] {
-      return Array.from(sidebar()?.querySelectorAll<HTMLElement>('a[href],button,[tabindex="0"]')||[])
+      return Array.from(sidebar()?.querySelectorAll<HTMLElement>('a[href],button,input,[tabindex="0"]')||[])
         .filter(el=>!el.matches(':disabled')&&!el.closest('[inert]')&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden');
     }
     function sync():void {
@@ -91,6 +91,7 @@ namespace PigeWorkspace {
     });
     document.addEventListener('keydown',event=>{
       if(!opened||hasDialog())return;
+      if(event.key==='Escape'&&event.target instanceof HTMLInputElement&&event.target.closest('.menu-search')&&event.target.value)return;
       if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return;}
       if(event.key!=='Tab')return;
       const items=controls(),first=items[0],last=items.at(-1);

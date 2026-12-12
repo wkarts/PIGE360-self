@@ -13,6 +13,8 @@
   },
   "files": [
     "src/vue-globals.d.ts",
+    "src/document-types.d.ts",
+    "src/document-editor.ts",
     "src/workshops.ts",
     "src/sidebar-rail.ts",
     "src/institution.ts",

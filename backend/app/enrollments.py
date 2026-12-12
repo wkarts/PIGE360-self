@@ -35,10 +35,12 @@ def check_group(db, group, school_id):
     require_available(db, group)
     if not group.active:
         fail(409, 'A turma está inativa.')
-    for model,ident in ((m.Unit,group.unit_id),(m.Grade,group.grade_id),(m.Shift,group.shift_id)):
+    for model, ident, label in ((m.Unit, group.unit_id, 'a unidade'), (m.Grade, group.grade_id, 'a série'),
+                                (m.Shift, group.shift_id, 'o turno')):
         target=scoped(db,model,ident,school_id)
         require_available(db,target)
-        if not target.active:fail(409,'A estrutura acadêmica da turma contém cadastro inativo.')
+        if not target.active:
+            fail(409, f'Cadastro inativo. Confira {label} da turma em Estrutura acadêmica.')
     year = scoped(db, m.AcademicYear, group.academic_year_id, school_id)
     require_available(db, year)
     if year.status != 'active':
@@ -49,6 +51,22 @@ def event(db, request, user, obj, action, reason, before):
     after = output(obj)
     db.add(m.EnrollmentEvent(school_id=obj.school_id, enrollment_id=obj.id, action=action, reason=reason, before=before, after=after, actor_id=user.id))
     audit(db, request, user, 'enrollment.' + action, obj, obj.school_id, {'reason': reason, 'before': before, 'after': after})
+
+
+def check_annual_enrollment(db, school_id, student_id, year_id, current=None, *, user=None):
+    """Antecipar o conflito sem substituir o índice único e o bloqueio da escola."""
+    key = f'{school_id}:{student_id}:{year_id}'
+    if current is None or current.activation_key != key:
+        number = db.scalar(select(m.Enrollment.number).where(
+            m.Enrollment.school_id == school_id, m.Enrollment.activation_key == key))
+        if number is not None:
+            from .access_security import permissions_for
+            if user is None or 'enrollments.read' not in permissions_for(user):
+                fail(409, 'A Secretaria deve conferir outra matrícula deste aluno no mesmo ano letivo.')
+            fail(409, f'Este aluno já tem a matrícula {number} no ano letivo selecionado. '
+                      'Localize esse número em Matrículas para conferir o vínculo existente.')
+    return key
+
 
 def create_record(data, school, db, user, request, previous=None):
     lock_school(db, school.id)
@@ -64,8 +82,9 @@ def create_record(data, school, db, user, request, previous=None):
         require_available(db, person)
         if person.id != student.person_id and not db.scalar(select(m.GuardianLink.id).where(m.GuardianLink.student_id == student.id, m.GuardianLink.person_id == person.id, m.GuardianLink.financial.is_(True), m.GuardianLink.active.is_(True))):
             fail(422, 'Responsável financeiro sem vínculo financeiro ativo com o aluno.')
+    key = check_annual_enrollment(db, school.id, student.id, year.id, user=user)
     obj = m.Enrollment(school_id=school.id, academic_year_id=year.id, number=number(db, school.id, 'enrollment', 'MAT-'),
-                       activation_key=f'{school.id}:{student.id}:{year.id}', previous_enrollment_id=previous,
+                       activation_key=key, previous_enrollment_id=previous,
                        **data.model_dump())
     db.add(obj); db.flush(); event(db, request, user, obj, 'created' if not previous else 'reenrolled', 'Matrícula criada como rascunho.', {})
     return obj
@@ -112,7 +131,21 @@ def enrollment_detail(enrollment_id: str, db: DB, user: Actor, school: Scope):
     return {**enrollment_output(db, obj), 'checklist': checklist(db, school.id, obj.student_id, group.grade_id),
             'history': [output(e) for e in db.scalars(select(m.EnrollmentEvent).where(m.EnrollmentEvent.enrollment_id == obj.id).order_by(m.EnrollmentEvent.created_at.desc()))]}
 
-def activation_validation(db, school, obj, group, institution_required=True):
+def check_activation_student(db, school_id, student_id):
+    student = scoped(db, m.Student, student_id, school_id)
+    if student.status != 'active': fail(409, 'O aluno está arquivado.')
+    person = scoped(db, m.Person, student.person_id, school_id)
+    if not person.birth_date:
+        fail(422, 'Informe a data de nascimento na ficha do aluno para conferir a necessidade de responsável legal.')
+    today = date.today()
+    age = today.year - person.birth_date.year - ((today.month, today.day) < (person.birth_date.month, person.birth_date.day))
+    if age < 18 and not db.scalar(select(m.GuardianLink.id).where(
+            m.GuardianLink.school_id == school_id, m.GuardianLink.student_id == student_id,
+            m.GuardianLink.legal.is_(True), m.GuardianLink.active.is_(True)).limit(1)):
+        fail(422, 'Vincule ao menos um responsável legal ativo antes de ativar a matrícula.')
+
+
+def activation_validation(db, school, obj, group, institution_required=True, *, user=None):
     # A regra vale também nas rotas administrativas antigas, não apenas no portal.
     from .admissions import payment_gate, contract_gate
     from .admission_reservations import gate
@@ -122,16 +155,12 @@ def activation_validation(db, school, obj, group, institution_required=True):
     from .documents import checklist
     if occupancy(db, group.id, obj.id) >= group.capacity and obj.status not in ('active','suspended'):
         fail(409, 'Não há vagas disponíveis nesta turma.')
-    student = db.get(m.Student, obj.student_id)
-    if student.status != 'active': fail(409, 'O aluno está arquivado.')
-    person = db.get(m.Person, student.person_id)
-    today = date.today()
-    age = today.year - person.birth_date.year - ((today.month, today.day) < (person.birth_date.month, person.birth_date.day))
-    if age < 18 and not db.scalar(select(m.GuardianLink.id).where(m.GuardianLink.student_id == obj.student_id, m.GuardianLink.legal.is_(True), m.GuardianLink.active.is_(True)).limit(1)):
-        fail(422, 'Vincule ao menos um responsável legal ativo antes de ativar a matrícula.')
+    key = check_annual_enrollment(db, school.id, obj.student_id, obj.academic_year_id, obj, user=user)
+    check_activation_student(db, school.id, obj.student_id)
     pending = [x for x in checklist(db, school.id, obj.student_id, group.grade_id) if x['required'] and not x['complete']]
     if school.document_policy == 'block' and pending:
         fail(409, 'Documentação obrigatória pendente: ' + ', '.join(x['name'] for x in pending))
+    return key
 
 @router.post('/enrollments/{enrollment_id}/movements')
 def movement(enrollment_id: str, data: s.MovementInput, db: DB, user: Actor, school: Scope, request: Request):
@@ -157,8 +186,7 @@ def apply_movement(obj, data, db, user, school, request):
     check_group(db, group, school.id)
     before = output(obj)
     if data.action in ('activate','reactivate'):
-        activation_validation(db, school, obj, group)
-        obj.activation_key = f'{school.id}:{obj.student_id}:{obj.academic_year_id}'
+        obj.activation_key = activation_validation(db, school, obj, group, user=user)
         obj.status = 'active'
         admission = db.scalar(select(m.Admission).where(m.Admission.enrollment_id == obj.id))
         if admission and admission.reservation_status != 'none': admission.reservation_status = 'consumed'

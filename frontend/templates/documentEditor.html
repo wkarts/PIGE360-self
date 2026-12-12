@@ -1,0 +1,100 @@
+<section :id="uid+'-editor'" class="document-editor" :class="{'de-full':ui.full}" :aria-label="'Editor de texto · '+label" @keydown.capture="handleKeys">
+  <header class="de-title" data-workspace-filter>
+    <strong v-if="ui.full">{{documentTitle || label}}</strong>
+    <strong v-else>{{label}}</strong>
+    <button v-if="withMargins" class="de-margins-toggle" type="button" :disabled="disabled" aria-label="Cabeçalho e rodapé"
+      title="Cabeçalho e rodapé" :aria-expanded="ui.regionsOpen" :aria-controls="uid+'-regions'" @click="toggleRegions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.8" width="16" height="18.4" rx="2"/><path d="M4 7h16M4 17h16"/></svg>
+      <span>Cabeçalho e rodapé</span>
+    </button>
+    <div class="de-actions">
+      <button v-if="variables?.length" type="button" class="de-fields" :aria-expanded="ui.panel==='fields'" :disabled="disabled" @click="panel('fields')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v7l-2 2 2 2v7h3M16 3h3v7l2 2-2 2v7h-3M9 12h6M12 9v6"/></svg>Inserir campo
+      </button>
+      <button type="button" v-if="canPreview" :disabled="disabled" @click="$emit('preview')" title="Conferir no PDF sem salvar">Prévia PDF</button>
+      <button type="button" v-if="canSave && (ui.full||!hasSaveAction)" class="de-save" :disabled="disabled" @click="save" title="Salvar (Ctrl+S)">Salvar</button>
+      <button type="button" :aria-label="ui.full?'Sair do modo ampliado':'Ampliar editor'" :title="ui.full?'Sair do modo ampliado (Esc)':'Ampliar editor'" @click="expand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ui.full?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'"/></svg>
+      </button>
+    </div>
+  </header>
+  <div v-if="withMargins" v-show="ui.regionsOpen" :id="uid+'-regions'" class="de-region-switch" role="group" aria-label="Parte do contrato">
+    <button v-for="key in regions" :key="key" type="button" :aria-pressed="ui.active===key" :disabled="disabled" @click="selectRegion(key)">{{names[key]}}</button>
+    <small>O cabeçalho e o rodapé se repetem em cada página do contrato.</small>
+  </div>
+  <div class="de-toolbar" role="group" aria-label="Formatação de texto" data-workspace-filter>
+    <div class="de-group">
+      <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" :disabled="disabled||!ui.mark.undo" @mousedown.prevent @click="command('undo')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h10a6 6 0 0 1 0 12h-4M9 6l-5 5 5 5" transform="translate(0 -3)"/></svg></button>
+      <button type="button" aria-label="Refazer" title="Refazer (Ctrl+Y)" :disabled="disabled||!ui.mark.redo" @mousedown.prevent @click="command('redo')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h10a6 6 0 0 1 0 12h-4M9 6l-5 5 5 5" transform="translate(24 -3) scale(-1 1)"/></svg></button>
+    </div>
+    <div class="de-group de-typeface">
+      <select aria-label="Fonte" title="Fonte" :disabled="disabled" :value="ui.mark.font" @change="command('font',$event.target.value)">
+        <option value="">Padrão</option><option value="sans">Arial</option><option value="serif">Times New Roman</option><option value="mono">Courier New</option>
+      </select>
+      <select aria-label="Tamanho da fonte" title="Tamanho em pontos" :disabled="disabled" :value="ui.mark.size || 0" @change="command('size',$event.target.value)">
+        <option value="0" disabled hidden>Auto</option><option value="">Automático</option><option v-for="size in sizes" :key="size" :value="size">{{size}}</option>
+      </select>
+    </div>
+    <div class="de-group">
+      <button type="button" aria-label="Negrito" title="Negrito (Ctrl+B)" :disabled="disabled" :aria-pressed="ui.mark.bold" @mousedown.prevent @click="command('bold')"><b>N</b></button>
+      <button type="button" aria-label="Itálico" title="Itálico (Ctrl+I)" :disabled="disabled" :aria-pressed="ui.mark.italic" @mousedown.prevent @click="command('italic')"><i>I</i></button>
+      <button type="button" aria-label="Sublinhado" title="Sublinhado (Ctrl+U)" :disabled="disabled" :aria-pressed="ui.mark.underline" @mousedown.prevent @click="command('underline')"><u>S</u></button>
+      <label class="de-color" title="Cor do texto"><span aria-hidden="true" :style="{borderColor:ui.mark.color}">A</span>
+        <input type="color" aria-label="Cor do texto" :value="ui.mark.color" :disabled="disabled" @change="command('color',$event.target.value)"></label>
+      <button type="button" aria-label="Limpar formatação" title="Limpar formatação" :disabled="disabled" @mousedown.prevent @click="command('clear')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h14M11 4l-4 16m7-6 6 6m0-6-6 6"/></svg></button>
+    </div>
+    <div class="de-group">
+      <button v-for="[key,caption] in alignments" :key="key" type="button" :aria-label="caption" :title="caption" :disabled="disabled" :aria-pressed="ui.mark.align===key" @mousedown.prevent @click="command('align',key)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 15h18"/><path :d="key==='left'?'M3 10h12M3 20h12':key==='right'?'M9 10h12M9 20h12':key==='center'?'M6 10h12M6 20h12':'M3 10h18M3 20h18'"/></svg>
+      </button>
+    </div>
+    <select class="de-paragraph" aria-label="Formatar parágrafos" title="Formatar os parágrafos selecionados" :disabled="disabled" @change="command('paragraph',$event.target.value);$event.target.value=''">
+      <option value="" disabled selected>Parágrafo</option>
+      <option value="normal">Normal</option>
+      <option value="title">Título</option>
+      <option value="subtitle">Subtítulo</option>
+      <option value="numbers">Numerar parágrafos</option>
+      <option value="bullets">Inserir marcadores</option>
+    </select>
+    <button type="button" aria-label="Localizar e substituir" title="Localizar e substituir (Ctrl+F)" :aria-expanded="ui.panel==='find'" @click="panel('find')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></button>
+  </div>
+  <div v-if="ui.panel" class="de-panel" data-workspace-filter>
+    <div class="de-form" v-if="ui.panel==='fields'">
+      <input :id="uid+'-filter'" type="search" v-model="ui.query" aria-label="Buscar campo" placeholder="Buscar por nome, grupo ou código" @keydown.enter.prevent="fields.length===1&&insertField(fields[0])">
+      <button type="button" @click="close">Fechar</button>
+    </div>
+    <div class="de-list" v-if="ui.panel==='fields'">
+      <button type="button" v-for="field in fields" :key="field.token" :aria-label="field.label" :title="field.token" @click="insertField(field)"><small v-if="field.group">{{field.group}}</small>{{field.label}}</button>
+      <span v-if="!fields.length">Nenhum campo encontrado.</span>
+    </div>
+    <div v-else class="de-form">
+      <input :id="uid+'-filter'" v-model="ui.term" @input="ui.hit=-1" type="search" placeholder="Localizar" aria-label="Localizar" @keydown.enter.prevent="seek()">
+      <output>{{ui.hit+1}} de {{matches.length}}</output>
+      <button type="button" :disabled="!matches.length" @click="seek(-1)">Anterior</button>
+      <button type="button" :disabled="!matches.length" @click="seek()">Próxima</button>
+      <input v-model="ui.replace" aria-label="Substituir por" placeholder="Substituir por" @keydown.enter.prevent="replaceHit">
+      <button type="button" :disabled="disabled || ui.hit<0" @click="replaceHit">Substituir</button>
+      <button type="button" @click="close">Fechar</button>
+    </div>
+  </div>
+  <div v-if="ui.full && (error||notice)" :role="error?'alert':'status'" class="de-feedback" :class="{invalid:error}">{{error||notice}}</div>
+  <div class="de-canvas" :id="uid+'-canvas'">
+    <div class="de-page" :style="{zoom:ui.zoom/100}" @click.self="focus">
+      <div v-for="key in regions" :key="key" class="de-region" :class="['de-'+key,{'de-active':ui.active===key,'de-editing':ui.regionsOpen}]"
+        v-show="key==='body'||ui.regionsOpen||regionText(key)" @pointerdown="activateRegion(key)" @click.self="selectRegion(key,false)">
+        <div class="de-writing" :id="uid+'-'+key"></div>
+        <span class="de-placeholder" v-if="!regionText(key)">{{key==='body'?(placeholder||'Comece a escrever aqui.'):names[key]+' opcional'}}</span>
+      </div>
+    </div>
+  </div>
+  <footer class="de-status" data-workspace-filter>
+    <span v-if="ui.active==='body'">{{stats.words}} {{stats.words===1?'palavra':'palavras'}} <span :class="{invalid:maxLength&&stats.chars>maxLength}">· {{stats.chars}}{{maxLength?' / '+maxLength:''}} caracteres</span></span>
+    <span v-else :class="{invalid:stats.chars>stats.limit}">{{stats.chars}} / {{stats.limit}}</span>
+    <select class="de-paragraph-mobile" aria-label="Formatar parágrafos" :disabled="disabled" @change="command('paragraph',$event.target.value);$event.target.value=''">
+      <option value="" disabled selected>Parágrafo</option>
+      <option value="normal">Normal</option><option value="title">Título</option><option value="subtitle">Subtítulo</option>
+      <option value="numbers">Numerar parágrafos</option><option value="bullets">Inserir marcadores</option>
+    </select>
+    <select v-model.number="ui.zoom" aria-label="Zoom do documento"><option v-for="z in [75,90,100,110,125,150]" :key="z" :value="z">{{z}}%</option></select>
+  </footer>
+</section>

@@ -1,11 +1,12 @@
 """Operação interna das inscrições: análise, conciliação cadastral e efetivação auditada."""
-from datetime import date, datetime, UTC
+from datetime import date
 from fastapi import APIRouter, Query, Request, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from .db import now
 from sqlalchemy import func, select, update
 from . import models as m, schemas, online_schemas as s
 from .common import audit, output, number
+from .access_security import permissions_for
 from .security import DB, Actor, Scope, scoped, require, fail, check_version, lock_school
 from .portal import (campaign_output, admission_output, valid_group, add_message, attachment_response,
                      STATUS_LABELS)
@@ -20,65 +21,102 @@ def admission_readiness(db:DB,user:Actor,school:Scope):
     return readiness(db,school)
 
 
+def check_conclusion_access(user, admission):
+    """Na correção o comprovante original é preservado, sem nova emissão."""
+    permissions = permissions_for(user)
+    if not {'admissions.write', 'enrollments.write'} <= permissions:
+        fail(403, 'A conclusão exige permissão para alterar inscrições e matrículas.')
+    if admission.contract_correction_open and user.role not in {'admin', 'direction'}:
+        fail(403, 'A conclusão da correção exige Direção ou Administração.')
+    if admission.contract_template_id and admission.contract_signing_order == 'applicant_first':
+        if user.role not in {'admin', 'direction'} or 'documents.generate' not in permissions:
+            fail(403, 'A assinatura A1 exige Direção ou Administração com permissão para gerar documentos.')
+    if not admission.contract_correction_open and 'documents.write' not in permissions:
+        fail(403, 'A efetivação exige permissão para emitir o comprovante de matrícula.')
+
+
 @router.get('/admissions/{id}/readiness')
 def enrollment_readiness(id: str, db: DB, user: Actor, school: Scope):
     require(user, 'admissions.read')
     admission = scoped(db, m.Admission, id, school.id)
     checks = []
-    def add(code, label, ready, message, stage):
-        owners = {'approval': 'Secretaria', 'reservation': 'Secretaria', 'capacity': 'Secretaria',
-                  'payment': 'Financeiro', 'contract': 'Secretaria, responsável e Direção',
-                  'documents': 'Secretaria e responsável', 'certificate': 'Direção', 'authority': 'Direção'}
+
+    def add(code, label, ready, message, stage, owner='Secretaria'):
         checks.append({'code': code, 'label': label, 'ready': ready, 'message': message,
-                       'stage': stage, 'owner': owners[code]})
+                       'stage': stage, 'owner': owner})
+
+    def check(code, label, operation, stage, owner='Secretaria', success='Conferido'):
+        try:
+            operation()
+        except HTTPException as exc:
+            add(code, label, False, str(exc.detail), stage, owner)
+        else:
+            add(code, label, True, success, stage, owner)
+
     if admission.status == 'enrolled':
         enrollment = scoped(db, m.Enrollment, admission.enrollment_id, school.id)
         return {'ready': enrollment.status == 'active', 'checks': [], 'enrolled': True,
                 'enrollment_status': enrollment.status}
     if admission.status != 'approved' or not admission.enrollment_id:
-        add('approval', 'Aprovação', False, 'Confira os dados e aprove a inscrição para preparar a matrícula.', 'documents')
+        if admission.status in {'draft', 'changes_requested'}:
+            message = ('A inscrição está em rascunho. Aguarde o envio pelo portal.' if admission.status == 'draft'
+                       else 'Aguarde o reenvio pelo portal após as correções solicitadas.')
+            add('approval', 'Envio da inscrição', False, message, 'registry', 'Responsável')
+        elif admission.status in {'withdrawn', 'rejected'}:
+            add('approval', 'Inscrição encerrada', False,
+                'Para retomar a análise, use a opção de reabrir a inscrição e registre o motivo.', 'registry')
+        else:
+            add('approval', 'Aprovação', False, 'Confira os dados e aprove a inscrição para preparar a matrícula.', 'documents')
         return {'ready': False, 'checks': checks, 'enrolled': False}
     enrollment = scoped(db, m.Enrollment, admission.enrollment_id, school.id)
     correction = admission.contract_correction_open
-    from .admission_reservations import gate
-    operations = [('contract', 'Contrato e assinatura do responsável', lambda: contract_gate(db, school.id, enrollment.id), 'contract')]
     if not correction:
-        operations[:0] = [('reservation', 'Reserva e vaga', lambda: gate(db, enrollment.id), 'finalize'),
-            ('payment', 'Pagamento exigido', lambda: payment_gate(db, school.id, enrollment.id), 'charges')]
-    for code, label, operation, stage in operations:
-        try: operation(); add(code, label, True, 'Conferido', stage)
-        except HTTPException as exc: add(code, label, False, str(exc.detail), stage)
-    if not correction:
+        from .admission_reservations import gate
+        check('reservation', 'Reserva de vaga', lambda: gate(db, enrollment.id), 'finalize',
+              success='Sem reserva de pagamento.' if admission.reservation_status == 'none' else 'Reserva válida.')
+        check('payment', 'Pagamento', lambda: payment_gate(db, school.id, enrollment.id), 'charges', 'Financeiro',
+              'Sem cobrança obrigatória pendente.')
+    if admission.contract_template_id:
+        check('contract', 'Contrato e assinatura do responsável', lambda: contract_gate(db, school.id, enrollment.id),
+              'contract', 'Secretaria, responsável e Direção')
+    else:
+        add('contract', 'Contrato', True, 'Não exigido nesta inscrição.', 'contract')
+    if not correction and enrollment.status != 'active':
         from .documents import checklist
+        from .enrollments import check_activation_student, check_annual_enrollment, check_group
+        from .registry import occupancy
         group = scoped(db, m.ClassGroup, enrollment.class_group_id, school.id)
+        check('structure', 'Estrutura acadêmica', lambda: check_group(db, group, school.id), 'finalize')
+        check('student', 'Aluno e responsável legal',
+              lambda: check_activation_student(db, school.id, enrollment.student_id), 'registry')
+        if enrollment.status in {'draft', 'cancelled'}:
+            check('enrollment', 'Matrícula no ano letivo', lambda: check_annual_enrollment(
+                db, school.id, enrollment.student_id, enrollment.academic_year_id, enrollment, user=user), 'finalize')
+        else:
+            add('enrollment', 'Situação da matrícula', False,
+                'Confira a situação atual em Matrículas antes de concluir a inscrição.', 'finalize')
         pending = [x['name'] for x in checklist(db, school.id, enrollment.student_id, group.grade_id) if x['required'] and not x['complete']]
         add('documents', 'Documentação', not (pending and school.document_policy == 'block'),
-            'Documentação pendente: ' + ', '.join(pending) if pending else 'Conferida', 'documents')
-        from .registry import occupancy
-        has_capacity = occupancy(db, group.id, enrollment.id) < group.capacity
+            'Documentação pendente: ' + ', '.join(pending) if pending else 'Conferida', 'documents', 'Secretaria e responsável')
+        has_capacity = occupancy(db, group.id, enrollment.id) < group.capacity or enrollment.status == 'suspended'
         add('capacity', 'Vaga na turma', has_capacity,
             'Disponibilidade conferida na turma' if has_capacity else 'Turma sem vagas disponíveis.', 'finalize')
-    if admission.contract_template_id and admission.contract_signing_order == 'applicant_first':
+    needs_a1 = admission.contract_template_id and admission.contract_signing_order == 'applicant_first'
+    if needs_a1:
         from .contract_signatures import _certificate, _company_revision
         contract = current_contract(db, admission)
-        institution_signed = bool(contract and _company_revision(db, contract))
-        if not institution_signed:
+        if not (contract and _company_revision(db, contract)):
+            from .security import utc
             certificate = _certificate(db, school.id)
-            expires = certificate.expires_at.replace(tzinfo=UTC) if certificate and certificate.expires_at.tzinfo is None else certificate.expires_at if certificate else None
-            add('certificate', 'Certificado A1 da escola', bool(expires and expires > datetime.now(UTC)),
-                'Configurado e dentro da validade' if expires and expires > datetime.now(UTC) else 'A Direção deve configurar um certificado A1 válido.', 'finalize')
-        from .access_security import permissions_for
-        allowed = user.role in {'admin', 'direction'} and 'documents.generate' in permissions_for(user)
-        if correction: allowed = allowed and 'enrollments.write' in permissions_for(user)
-        add('authority', 'Conclusão pela Direção/Administração', allowed,
-            'Perfil autorizado' if allowed else 'A conclusão exige Direção ou Administração com as permissões de matrícula e emissão.', 'finalize')
-    elif correction:
-        from .access_security import permissions_for
-        allowed = user.role in {'admin', 'direction'} and 'enrollments.write' in permissions_for(user)
-        add('authority', 'Conclusão pela Direção/Administração', allowed,
-            'Perfil autorizado' if allowed else 'A conclusão da correção exige Direção ou Administração com permissão de matrícula.', 'finalize')
+            valid = bool(certificate and utc(certificate.expires_at) > now())
+            add('certificate', 'Certificado A1 da escola', valid,
+                'Configurado e dentro da validade' if valid else 'A Direção deve configurar um certificado A1 válido.',
+                'finalize', 'Direção')
+    check('authority', 'Permissão para concluir', lambda: check_conclusion_access(user, admission),
+          'finalize', 'Direção' if correction or needs_a1 else 'Secretaria')
     return {'ready': all(item['ready'] for item in checks), 'checks': checks, 'enrolled': False,
             'correction_pending': correction, 'enrollment_status': enrollment.status}
+
 
 @router.get('/admission-fee-accounts')
 def admission_fee_accounts(db: DB, user: Actor, school: Scope):
@@ -300,7 +338,7 @@ def approve(id:str,data:s.Approval,db:DB,user:Actor,school:Scope,request:Request
         guardian.is_guardian=True
     else:
         if guardian_data.get('cpf') and db.scalar(select(m.Person.id).where(m.Person.school_id==school.id,m.Person.cpf==guardian_data['cpf'])):
-            fail(409,'CPF de responsável já cadastrado. Confira a identidade e informe o ID do responsável existente.')
+            fail(409,'CPF de responsável já cadastrado. Confira a identidade e selecione o responsável em Conciliar com cadastro já existente.')
         validated_guardian=schemas.PersonInput.model_validate({**{k:guardian_data[k] for k in s.GuardianDetails.model_fields if k in guardian_data},**{k:guardian_data.get(k) or (None if k=='cpf' else '') for k in ('name','cpf','email','phone','address')},'is_guardian':True})
         guardian=m.Person(school_id=school.id,**validated_guardian.model_dump(exclude={'person_types'}))
         db.add(guardian);db.flush()
@@ -317,7 +355,7 @@ def approve(id:str,data:s.Approval,db:DB,user:Actor,school:Scope,request:Request
         if student.status!='active':fail(409,'Cadastro do aluno está arquivado.')
     else:
         if validated.cpf and db.scalar(select(m.Person.id).where(m.Person.school_id==school.id,m.Person.cpf==validated.cpf)):
-            fail(409,'CPF de aluno já cadastrado. Confira o cadastro e informe o ID do aluno existente.')
+            fail(409,'CPF de aluno já cadastrado. Confira a identidade e selecione o aluno em Conciliar com cadastro já existente.')
         person_values=validated.model_dump(exclude={'person_types'})
         person_values['is_guardian']=False
         person=m.Person(school_id=school.id,**person_values);db.add(person);db.flush()
@@ -392,22 +430,24 @@ def finalize(id:str,data:s.FinalizeAdmission,db:DB,user:Actor,school:Scope,reque
     if obj.status=='enrolled':return admission_output(db,obj,False)
     check_version(obj,data.version)
     if obj.status!='approved' or not obj.enrollment_id:fail(409,'Aprove a inscrição antes da efetivação.')
-    from .admission_reservations import gate
     correction = obj.contract_correction_open
-    if correction and user.role not in {'admin', 'direction'}:
-        fail(403, 'A conclusão da correção exige Direção ou Administração.')
-    if not correction:
-        gate(db,obj.enrollment_id)
-        payment_gate(db,school.id,obj.enrollment_id)
-    contract_gate(db,school.id,obj.enrollment_id)
-    from .enrollments import apply_movement
+    check_conclusion_access(user, obj)
+    from .enrollments import activation_validation, apply_movement, check_group
     enrollment=scoped(db,m.Enrollment,obj.enrollment_id,school.id)
-    from .enrollments import activation_validation
     if not correction and enrollment.status!='active':
-        activation_validation(db,school,enrollment,scoped(db,m.ClassGroup,enrollment.class_group_id,school.id),institution_required=False)
+        if enrollment.status not in {'draft', 'cancelled'}:
+            fail(409, 'Confira a situação atual em Matrículas antes de concluir a inscrição.')
+        group = scoped(db, m.ClassGroup, enrollment.class_group_id, school.id)
+        check_group(db, group, school.id)
+        # Inclui reserva, pagamento e assinatura do responsável antes de aplicar o A1.
+        activation_validation(db,school,enrollment,group,institution_required=False,user=user)
+    else:
+        if not correction:
+            from .admission_reservations import gate
+            gate(db, obj.enrollment_id)
+            payment_gate(db, school.id, obj.enrollment_id)
+        contract_gate(db, school.id, obj.enrollment_id)
     if obj.contract_signing_order=='applicant_first' and obj.contract_template_id:
-        require(user,'documents.generate')
-        if user.role not in {'admin','direction'}:fail(403,'A conclusão com assinatura A1 exige direção ou administração.')
         from .contract_signatures import auto_sign_issued_document
         contract=current_contract(db,obj)
         auto_sign_issued_document(db,contract,user.id,request)
@@ -471,7 +511,15 @@ def contract_gate(db, school_id, enrollment_id, institution_required=False):
         from .contract_signatures import _company_revision
         if not _company_revision(db,issued):fail(409,'Conclua a inscrição online para aplicar a assinatura A1 institucional final.')
     if not contract_signature_ready(db,issued,guardian.cpf):
-        fail(409,'A matrícula aguarda assinatura validada da escola e do responsável no contrato.')
+        messages = {
+            'unsigned': ('Aguarde a assinatura do responsável na via emitida.' if admission.contract_signing_order == 'applicant_first'
+                         else 'Aplique a assinatura da escola antes de enviar o contrato ao responsável.'),
+            'company_signed': 'Aguarde a assinatura do responsável na via assinada pela escola.',
+            'pending_validation': 'Confira a assinatura recebida em Conferência de assinaturas.',
+            'rejected': 'A assinatura foi devolvida para correção. Aguarde o reenvio pelo responsável.',
+        }
+        fail(409, messages.get(issued.signature_status,
+            'Não foi possível confirmar as assinaturas da via vigente. Confira o arquivo e os dados do signatário.'))
 
 
 @router.post('/admissions/{id}/reservation')

@@ -8,12 +8,13 @@ from datetime import date
 from html import escape as html_escape
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Annotated
 from threading import RLock
 from xml.etree import ElementTree as ET
 
 from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 from sqlalchemy import select
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -30,7 +31,8 @@ from .documents import validate_upload, write_file
 from .institution import InstitutionAsset, identity_data
 from .security import Actor, DB, Scope, check_version, fail, lock_school, require, scoped
 from .storage import read_bytes
-from .contract_fields import FieldOptions, input_type, input_value, normalize_value, render_text
+from .contract_fields import (FieldOptions, clean_paragraph, empty_heading, input_type, input_value,
+                              normalize_value, paragraph_edits, render_text)
 
 router = APIRouter(prefix='/api/v1/schools/{school_id}', tags=['Modelos de documentos'])
 PLACEHOLDER = re.compile(r'\{\{\s*([a-z][a-z0-9_.]{0,79})\s*\}\}')
@@ -110,13 +112,24 @@ def _is_contract_kind(kind: str) -> bool:
     return bool({'contract', 'contracts', 'contrato', 'contratos'} & set(kind.split('_')))
 
 
+# Preservar espaços entre trechos e limites de parágrafo do editor visual.
+TemplateBody = Annotated[str, StringConstraints(strip_whitespace=False, min_length=10, max_length=100000)]
+TemplateMargin = Annotated[str, StringConstraints(strip_whitespace=False, max_length=500)]
+# Os três textos continuam nas colunas do modelo. Apenas a formatação usa o JSON da revisão.
+FORMATTED_SECTIONS = {'rich_text': 'body', 'header_rich_text': 'header', 'footer_rich_text': 'footer'}
+FORMAT_KEYS = set(FORMATTED_SECTIONS)
+
+
 class TemplateInput(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     name: str = Field(min_length=2, max_length=160)
     kind: str = Field(default='educational_contract', pattern=r'^[a-z][a-z0-9_]{1,39}$')
-    header: str = Field(default='', max_length=500)
-    body: str = Field(min_length=10, max_length=100000)
-    footer: str = Field(default='', max_length=500)
+    header: TemplateMargin = ''
+    header_rich_text: dict | None = None
+    body: TemplateBody
+    rich_text: dict | None = None
+    footer: TemplateMargin = ''
+    footer_rich_text: dict | None = None
     academic_year_id: str | None = None
     valid_from: date | None = None
     valid_until: date | None = None
@@ -129,6 +142,17 @@ class TemplateInput(BaseModel):
 
     @model_validator(mode='after')
     def validate_period(self):
+        if len(self.body.strip()) < 10:
+            raise ValueError('Digite pelo menos 10 caracteres no corpo do modelo.')
+        from .rich_text import validate_rich_text
+        for key, section in FORMATTED_SECTIONS.items():
+            styles, text = getattr(self, key), getattr(self, section)
+            if styles is None:
+                setattr(self, section, text.strip())
+            elif self.source_docx_file_id:
+                raise ValueError('Use o editor visual ou preserve o layout do Word em cada modelo.')
+            else:
+                setattr(self, key, validate_rich_text(styles, text))
         if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
             raise ValueError('O término da vigência deve ser posterior ao início.')
         if _is_contract_kind(self.kind) and not self.require_signature:
@@ -139,14 +163,22 @@ class TemplateInput(BaseModel):
         return self
 
 
+class TemplatePreview(TemplateInput):
+    name: str = Field(default='Prévia do modelo', max_length=160)
+    template_id: str | None = Field(default=None, max_length=36)
+
+
 class TemplatePatch(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     version: int = Field(ge=1)
     name: str | None = None
     kind: str | None = None
-    header: str | None = None
-    body: str | None = None
-    footer: str | None = None
+    header: TemplateMargin | None = None
+    header_rich_text: dict | None = None
+    body: TemplateBody | None = None
+    rich_text: dict | None = None
+    footer: TemplateMargin | None = None
+    footer_rich_text: dict | None = None
     academic_year_id: str | None = None
     valid_from: date | None = None
     valid_until: date | None = None
@@ -189,8 +221,26 @@ def _placeholders(content: str) -> list[str]:
     return names
 
 
-def _save_revision(db, template: m.DocumentTemplate, actor_id: str):
-    payload = {key: getattr(template, key) for key in TemplateInput.model_fields}
+def _template_fields(template):
+    # O documento formatado pertence ao JSON da revisão, não às variáveis do modelo.
+    return {key: getattr(template, key) for key in TemplateInput.model_fields if key not in FORMAT_KEYS}
+
+
+def _formatting(template):
+    return {key: getattr(template, key, None) for key in FORMATTED_SECTIONS}
+
+
+def _current_formatting(db, template):
+    revision = m.DocumentTemplateRevision
+    row = db.execute(select(*(revision.content[key] for key in FORMATTED_SECTIONS)).where(
+        revision.school_id == template.school_id, revision.template_id == template.id,
+        revision.version_number == template.version)).one_or_none()
+    return dict(zip(FORMATTED_SECTIONS, row)) if row else dict.fromkeys(FORMATTED_SECTIONS)
+
+
+def _save_revision(db, template: m.DocumentTemplate, actor_id: str, formatting):
+    payload = _template_fields(template)
+    payload.update({key: value for key, value in formatting.items() if value is not None})
     for key in ('valid_from', 'valid_until'):
         payload[key] = payload[key].isoformat() if payload[key] else None
     payload['source_docx_sha256'] = scoped(db,m.FileRecord,template.source_docx_file_id,template.school_id).sha256 if template.source_docx_file_id else None
@@ -303,17 +353,49 @@ def _applicable(template: m.DocumentTemplate, enrollment: m.Enrollment) -> bool:
     ) and (not template.valid_until or date.today() <= template.valid_until)
 
 
+def _formatted_content(document, selected, fields):
+    """Interpolar por parágrafo, mesmo quando a variável cruza trechos de estilos diferentes."""
+    from .rich_text import apply_edits, paragraph_text, trim_document
+    paragraphs = []
+    available = set(fields)
+    for paragraph in document['paragraphs']:
+        text = paragraph_text(paragraph)
+        if empty_heading(text, selected, available):
+            continue
+        rendered = re.sub(r'\n{3,}', '\n\n', clean_paragraph(text, selected))
+        if not rendered.strip() and (text.strip() or not paragraphs):
+            continue
+        if not rendered and not paragraph_text(paragraphs[-1]):
+            continue
+        # Substituir primeiro os tokens completos para a resposta herdar o estilo
+        # da abertura. O mesmo tratamento de campos vazios do DOCX remove rótulos.
+        edits = [(m.start(), m.end(), selected.get(m.group(1), '')) for m in PLACEHOLDER.finditer(text)]
+        current = apply_edits(paragraph, edits) if edits else paragraph
+        before = paragraph_text(current)
+        if before != rendered:
+            current = apply_edits(current, paragraph_edits(before, rendered))
+        paragraphs.append(current)
+    return trim_document({'version': 1, 'paragraphs': paragraphs})
+
+
 def _render(template, values: dict[str, str]):
     fields = _placeholders('\n'.join((template.header, template.body, template.footer)))
     selected = {key: str(values.get(key, '') or '').strip() for key in fields}
+    formatting = _formatting(template)
+    if any(formatting.values()):
+        selected = {k: v.replace('\r\n', '\n').replace('\r', '\n') for k, v in selected.items()}
     options = getattr(template, 'field_options', {}) or {}
     missing = [key for key, value in selected.items() if not value and options.get(key, {}).get('required', False)]
     def replace(content):
         try: return render_text(content, selected, fields)
         except ValueError as exc: fail(422, str(exc))
-    return { 'header': replace(template.header), 'content': replace(template.body),
-             'footer': replace(template.footer), 'variables': selected,
-             'missing_fields': missing, 'template_version': template.version }
+    result = {'header': replace(template.header), 'content': replace(template.body),
+              'footer': replace(template.footer), 'variables': selected,
+              'missing_fields': missing, 'template_version': getattr(template, 'version', None)}
+    for key, styles in formatting.items():
+        if styles is not None:
+            result[key] = _formatted_content(styles, selected, fields)
+    return result
 
 
 def _available_fields(db, school, template):
@@ -430,15 +512,19 @@ def _render_pdf(db, school: m.School, name: str, preview: dict) -> bytes:
                             title=name, author=brand['display_name'])
     regular = ParagraphStyle('Contract', fontName=regular_name, fontSize=10, leading=15, spaceAfter=5*mm)
     heading = ParagraphStyle('ContractHeading', parent=regular, fontName=bold_name, fontSize=10.5, leading=15, spaceBefore=4*mm, spaceAfter=2*mm, textColor=accent)
-    flow = []
-    for raw in preview['content'].splitlines():
-        line = raw.strip()
-        if not line:
-            flow.append(Spacer(1, 3*mm))
-        else:
-            line = ''.join(ch for ch in line if ch == '\t' or ord(ch) >= 32).replace('\t', '    ')
-            style = heading if line.upper().startswith(('CLÁUSULA ', 'CLAUSULA ', 'CONTRATO DE ')) else regular
-            flow.append(Paragraph(html_escape(line), style))
+    if preview.get('rich_text'):
+        from .rich_text import rich_paragraphs
+        flow = rich_paragraphs(preview['rich_text'], regular)
+    else:
+        flow = []
+        for raw in preview['content'].splitlines():
+            line = raw.strip()
+            if not line:
+                flow.append(Spacer(1, 3*mm))
+            else:
+                line = ''.join(ch for ch in line if ch == '\t' or ord(ch) >= 32).replace('\t', '    ')
+                style = heading if line.upper().startswith(('CLÁUSULA ', 'CLAUSULA ', 'CONTRATO DE ')) else regular
+                flow.append(Paragraph(html_escape(line), style))
     if not flow:
         fail(422, 'O corpo do modelo não pode ficar vazio.')
     logo_id = brand.get('logo_asset_id')
@@ -453,6 +539,31 @@ def _render_pdf(db, school: m.School, name: str, preview: dict) -> bytes:
             logo_reader = None
     text_style = ParagraphStyle('Letterhead', fontName=regular_name, fontSize=8.5, leading=11, textColor=colors.black)
     footer_style = ParagraphStyle('Letterfooter', parent=text_style, fontSize=7.5, leading=9)
+    def margin(section, style, x, width, max_height):
+        # Medir o conteúdo já preenchido uma vez, antes de desenhar a primeira página.
+        text = preview[section]
+        styles = preview.get(section + '_rich_text')
+        if text and styles:
+            from .rich_text import rich_paragraphs
+            blocks = rich_paragraphs(styles, style)
+        else:
+            if section == 'header' and not text and not background:
+                text = brand['display_name']
+            blocks = [Paragraph(html_escape(text).replace('\n', '<br/>'), style)] if text else []
+        height = 0
+        lines = []
+        for block in blocks:
+            height += block.wrap(width, max_height)[1]
+            if height > max_height:
+                label = 'Cabeçalho' if section == 'header' else 'Rodapé'
+                fail(422, f'{label} do modelo excede a área reservada. Reduza o texto, as linhas ou o tamanho da fonte.')
+            lines.append((block, height))
+        top = page_height - 11*mm if section == 'header' else 12*mm + height
+        return [(block, x, top - end) for block, end in lines]
+
+    header = margin('header', text_style, 64*mm, page_width - 85*mm, 23*mm)
+    footer = margin('footer', footer_style, 22*mm, page_width - 44*mm, 17*mm)
+
     def page(canvas, pdf_doc):
         canvas.saveState()
         if background:
@@ -462,23 +573,14 @@ def _render_pdf(db, school: m.School, name: str, preview: dict) -> bytes:
             width = min(38*mm, w * 13*mm/h)
             canvas.drawImage(logo_reader, 22*mm, page_height - 22*mm, width=width,
                              height=width*h/w, preserveAspectRatio=True, mask='auto')
-        header = preview['header'] or ('' if background else brand['display_name'])
-        header_paragraph = Paragraph(html_escape(header).replace('\n', '<br/>'), text_style)
-        _, height = header_paragraph.wrap(page_width - 85*mm, 23*mm)
-        if height > 23*mm:
-            fail(422, 'Cabeçalho do modelo excede a área do papel timbrado.')
-        header_paragraph.drawOn(canvas, 64*mm, page_height - 11*mm - height)
+        for block, x, y in header + footer:
+            block.drawOn(canvas, x, y)
         if not background:
             canvas.setStrokeColor(accent)
             canvas.line(22*mm, page_height - 36*mm, page_width - 22*mm, page_height - 36*mm)
-        footer = preview['footer']
-        if footer:
-            footer_paragraph = Paragraph(html_escape(footer).replace('\n', '<br/>'), footer_style)
-            _, height = footer_paragraph.wrap(page_width-44*mm, 17*mm)
-            if height > 17*mm:
-                fail(422, 'Rodapé do modelo excede a área reservada.')
-            footer_paragraph.drawOn(canvas, 22*mm, 12*mm)
         canvas.setFont(regular_name, 7)
+        if preview.get('editor_preview'):
+            canvas.drawString(22*mm, 8*mm, 'PRÉVIA DO MODELO · SEM VALOR DE EMISSÃO')
         canvas.drawRightString(page_width - 22*mm, 8*mm, f'Página {pdf_doc.page}')
         canvas.restoreState()
     doc.build(flow, onFirstPage=page, onLaterPages=page)
@@ -498,23 +600,105 @@ def _paragraph_text(element) -> str:
     return ''.join(parts)
 
 
-def _docx_part(data: bytes, part: str) -> str:
+def _docx_blocks(data: bytes, part: str):
     root = ET.fromstring(data)
-    blocks = []
     parent = root.find('w:body', NS) if part == 'word/document.xml' else root
     if parent is None:
-        return ''
+        return
     for block in parent:
         tag = block.tag.rsplit('}', 1)[-1]
         if tag == 'p':
-            blocks.append(_paragraph_text(block))
+            yield _paragraph_text(block), block
         elif tag == 'tbl':
             for row in block.findall('w:tr', NS):
                 cells = []
                 for cell in row.findall('w:tc', NS):
                     cells.append(' / '.join(filter(None, (_paragraph_text(p).strip() for p in cell.findall('.//w:p', NS)))))
-                blocks.append(' | '.join(cells))
-    return '\n'.join(blocks).strip()
+                yield ' | '.join(cells), None
+
+
+def _docx_part(data: bytes, part: str) -> str:
+    return '\n'.join(text for text, _ in _docx_blocks(data, part)).strip()
+
+
+def _docx_run_style(run):
+    """Apenas as propriedades de texto aceitas pelo editor. Não importar HTML ou referências."""
+    style = {}
+    attr = '{' + NS['w'] + '}'
+    props = run.find('w:rPr', NS)
+    if props is None:
+        return style
+    for tag, key in [('b', 'bold'), ('i', 'italic'), ('u', 'underline')]:
+        element = props.find('w:' + tag, NS)
+        if element is not None and element.get(attr + 'val', '').lower() not in {'false', '0', 'off', 'none'}:
+            style[key] = True
+    size = props.find('w:sz', NS)
+    points = size.get(attr + 'val', '') if size is not None else ''
+    if re.fullmatch('[0-9]{1,3}', points) and 16 <= int(points) <= 72:
+        style['size'] = (int(points) + 1) // 2
+    color = props.find('w:color', NS)
+    hex_color = color.get(attr + 'val', '') if color is not None else ''
+    if re.fullmatch('[0-9a-fA-F]{6}', hex_color):
+        style['color'] = '#' + hex_color.lower()
+    fonts = props.find('w:rFonts', NS)
+    if fonts is not None:
+        family = (fonts.get(attr + 'ascii') or fonts.get(attr + 'hAnsi') or '').lower()
+        if family:
+            style['font'] = ('mono' if re.search(r'courier|mono|consolas', family) else
+                             'serif' if re.search(r'times|georgia|garamond|cambria|^serif|palatino', family) else 'sans')
+    return style
+
+
+def _docx_editor_section(data: bytes, part: str = 'word/document.xml'):
+    """Cópia editável. O modo de layout original continua usando o OOXML armazenado."""
+    from .rich_text import validate_rich_text
+    blocks = list(_docx_blocks(data, part))
+    body = '\n'.join(text for text, _ in blocks).strip()
+    limit = 100000 if part == 'word/document.xml' else 500
+    if not body or len(body) > limit or len(blocks) > 10000:
+        return body, None
+    paragraphs = []
+    count = 0
+    for text, block in blocks:
+        if block is None:
+            paragraphs.extend({'align': 'left', 'runs': [{'text': line}]} for line in text.split('\n'))
+            continue
+        jc = block.find('w:pPr/w:jc', NS)
+        value = jc.get('{' + NS['w'] + '}val') if jc is not None else None
+        align = {'both': 'justify', 'center': 'center', 'right': 'right', 'end': 'right'}.get(value, 'left')
+        paragraphs.append({'align': align, 'runs': []})
+        for run in block.iterfind('.//w:r', NS):
+            style = _docx_run_style(run)
+            for index, chunk in enumerate(_paragraph_text(run).split('\n')):
+                if index:
+                    paragraphs.append({'align': align, 'runs': []})
+                if chunk:
+                    paragraphs[-1]['runs'].append({'text': chunk, **style})
+                    count += 1
+                if count > 20000 or len(paragraphs) > 10000:
+                    return body, None
+    try:
+        return body, validate_rich_text({'version': 1, 'paragraphs': paragraphs}, body)
+    except ValueError:
+        # Ex.: elementos complexos não representáveis na cópia. Nunca substituir o texto.
+        return body, None
+
+
+def _docx_margin(z, section, *, preparing=False):
+    # O Word pode distinguir a primeira página e as páginas pares. A cópia
+    # reúne os trechos em uma única margem, sem alterar o arquivo original.
+    names = z.namelist() if preparing else sorted(z.namelist())
+    parts = [_docx_editor_section(z.read(name), name) for name in names
+             if re.fullmatch(rf'word/{section}\d+\.xml', name)]
+    if not preparing:
+        parts = [part for part in parts if part[0]]
+    text = '\n'.join(value for value, _ in parts)
+    if not text or len(text) > 500 or any(value and not styles for value, styles in parts):
+        return text, None
+    paragraphs = []
+    for _, styles in parts:
+        paragraphs.extend(styles['paragraphs'] if styles else [{'align': 'left', 'runs': []}])
+    return text, {'version': 1, 'paragraphs': paragraphs}
 
 
 @router.get('/document-template-models')
@@ -544,15 +728,16 @@ def import_docx(db: DB, user: Actor, school: Scope, file: UploadFile = File(...)
             info = z.infolist()
             if len(info) > 500 or sum(member.file_size for member in info) > 12*1024*1024 or 'word/document.xml' not in z.namelist():
                 fail(422, 'Arquivo DOCX inválido ou demasiado grande após descompactação.')
-            body = _docx_part(z.read('word/document.xml'), 'word/document.xml')
-            headers = [_docx_part(z.read(name), name) for name in sorted(z.namelist()) if re.fullmatch(r'word/header\d+\.xml', name)]
-            footers = [_docx_part(z.read(name), name) for name in sorted(z.namelist()) if re.fullmatch(r'word/footer\d+\.xml', name)]
+            body, rich_text = _docx_editor_section(z.read('word/document.xml'))
+            header, header_rich = _docx_margin(z, 'header')
+            footer, footer_rich = _docx_margin(z, 'footer')
     except (zipfile.BadZipFile, ET.ParseError, KeyError, RuntimeError, ValueError):
         fail(422, 'DOCX inválido ou com XML danificado.')
     if len(body) < 10 or len(body) > 100000:
         fail(422, 'DOCX sem texto editável ou acima de 100 mil caracteres.')
-    header, footer = '\n'.join(filter(None, headers))[:500], '\n'.join(filter(None, footers))[:500]
-    return {'name': Path(file.filename).stem[:160], 'header': header, 'body': body, 'footer': footer,
+    header, footer = header[:500], footer[:500]
+    return {'name': Path(file.filename).stem[:160], 'header': header, 'body': body, 'rich_text': rich_text, 'footer': footer,
+            'header_rich_text': header_rich, 'footer_rich_text': footer_rich,
             'placeholders': _placeholders('\n'.join((header, body, footer))),
             'warnings': ['Imagens, assinaturas, tabelas com mesclagem e formatação avançada precisam ser conferidas no editor e no PDF.',
                          'Substitua campos em branco ou XXXXXX por {{variavel}} antes da emissão.']}
@@ -562,8 +747,35 @@ def import_docx(db: DB, user: Actor, school: Scope, file: UploadFile = File(...)
 def list_templates(db: DB, user: Actor, school: Scope, enrollment_id: str | None = None, include_inactive: bool = False):
     require(user, 'documents.read')
     enrollment = scoped(db, m.Enrollment, enrollment_id, school.id) if enrollment_id else None
-    templates = db.scalars(select(m.DocumentTemplate).where(m.DocumentTemplate.school_id == school.id).order_by(m.DocumentTemplate.name, m.DocumentTemplate.id)).all()
-    return {'items': [output(template) for template in templates if (include_inactive or template.active) and (enrollment is None or _applicable(template, enrollment))]}
+    model, revision = m.DocumentTemplate, m.DocumentTemplateRevision
+    stmt = select(model, *(revision.content[key] for key in FORMATTED_SECTIONS)).outerjoin(revision, (
+        (revision.school_id == model.school_id) & (revision.template_id == model.id) &
+        (revision.version_number == model.version))).where(model.school_id == school.id)
+    if not include_inactive:
+        stmt = stmt.where(model.active.is_(True))
+    return {'items': [{**output(template), **dict(zip(FORMATTED_SECTIONS, formats))}
+                      for template, *formats in db.execute(stmt.order_by(model.name, model.id))
+                      if enrollment is None or _applicable(template, enrollment)]}
+
+
+@router.post('/document-templates/preview.pdf')
+def preview_editor(data: TemplatePreview, db: DB, user: Actor, school: Scope):
+    """Prévia do rascunho sem criar uma revisão, número, arquivo ou vínculo acadêmico."""
+    require(user, 'academic.write')
+    require(user, 'documents.read')
+    if data.source_docx_file_id:
+        fail(422, 'Use a prévia do arquivo Word para conferir o layout original.')
+    labels = {key: label for key, label, _ in FIELDS}
+    keys = _placeholders('\n'.join([data.header, data.body, data.footer]))
+    preview = _render(data, {key: '[' + labels.get(key, key) + ']' for key in keys})
+    preview['editor_preview'] = True
+    if data.template_id:
+        template = scoped(db, m.DocumentTemplate, data.template_id, school.id)
+        if template.letterhead_file_id:
+            preview['letterhead_file'] = scoped(db, m.FileRecord, template.letterhead_file_id, school.id)
+    pdf = template_pdf(db, school, data, preview)
+    return Response(pdf, media_type='application/pdf',
+                    headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
 
 
 @router.post('/document-templates', status_code=201)
@@ -574,17 +786,19 @@ def create_template(data: TemplateInput, db: DB, user: Actor, school: Scope, req
     validate_docx_template(db,school,data)
     if set(data.field_options) - _available_fields(db, school, data):
         fail(422, 'Os parâmetros contêm variáveis ausentes no texto ou no mapeamento deste modelo.')
-    obj = m.DocumentTemplate(school_id=school.id, **data.model_dump())
+    obj = m.DocumentTemplate(school_id=school.id, **data.model_dump(exclude=FORMAT_KEYS))
     db.add(obj); db.flush()
-    _save_revision(db, obj, user.id)
+    formatting = _formatting(data)
+    _save_revision(db, obj, user.id, formatting)
     audit(db, request, user, 'document_template.created', obj, school.id, {'kind': obj.kind})
-    return output(obj)
+    return {**output(obj), **formatting}
 
 
 @router.get('/document-templates/{template_id}')
 def get_template(template_id: str, db: DB, user: Actor, school: Scope):
     require(user, 'documents.read')
-    return output(scoped(db, m.DocumentTemplate, template_id, school.id))
+    obj = scoped(db, m.DocumentTemplate, template_id, school.id)
+    return {**output(obj), **_current_formatting(db, obj)}
 
 
 @router.get('/document-templates/{template_id}/revisions')
@@ -614,23 +828,36 @@ def edit_template(template_id: str, data: TemplatePatch, db: DB, user: Actor, sc
     lock_school(db, school.id)
     obj = scoped(db, m.DocumentTemplate, template_id, school.id)
     check_version(obj, data.version)
-    current = {key: getattr(obj, key) for key in TemplateInput.model_fields}
+    current = _template_fields(obj)
+    changes = data.model_dump(exclude={'version'}, exclude_unset=True)
+    # Clientes antigos ainda alteram metadados. Conservar a formatação quando
+    # o texto não mudou e nunca reaplicar estilos sobre outro conteúdo.
+    if not changes.get('source_docx_file_id') and not FORMAT_KEYS.issubset(changes):
+        styles = _current_formatting(db, obj)
+        for key, section in FORMATTED_SECTIONS.items():
+            if key not in changes and changes.get(section, current[section]) == current[section]:
+                current[key] = styles[key]
     try:
-        validated = TemplateInput.model_validate({**current, **data.model_dump(exclude={'version'}, exclude_unset=True)})
-    except ValidationError:
+        validated = TemplateInput.model_validate({**current, **changes})
+    except ValidationError as exc:
+        business_error = next((e for e in exc.errors() if e['type'] == 'value_error'), None)
+        if business_error:
+            from .validation_messages import message
+            fail(422, message(business_error))
         fail(422, 'Revise os campos e a assinatura A1 obrigatória do modelo.')
     if validated.academic_year_id:
         scoped(db, m.AcademicYear, validated.academic_year_id, school.id)
     validate_docx_template(db,school,validated)
     if set(validated.field_options) - _available_fields(db, school, validated):
         fail(422, 'Remova dos parâmetros as variáveis que não existem mais neste modelo.')
-    for key, value in validated.model_dump().items():
+    for key, value in validated.model_dump(exclude=FORMAT_KEYS).items():
         setattr(obj, key, value)
     obj.version += 1
     db.flush()
-    _save_revision(db, obj, user.id)
+    formatting = _formatting(validated)
+    _save_revision(db, obj, user.id, formatting)
     audit(db, request, user, 'document_template.updated', obj, school.id, {'version': obj.version})
-    return output(obj)
+    return {**output(obj), **formatting}
 
 
 @router.post('/document-templates/{template_id}/letterhead')
@@ -645,12 +872,13 @@ def upload_letterhead(template_id: str, db: DB, user: Actor, school: Scope, requ
     if mime not in ('image/png', 'image/jpeg'):
         fail(422, 'Papel timbrado deve ser PNG ou JPEG.')
     stored = write_file(db, school.id, user.id, file.filename or 'papel-timbrado.png', mime, data, file_kind='letterhead')
+    formatting = _current_formatting(db, obj)
     obj.letterhead_file_id = stored.id
     obj.version += 1
     db.flush()
-    _save_revision(db, obj, user.id)
+    _save_revision(db, obj, user.id, formatting)
     audit(db, request, user, 'document_template.letterhead_uploaded', obj, school.id, {'sha256': stored.sha256})
-    return output(obj)
+    return {**output(obj), **formatting}
 
 
 @router.delete('/document-templates/{template_id}/letterhead')
@@ -658,13 +886,14 @@ def remove_letterhead(template_id: str, db: DB, user: Actor, school: Scope, requ
     require(user, 'academic.write')
     lock_school(db, school.id)
     obj = scoped(db, m.DocumentTemplate, template_id, school.id)
+    formatting = _current_formatting(db, obj)
     if obj.letterhead_file_id:
         obj.letterhead_file_id = None
         obj.version += 1
         db.flush()
-        _save_revision(db, obj, user.id)
+        _save_revision(db, obj, user.id, formatting)
         audit(db, request, user, 'document_template.letterhead_removed', obj, school.id)
-    return output(obj)
+    return {**output(obj), **formatting}
 
 
 def ensure_bound_contract(db, school, template, enrollment):
@@ -857,6 +1086,7 @@ def issue_template(template_id: str, data: IssueInput, db: DB, user: Actor, scho
                                         'template_revision_sha256': obj.revision_sha256,
                                         'template_version': obj.version, 'header': obj.header,
                                         'body': obj.body, 'footer': obj.footer,
+                                        **{k: v for k, v in _formatting(obj).items() if v is not None},
                                         'variables': preview['variables'], 'request_hash': request_hash,
                                         'input_hash': input_hash,
                                         **({'issue_revision': issue_revision, 'replaces_document_id': previous.id} if previous else {}),
@@ -971,11 +1201,13 @@ def prepare_docx_source(data:DocxMappingInput,db:DB,user:Actor,school:Scope):
     from .docx_layout import mapped,archive
     content=mapped(source_bytes(db,school.id,data.source_file_id),data.mapping)
     with archive(content) as z:
-        body=_docx_part(z.read('word/document.xml'),'word/document.xml')
-        headers=[_docx_part(z.read(n),n) for n in z.namelist() if re.fullmatch(r'word/header\d+\.xml',n)]
-        footers=[_docx_part(z.read(n),n) for n in z.namelist() if re.fullmatch(r'word/footer\d+\.xml',n)]
+        body, rich_text = _docx_editor_section(z.read('word/document.xml'))
+        header, header_rich = _docx_margin(z, 'header', preparing=True)
+        footer, footer_rich = _docx_margin(z, 'footer', preparing=True)
     # A revisão visual tem endpoint separado. Não descartar o original se a conversão falhar.
-    return {'body':body,'header':'\n'.join(headers)[:500],'footer':'\n'.join(footers)[:500],'placeholders':_placeholders(body+'\n'+'\n'.join(headers+footers))}
+    return {'body': body, 'rich_text': rich_text, 'header': header[:500], 'footer': footer[:500],
+            'header_rich_text': header_rich, 'footer_rich_text': footer_rich,
+            'placeholders': _placeholders('\n'.join((body, header, footer)))}
 
 
 @router.post('/document-sources/preview.pdf')

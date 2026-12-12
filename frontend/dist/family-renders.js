@@ -2136,7 +2136,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         value: id
                       }, _toDisplayString(s.schools[id]||id), 9, ["value"]))
                     }), 128))], 40, ["value", "onChange", "disabled"])]))
-                  : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(s.schools[s.schoolId] || identity.display_name), 1))]),
+                  : (_openBlock(), _createElementBlock("strong", { key: 1 }, _toDisplayString(identity.display_name || s.schools[s.schoolId]), 1))]),
                 _createElementVNode("div", { class: "family-account" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.account.name), 1), _createElementVNode("small", null, _toDisplayString(s.account.role==='student'?'Aluno':'Responsável'), 1)]), _createElementVNode("span", {
                   class: "family-avatar",
                   "aria-hidden": "true"

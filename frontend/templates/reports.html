@@ -1,4 +1,44 @@
-<div class="reports-workspace">
+<div class="reports-workspace" :data-workspace-dirty="preferencesDirty">
+  <section v-if="designer.active && permissions.canConfigure" class="report-designer" aria-label="Editor de modelos de relatórios">
+    <div class="report-designer-head">
+      <button type="button" class="btn btn-secondary" @click="closeDesigner" :disabled="state.busy">Voltar aos relatórios</button>
+      <label>Modelo de relatório
+        <select v-model="designer.model" :disabled="state.busy" @change="designer.section='opening';kit.notice=''">
+          <option v-for="(name,key) in models" :key="key" :value="key">{{name}}</option>
+        </select>
+      </label>
+      <div v-if="designer.model!=='enrollment'" class="report-text-location" role="group" aria-label="Trecho do relatório">
+        <button v-for="[key,caption] in [['opening','Abertura'],['closing','Encerramento']]" :key="key"
+          class="btn btn-secondary" type="button" :aria-pressed="designer.section===key" :disabled="state.busy"
+          @click="designer.section=key;kit.notice=''">{{caption}}</button>
+      </div>
+      <span v-if="preferencesDirty" class="report-unsaved" role="status">Alterações não salvas</span>
+    </div>
+    <p v-if="state.error" class="alert error" role="alert">{{state.error}}</p>
+    <p v-if="kit.notice" class="alert" :class="kit.prefs?'success':'error'" role="status">{{kit.notice}}</p>
+    <p v-if="designer.loading" role="status">Carregando modelos…</p>
+    <button v-else-if="!kit.prefs" class="btn btn-secondary" @click="openDesigner()">Tentar novamente</button>
+    <template v-else>
+      <p class="report-designer-hint">
+        <template v-if="designer.model==='enrollment'">O texto acompanha a assinatura do responsável na ficha de matrícula.</template>
+        <template v-else>Este texto aparece {{designer.section==='opening'?'antes':'depois'}} dos dados automáticos de {{models[designer.model].toLowerCase()}}.</template>
+        A prévia usa dados de exemplo. Salvar afeta as próximas emissões.
+      </p>
+      <document-editor :key="designer.model+'-'+designer.section" id="report-text-editor"
+        :document-title="models[designer.model]" :text="currentBlock().text" :rich-text="currentBlock().rich_text"
+        :label="designer.model==='enrollment'?models.enrollment:designer.section==='opening'?'Texto de abertura':'Texto de encerramento'"
+        :error="state.error" :notice="kit.notice"
+        :max-length="designer.model==='enrollment'?12000:6000" :variables="editorVariables()" :disabled="state.busy"
+        placeholder="Digite aqui ou insira um campo do relatório." :can-save="true" :can-preview="true"
+        @change="updateBlock" @save="savePreferences" @preview="previewTemplate"></document-editor>
+    </template>
+  </section>
+  <template v-else>
+  <div v-if="permissions.canConfigure" class="report-model-entry">
+    <button type="button" class="btn btn-secondary report-edit-launch" :disabled="state.busy" @click="openDesigner()">Editar modelos de relatórios</button>
+    <span v-if="preferencesDirty" class="report-unsaved" role="status">Alterações não salvas</span>
+    <span v-else>Personalize os textos de relatórios, fichas, boletins e diários.</span>
+  </div>
   <details v-if="permissions.canConfigure || permissions.canIssue" class="panel x-card" @toggle="openKit">
     <summary>Boletins e fichas escolares</summary>
     <fieldset :disabled="state.busy">
@@ -12,7 +52,7 @@
         <fieldset class="report-watermark-options"><legend>Marca d’água da escola</legend>
           <label v-for="[key,label] in [['bulletins','Boletins'],['records','Fichas'],['diary','Diários'],['management','Relatórios gerenciais']]" :key="key"><input type="checkbox" v-model="kit.prefs.watermark_documents" :value="key"> {{ label }}</label>
         </fieldset>
-        <label>Declarações da ficha de matrícula<textarea v-model="kit.prefs.enrollment_declarations" maxlength="12000" rows="8" aria-describedby="enrollment-declarations-hint"></textarea><small id="enrollment-declarations-hint">Texto da escola impresso apenas na ficha de matrícula, junto à assinatura do responsável. Até 12.000 caracteres.</small></label>
+        <button class="btn btn-secondary" type="button" @click="openDesigner('enrollment')">Editar declarações da ficha de matrícula</button>
         <button class="btn btn-primary" @click="savePreferences">Salvar padrões da escola</button>
       </div>
       <template v-if="permissions.canIssue"><h3>Emissão por matrícula</h3>
@@ -82,4 +122,5 @@
       <span>Consulta em {{ issuedAt(state.result.generated_at) }} (Bahia)</span><strong>Uso restrito aos destinatários autorizados</strong></footer>
   </section>
   <section v-else-if="!state.busy" class="panel empty-state"><h3>A informação que você precisa, no período certo</h3><p>Consulte os registros em tela ou gere um documento com os filtros, os totais e a identificação da escola.</p></section>
+  </template>
 </div>

@@ -875,3 +875,40 @@ td .link-button { text-align: left; }
 @media(max-width:600px){.integration-settings .x-charge .x-heading{display:grid;gap:12px}.integration-settings .x-charge .x-heading>.btn{justify-self:start}}
 
 .enrollment-profile-fields{min-width:0;margin:0;padding:18px;border:1px solid var(--border);border-radius:10px}.enrollment-profile-fields legend{padding:0 6px;font-weight:650}.enrollment-profile-fields>.form-grid{margin:16px 0}.enrollment-profile-fields .wide>legend{margin-bottom:10px}.enrollment-profile-fields .checkbox-label{align-items:flex-start;line-height:1.5}.enrollment-profile-fields .checkbox-label input{flex-shrink:0;margin-top:2px}
+
+/* Visão geral e indicadores do Gestor e dos portais. */
+:is(.workspace, .family-shell) :is(.welcome-card, .stats-grid, .dashboard-grid) { gap: 14px; }
+:is(.workspace, .family-shell) .welcome-card { padding: 18px 20px; margin-bottom: 14px; }
+:is(.workspace, .family-shell) .welcome-card h2 { font-size: 20px; letter-spacing: -.3px; }
+:is(.workspace, .family-shell) .stats-grid { margin-bottom: 14px; }
+:is(.workspace, .family-shell) .stat-card { padding: 16px; }
+:is(.workspace, .family-shell) .stat-card strong { margin: 6px 0 2px; font-size: 25px; }
+:is(.workspace, .family-shell) .stat-card i { width: 26px; height: 26px; top: 12px; right: 12px; }
+:is(.workspace, .family-shell) .stat-card i svg.ui-icon { width: 16px; height: 16px; }
+.school-routine { flex-wrap: wrap; }
+.school-routine .actions { margin: 0; }
+.school-routine .routine-count { min-width: 20px; border-radius: 6px; padding: 1px 5px; background: var(--teal-soft); color: var(--primary); font-variant-numeric: tabular-nums; }
+.school-overview .attention-panel { padding: 18px; }
+.school-overview .attention-panel h2 { margin: 4px 0 10px; }
+.school-overview .attention-panel button { padding: 12px 0; gap: 8px; }
+.school-overview .attention-panel button:hover, .dashboard-enrollment-link:hover { color: var(--primary); text-decoration: underline; }
+@media (max-width: 800px) {
+  :is(.workspace, .family-shell) :is(.welcome-card, .stats-grid, .dashboard-grid) { gap: 10px; }
+  :is(.workspace, .family-shell) .welcome-card { padding: 14px; }
+  :is(.workspace, .family-shell) .welcome-card h2 { font-size: 18px; }
+  :is(.workspace, .family-shell) .stat-card { padding: 12px; }
+  :is(.workspace, .family-shell) .stat-card strong { font-size: 22px; }
+  .school-overview .stat-card { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; grid-template-rows: 1fr auto auto; }
+  .school-overview .stat-card > span, .school-overview .stat-card > small { grid-column: 1/-1; padding: 0; }
+  .school-overview .stat-card i { position: static; grid-column: 2; grid-row: 2; margin: 0; }
+  .school-overview .school-routine .actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; width: 100%; }
+  .school-overview .school-routine .actions .btn { padding: 7px; gap: 4px; font-size: 13px; }
+  .school-overview .school-routine .actions .btn:last-child:nth-child(odd) { grid-column: 1/-1; }
+}
+@media (max-width: 600px) {
+  .school-overview .dashboard-grid table { min-width: 0; table-layout: fixed; }
+  .school-overview .dashboard-grid :is(th,td) { padding: 10px 8px; white-space: normal; overflow-wrap: anywhere; }
+  .school-overview .dashboard-grid :is(th,td):first-child { width: 39%; }
+  .school-overview .dashboard-enrollment-link { min-height: 44px; overflow-wrap: anywhere; }
+  .school-overview .dashboard-grid .badge { white-space: normal; max-width: 100%; }
+}
