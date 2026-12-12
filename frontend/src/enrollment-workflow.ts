@@ -3,14 +3,14 @@ namespace PigeEnrollmentWorkflow {
   type Item={student_id:string;class_group_id:string;financial_person_id:string|null};
   type Plan={preview_hash:string;eligible:number;blocked:number;academic_year:string;effect:string;rows:{index:number;student_name:string;class_name:string;status:string;reason:string;warnings:string[]}[]};
   type Batch={id:string;status:string;created_at:string;payload:{academic_year_id:string;enrolled_on:string;items:Item[];activate:boolean};results:{index:number;student_id:string;status:string;reason:string;enrollment_id?:string;academic_status?:string}[]};
-  type Props={schoolId:string;movementYear?:string;permissions:string[];role:string};
-  export const component={props:['schoolId','movementYear','permissions','role'],emits:['new-student','new-person','view-enrollment','changed'],components:{'contracts-panel':PigeContracts.component},render:PigeRenders.enrollmentWorkflow,setup(props:Props,{emit}:{emit:(event:string,id?:string)=>void}){
+  type Props={schoolId:string;schoolName?:string;movementYear?:string;permissions:string[];role:string};
+  export const component={props:['schoolId','schoolName','movementYear','permissions','role'],emits:['resume','new-student','new-person','view-enrollment','changed'],components:{'contracts-panel':PigeContracts.component},render:PigeRenders.enrollmentWorkflow,setup(props:Props,{emit}:{emit:(event:string,id?:string)=>void}){
     const batchLimit=100;
     const emptyFinance=()=>({amount:'',installments:1,due:'',description:'',required:false});
     const emptyLink=()=>({person_id:'',relationship:'',legal:true,financial:true,active:true});
     const emptyReceipt=()=>({amount:'',paid_on:'',payment_method:'pix',reference:'',client_key:''});
     const s=Vue.reactive({
-      open:false,busy:false,error:'',notice:'',mode:'single',step:1,historyOpen:false,
+      open:false,busy:false,error:'',notice:'',mode:'single',step:1,historyOpen:false,resultTab:'',ready:false,
       year:'',grade:'',grades:[] as Row[],group:'',date:'',years:[] as Row[],groups:[] as Row[],
       importedOnly:false,q:'',page:1,total:0,students:[] as PigeAPI.Student[],
       selected:[] as {id:string;personId:string;name:string;group:string;financial:string}[],
@@ -21,7 +21,61 @@ namespace PigeEnrollmentWorkflow {
     });
     const base=()=>'/schools/'+props.schoolId;
     const can=(permission:string)=>props.permissions.includes(permission);
-    async function run(fn:()=>Promise<void>):Promise<void>{if(s.busy)return;s.busy=true;s.error='';s.notice='';try{await fn();}catch(e){s.error=e instanceof Error?e.message:String(e);}finally{s.busy=false;}}
+    let body:HTMLElement|null=null;
+    const setBody=(element:HTMLElement|null)=>{body=element;};
+    async function run(fn:()=>Promise<void>):Promise<void>{
+      if(s.busy||!live)return;
+      s.busy=true;s.error='';s.notice='';
+      try{await fn();}
+      catch(e){s.error=e instanceof Error?e.message:String(e);if(body)body.scrollTop=0;}
+      finally{s.busy=false;}
+    }
+    type ContractState={busy:boolean};
+    const contracts=Vue.reactive({state:null as ContractState|null});
+    const setContracts=(panel:{state:ContractState}|null)=>{contracts.state=panel?.state??null;};
+    const contractBusy=()=>!!contracts.state?.busy;
+    const contractDirty=()=>!!body?.querySelector('.contracts[data-workspace-dirty="true"]');
+    const dirty=()=>s.open&&(!s.batch?s.selected.length>0:!!s.receiptCharge||
+      (!s.financialSaved&&JSON.stringify(s.finance)!==JSON.stringify(emptyFinance())));
+    async function close():Promise<void>{
+      if(s.busy||contractBusy())return;
+      if((dirty()||contractDirty())&&!await PigeDialogs.confirmDiscard('Descartar os dados ainda não salvos no assistente?'))return;
+      if(!live||s.busy)return;
+      s.open=false;
+      // O cadastro auxiliar pode ter recebido o foco depois do acionador original.
+      void Vue.nextTick(()=>{if(live&&!s.open)launcher?.focus({preventScroll:true});});
+    }
+    let launcher:HTMLElement|null=null;
+    const setLauncher=(element:HTMLElement|null)=>{launcher=element;};
+    function move(step:number):void{
+      s.step=step;
+      void Vue.nextTick(()=>{
+        if(!body||!s.open||!body.getClientRects().length||body.closest('[inert]'))return;
+        body.scrollTop=0;
+        body.querySelector<HTMLElement>('[data-step-heading]')?.focus({preventScroll:true});
+      });
+    }
+    function advance():void{
+      if(s.step===1&&!s.historyOpen&&!s.busy&&s.ready&&s.selected.length)move(2);
+    }
+    function back():void{
+      if(s.busy||s.batch)return;
+      if(s.historyOpen){s.historyOpen=false;move(1);return;}
+      if(s.step===2||s.step===3){s.plan=null;checked='';s.error='';s.notice='';move(s.step-1);}
+    }
+    async function showHistory():Promise<void>{
+      if(s.busy||s.step!==1)return;
+      s.historyOpen=true;move(1);
+      await run(history);
+    }
+    async function resultTab(tab:string):Promise<void>{
+      if(s.busy||contractBusy())return;
+      if(contractDirty()&&!await PigeDialogs.confirmDiscard('Descartar as alterações não salvas em contratos e fichas?'))return;
+      if(!live)return;
+      s.resultTab=s.resultTab===tab?'':tab;
+      s.error='';s.notice='';
+      void Vue.nextTick(()=>body?.querySelector<HTMLElement>('[data-result-panel]')?.focus());
+    }
     const yearGroups=()=>s.groups.filter(g=>g.active&&g.academic_year_id===s.year);
     const groups=()=>yearGroups().filter(g=>!s.grade||g.grade_id===s.grade);
     const groupLabel=(g:Row)=>[g.name,g.unit_name,g.shift_name,typeof g.available==='number'?g.available+(g.available===1?' vaga':' vagas'):''].filter(Boolean).join(' · ');
@@ -30,6 +84,7 @@ namespace PigeEnrollmentWorkflow {
     const selectionKey=()=>JSON.stringify([props.schoolId,s.key,payload()]);
     const selected=(id:string)=>s.selected.some(r=>r.id===id);
     const completed=(batch:Batch)=>batch.results.filter(r=>r.status==='completed').length;
+    const pendingCharges=()=>s.charges.filter(c=>c.status==='pending'||c.status==='overdue').length;
     const pendingDocuments=()=>((s.current?.checklist||[]) as Row[]).filter(d=>d.required&&!d.complete).map(d=>d.name).join(', ');
     const canActivate=(row:Row|null)=>can('enrollments.write')&&row?.status==='draft'&&Array.isArray(row.actions)&&row.actions.includes('activate');
     const canReceive=(charge:Row)=>can('banking.write')&&!!enrollment()&&charge.enrollment_id===enrollment()&&charge.collection_mode==='manual'&&['pending','overdue'].includes(String(charge.status));
@@ -42,13 +97,13 @@ namespace PigeEnrollmentWorkflow {
       if(!s.selected.length)return 'Selecione um aluno para continuar.';
       if(s.selected.length>batchLimit)return 'O limite é de 100 alunos por lote.';
       const missing=s.selected.filter(row=>!validGroups.has(row.group)).length;
-      return missing?'Escolha a turma para '+missing+' aluno(s).':'';
+      return missing?'Escolha a turma para '+missing+(missing===1?' aluno.':' alunos.'):'';
     }
     function capacityWarnings():string[]{
       const counts=new Map<string,number>();
       for(const row of s.selected)counts.set(row.group,(counts.get(row.group)||0)+1);
       return yearGroups().filter(g=>typeof g.available==='number'&&(counts.get(g.id)||0)>g.available)
-        .map(g=>[g.name,g.unit_name,g.shift_name].filter(Boolean).join(' · ')+' — '+counts.get(g.id)+' selecionado(s) para '+g.available+' vaga(s).');
+        .map(g=>[g.name,g.unit_name,g.shift_name].filter(Boolean).join(' · ')+' — '+counts.get(g.id)+(counts.get(g.id)===1?' selecionado para ':' selecionados para ')+g.available+(g.available===1?' vaga.':' vagas.'));
     }
     let live=true,checked='';
     Vue.onBeforeUnmount(()=>{live=false;});
@@ -61,7 +116,7 @@ namespace PigeEnrollmentWorkflow {
     }
     function resetContext():void{
       clearGuardians();
-      Object.assign(s,{open:true,historyOpen:false,step:1,batch:null,plan:null,selected:[],year:'',grade:'',group:'',date:'',
+      Object.assign(s,{open:true,historyOpen:false,resultTab:'',step:1,ready:false,batch:null,plan:null,selected:[],year:'',grade:'',group:'',date:'',
         key:PigeOnline.newId(),q:'',page:1,total:0,importedOnly:false,students:[],years:[],grades:[],groups:[],current:null,documents:[],
         financialSaved:false,charges:[],finance:emptyFinance(),collectionMode:'manual',billingType:'PIX',receiptCharge:null,receipt:emptyReceipt()});
     }
@@ -70,13 +125,18 @@ namespace PigeEnrollmentWorkflow {
       const data=await PigeAPI.request<PigeAPI.Page<PigeAPI.Student>>(base()+'/students?imported_only='+s.importedOnly+'&page_size=15&page='+page+'&q='+encodeURIComponent(s.q.trim()));
       s.students=data.items;s.total=data.total;s.page=page;
     }
+    function open():void{
+      if(s.open){emit('resume');return;}
+      void start('single');
+    }
     async function start(mode:string):Promise<void>{
+      if(!can('enrollments.write'))return;
       await run(async()=>{
-        resetContext();s.mode=mode;
+        resetContext();s.mode=mode;checked='';
         const [years,groups,grades]=await Promise.all([PigeAPI.request<Row[]>(base()+'/academic-years'),PigeAPI.request<Row[]>(base()+'/class-groups'),PigeAPI.request<Row[]>(base()+'/grades')]);
         s.years=years;s.groups=groups;s.grades=grades;
         if(props.movementYear&&years.some(year=>year.id===props.movementYear&&year.status==='active'))s.year=props.movementYear;
-        await search();
+        await search();s.ready=true;
       });
     }
     function changeYear():void{s.group='';s.grade='';s.plan=null;s.selected.forEach(row=>row.group='');}
@@ -87,7 +147,8 @@ namespace PigeEnrollmentWorkflow {
     }
     function assignGroup():void{s.selected.forEach(row=>row.group=s.group);s.plan=null;}
     function remove(id:string):void{
-      s.selected=s.selected.filter(r=>r.id!==id);s.plan=null;s.step=1;
+      s.selected=s.selected.filter(r=>r.id!==id);s.plan=null;
+      if(!s.selected.length)move(1);
       if(s.mode==='single')clearGuardians();
     }
     function add(student:PigeAPI.Student):void{
@@ -131,13 +192,14 @@ namespace PigeEnrollmentWorkflow {
       });
     }
     async function preview():Promise<void>{
+      if(s.step!==2||s.batch||s.historyOpen)return;
       await run(async()=>{
         s.plan=null;
         if(!can('enrollments.write')||pending()){s.error=pending();return;}
         const before=selectionKey();
         const plan=await PigeAPI.post<Plan>(base()+'/enrollment-batches/preview',payload());
         if(!live||before!==selectionKey())return;
-        checked=before;s.plan=plan;s.step=2;
+        checked=before;s.plan=plan;move(3);
       });
     }
     async function process():Promise<void>{
@@ -152,19 +214,19 @@ namespace PigeEnrollmentWorkflow {
         if(live&&completed(s.batch)>previous)emit('changed');
       }
       if(!live)return;
-      await history();await hydrate();
+      await hydrate();
     }
     async function confirm():Promise<void>{
       await run(async()=>{
         const plan=s.plan,key=s.key,school=props.schoolId,selection=payload();
-        if(!plan||plan.blocked||!plan.eligible||s.batch||!can('enrollments.write'))return;
-        if(checked!==selectionKey()||pending()){s.plan=null;s.step=1;s.error='A seleção mudou. Simule novamente.';return;}
-        const approved=await PigeDialogs.confirm('Confira a seleção de '+plan.eligible+' matrícula(s). Ao confirmar, os vínculos serão criados em preparação.',
+        if(s.step!==3||!plan||plan.blocked||!plan.eligible||s.batch||!can('enrollments.write'))return;
+        if(checked!==selectionKey()||pending()){s.plan=null;move(2);s.error='A seleção mudou. Simule novamente.';return;}
+        const approved=await PigeDialogs.confirm('Confira a seleção de '+plan.eligible+(plan.eligible===1?' matrícula.':' matrículas.')+' Ao confirmar, os vínculos serão criados em preparação.',
           {title:'Criar matrículas em preparação?',confirmLabel:'Criar matrículas'});
         if(!approved||!live||props.schoolId!==school||s.plan!==plan||s.key!==key||checked!==selectionKey()||!can('enrollments.write'))return;
         s.batch=await PigeAPI.post<Batch>(base()+'/enrollment-batches',{...selection,preview_hash:plan.preview_hash,client_key:key});
-        s.step=3;
-        if(s.batch.status==='completed'){emit('changed');await history();await hydrate();}
+        move(4);
+        if(s.batch.status==='completed'){emit('changed');await hydrate();}
         else await process();
       });
     }
@@ -176,14 +238,16 @@ namespace PigeEnrollmentWorkflow {
           {title:'Cancelar os itens pendentes do lote?',confirmLabel:'Cancelar itens pendentes',destructive:true});
         if(!approved||!current()||!can('enrollments.write'))return;
         s.batch=await PigeAPI.post<Batch>(base()+'/enrollment-batches/'+batch.id+'/cancel',{});
-        await history();
       });
     }
     async function exportBatch():Promise<void>{if(s.batch)await run(()=>PigeAPI.download(base()+'/enrollment-batches/'+s.batch!.id+'/result.csv','resultado-matriculas.csv'));}
     async function resume(batch:Batch):Promise<void>{
+      if(s.busy||!can('enrollments.write'))return;
+      if(dirty()&&!await PigeDialogs.confirmDiscard('Descartar a seleção atual para retomar esta matrícula?'))return;
       await run(async()=>{
         const saved=await PigeAPI.request<Batch>(base()+'/enrollment-batches/'+batch.id);
-        resetContext();s.batch=saved;s.mode=saved.payload.items.length===1?'single':'batch';s.step=3;
+        if(!live||!can('enrollments.write'))return;
+        resetContext();s.batch=saved;s.mode=saved.payload.items.length===1?'single':'batch';move(4);
         await hydrate();
       });
     }
@@ -267,8 +331,7 @@ namespace PigeEnrollmentWorkflow {
         emit('changed');await hydrate();s.notice='Matrícula efetivada após validação dos requisitos.';
       });
     }
-    Vue.onMounted(()=>{void run(history);});
-    return {s,props,can,run,hydrate,batchLimit,groupLabel,pending,capacityWarnings,completed,pendingDocuments,canActivate,canReceive,canCharge,financePending,
+    return {s,props,can,open,close,dirty,setLauncher,setBody,setContracts,contractBusy,advance,back,showHistory,resultTab,run,hydrate,batchLimit,groupLabel,pending,capacityWarnings,completed,pendingCharges,pendingDocuments,canActivate,canReceive,canCharge,financePending,
       date:PigeOnline.date,dateTime:PigeOnline.dateTime,money:PigeOnline.money,label:PigeOnline.label,
       viewEnrollment:(id:string)=>emit('view-enrollment',id),selected,selectPage,remove,yearGroups,
       newStudent:()=>emit('new-student'),newPerson:()=>emit('new-person'),searchPersons,linkPerson,groups,enrollment,start,changeYear,changeGrade,assignGroup,search,select,preview,confirm,process,resume,cancelBatch,exportBatch,finance,beginReceipt,receive,total,activate};

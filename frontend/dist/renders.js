@@ -2992,13 +2992,16 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
   }
 },operationPortal:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, createTextVNode: _createTextVNode } = _Vue
+    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, createTextVNode: _createTextVNode, normalizeClass: _normalizeClass } = _Vue
 
-    return (_openBlock(), _createElementBlock("section", { class: "panel family-detail-panel" }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h3", null, _toDisplayString(mode==='supplies'?'Lista e entrega de material':'Faturas e recebimentos'), 1), _createElementVNode("button", {
-      type: "button",
-      class: "link-button",
-      onClick: loadOperations
-    }, "Atualizar", 8, ["onClick"])]), (data.error)
+    return (_openBlock(), _createElementBlock("section", { class: "panel family-detail-panel" }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h3", null, _toDisplayString(mode==='supplies'?'Lista e entrega de material':'Faturas e recebimentos'), 1), (mode!=='supplies')
+      ? (_openBlock(), _createElementBlock("button", {
+          key: 0,
+          type: "button",
+          class: "link-button",
+          onClick: loadOperations
+        }, "Atualizar", 8, ["onClick"]))
+      : _createCommentVNode("", true)]), (data.error)
       ? (_openBlock(), _createElementBlock("p", {
           key: 0,
           class: "alert error",
@@ -3013,17 +3016,43 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
           ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Nenhum registro disponível para este aluno."))
           : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(data.rows, (r) => {
       return (_openBlock(), _createElementBlock("article", {
-        class: "panel",
+        class: _normalizeClass(["panel", {'family-supply':mode==='supplies'}]),
         key: r.id
       }, [(mode==='supplies')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("h4", null, _toDisplayString(r.name) + " · " + _toDisplayString(r.period), 1), _createElementVNode("p", null, _toDisplayString(r.audience.kind) + ": " + _toDisplayString(r.audience.name) + " · " + _toDisplayString(r.audience.year), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.items, (i) => {
-            return (_openBlock(), _createElementBlock("div", null, [_createElementVNode("strong", null, _toDisplayString(i.description), 1), _createTextVNode(" · " + _toDisplayString(i.optional?'Opcional':'Previsto') + " " + _toDisplayString(i.expected/1000) + " " + _toDisplayString(i.unit) + " · Recebido " + _toDisplayString(i.received/1000) + " · Dispensado " + _toDisplayString(i.waived/1000) + " · Pendente " + _toDisplayString(i.pending/1000) + " · Em custódia " + _toDisplayString(i.custody/1000) + " · Utilizado " + _toDisplayString(i.consumed/1000), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(i.history, (h) => {
-              return (_openBlock(), _createElementBlock("p", null, [_createTextVNode(_toDisplayString(h.day) + " · " + _toDisplayString(h.kind) + " · " + _toDisplayString(h.quantity) + " ", 1), _createElementVNode("button", {
-                class: "link-button",
-                onClick: $event => (receipt('delivery',h.id))
-              }, "Comprovante", 8, ["onClick"])]))
-            }), 256))]))
-          }), 256))], 64))
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+            _createElementVNode("h4", null, _toDisplayString(r.name) + " · " + _toDisplayString(r.period), 1),
+            _createElementVNode("p", null, _toDisplayString(r.audience.kind) + " · " + _toDisplayString(r.audience.name) + " · " + _toDisplayString(r.audience.year), 1),
+            _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+              type: "button",
+              class: "btn btn-primary",
+              disabled: data.busy||downloading,
+              onClick: $event => (supplyPdf(r))
+            }, "Baixar lista em PDF", 8, ["disabled", "onClick"]), _createElementVNode("button", {
+              type: "button",
+              class: "btn btn-secondary",
+              disabled: data.busy||downloading,
+              onClick: $event => (supplyPdf(r,true))
+            }, _toDisplayString(r.items.some(i=>i.pending && !i.optional)?'Baixar pendências':'Baixar comprovante'), 9, ["disabled", "onClick"])]),
+            _createElementVNode("p", { class: "small muted" }, "Apresente o QR Code ou o código de barras desta lista na secretaria ao entregar os materiais."),
+            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.items, (i) => {
+              return (_openBlock(), _createElementBlock("div", {
+                class: "family-supply-item",
+                key: i.product_id
+              }, [
+                _createElementVNode("strong", null, _toDisplayString(i.description), 1),
+                _createTextVNode(" · " + _toDisplayString(i.optional?'Opcional':'Previsto') + " " + _toDisplayString(i.expected/1000) + " " + _toDisplayString(i.unit) + " ", 1),
+                _createElementVNode("p", null, "Recebido " + _toDisplayString(i.received/1000) + " · Dispensado " + _toDisplayString(i.waived/1000) + " · Pendente " + _toDisplayString(i.pending/1000), 1),
+                _createElementVNode("p", { class: "muted small" }, "Em custódia " + _toDisplayString(i.custody/1000) + " · Utilizado " + _toDisplayString(i.consumed/1000), 1),
+                (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(i.history, (h) => {
+                  return (_openBlock(), _createElementBlock("p", { key: h.id }, [_createTextVNode(_toDisplayString(receiptDate(h.day)) + " · " + _toDisplayString(h.kind) + " · " + _toDisplayString(h.quantity) + " ", 1), _createElementVNode("button", {
+                    type: "button",
+                    class: "link-button",
+                    onClick: $event => (receipt('delivery',h.id))
+                  }, "Comprovante", 8, ["onClick"])]))
+                }), 128))
+              ]))
+            }), 128))
+          ], 64))
         : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
             _createElementVNode("h4", null, _toDisplayString(r.invoice||r.label), 1),
             _createElementVNode("p", null, "Vencimento " + _toDisplayString(r.due) + " · Valor " + _toDisplayString(money(r.amount)) + " · Recebido " + _toDisplayString(money(r.paid)) + " · Saldo " + _toDisplayString(money(r.balance)), 1),
@@ -3036,12 +3065,12 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                 onClick: $event => (receipt('cash',e.id))
               }, "Comprovante", 8, ["onClick"])]))
             }), 256))
-          ], 64))]))
+          ], 64))], 2))
     }), 128))]))
   }
 },operations:function render(_ctx, _cache) {
   with (_ctx) {
-    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, vModelText: _vModelText, withDirectives: _withDirectives, toDisplayString: _toDisplayString, createCommentVNode: _createCommentVNode, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, withModifiers: _withModifiers, withKeys: _withKeys, vModelSelect: _vModelSelect, normalizeClass: _normalizeClass, resolveComponent: _resolveComponent, withCtx: _withCtx, createVNode: _createVNode, createBlock: _createBlock, vModelCheckbox: _vModelCheckbox, Teleport: _Teleport } = _Vue
+    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, vModelText: _vModelText, withDirectives: _withDirectives, toDisplayString: _toDisplayString, createCommentVNode: _createCommentVNode, createTextVNode: _createTextVNode, renderList: _renderList, Fragment: _Fragment, withModifiers: _withModifiers, withKeys: _withKeys, normalizeClass: _normalizeClass, vModelSelect: _vModelSelect, resolveComponent: _resolveComponent, withCtx: _withCtx, createVNode: _createVNode, createBlock: _createBlock, vModelCheckbox: _vModelCheckbox, Teleport: _Teleport } = _Vue
 
     const _component_operation_pager = _resolveComponent("operation-pager")
     const _component_operation_field = _resolveComponent("operation-field")
@@ -3131,25 +3160,43 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                   }, _toDisplayString(form.name), 9, ["disabled", "onClick"]))
                 }), 128))])], 40, ["onKeydown", "onFocusout"]))
               : _createCommentVNode("", true),
-            (available.length && (page!=='finSettings' || s.data.policy))
+            (page==='supplyLists' && can('materials.receive'))
               ? (_openBlock(), _createElementBlock("button", {
                   key: 3,
                   type: "button",
-                  class: "btn btn-primary",
+                  class: "btn btn-secondary",
+                  disabled: s.busy,
+                  onClick: openScanner
+                }, "Receber por código", 8, ["disabled", "onClick"]))
+              : _createCommentVNode("", true),
+            (available.length && (page!=='finSettings' || s.data.policy))
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 4,
+                  type: "button",
+                  class: _normalizeClass(["btn", page==='supplyDesk'?'btn-secondary':'btn-primary']),
                   disabled: s.busy,
                   onClick: $event => (guarded(()=>startForm(available[0])))
-                }, _toDisplayString(available[0].name), 9, ["disabled", "onClick"]))
+                }, _toDisplayString(available[0].name), 11, ["disabled", "onClick"]))
+              : _createCommentVNode("", true),
+            (page==='supplyDesk' && can('materials.receive'))
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 5,
+                  type: "button",
+                  class: "btn btn-primary",
+                  disabled: s.busy,
+                  onClick: openScanner
+                }, "Ler QR Code ou barras", 8, ["disabled", "onClick"]))
               : _createCommentVNode("", true)
           ]))
         : _createCommentVNode("", true),
-      (s.resumeWarning && (s.form || s.detail))
+      (s.resumeWarning && (s.form || s.detail || sheet.mode))
         ? (_openBlock(), _createElementBlock("p", {
             key: 1,
             class: "alert info",
             role: "status"
           }, "Use “Retomar formulário” para concluir ou fechar a edição antes de abrir outra."))
         : _createCommentVNode("", true),
-      (s.error && !s.form && !s.detail)
+      (s.error && !s.form && !s.detail && !sheet.mode)
         ? (_openBlock(), _createElementBlock("p", {
             key: 2,
             class: "alert error",
@@ -3423,7 +3470,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
             ? (_openBlock(), _createElementBlock("div", {
                 key: 0,
                 class: "empty-state"
-              }, [_createElementVNode("h3", null, "Selecione um aluno"), _createElementVNode("p", null, "Consulte as listas publicadas e a conferência individual dos materiais.")]))
+              }, [_createElementVNode("h3", null, "Selecione um aluno"), _createElementVNode("p", null, "Leia o código da lista impressa ou busque o aluno para emitir a lista e conferir os materiais.")]))
             : (!s.busy && !s.error && !checklistResults.length)
               ? (_openBlock(), _createElementBlock("div", {
                   key: 1,
@@ -3433,7 +3480,58 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
             return (_openBlock(), _createElementBlock("section", {
               key: l.id,
               "aria-label": l.name
-            }, [_createElementVNode("div", { class: "operation-heading" }, [_createElementVNode("div", null, [_createElementVNode("h3", null, _toDisplayString(l.name), 1), _createElementVNode("p", { class: "muted" }, _toDisplayString(l.audience.kind) + ": " + _toDisplayString(l.audience.name) + " · " + _toDisplayString(l.audience.year) + " · " + _toDisplayString(l.period), 1)])]), _createVNode(_component_operation_pager, {
+            }, [_createElementVNode("div", { class: "operation-heading supply-heading" }, [_createElementVNode("div", null, [
+              _createElementVNode("h3", null, _toDisplayString(l.name), 1),
+              _createElementVNode("p", { class: "muted" }, _toDisplayString(l.audience.kind) + " · " + _toDisplayString(l.audience.name) + " · " + _toDisplayString(l.audience.year) + " · " + _toDisplayString(l.period), 1),
+              (l.recipient_name)
+                ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Responsável pela lista · " + _toDisplayString(l.recipient_name), 1))
+                : _createCommentVNode("", true),
+              (l.delivered_by)
+                ? (_openBlock(), _createElementBlock("p", {
+                    key: 1,
+                    class: "muted"
+                  }, "Última entrega · " + _toDisplayString(l.delivered_by) + " · " + _toDisplayString(financeDay(l.delivered_on)), 1))
+                : _createCommentVNode("", true)
+            ]), (can('materials.receive'))
+              ? (_openBlock(), _createElementBlock("div", {
+                  key: 0,
+                  class: "actions"
+                }, [
+                  (l.code && l.recipient_name)
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 0,
+                        type: "button",
+                        class: "link-button",
+                        disabled: s.busy,
+                        onClick: $event => (printList(l))
+                      }, "Baixar lista em PDF", 8, ["disabled", "onClick"]))
+                    : _createCommentVNode("", true),
+                  (l.code && l.hasHistory)
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 1,
+                        type: "button",
+                        class: "link-button",
+                        disabled: s.busy,
+                        onClick: $event => (printList(l,true))
+                      }, _toDisplayString(l.pendingRequired?'Baixar pendências':'Baixar comprovante'), 9, ["disabled", "onClick"]))
+                    : _createCommentVNode("", true),
+                  _createElementVNode("button", {
+                    type: "button",
+                    class: "btn btn-secondary",
+                    disabled: s.busy,
+                    onClick: $event => (guarded(()=>issueFor(l.id,s.student,true)))
+                  }, _toDisplayString(l.recipient_name?'Registrar outra retirada':'Emitir lista'), 9, ["disabled", "onClick"]),
+                  (l.code && l.openItems)
+                    ? (_openBlock(), _createElementBlock("button", {
+                        key: 2,
+                        type: "button",
+                        class: "btn btn-secondary",
+                        disabled: s.busy,
+                        onClick: $event => (guarded(()=>checkFor(l)))
+                      }, "Conferir materiais", 8, ["disabled", "onClick"]))
+                    : _createCommentVNode("", true)
+                ]))
+              : _createCommentVNode("", true)]), _createVNode(_component_operation_pager, {
               rows: l.items,
               title: 'Materiais de '+l.name,
               busy: s.busy
@@ -3767,9 +3865,18 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                             onClick: $event => (openDetail(r))
                           }, "Ver itens", 8, ["onClick"]))
                         : _createCommentVNode("", true),
-                      (g.section==='supplyLists' && r.state==='draft' && can('materials.lists'))
+                      (g.section==='supplyLists' && r.state==='published' && can('materials.receive'))
                         ? (_openBlock(), _createElementBlock("button", {
                             key: 1,
+                            type: "button",
+                            class: "link-button",
+                            disabled: s.busy,
+                            onClick: $event => (guarded(()=>chooseList(r)))
+                          }, "Emitir por aluno", 8, ["disabled", "onClick"]))
+                        : _createCommentVNode("", true),
+                      (g.section==='supplyLists' && r.state==='draft' && can('materials.lists'))
+                        ? (_openBlock(), _createElementBlock("button", {
+                            key: 2,
                             type: "button",
                             class: "link-button",
                             onClick: $event => (guarded(()=>publishList(r)))
@@ -3777,7 +3884,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (g.section==='products'&&can('materials.catalog'))
                         ? (_openBlock(), _createElementBlock("button", {
-                            key: 2,
+                            key: 3,
                             type: "button",
                             class: "link-button",
                             onClick: $event => (guarded(()=>startForm(editProduct,r)))
@@ -3785,7 +3892,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       ((g.section==='products'&&r.specs?.photo_id)||(g.section==='stockLedger'&&r.data?.file_id))
                         ? (_openBlock(), _createElementBlock("button", {
-                            key: 3,
+                            key: 4,
                             type: "button",
                             class: "link-button",
                             onClick: $event => (download('/attachments/'+(g.section==='products'?'product':'stock')+'/'+r.id,'anexo'))
@@ -3793,7 +3900,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (g.section==='stockLedger')
                         ? (_openBlock(), _createElementBlock("button", {
-                            key: 4,
+                            key: 5,
                             type: "button",
                             class: "link-button",
                             onClick: $event => (download('/receipt/stock/'+r.id+'.pdf','comprovante.pdf'))
@@ -3801,7 +3908,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (g.section==='stockRequests'&&can('stock.issue')&&['reserved','partial'].includes(r.state))
                         ? (_openBlock(), _createElementBlock("button", {
-                            key: 5,
+                            key: 6,
                             type: "button",
                             class: "link-button",
                             onClick: $event => (materialForm('stock-movements',r,'atendimento'))
@@ -3809,7 +3916,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (g.section==='stockCount'&&r.state==='review'&&can('stock.adjust'))
                         ? (_openBlock(), _createElementBlock("button", {
-                            key: 6,
+                            key: 7,
                             type: "button",
                             class: "link-button",
                             onClick: $event => (materialForm('inventory-adjustments',r))
@@ -3817,7 +3924,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                         : _createCommentVNode("", true),
                       (g.section==='demands'&&can('stock.issue'))
                         ? (_openBlock(), _createElementBlock("button", {
-                            key: 7,
+                            key: 8,
                             type: "button",
                             class: "link-button",
                             onClick: $event => (guarded(()=>reserveDemand(r)))
@@ -3996,252 +4103,564 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
             _: 1
           }, 8, ["rows", "busy"])]))
         : _createCommentVNode("", true),
-      (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.form || s.detail)
+      (_openBlock(), _createBlock(_Teleport, { to: dialogTarget }, [(s.form || s.detail || sheet.mode)
         ? (_openBlock(), _createElementBlock("div", {
             key: 0,
             class: "modal-backdrop"
           }, [_createElementVNode("section", {
-            class: _normalizeClass(["modal operation-dialog", {'modal-wide':sections.length>1||s.preview}]),
+            class: _normalizeClass(["modal operation-dialog", {'modal-wide':sections.length>1||s.preview||sheet.mode==='check'}]),
             role: "dialog",
             "aria-modal": "true",
             "aria-label": dialogTitle(),
             "data-inline-discard": "",
             "aria-busy": s.busy
-          }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(pages[page]), 1), _createElementVNode("h2", { "data-dialog-title": "" }, _toDisplayString(dialogTitle()), 1)]), _createElementVNode("button", {
+          }, [_createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(pages[page]), 1), _createElementVNode("h2", { "data-dialog-title": "" }, _toDisplayString(dialogTitle()), 1), (sheet.mode==='check')
+            ? (_openBlock(), _createElementBlock("small", {
+                key: 0,
+                class: "supply-student"
+              }, _toDisplayString(sheet.list.student_name) + " · " + _toDisplayString(sheet.list.student_number), 1))
+            : _createCommentVNode("", true)]), _createElementVNode("button", {
             type: "button",
             class: "icon-button",
             "data-dialog-close": "",
             "aria-label": "Fechar",
             disabled: s.busy,
             onClick: closeDialog
-          }, "×", 8, ["disabled", "onClick"])]), (s.form)
+          }, "×", 8, ["disabled", "onClick"])]), (sheet.mode)
             ? (_openBlock(), _createElementBlock("form", {
                 key: 0,
-                class: "modal-form",
-                novalidate: "",
-                onSubmit: _withModifiers(submitForm, ["prevent"]),
-                onInput: $event => (s.preview=null)
-              }, [_createElementVNode("div", { class: _normalizeClass(["modal-workspace", {sectioned:sections.length>1}]) }, [(sections.length>1)
-                ? (_openBlock(), _createElementBlock("nav", {
-                    key: 0,
-                    class: "form-section-nav",
-                    "aria-label": "Seções do cadastro"
-                  }, [_createElementVNode("div", { class: "form-profile" }, [_createElementVNode("span", {
-                    class: "avatar",
-                    "aria-hidden": "true"
-                  }, _toDisplayString((s.values.description||s.values.name||dialogTitle()).trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()), 1), _createElementVNode("strong", null, _toDisplayString(s.values.description||s.values.name||dialogTitle()), 1), _createElementVNode("small", null, _toDisplayString(pages[page]), 1)]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sections, (group, i) => {
-                    return (_openBlock(), _createElementBlock("button", {
-                      key: group.title,
-                      type: "button",
-                      class: _normalizeClass({active:s.section===i}),
-                      "aria-current": s.section===i?'step':undefined,
-                      onClick: $event => (showSection(i,$event))
-                    }, [_createElementVNode("span", { "aria-hidden": "true" }, _toDisplayString(String(i+1).padStart(2,'0')), 1), _createTextVNode(_toDisplayString(group.title), 1), _createElementVNode("i", { "aria-hidden": "true" }, "›")], 10, ["aria-current", "onClick"]))
-                  }), 128)), _createElementVNode("p", { class: "small muted" }, "Você pode trocar de seção sem perder o que já preencheu. Salve para confirmar.")]))
-                : _createCommentVNode("", true), _createElementVNode("div", { class: "modal-body" }, [
-                (s.error)
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 0,
-                      class: "alert error",
-                      role: "alert"
-                    }, _toDisplayString(s.error), 1))
-                  : _createCommentVNode("", true),
-                (s.form.path==='instruments')
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 1,
-                      class: "muted"
-                    }, "A ponte v1 do ARGWS-CRM-Finance não emite Pix ou boleto. O canal Asaas depende da configuração da entidade."))
-                  : _createCommentVNode("", true),
-                (s.form.path==='deliveries')
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 2,
-                      class: "muted"
-                    }, "A entrega registra o recebimento. O uso pelo aluno reduz a custódia individual. A dispensa reduz a quantidade exigida."))
-                  : _createCommentVNode("", true),
-                (s.form.path==='product-import')
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 3,
-                      class: "wide"
-                    }, "CSV com cabeçalho descricao, codigo e codigo_barras, separado por ponto e vírgula. Apenas descricao é obrigatória."))
-                  : _createCommentVNode("", true),
-                (s.context)
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 4,
-                      class: "operation-context",
-                      role: "group",
-                      "aria-label": "Registro selecionado"
-                    }, [_createElementVNode("strong", null, _toDisplayString(readable(s.context.row)), 1), (page==='finRules')
-                      ? (_openBlock(), _createElementBlock("p", { key: 0 }, _toDisplayString(resultLabel(s.context.row)) + " · Próximo ciclo em " + _toDisplayString(financeDay(s.context.row.data.next)) + ". A alteração vale assim que você confirmar.", 1))
-                      : (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(s.context.field==='line_id' ? financeDay(s.context.row.day)+' · '+accountName(s.context.row.account_id) : s.context.field==='title_id' ? 'Vencimento: '+financeDay(s.context.row.due) : resultLabel(s.context.row)) + " · " + _toDisplayString(s.context.field==='title_id'?'Saldo: ':'') + _toDisplayString(financeAmount(s.context.row.balance??s.context.row.amount??s.context.row.data?.total)), 1))]))
-                  : _createCommentVNode("", true),
-                (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sections, (group, i) => {
-                  return (_openBlock(), _createElementBlock("fieldset", {
-                    key: group.title,
-                    "data-operation-section": i,
-                    hidden: s.section!==i,
-                    class: "dialog-fields form-grid",
+                class: "modal-form supply-dialog",
+                onSubmit: _withModifiers($event => (guarded(submitSheet)), ["prevent"])
+              }, [_createElementVNode("div", { class: "modal-workspace" }, [(_openBlock(), _createElementBlock("div", {
+                class: "modal-body",
+                key: sheet.mode
+              }, [(sheet.mode==='scan')
+                ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", { class: "muted" }, "Leia o QR Code ou o código de barras com o leitor conectado. Também é possível colar ou digitar o código impresso e pressionar Enter."), _createElementVNode("label", { class: "field" }, [_createTextVNode("Código da lista "), _withDirectives(_createElementVNode("input", {
+                    id: scanInput,
+                    "onUpdate:modelValue": $event => ((sheet.code) = $event),
+                    type: "text",
+                    autocapitalize: "characters",
+                    autocomplete: "off",
+                    spellcheck: "false",
+                    placeholder: "LM…",
+                    required: "",
                     disabled: s.busy
-                  }, [(sections.length>1)
-                    ? (_openBlock(), _createElementBlock("legend", { key: 0 }, _toDisplayString(group.title), 1))
-                    : _createCommentVNode("", true), (s.form.path==='finance-policy')
+                  }, null, 8, ["id", "onUpdate:modelValue", "disabled"]), [[_vModelText, sheet.code]])]), (camera.state.formats.length)
                     ? (_openBlock(), _createElementBlock("div", {
-                        key: 1,
-                        class: "wide finance-policy-fields"
-                      }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(group.fields, (field) => {
-                        return (_openBlock(), _createElementBlock("label", {
-                          key: field.name,
-                          class: "field"
-                        }, [_createElementVNode("span", null, _toDisplayString(field.label), 1), (field.type==='check')
-                          ? _withDirectives((_openBlock(), _createElementBlock("input", {
-                              key: 0,
-                              type: "checkbox",
-                              "aria-label": field.label,
-                              "onUpdate:modelValue": $event => ((s.values[field.name]) = $event)
-                            }, null, 8, ["aria-label", "onUpdate:modelValue"])), [[_vModelCheckbox, s.values[field.name]]])
-                          : _withDirectives((_openBlock(), _createElementBlock("input", {
-                              key: 1,
-                              type: "number",
-                              required: "",
-                              min: "0",
-                              max: "90",
-                              step: "1",
-                              "aria-label": field.label,
-                              "onUpdate:modelValue": $event => ((s.values[field.name]) = $event)
-                            }, null, 8, ["aria-label", "onUpdate:modelValue"])), [[_vModelText, s.values[field.name]]]), _createElementVNode("small", { class: "muted" }, _toDisplayString(field.help), 1)]))
-                      }), 128))]))
-                    : (_openBlock(true), _createElementBlock(_Fragment, { key: 2 }, _renderList(group.fields, (field) => {
-                        return (_openBlock(), _createBlock(_component_operation_field, {
-                          key: field.name,
-                          form: s.values,
-                          field: field,
-                          lookup: lookup,
-                          options: s.options
-                        }, null, 8, ["form", "field", "lookup", "options"]))
-                      }), 128)), (s.form.path==='lists' && group.fields.some(f=>f.name==='items') && can('materials.catalog'))
-                    ? (_openBlock(), _createElementBlock("div", {
-                        key: 3,
-                        class: "wide operation-quick"
-                      }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Novo produto nesta lista"), _withDirectives(_createElementVNode("input", {
-                        "onUpdate:modelValue": $event => ((s.quick) = $event),
-                        maxlength: "240"
-                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.quick]])]), _createElementVNode("button", {
+                        key: 0,
+                        class: "supply-camera"
+                      }, [_createElementVNode("button", {
                         type: "button",
                         class: "btn btn-secondary",
-                        disabled: !s.quick.trim()||s.busy,
-                        onClick: $event => (guarded(quickProduct))
-                      }, "Cadastrar e incluir na lista", 8, ["disabled", "onClick"])]))
-                    : _createCommentVNode("", true)], 8, ["data-operation-section", "hidden", "disabled"]))
-                }), 128)),
-                (s.preview && s.form.path==='statements/preview')
-                  ? (_openBlock(), _createElementBlock("div", {
+                        disabled: s.busy,
+                        onClick: $event => (camera.state.active ? camera.stop() : camera.start())
+                      }, _toDisplayString(camera.state.active?'Parar câmera':'Usar câmera'), 9, ["disabled", "onClick"]), (camera.state.message)
+                        ? (_openBlock(), _createElementBlock("span", {
+                            key: 0,
+                            role: "status",
+                            class: "small"
+                          }, _toDisplayString(camera.state.message), 1))
+                        : _createCommentVNode("", true), (camera.state.active)
+                        ? (_openBlock(), _createElementBlock("video", {
+                            key: 1,
+                            id: camera.videoId,
+                            playsinline: "",
+                            muted: "",
+                            "aria-label": "Leitura da lista"
+                          }, null, 8, ["id"]))
+                        : _createCommentVNode("", true)]))
+                    : _createCommentVNode("", true)], 64))
+                : (sheet.mode==='pick')
+                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+                      _createElementVNode("div", { class: "operation-context" }, [_createElementVNode("strong", null, _toDisplayString(sheet.model.name), 1), _createElementVNode("p", null, _toDisplayString(sheet.model.audience.name) + " · " + _toDisplayString(sheet.model.audience.year) + " · " + _toDisplayString(sheet.model.data.period), 1)]),
+                      _createElementVNode("div", { class: "supply-search" }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Pesquisar aluno "), _withDirectives(_createElementVNode("input", {
+                        type: "search",
+                        "onUpdate:modelValue": $event => ((sheet.query) = $event),
+                        placeholder: "Nome ou código do aluno",
+                        maxlength: "180",
+                        disabled: s.busy
+                      }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelText, sheet.query]])]), _createElementVNode("button", {
+                        class: "btn btn-secondary",
+                        disabled: s.busy
+                      }, "Buscar", 8, ["disabled"])]),
+                      (!sheet.students.length && !s.busy && !s.error)
+                        ? (_openBlock(), _createElementBlock("p", {
+                            key: 0,
+                            role: "status"
+                          }, "Nenhum aluno encontrado para esta lista."))
+                        : _createCommentVNode("", true),
+                      (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sheet.students, (student) => {
+                        return (_openBlock(), _createElementBlock("div", {
+                          key: student.student_id,
+                          class: "supply-row"
+                        }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(student.student_name), 1), _createElementVNode("small", null, _toDisplayString(student.student_number) + " " + _toDisplayString(student.recipient_name?' · '+student.recipient_name:''), 1)]), _createElementVNode("button", {
+                          type: "button",
+                          class: "link-button",
+                          disabled: s.busy,
+                          onClick: $event => (guarded(()=>issueFor(sheet.model.id,student.student_id)))
+                        }, _toDisplayString(student.recipient_name?'Reimprimir':'Selecionar'), 9, ["disabled", "onClick"])]))
+                      }), 128)),
+                      (sheet.total>10)
+                        ? (_openBlock(), _createElementBlock("nav", {
+                            key: 1,
+                            class: "pagination",
+                            "aria-label": "Alunos da lista"
+                          }, [_createElementVNode("button", {
+                            class: "link-button",
+                            type: "button",
+                            disabled: s.busy||sheet.page===1,
+                            onClick: $event => (guarded(()=>pickPage(sheet.page-1)))
+                          }, "Anterior", 8, ["disabled", "onClick"]), _createElementVNode("span", null, "Pág. " + _toDisplayString(sheet.page) + " · " + _toDisplayString(sheet.total) + " alunos", 1), _createElementVNode("button", {
+                            class: "link-button",
+                            type: "button",
+                            disabled: s.busy||sheet.total<=sheet.page*10,
+                            onClick: $event => (guarded(()=>pickPage(sheet.page+1)))
+                          }, "Próxima", 8, ["disabled", "onClick"])]))
+                        : _createCommentVNode("", true)
+                    ], 64))
+                  : (sheet.list)
+                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
+                        _createElementVNode("div", { class: "operation-context" }, [
+                          (sheet.mode!=='check')
+                            ? (_openBlock(), _createElementBlock("strong", { key: 0 }, _toDisplayString(sheet.list.student_name) + " · " + _toDisplayString(sheet.list.student_number), 1))
+                            : _createCommentVNode("", true),
+                          _createElementVNode("p", null, _toDisplayString([sheet.list.class_name,sheet.list.audience.year,sheet.list.name,sheet.list.period].filter(Boolean).join(' · ')), 1),
+                          (sheet.list.recipient_name)
+                            ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Responsável pela lista · " + _toDisplayString(sheet.list.recipient_name), 1))
+                            : _createCommentVNode("", true),
+                          (sheet.list.code)
+                            ? (_openBlock(), _createElementBlock("p", { key: 2 }, [_createTextVNode("Código da lista · "), _createElementVNode("strong", { "data-supply-code": "" }, _toDisplayString(sheet.list.code), 1)]))
+                            : _createCommentVNode("", true)
+                        ]),
+                        (sheet.mode==='issue' || sheet.mode==='check' && canMark(sheet.list))
+                          ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [(sheet.mode==='issue')
+                              ? (_openBlock(), _createElementBlock("p", {
+                                  key: 0,
+                                  class: "muted"
+                                }, _toDisplayString(sheet.list.recipient_name?'Identifique quem retira a lista agora. O código, os materiais recebidos e o histórico das retiradas serão mantidos.':'Identifique quem recebe a lista deste aluno. A mesma via poderá ser reimpressa no portal.'), 1))
+                              : _createCommentVNode("", true), _createElementVNode("div", { class: "operation-grid" }, [_createElementVNode("label", { class: "field" }, [_createTextVNode(_toDisplayString(sheet.mode==='issue'?'Responsável pela lista':'Quem entregou') + " ", 1), _withDirectives(_createElementVNode("select", {
+                              "onUpdate:modelValue": $event => ((sheet.guardian) = $event),
+                              required: "",
+                              disabled: s.busy,
+                              "aria-label": sheet.mode==='issue'?'Responsável pela lista':'Quem entregou'
+                            }, [_createElementVNode("option", { value: "" }, "Selecione uma pessoa"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sheet.list.guardians, (g) => {
+                              return (_openBlock(), _createElementBlock("option", {
+                                key: g.id,
+                                value: g.id
+                              }, _toDisplayString(g.name) + _toDisplayString(g.relationship?' · '+g.relationship:''), 9, ["value"]))
+                            }), 128)), _createElementVNode("option", { value: "other" }, "Outro responsável")], 8, ["onUpdate:modelValue", "disabled", "aria-label"]), [[_vModelSelect, sheet.guardian]])]), (sheet.guardian==='other')
+                              ? (_openBlock(), _createElementBlock("label", {
+                                  key: 0,
+                                  class: "field"
+                                }, [_createTextVNode(_toDisplayString(sheet.mode==='issue'?'Nome do responsável':'Nome de quem entregou') + " ", 1), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((sheet.name) = $event),
+                                  type: "text",
+                                  required: "",
+                                  minlength: "2",
+                                  maxlength: "180",
+                                  disabled: s.busy
+                                }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelText, sheet.name]])]))
+                              : _createCommentVNode("", true), (sheet.mode==='check')
+                              ? (_openBlock(), _createElementBlock("label", {
+                                  key: 1,
+                                  class: "field"
+                                }, [_createTextVNode("Data do recebimento "), _withDirectives(_createElementVNode("input", {
+                                  type: "date",
+                                  "onUpdate:modelValue": $event => ((sheet.day) = $event),
+                                  disabled: s.busy,
+                                  required: ""
+                                }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelText, sheet.day]])]))
+                              : _createCommentVNode("", true)])], 64))
+                          : _createCommentVNode("", true),
+                        (sheet.mode==='check')
+                          ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("div", { class: "supply-heading supply-title" }, [_createElementVNode("h3", null, "Materiais da lista"), (outstanding.length)
+                              ? (_openBlock(), _createElementBlock("div", {
+                                  key: 0,
+                                  class: "actions"
+                                }, [_createElementVNode("button", {
+                                  class: "btn btn-secondary",
+                                  type: "button",
+                                  disabled: s.busy||marked.length===outstanding.length,
+                                  onClick: markAll
+                                }, "Marcar todos", 8, ["disabled", "onClick"]), _createElementVNode("button", {
+                                  class: "link-button",
+                                  type: "button",
+                                  disabled: s.busy||!marked.length,
+                                  onClick: $event => (sheet.quantities={})
+                                }, "Limpar seleção", 8, ["disabled", "onClick"])]))
+                              : _createCommentVNode("", true)]), (outstanding.length)
+                              ? (_openBlock(), _createElementBlock("p", {
+                                  key: 0,
+                                  class: "muted"
+                                }, "Marque o que chegou e ajuste as quantidades. “Marcar todos” inclui os opcionais com saldo e mantém as quantidades que você já informou."))
+                              : (_openBlock(), _createElementBlock("p", {
+                                  key: 1,
+                                  role: "status",
+                                  class: "muted"
+                                }, "Todos os materiais já foram recebidos ou dispensados.")), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sheet.list.items, (item) => {
+                              return (_openBlock(), _createElementBlock("div", {
+                                class: "supply-row",
+                                key: item.product_id
+                              }, [_createElementVNode("label", { class: "checkbox-field" }, [_createElementVNode("input", {
+                                type: "checkbox",
+                                checked: sheet.quantities[item.product_id]!==undefined,
+                                disabled: s.busy||!item.pending,
+                                "aria-label": 'Receber '+item.description,
+                                onChange: $event => (markItem(item,$event.target.checked))
+                              }, null, 40, ["checked", "disabled", "aria-label", "onChange"]), _createElementVNode("span", null, [
+                                _createElementVNode("strong", null, _toDisplayString(item.description), 1),
+                                _createTextVNode(" " + _toDisplayString(item.optional?'· Opcional':'') + " ", 1),
+                                _createElementVNode("small", null, "Previsto " + _toDisplayString(quantity(item.expected)) + " " + _toDisplayString(item.unit) + " · Recebido " + _toDisplayString(quantity(item.received)) + " · Dispensado " + _toDisplayString(quantity(item.waived)), 1),
+                                (item.due)
+                                  ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Prazo · " + _toDisplayString(financeDay(item.due)), 1))
+                                  : _createCommentVNode("", true)
+                              ])]), (sheet.quantities[item.product_id]!==undefined)
+                                ? (_openBlock(), _createElementBlock("label", {
+                                    key: 0,
+                                    class: "field supply-quantity"
+                                  }, [_createTextVNode("Receber (" + _toDisplayString(item.unit) + ") ", 1), _withDirectives(_createElementVNode("input", {
+                                    type: "number",
+                                    inputmode: "decimal",
+                                    step: "0.001",
+                                    min: "0.001",
+                                    max: item.pending/1000,
+                                    disabled: s.busy,
+                                    required: "",
+                                    "onUpdate:modelValue": $event => ((sheet.quantities[item.product_id]) = $event),
+                                    "aria-label": 'Quantidade de '+item.description
+                                  }, null, 8, ["max", "disabled", "onUpdate:modelValue", "aria-label"]), [[
+                                    _vModelText,
+                                    sheet.quantities[item.product_id],
+                                    void 0,
+                                    { number: true }
+                                  ]])]))
+                                : _createCommentVNode("", true), _createElementVNode("span", { class: _normalizeClass(["supply-balance", {muted:!item.pending}]) }, _toDisplayString(remaining(item)<0?'Excede o saldo':item.pending?'Saldo · '+quantity(remaining(item))+' '+item.unit:'Conferido'), 3)]))
+                            }), 128))], 64))
+                          : _createCommentVNode("", true),
+                        (sheet.mode==='received')
+                          ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
+                              _createElementVNode("p", {
+                                role: "status",
+                                class: "alert success"
+                              }, "Entrega de " + _toDisplayString(sheet.list.delivered_by) + " registrada em " + _toDisplayString(financeDay(sheet.day)) + ".", 1),
+                              _createElementVNode("h3", { class: "supply-title" }, _toDisplayString(hasPending(sheet.list)?'Ainda falta entregar':'Sem pendências obrigatórias'), 1),
+                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sheet.list.items.filter(i=>i.pending && !i.optional), (item) => {
+                                return (_openBlock(), _createElementBlock("div", {
+                                  key: item.product_id,
+                                  class: "supply-row"
+                                }, [_createElementVNode("strong", null, _toDisplayString(item.description), 1), _createElementVNode("span", null, _toDisplayString(quantity(item.pending)) + " " + _toDisplayString(item.unit), 1)]))
+                              }), 128)),
+                              _createElementVNode("p", { class: "small muted" }, _toDisplayString(hasPending(sheet.list)?'O PDF inclui o comprovante e a lista do que ainda falta entregar. Use o mesmo código na próxima vez.':'Entregue o comprovante ao responsável.'), 1)
+                            ], 64))
+                          : _createCommentVNode("", true),
+                        (sheet.mode==='issued')
+                          ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [_createElementVNode("p", {
+                              role: "status",
+                              class: "muted"
+                            }, "A lista em PDF contém o QR Code e o código de barras exclusivos deste aluno. Use qualquer um deles para conferir a entrega na secretaria."), _createElementVNode("button", {
+                              type: "button",
+                              class: "link-button",
+                              disabled: s.busy,
+                              onClick: beginIssue
+                            }, "Registrar outra retirada", 8, ["disabled", "onClick"])], 64))
+                          : _createCommentVNode("", true)
+                      ], 64))
+                    : _createCommentVNode("", true)]))]), (s.error)
+                ? (_openBlock(), _createElementBlock("p", {
+                    key: 0,
+                    class: "alert error",
+                    role: "alert"
+                  }, _toDisplayString(s.error), 1))
+                : _createCommentVNode("", true), _createElementVNode("footer", { class: "modal-footer" }, [
+                (sheet.mode==='check' && canMark(sheet.list))
+                  ? (_openBlock(), _createElementBlock("span", {
+                      key: 0,
+                      role: "status"
+                    }, "Itens marcados · " + _toDisplayString(marked.length) + " de " + _toDisplayString(outstanding.length), 1))
+                  : _createCommentVNode("", true),
+                _createElementVNode("button", {
+                  class: "btn btn-secondary",
+                  type: "button",
+                  disabled: s.busy,
+                  onClick: closeDialog
+                }, _toDisplayString(['received','issued'].includes(sheet.mode)?'Concluir':'Cancelar'), 9, ["disabled", "onClick"]),
+                (sheet.mode==='scan')
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 1,
+                      class: "btn btn-primary",
+                      disabled: s.busy
+                    }, "Localizar lista", 8, ["disabled"]))
+                  : _createCommentVNode("", true),
+                (sheet.mode==='issue')
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 2,
+                      class: "btn btn-primary",
+                      disabled: s.busy||!personName()
+                    }, "Emitir lista", 8, ["disabled"]))
+                  : _createCommentVNode("", true),
+                (sheet.mode==='check' && canMark(sheet.list))
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 3,
+                      class: "btn btn-primary",
+                      disabled: s.busy||!marked.length||!personName()||!sheet.day
+                    }, "Confirmar recebimento", 8, ["disabled"]))
+                  : _createCommentVNode("", true),
+                (sheet.mode==='issued' && sheet.model)
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 4,
+                      class: "link-button",
+                      type: "button",
+                      disabled: s.busy,
+                      onClick: $event => (guarded(anotherStudent))
+                    }, "Outro aluno", 8, ["disabled", "onClick"]))
+                  : _createCommentVNode("", true),
+                (sheet.mode==='issued')
+                  ? (_openBlock(), _createElementBlock("button", {
                       key: 5,
-                      class: "wide"
-                    }, [
-                      _createElementVNode("h4", null, "Prévia do extrato"),
-                      _createElementVNode("p", null, _toDisplayString(s.preview.items.length) + " linhas · " + _toDisplayString(s.preview.items.filter(v=>v.duplicate).length) + " duplicadas", 1),
-                      _createElementVNode("ul", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.preview.items, (r) => {
-                        return (_openBlock(), _createElementBlock("li", null, _toDisplayString(r.day) + " · " + _toDisplayString(r.memo) + " · " + _toDisplayString(money(r.amount)) + " " + _toDisplayString(r.duplicate?'· já importada':''), 1))
-                      }), 256))]),
-                      _createElementVNode("button", {
-                        class: "btn btn-primary",
+                      class: "btn btn-primary",
+                      type: "button",
+                      disabled: s.busy,
+                      onClick: $event => (printList(sheet.list))
+                    }, "Baixar lista em PDF", 8, ["disabled", "onClick"]))
+                  : _createCommentVNode("", true),
+                (sheet.mode==='received' || sheet.mode==='check' && !canMark(sheet.list))
+                  ? (_openBlock(), _createElementBlock("button", {
+                      key: 6,
+                      class: "btn btn-primary",
+                      type: "button",
+                      disabled: s.busy,
+                      onClick: $event => (printList(sheet.list,true))
+                    }, _toDisplayString(hasPending(sheet.list)?'Baixar pendências':'Baixar comprovante'), 9, ["disabled", "onClick"]))
+                  : _createCommentVNode("", true)
+              ])], 40, ["onSubmit"]))
+            : (s.form)
+              ? (_openBlock(), _createElementBlock("form", {
+                  key: 1,
+                  class: "modal-form",
+                  novalidate: "",
+                  onSubmit: _withModifiers(submitForm, ["prevent"]),
+                  onInput: $event => (s.preview=null)
+                }, [_createElementVNode("div", { class: _normalizeClass(["modal-workspace", {sectioned:sections.length>1}]) }, [(sections.length>1)
+                  ? (_openBlock(), _createElementBlock("nav", {
+                      key: 0,
+                      class: "form-section-nav",
+                      "aria-label": "Seções do cadastro"
+                    }, [_createElementVNode("div", { class: "form-profile" }, [_createElementVNode("span", {
+                      class: "avatar",
+                      "aria-hidden": "true"
+                    }, _toDisplayString((s.values.description||s.values.name||dialogTitle()).trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()), 1), _createElementVNode("strong", null, _toDisplayString(s.values.description||s.values.name||dialogTitle()), 1), _createElementVNode("small", null, _toDisplayString(pages[page]), 1)]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sections, (group, i) => {
+                      return (_openBlock(), _createElementBlock("button", {
+                        key: group.title,
                         type: "button",
+                        class: _normalizeClass({active:s.section===i}),
+                        "aria-current": s.section===i?'step':undefined,
+                        onClick: $event => (showSection(i,$event))
+                      }, [_createElementVNode("span", { "aria-hidden": "true" }, _toDisplayString(String(i+1).padStart(2,'0')), 1), _createTextVNode(_toDisplayString(group.title), 1), _createElementVNode("i", { "aria-hidden": "true" }, "›")], 10, ["aria-current", "onClick"]))
+                    }), 128)), _createElementVNode("p", { class: "small muted" }, "Você pode trocar de seção sem perder o que já preencheu. Salve para confirmar.")]))
+                  : _createCommentVNode("", true), _createElementVNode("div", { class: "modal-body" }, [
+                  (s.error)
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 0,
+                        class: "alert error",
+                        role: "alert"
+                      }, _toDisplayString(s.error), 1))
+                    : _createCommentVNode("", true),
+                  (s.form.path==='instruments')
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 1,
+                        class: "muted"
+                      }, "A ponte v1 do ARGWS-CRM-Finance não emite Pix ou boleto. O canal Asaas depende da configuração da entidade."))
+                    : _createCommentVNode("", true),
+                  (s.form.path==='deliveries')
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 2,
+                        class: "muted"
+                      }, "A entrega registra o recebimento. O uso pelo aluno reduz a custódia individual. A dispensa reduz a quantidade exigida."))
+                    : _createCommentVNode("", true),
+                  (s.form.path==='product-import')
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 3,
+                        class: "wide"
+                      }, "CSV com cabeçalho descricao, codigo e codigo_barras, separado por ponto e vírgula. Apenas descricao é obrigatória."))
+                    : _createCommentVNode("", true),
+                  (s.context)
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 4,
+                        class: "operation-context",
+                        role: "group",
+                        "aria-label": "Registro selecionado"
+                      }, [_createElementVNode("strong", null, _toDisplayString(readable(s.context.row)), 1), (page==='finRules')
+                        ? (_openBlock(), _createElementBlock("p", { key: 0 }, _toDisplayString(resultLabel(s.context.row)) + " · Próximo ciclo em " + _toDisplayString(financeDay(s.context.row.data.next)) + ". A alteração vale assim que você confirmar.", 1))
+                        : (_openBlock(), _createElementBlock("p", { key: 1 }, _toDisplayString(s.context.field==='line_id' ? financeDay(s.context.row.day)+' · '+accountName(s.context.row.account_id) : s.context.field==='title_id' ? 'Vencimento: '+financeDay(s.context.row.due) : resultLabel(s.context.row)) + " · " + _toDisplayString(s.context.field==='title_id'?'Saldo: ':'') + _toDisplayString(financeAmount(s.context.row.balance??s.context.row.amount??s.context.row.data?.total)), 1))]))
+                    : _createCommentVNode("", true),
+                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sections, (group, i) => {
+                    return (_openBlock(), _createElementBlock("fieldset", {
+                      key: group.title,
+                      "data-operation-section": i,
+                      hidden: s.section!==i,
+                      class: "dialog-fields form-grid",
+                      disabled: s.busy
+                    }, [(sections.length>1)
+                      ? (_openBlock(), _createElementBlock("legend", { key: 0 }, _toDisplayString(group.title), 1))
+                      : _createCommentVNode("", true), (s.form.path==='finance-policy')
+                      ? (_openBlock(), _createElementBlock("div", {
+                          key: 1,
+                          class: "wide finance-policy-fields"
+                        }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(group.fields, (field) => {
+                          return (_openBlock(), _createElementBlock("label", {
+                            key: field.name,
+                            class: "field"
+                          }, [_createElementVNode("span", null, _toDisplayString(field.label), 1), (field.type==='check')
+                            ? _withDirectives((_openBlock(), _createElementBlock("input", {
+                                key: 0,
+                                type: "checkbox",
+                                "aria-label": field.label,
+                                "onUpdate:modelValue": $event => ((s.values[field.name]) = $event)
+                              }, null, 8, ["aria-label", "onUpdate:modelValue"])), [[_vModelCheckbox, s.values[field.name]]])
+                            : _withDirectives((_openBlock(), _createElementBlock("input", {
+                                key: 1,
+                                type: "number",
+                                required: "",
+                                min: "0",
+                                max: "90",
+                                step: "1",
+                                "aria-label": field.label,
+                                "onUpdate:modelValue": $event => ((s.values[field.name]) = $event)
+                              }, null, 8, ["aria-label", "onUpdate:modelValue"])), [[_vModelText, s.values[field.name]]]), _createElementVNode("small", { class: "muted" }, _toDisplayString(field.help), 1)]))
+                        }), 128))]))
+                      : (_openBlock(true), _createElementBlock(_Fragment, { key: 2 }, _renderList(group.fields, (field) => {
+                          return (_openBlock(), _createBlock(_component_operation_field, {
+                            key: field.name,
+                            form: s.values,
+                            field: field,
+                            lookup: lookup,
+                            options: s.options
+                          }, null, 8, ["form", "field", "lookup", "options"]))
+                        }), 128)), (s.form.path==='lists' && group.fields.some(f=>f.name==='items') && can('materials.catalog'))
+                      ? (_openBlock(), _createElementBlock("div", {
+                          key: 3,
+                          class: "wide operation-quick"
+                        }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Novo produto nesta lista"), _withDirectives(_createElementVNode("input", {
+                          "onUpdate:modelValue": $event => ((s.quick) = $event),
+                          maxlength: "240"
+                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.quick]])]), _createElementVNode("button", {
+                          type: "button",
+                          class: "btn btn-secondary",
+                          disabled: !s.quick.trim()||s.busy,
+                          onClick: $event => (guarded(quickProduct))
+                        }, "Cadastrar e incluir na lista", 8, ["disabled", "onClick"])]))
+                      : _createCommentVNode("", true)], 8, ["data-operation-section", "hidden", "disabled"]))
+                  }), 128)),
+                  (s.preview && s.form.path==='statements/preview')
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 5,
+                        class: "wide"
+                      }, [
+                        _createElementVNode("h4", null, "Prévia do extrato"),
+                        _createElementVNode("p", null, _toDisplayString(s.preview.items.length) + " linhas · " + _toDisplayString(s.preview.items.filter(v=>v.duplicate).length) + " duplicadas", 1),
+                        _createElementVNode("ul", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.preview.items, (r) => {
+                          return (_openBlock(), _createElementBlock("li", null, _toDisplayString(r.day) + " · " + _toDisplayString(r.memo) + " · " + _toDisplayString(money(r.amount)) + " " + _toDisplayString(r.duplicate?'· já importada':''), 1))
+                        }), 256))]),
+                        _createElementVNode("button", {
+                          class: "btn btn-primary",
+                          type: "button",
+                          disabled: s.busy,
+                          onClick: $event => (submit(true))
+                        }, "Confirmar importação", 8, ["disabled", "onClick"])
+                      ]))
+                    : _createCommentVNode("", true),
+                  (s.preview && s.form.path==='draft-batches/preview')
+                    ? (_openBlock(), _createElementBlock("div", {
+                        key: 6,
+                        class: "wide"
+                      }, [_createElementVNode("h4", null, "Prévia do faturamento"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.preview.items, (r) => {
+                        return (_openBlock(), _createElementBlock("p", null, _toDisplayString(r.name) + " · " + _toDisplayString(money(r.total)) + " · " + _toDisplayString(r.installments) + " parcela(s)", 1))
+                      }), 256)), _createElementVNode("button", {
+                        type: "button",
+                        class: "btn btn-primary",
                         disabled: s.busy,
                         onClick: $event => (submit(true))
-                      }, "Confirmar importação", 8, ["disabled", "onClick"])
-                    ]))
-                  : _createCommentVNode("", true),
-                (s.preview && s.form.path==='draft-batches/preview')
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 6,
-                      class: "wide"
-                    }, [_createElementVNode("h4", null, "Prévia do faturamento"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.preview.items, (r) => {
-                      return (_openBlock(), _createElementBlock("p", null, _toDisplayString(r.name) + " · " + _toDisplayString(money(r.total)) + " · " + _toDisplayString(r.installments) + " parcela(s)", 1))
-                    }), 256)), _createElementVNode("button", {
-                      type: "button",
-                      class: "btn btn-primary",
-                      disabled: s.busy,
-                      onClick: $event => (submit(true))
-                    }, "Efetivar o lote", 8, ["disabled", "onClick"])]))
-                  : _createCommentVNode("", true)
-              ])], 2), _createElementVNode("footer", { class: "modal-footer" }, [(dialogDirty())
-                ? (_openBlock(), _createElementBlock("span", {
-                    key: 0,
-                    class: "muted"
-                  }, "Alterações ainda não salvas"))
-                : _createCommentVNode("", true), _createElementVNode("button", {
-                type: "button",
-                class: "btn btn-secondary",
-                disabled: s.busy,
-                onClick: closeDialog
-              }, "Cancelar", 8, ["disabled", "onClick"]), (!s.preview)
-                ? (_openBlock(), _createElementBlock("button", {
-                    key: 1,
-                    type: "submit",
-                    class: "btn btn-primary",
-                    disabled: s.busy
-                  }, _toDisplayString(submitLabel()), 9, ["disabled"]))
-                : _createCommentVNode("", true)])], 40, ["onSubmit", "onInput"]))
-            : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [(page==='supplyLists')
-                ? (_openBlock(), _createElementBlock("div", {
-                    key: 0,
-                    class: "modal-body"
-                  }, [_createElementVNode("h3", null, _toDisplayString(s.detail.name), 1), _createElementVNode("p", null, _toDisplayString(s.detail.audience.kind) + ": " + _toDisplayString(s.detail.audience.name) + " · " + _toDisplayString(s.detail.audience.year) + " · " + _toDisplayString(s.detail.data.period) + " · " + _toDisplayString(resultLabel(s.detail)), 1), _createElementVNode("div", { class: "table-scroll" }, [_createElementVNode("table", null, [_createElementVNode("thead", null, [_createElementVNode("tr", null, [_createElementVNode("th", null, "Material"), _createElementVNode("th", null, "Quantidade"), _createElementVNode("th", null, "Prazo")])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.detail.data.items, (i) => {
-                    return (_openBlock(), _createElementBlock("tr", { key: i.product_id }, [_createElementVNode("th", { scope: "row" }, [_createTextVNode(_toDisplayString(i.description), 1), (i.optional)
-                      ? (_openBlock(), _createElementBlock("small", { key: 0 }, " · Opcional"))
-                      : _createCommentVNode("", true)]), _createElementVNode("td", null, _toDisplayString(i.expected/1000) + " " + _toDisplayString(i.unit), 1), _createElementVNode("td", null, _toDisplayString(i.due || 'Não definido'), 1)]))
-                  }), 128))])])])]))
-                : (['finReceive','finPay'].includes(page))
-                  ? (_openBlock(), _createElementBlock("div", {
+                      }, "Efetivar o lote", 8, ["disabled", "onClick"])]))
+                    : _createCommentVNode("", true)
+                ])], 2), _createElementVNode("footer", { class: "modal-footer" }, [(dialogDirty())
+                  ? (_openBlock(), _createElementBlock("span", {
+                      key: 0,
+                      class: "muted"
+                    }, "Alterações ainda não salvas"))
+                  : _createCommentVNode("", true), _createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  disabled: s.busy,
+                  onClick: closeDialog
+                }, "Cancelar", 8, ["disabled", "onClick"]), (!s.preview)
+                  ? (_openBlock(), _createElementBlock("button", {
                       key: 1,
+                      type: "submit",
+                      class: "btn btn-primary",
+                      disabled: s.busy
+                    }, _toDisplayString(submitLabel()), 9, ["disabled"]))
+                  : _createCommentVNode("", true)])], 40, ["onSubmit", "onInput"]))
+              : (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [(page==='supplyLists')
+                  ? (_openBlock(), _createElementBlock("div", {
+                      key: 0,
                       class: "modal-body"
-                    }, [
-                      _createElementVNode("h3", null, _toDisplayString(readable(s.detail)), 1),
-                      _createElementVNode("p", null, _toDisplayString(resultLabel(s.detail)) + " · Vencimento: " + _toDisplayString(financeDay(s.detail.due)), 1),
-                      _createElementVNode("dl", null, [
-                        _createElementVNode("dt", null, "Valor original"),
-                        _createElementVNode("dd", null, _toDisplayString(financeAmount(s.detail.amount)), 1),
-                        _createElementVNode("dt", null, _toDisplayString(page==='finPay'?'Pago':'Recebido'), 1),
-                        _createElementVNode("dd", null, _toDisplayString(financeAmount(s.detail.paid)), 1),
-                        _createElementVNode("dt", null, "Saldo em aberto"),
-                        _createElementVNode("dd", null, _toDisplayString(financeAmount(s.detail.balance)), 1)
-                      ]),
-                      (can('finance.settle') && s.detail.balance>0)
-                        ? (_openBlock(), _createElementBlock("button", {
-                            key: 0,
-                            type: "button",
-                            class: "btn btn-primary",
-                            onClick: $event => (financeAction('cash',s.detail))
-                          }, _toDisplayString(page==='finPay'?'Registrar pagamento':'Registrar recebimento'), 9, ["onClick"]))
-                        : _createCommentVNode("", true)
-                    ]))
-                  : (page==='finRules')
+                    }, [_createElementVNode("h3", null, _toDisplayString(s.detail.name), 1), _createElementVNode("p", null, _toDisplayString(s.detail.audience.kind) + ": " + _toDisplayString(s.detail.audience.name) + " · " + _toDisplayString(s.detail.audience.year) + " · " + _toDisplayString(s.detail.data.period) + " · " + _toDisplayString(resultLabel(s.detail)), 1), _createElementVNode("div", { class: "table-scroll" }, [_createElementVNode("table", null, [_createElementVNode("thead", null, [_createElementVNode("tr", null, [_createElementVNode("th", null, "Material"), _createElementVNode("th", null, "Quantidade"), _createElementVNode("th", null, "Prazo")])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.detail.data.items, (i) => {
+                      return (_openBlock(), _createElementBlock("tr", { key: i.product_id }, [_createElementVNode("th", { scope: "row" }, [_createTextVNode(_toDisplayString(i.description), 1), (i.optional)
+                        ? (_openBlock(), _createElementBlock("small", { key: 0 }, " · Opcional"))
+                        : _createCommentVNode("", true)]), _createElementVNode("td", null, _toDisplayString(i.expected/1000) + " " + _toDisplayString(i.unit), 1), _createElementVNode("td", null, _toDisplayString(i.due || 'Não definido'), 1)]))
+                    }), 128))])])])]))
+                  : (['finReceive','finPay'].includes(page))
                     ? (_openBlock(), _createElementBlock("div", {
-                        key: 2,
+                        key: 1,
                         class: "modal-body"
-                      }, [_createElementVNode("h3", null, _toDisplayString(readable(s.detail)), 1), _createElementVNode("dl", null, [
-                        _createElementVNode("dt", null, "Situação"),
-                        _createElementVNode("dd", null, _toDisplayString(resultLabel(s.detail)), 1),
-                        _createElementVNode("dt", null, "Operação"),
-                        _createElementVNode("dd", null, _toDisplayString(s.detail.data.side==='receber'?'Recebimento':'Pagamento'), 1),
-                        _createElementVNode("dt", null, "Próximo ciclo"),
-                        _createElementVNode("dd", null, _toDisplayString(financeDay(s.detail.data.next)), 1),
-                        _createElementVNode("dt", null, "Término"),
-                        _createElementVNode("dd", null, _toDisplayString(financeDay(s.detail.data.end)), 1),
-                        _createElementVNode("dt", null, "Geração"),
-                        _createElementVNode("dd", null, _toDisplayString(s.detail.data.automatic?'Automática':'Manual'), 1)
-                      ]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.detail.data.items, (item) => {
-                        return (_openBlock(), _createElementBlock("p", null, _toDisplayString(item.label) + " · " + _toDisplayString(item.quantity) + " × " + _toDisplayString(money(item.price)), 1))
-                      }), 256))]))
-                    : (_openBlock(), _createElementBlock("div", {
-                        key: 3,
-                        class: "modal-body"
-                      }, [_createElementVNode("h3", null, _toDisplayString(readable(s.detail)), 1), _createElementVNode("p", null, _toDisplayString(s.detail.id) + " · " + _toDisplayString(resultLabel(s.detail)) + " · " + _toDisplayString(money(s.detail.amount??s.detail.data?.total??0)), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.detail.data?.items, (i) => {
-                        return (_openBlock(), _createElementBlock("p", null, _toDisplayString(i.label) + " · " + _toDisplayString(i.quantity) + " × " + _toDisplayString(money(i.price)), 1))
-                      }), 256))])), _createElementVNode("footer", { class: "modal-footer" }, [_createElementVNode("button", {
-                type: "button",
-                class: "btn btn-secondary",
-                onClick: closeDialog
-              }, "Fechar", 8, ["onClick"])])], 64))], 10, ["aria-label", "aria-busy"])]))
+                      }, [
+                        _createElementVNode("h3", null, _toDisplayString(readable(s.detail)), 1),
+                        _createElementVNode("p", null, _toDisplayString(resultLabel(s.detail)) + " · Vencimento: " + _toDisplayString(financeDay(s.detail.due)), 1),
+                        _createElementVNode("dl", null, [
+                          _createElementVNode("dt", null, "Valor original"),
+                          _createElementVNode("dd", null, _toDisplayString(financeAmount(s.detail.amount)), 1),
+                          _createElementVNode("dt", null, _toDisplayString(page==='finPay'?'Pago':'Recebido'), 1),
+                          _createElementVNode("dd", null, _toDisplayString(financeAmount(s.detail.paid)), 1),
+                          _createElementVNode("dt", null, "Saldo em aberto"),
+                          _createElementVNode("dd", null, _toDisplayString(financeAmount(s.detail.balance)), 1)
+                        ]),
+                        (can('finance.settle') && s.detail.balance>0)
+                          ? (_openBlock(), _createElementBlock("button", {
+                              key: 0,
+                              type: "button",
+                              class: "btn btn-primary",
+                              onClick: $event => (financeAction('cash',s.detail))
+                            }, _toDisplayString(page==='finPay'?'Registrar pagamento':'Registrar recebimento'), 9, ["onClick"]))
+                          : _createCommentVNode("", true)
+                      ]))
+                    : (page==='finRules')
+                      ? (_openBlock(), _createElementBlock("div", {
+                          key: 2,
+                          class: "modal-body"
+                        }, [_createElementVNode("h3", null, _toDisplayString(readable(s.detail)), 1), _createElementVNode("dl", null, [
+                          _createElementVNode("dt", null, "Situação"),
+                          _createElementVNode("dd", null, _toDisplayString(resultLabel(s.detail)), 1),
+                          _createElementVNode("dt", null, "Operação"),
+                          _createElementVNode("dd", null, _toDisplayString(s.detail.data.side==='receber'?'Recebimento':'Pagamento'), 1),
+                          _createElementVNode("dt", null, "Próximo ciclo"),
+                          _createElementVNode("dd", null, _toDisplayString(financeDay(s.detail.data.next)), 1),
+                          _createElementVNode("dt", null, "Término"),
+                          _createElementVNode("dd", null, _toDisplayString(financeDay(s.detail.data.end)), 1),
+                          _createElementVNode("dt", null, "Geração"),
+                          _createElementVNode("dd", null, _toDisplayString(s.detail.data.automatic?'Automática':'Manual'), 1)
+                        ]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.detail.data.items, (item) => {
+                          return (_openBlock(), _createElementBlock("p", null, _toDisplayString(item.label) + " · " + _toDisplayString(item.quantity) + " × " + _toDisplayString(money(item.price)), 1))
+                        }), 256))]))
+                      : (_openBlock(), _createElementBlock("div", {
+                          key: 3,
+                          class: "modal-body"
+                        }, [_createElementVNode("h3", null, _toDisplayString(readable(s.detail)), 1), _createElementVNode("p", null, _toDisplayString(s.detail.id) + " · " + _toDisplayString(resultLabel(s.detail)) + " · " + _toDisplayString(money(s.detail.amount??s.detail.data?.total??0)), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.detail.data?.items, (i) => {
+                          return (_openBlock(), _createElementBlock("p", null, _toDisplayString(i.label) + " · " + _toDisplayString(i.quantity) + " × " + _toDisplayString(money(i.price)), 1))
+                        }), 256))])), _createElementVNode("footer", { class: "modal-footer" }, [_createElementVNode("button", {
+                  type: "button",
+                  class: "btn btn-secondary",
+                  onClick: closeDialog
+                }, "Fechar", 8, ["onClick"])])], 64))], 10, ["aria-label", "aria-busy"])]))
         : _createCommentVNode("", true)], 8, ["to"]))
     ], 10, ["aria-busy", "data-workspace-dirty"]))
   }
@@ -5410,717 +5829,942 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
   }
 },enrollmentWorkflow:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, vModelSelect: _vModelSelect, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelText: _vModelText, withModifiers: _withModifiers, vModelCheckbox: _vModelCheckbox, normalizeClass: _normalizeClass, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
+    const { createElementVNode: _createElementVNode, toDisplayString: _toDisplayString, renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, createTextVNode: _createTextVNode, normalizeClass: _normalizeClass, createCommentVNode: _createCommentVNode, vModelRadio: _vModelRadio, withDirectives: _withDirectives, vModelText: _vModelText, withModifiers: _withModifiers, vModelCheckbox: _vModelCheckbox, vModelSelect: _vModelSelect, resolveComponent: _resolveComponent, createBlock: _createBlock } = _Vue
 
     const _component_contracts_panel = _resolveComponent("contracts-panel")
 
-    return (_openBlock(), _createElementBlock("section", {
-      class: "panel x-card school-flow",
-      "aria-label": "Assistentes de matrícula"
-    }, [
-      _createElementVNode("div", { class: "flow-toolbar" }, [_createElementVNode("h2", null, _toDisplayString(!s.open?'Matrícula orientada':s.mode==='single'?'Matrícula manual':'Matrícula em lote'), 1), (!s.open||s.step===3)
-        ? (_openBlock(), _createElementBlock("div", {
-            key: 0,
-            class: "flow-actions"
-          }, [_createElementVNode("button", {
-            class: "btn btn-primary",
-            disabled: s.busy,
-            onClick: $event => (start('single'))
-          }, "Assistente manual", 8, ["disabled", "onClick"]), _createElementVNode("button", {
-            class: "btn btn-secondary",
-            disabled: s.busy,
-            onClick: $event => (start('batch'))
-          }, "Matricular selecionados", 8, ["disabled", "onClick"])]))
-        : _createCommentVNode("", true), (s.open)
-        ? (_openBlock(), _createElementBlock("button", {
-            key: 1,
-            class: "btn btn-secondary",
-            onClick: $event => (s.open=false),
-            disabled: s.busy
-          }, "Fechar", 8, ["onClick", "disabled"]))
-        : (_openBlock(), _createElementBlock("button", {
-            key: 2,
-            class: "btn btn-secondary",
-            disabled: s.busy,
-            "aria-expanded": s.historyOpen,
-            onClick: $event => (s.historyOpen=!s.historyOpen)
-          }, "Histórico (" + _toDisplayString(s.batches.length) + ")", 9, ["disabled", "aria-expanded", "onClick"]))]),
-      (s.error)
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 0,
-            role: "alert",
-            class: "alert error"
-          }, _toDisplayString(s.error), 1))
-        : _createCommentVNode("", true),
-      (s.notice)
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 1,
-            role: "status",
-            class: "alert success"
-          }, _toDisplayString(s.notice), 1))
-        : _createCommentVNode("", true),
-      (s.historyOpen)
-        ? (_openBlock(), _createElementBlock("section", {
-            key: 2,
-            "aria-label": "Histórico e retomada",
-            class: "flow-list",
-            tabindex: "0"
-          }, [(!s.batches.length)
-            ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhuma matrícula iniciada pelo assistente."))
-            : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.batches, (batch) => {
-            return (_openBlock(), _createElementBlock("article", {
-              key: batch.id,
-              class: "flow-line"
-            }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(dateTime(batch.created_at)), 1), _createElementVNode("small", null, _toDisplayString(completed(batch)) + " de " + _toDisplayString(batch.payload.items.length) + " concluída(s)", 1)]), _createElementVNode("span", null, _toDisplayString(({pending:'Aguardando execução',completed:'Concluído',partial:'Parcial',failed:'Com pendências',cancelled:'Cancelado'})[batch.status]||batch.status), 1), _createElementVNode("button", {
-              class: "btn btn-secondary",
-              onClick: $event => (resume(batch)),
-              disabled: s.busy
-            }, "Retomar", 8, ["onClick", "disabled"])]))
-          }), 128))]))
-        : _createCommentVNode("", true),
-      (s.open)
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [_createElementVNode("ol", {
-            class: "flow-progress",
-            "aria-label": "Etapas da matrícula"
-          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['Seleção','Simulação','Resultado'], (title, index) => {
-            return (_openBlock(), _createElementBlock("li", {
-              key: title,
-              "aria-current": Math.min(s.step,3)===index+1?'step':null
-            }, _toDisplayString(index+1) + ". " + _toDisplayString(title), 9, ["aria-current"]))
-          }), 128))]), _createElementVNode("fieldset", {
-            class: "portal-fieldset flow-body",
-            disabled: s.busy,
-            "aria-busy": s.busy
-          }, [(s.step===1)
-            ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("div", { class: "flow-fields" }, [
-                _createElementVNode("label", null, [_createTextVNode("Período destino"), _withDirectives(_createElementVNode("select", {
-                  "aria-label": "Período destino",
-                  "onUpdate:modelValue": $event => ((s.year) = $event),
-                  onChange: changeYear
-                }, [_createElementVNode("option", { value: "" }, "Selecione o período"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.years.filter(y=>y.status==='active'), (year) => {
-                  return (_openBlock(), _createElementBlock("option", {
-                    key: year.id,
-                    value: year.id
-                  }, _toDisplayString(year.name), 9, ["value"]))
-                }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, s.year]])]),
-                _createElementVNode("label", null, [_createTextVNode("Curso ou etapa"), _withDirectives(_createElementVNode("select", {
-                  "onUpdate:modelValue": $event => ((s.grade) = $event),
-                  onChange: changeGrade,
-                  disabled: !s.year
-                }, [_createElementVNode("option", { value: "" }, "Todos os cursos e etapas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.grades.filter(g=>g.active), (grade) => {
-                  return (_openBlock(), _createElementBlock("option", {
-                    key: grade.id,
-                    value: grade.id
-                  }, _toDisplayString(grade.name), 9, ["value"]))
-                }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, s.grade]])]),
-                _createElementVNode("label", null, [_createTextVNode("Turma para a seleção"), _withDirectives(_createElementVNode("select", {
-                  "aria-label": "Turma para a seleção",
-                  "onUpdate:modelValue": $event => ((s.group) = $event),
-                  onChange: assignGroup,
-                  disabled: !s.year||!groups().length
-                }, [_createElementVNode("option", { value: "" }, _toDisplayString(s.year&&!groups().length?'Sem turma neste filtro':'Selecione a turma'), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(groups(), (group) => {
-                  return (_openBlock(), _createElementBlock("option", {
-                    key: group.id,
-                    value: group.id
-                  }, _toDisplayString(groupLabel(group)), 9, ["value"]))
-                }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, s.group]])]),
-                _createElementVNode("label", null, [_createTextVNode("Data da matrícula"), _withDirectives(_createElementVNode("input", {
-                  type: "date",
-                  "onUpdate:modelValue": $event => ((s.date) = $event)
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.date]])])
-              ]), _createElementVNode("div", { class: "flow-panes" }, [_createElementVNode("section", { "aria-label": "Localizar alunos" }, [
-                _createElementVNode("form", {
-                  onSubmit: _withModifiers($event => (run(()=>search())), ["prevent"]),
-                  class: "flow-search"
-                }, [_createElementVNode("label", null, [_createTextVNode("Buscar aluno existente"), _withDirectives(_createElementVNode("input", {
-                  type: "search",
-                  maxlength: "160",
-                  "onUpdate:modelValue": $event => ((s.q) = $event),
-                  placeholder: "Nome ou código"
-                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.q]])]), _createElementVNode("button", { class: "btn btn-secondary" }, "Pesquisar")], 40, ["onSubmit"]),
-                _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                  type: "checkbox",
-                  "onUpdate:modelValue": $event => ((s.importedOnly) = $event),
-                  onChange: $event => (run(()=>search()))
-                }, null, 40, ["onUpdate:modelValue", "onChange"]), [[_vModelCheckbox, s.importedOnly]]), _createTextVNode("Somente alunos importados")]), (can('people.write'))
-                  ? (_openBlock(), _createElementBlock("button", {
-                      key: 0,
-                      class: "link-button",
-                      onClick: newStudent
-                    }, "Cadastrar aluno", 8, ["onClick"]))
-                  : _createCommentVNode("", true)]),
-                (!s.students.length&&!s.busy)
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 0,
-                      role: "status"
-                    }, "Nenhum aluno encontrado. Revise a busca e os filtros."))
-                  : _createCommentVNode("", true),
-                (s.students.length)
-                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("div", {
-                      class: "flow-list",
-                      tabindex: "0",
-                      role: "region",
-                      "aria-label": "Resultados da busca"
-                    }, [_createElementVNode("table", { class: "flow-students" }, [_createElementVNode("thead", null, [_createElementVNode("tr", null, [_createElementVNode("th", { scope: "col" }, "Aluno e código"), _createElementVNode("th", { scope: "col" }, "Seleção")])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.students, (student) => {
-                      return (_openBlock(), _createElementBlock("tr", {
-                        key: student.id,
-                        class: _normalizeClass({'flow-selected':selected(student.id)})
-                      }, [_createElementVNode("td", null, [_createTextVNode(_toDisplayString(student.person.name), 1), _createElementVNode("small", null, _toDisplayString(student.number), 1)]), _createElementVNode("td", null, [_createElementVNode("button", {
-                        class: "btn btn-secondary",
-                        onClick: $event => (select(student)),
-                        disabled: s.mode==='batch'&&!selected(student.id)&&s.selected.length>=batchLimit
-                      }, _toDisplayString(selected(student.id)?'Remover':'Selecionar'), 9, ["onClick", "disabled"])])], 2))
-                    }), 128))])])]), _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("button", {
-                      class: "btn",
-                      disabled: s.page===1,
-                      onClick: $event => (run(()=>search(s.page-1)))
-                    }, "Anterior", 8, ["disabled", "onClick"]), _createElementVNode("span", null, "Pág. " + _toDisplayString(s.page) + " · " + _toDisplayString(s.total) + " aluno(s)", 1), _createElementVNode("button", {
-                      class: "btn",
-                      disabled: s.page*15>=s.total,
-                      onClick: $event => (run(()=>search(s.page+1)))
-                    }, "Próxima", 8, ["disabled", "onClick"])]), (s.mode==='batch')
-                      ? (_openBlock(), _createElementBlock("button", {
-                          key: 0,
-                          class: "link-button",
-                          onClick: selectPage,
-                          disabled: s.students.every(student=>selected(student.id))||s.selected.length>=batchLimit
-                        }, "Selecionar esta página", 8, ["onClick", "disabled"]))
-                      : _createCommentVNode("", true)], 64))
-                  : _createCommentVNode("", true)
-              ]), _createElementVNode("section", {
-                "aria-label": "Alunos selecionados",
-                class: "flow-selection"
-              }, [
-                _createElementVNode("h3", null, [_createTextVNode(_toDisplayString(s.mode==='single'?'Aluno selecionado':'Seleção do lote'), 1), (s.mode==='batch')
-                  ? (_openBlock(), _createElementBlock("span", { key: 0 }, " · " + _toDisplayString(s.selected.length) + " de " + _toDisplayString(batchLimit), 1))
-                  : _createCommentVNode("", true)]),
-                (s.mode==='batch')
-                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "A turma geral se aplica a toda a seleção. Ajuste o destino individual abaixo."))
-                  : _createCommentVNode("", true),
-                (s.selected.length)
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 1,
-                      class: "flow-list",
-                      tabindex: s.selected.length>2?0:null
-                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.selected, (row) => {
-                      return (_openBlock(), _createElementBlock("article", {
-                        key: row.id,
-                        class: "flow-person"
-                      }, [_createElementVNode("div", { class: "flow-line" }, [_createElementVNode("strong", null, _toDisplayString(row.name), 1), _createElementVNode("button", {
-                        class: "link-button",
-                        "aria-label": 'Remover '+row.name,
-                        onClick: $event => (remove(row.id))
-                      }, "Remover", 8, ["aria-label", "onClick"])]), (s.mode==='batch')
-                        ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Turma destino"), _withDirectives(_createElementVNode("select", {
-                            "onUpdate:modelValue": $event => ((row.group) = $event),
-                            disabled: !s.year
-                          }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(yearGroups(), (g) => {
-                            return (_openBlock(), _createElementBlock("option", {
-                              key: g.id,
-                              value: g.id
-                            }, _toDisplayString(groupLabel(g)), 9, ["value"]))
-                          }), 128))], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, row.group]])]))
-                        : (_openBlock(), _createElementBlock("label", { key: 1 }, [_createTextVNode("Responsável financeiro"), _withDirectives(_createElementVNode("select", {
-                            "aria-label": "Responsável financeiro",
-                            "onUpdate:modelValue": $event => ((row.financial) = $event)
-                          }, [_createElementVNode("option", { value: "" }, "Conferir depois"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.guardians, (guardian) => {
-                            return (_openBlock(), _createElementBlock("option", {
-                              key: guardian.person_id,
-                              value: guardian.person_id
-                            }, _toDisplayString(guardian.person?.name||guardian.name), 9, ["value"]))
-                          }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, row.financial]])]))]))
-                    }), 128))], 8, ["tabindex"]))
-                  : _createCommentVNode("", true),
-                (s.mode==='single'&&s.selected.length&&can('people.write'))
-                  ? (_openBlock(), _createElementBlock("details", {
-                      key: s.selected[0].id,
-                      class: "flow-link"
-                    }, [
-                      _createElementVNode("summary", null, "Vincular responsável pelo cadastro único"),
-                      _createElementVNode("form", {
-                        class: "flow-search",
-                        onSubmit: _withModifiers(searchPersons, ["prevent"])
-                      }, [_createElementVNode("label", null, [_createTextVNode("Buscar pessoa responsável"), _withDirectives(_createElementVNode("input", {
-                        "onUpdate:modelValue": $event => ((s.personQuery) = $event),
-                        maxlength: "160",
-                        type: "search"
-                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.personQuery]])]), _createElementVNode("button", { class: "btn btn-secondary" }, "Buscar pessoas")], 40, ["onSubmit"]),
-                      (s.searchedPeople&&!s.persons.length)
-                        ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhum novo responsável encontrado. Confira também os vínculos na ficha do aluno."))
-                        : _createCommentVNode("", true),
-                      _createElementVNode("button", {
-                        class: "link-button",
-                        onClick: newPerson
-                      }, "Cadastrar pessoa responsável", 8, ["onClick"]),
-                      (s.persons.length)
-                        ? (_openBlock(), _createElementBlock("form", {
-                            key: 1,
-                            onSubmit: _withModifiers(linkPerson, ["prevent"]),
-                            class: "flow-body"
-                          }, [
-                            _createElementVNode("label", null, [_createTextVNode("Pessoa"), _withDirectives(_createElementVNode("select", {
-                              "onUpdate:modelValue": $event => ((s.link.person_id) = $event),
-                              required: ""
-                            }, [_createElementVNode("option", { value: "" }, "Selecione um cadastro"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.persons, (person) => {
-                              return (_openBlock(), _createElementBlock("option", {
-                                key: person.id,
-                                value: person.id
-                              }, _toDisplayString(person.name), 9, ["value"]))
-                            }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.link.person_id]])]),
-                            _createElementVNode("label", null, [_createTextVNode("Parentesco ou relação"), _withDirectives(_createElementVNode("input", {
-                              "onUpdate:modelValue": $event => ((s.link.relationship) = $event),
-                              minlength: "2",
-                              maxlength: "60",
-                              required: ""
-                            }, null, 8, ["onUpdate:modelValue"]), [[
-                              _vModelText,
-                              s.link.relationship,
-                              void 0,
-                              { trim: true }
-                            ]])]),
-                            _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((s.link.legal) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.link.legal]]), _createTextVNode("Responsável legal")]),
-                            _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                              type: "checkbox",
-                              "onUpdate:modelValue": $event => ((s.link.financial) = $event)
-                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.link.financial]]), _createTextVNode("Responsável financeiro")]),
-                            _createElementVNode("button", { class: "btn btn-secondary" }, "Salvar vínculo")
-                          ], 40, ["onSubmit"]))
-                        : _createCommentVNode("", true)
-                    ]))
-                  : _createCommentVNode("", true),
-                (capacityWarnings().length)
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 3,
-                      class: "flow-warning"
-                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(capacityWarnings(), (warning) => {
-                      return (_openBlock(), _createElementBlock("div", { key: warning }, _toDisplayString(warning), 1))
-                    }), 128)), _createTextVNode(" A simulação não reserva vaga. ")]))
-                  : _createCommentVNode("", true),
-                _createElementVNode("p", { role: "status" }, _toDisplayString(s.busy?'Carregando…':pending()||'Pronto para simular. Nenhuma matrícula será criada nesta etapa.'), 1),
-                _createElementVNode("button", {
-                  class: "btn btn-primary",
-                  onClick: preview,
-                  disabled: !!pending()
-                }, "Simular matrículas", 8, ["onClick", "disabled"])
-              ])])], 64))
-            : _createCommentVNode("", true), (s.step===2&&s.plan)
-            ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
-                _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("h3", null, _toDisplayString(s.plan.academic_year) + " · " + _toDisplayString(date(s.date)), 1), _createElementVNode("strong", { role: "status" }, _toDisplayString(s.plan.eligible) + " elegível(is) · " + _toDisplayString(s.plan.blocked) + " bloqueado(s)", 1)]),
-                _createElementVNode("p", null, _toDisplayString(s.plan.effect), 1),
-                (s.plan.blocked)
-                  ? (_openBlock(), _createElementBlock("p", {
-                      key: 0,
-                      class: "flow-warning"
-                    }, "Volte à seleção e corrija ou remova os itens bloqueados. Os demais alunos continuarão selecionados."))
-                  : _createCommentVNode("", true),
-                _createElementVNode("div", {
-                  class: "flow-list",
-                  tabindex: "0",
-                  role: "region",
-                  "aria-label": "Resultado da simulação"
-                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.plan.rows, (row) => {
+    return (_openBlock(), _createElementBlock(_Fragment, null, [_createElementVNode("button", {
+      type: "button",
+      class: "btn btn-secondary flow-launch",
+      "aria-haspopup": "dialog",
+      ref: setLauncher,
+      disabled: s.busy&&!s.open,
+      onClick: open
+    }, "Assistente de matrícula", 8, ["disabled", "onClick"]), (s.open)
+      ? (_openBlock(), _createElementBlock("div", {
+          key: 0,
+          class: "modal-backdrop",
+          onClick: _withModifiers(close, ["self"])
+        }, [_createElementVNode("section", {
+          class: "modal modal-wide school-flow enrollment-wizard",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-labelledby": "enrollment-wizard-title",
+          "data-inline-discard": "",
+          "data-workspace-dirty": dirty(),
+          "aria-busy": s.busy||contractBusy()
+        }, [
+          _createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(props.schoolName), 1), _createElementVNode("h2", {
+            id: "enrollment-wizard-title",
+            "data-dialog-title": ""
+          }, "Assistente de matrícula")]), _createElementVNode("button", {
+            class: "icon-button",
+            type: "button",
+            "data-dialog-close": "",
+            "aria-label": "Fechar janela",
+            disabled: s.busy||contractBusy(),
+            onClick: close
+          }, "×", 8, ["disabled", "onClick"])]),
+          (!s.historyOpen)
+            ? (_openBlock(), _createElementBlock("ol", {
+                key: 0,
+                class: "flow-progress",
+                "aria-label": "Etapas da matrícula"
+              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['Alunos','Turma e data','Simulação','Resultado'], (title, index) => {
+                return (_openBlock(), _createElementBlock("li", {
+                  key: title,
+                  "aria-current": s.step===index+1?'step':null,
+                  class: _normalizeClass({complete:s.step>index+1})
+                }, [_createElementVNode("span", {
+                  class: "flow-step-number",
+                  "aria-hidden": "true"
+                }, _toDisplayString(index+1), 1), _createTextVNode(_toDisplayString(title), 1)], 10, ["aria-current"]))
+              }), 128))]))
+            : _createCommentVNode("", true),
+          _createElementVNode("div", {
+            class: "modal-body",
+            ref: setBody
+          }, [
+            (s.error)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 0,
+                  role: "alert",
+                  class: "alert error"
+                }, _toDisplayString(s.error), 1))
+              : _createCommentVNode("", true),
+            (s.notice)
+              ? (_openBlock(), _createElementBlock("p", {
+                  key: 1,
+                  role: "status",
+                  class: "alert success"
+                }, _toDisplayString(s.notice), 1))
+              : _createCommentVNode("", true),
+            (s.historyOpen)
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 2,
+                  "aria-label": "Histórico e retomada",
+                  class: "flow-body"
+                }, [_createElementVNode("h3", {
+                  "data-step-heading": "",
+                  tabindex: "-1"
+                }, "Histórico de matrículas"), (!s.batches.length&&!s.busy&&!s.error)
+                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhuma matrícula iniciada pelo assistente."))
+                  : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.batches, (batch) => {
                   return (_openBlock(), _createElementBlock("article", {
-                    key: row.index,
+                    key: batch.id,
                     class: "flow-line"
-                  }, [_createElementVNode("div", null, [_createElementVNode("strong", null, [_createTextVNode(_toDisplayString(row.student_name||s.selected[row.index]?.name), 1), (row.class_name)
-                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createTextVNode(" · " + _toDisplayString(row.class_name), 1)], 64))
-                    : _createCommentVNode("", true)]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(row.warnings, (warning) => {
-                    return (_openBlock(), _createElementBlock("small", { key: warning }, _toDisplayString(warning), 1))
-                  }), 128)), (row.reason)
-                    ? (_openBlock(), _createElementBlock("small", {
-                        key: 0,
-                        class: "danger-text"
-                      }, _toDisplayString(row.reason), 1))
-                    : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["badge", row.status==='eligible'?'active':'failed']) }, _toDisplayString(row.status==='eligible'?'Elegível':'Bloqueado'), 3)]))
-                }), 128))]),
-                _createElementVNode("div", { class: "flow-actions" }, [_createElementVNode("button", {
-                  class: "btn btn-secondary",
-                  onClick: $event => {s.step=1;s.plan=null}
-                }, "Voltar à seleção", 8, ["onClick"]), _createElementVNode("button", {
-                  class: "btn btn-primary",
-                  onClick: confirm,
-                  disabled: s.plan.blocked>0||!s.plan.eligible||s.busy
-                }, "Confirmar matrículas", 8, ["onClick", "disabled"])])
-              ], 64))
-            : _createCommentVNode("", true), (s.step>=3&&s.batch)
-            ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
-                _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("h3", { role: "status" }, _toDisplayString(completed(s.batch)) + " de " + _toDisplayString(s.batch.payload.items.length) + " matrícula(s) criada(s)", 1), _createElementVNode("button", {
-                  class: "btn btn-secondary",
-                  onClick: exportBatch
-                }, "Exportar resultado", 8, ["onClick"])]),
-                (s.batch.status==='cancelled')
-                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Lote cancelado. Itens concluídos preservados."))
-                  : _createCommentVNode("", true),
-                (s.batch.results.length)
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 1,
-                      class: "flow-list",
-                      role: "region",
-                      "aria-label": "Resultado das matrículas",
-                      tabindex: s.batch.results.length>3?0:null
-                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.batch.results, (row) => {
-                      return (_openBlock(), _createElementBlock("article", {
-                        key: row.index,
-                        class: "flow-line"
-                      }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.selected[row.index]?.name||s.current?.student_name||'Item '+(row.index+1)), 1), _createElementVNode("small", null, _toDisplayString(row.status==='completed'?(row.academic_status==='active'?'Matrícula efetivada':'Matrícula criada em preparação'):row.reason), 1)]), (row.enrollment_id)
-                        ? (_openBlock(), _createElementBlock("button", {
-                            key: 0,
-                            class: "link-button",
-                            onClick: $event => (viewEnrollment(row.enrollment_id))
-                          }, "Consultar matrícula", 8, ["onClick"]))
-                        : _createCommentVNode("", true)]))
-                    }), 128))], 8, ["tabindex"]))
-                  : _createCommentVNode("", true),
-                (!['completed','cancelled'].includes(s.batch.status))
-                  ? (_openBlock(), _createElementBlock("div", {
-                      key: 2,
-                      class: "flow-actions"
-                    }, [_createElementVNode("button", {
-                      class: "btn btn-primary",
-                      onClick: $event => (run(process))
-                    }, "Retentar itens não concluídos", 8, ["onClick"]), _createElementVNode("button", {
-                      class: "btn btn-secondary",
-                      onClick: cancelBatch
-                    }, "Cancelar itens pendentes", 8, ["onClick"])]))
-                  : _createCommentVNode("", true),
-                (s.mode==='single'&&enrollment())
-                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [(s.current)
-                      ? (_openBlock(), _createElementBlock("div", {
-                          key: 0,
-                          class: "flow-status"
-                        }, [
-                          _createElementVNode("strong", null, _toDisplayString(s.current.number) + " · " + _toDisplayString(s.current.year_name) + " · " + _toDisplayString(s.current.class_name), 1),
-                          _createElementVNode("p", null, "Acadêmico: " + _toDisplayString(({draft:'Em preparação',active:'Efetivada',cancelled:'Cancelada',suspended:'Suspensa',transferred:'Transferida',completed:'Concluída'})[s.current.status]||s.current.status), 1),
-                          (can('banking.read'))
-                            ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Financeiro: " + _toDisplayString(s.charges.length) + " obrigação(ões), " + _toDisplayString(s.charges.filter(c=>['pending','overdue'].includes(c.status)).length) + " pendente(s)", 1))
-                            : _createCommentVNode("", true),
-                          (can('documents.read'))
-                            ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Documentos: " + _toDisplayString(s.documents.length) + " emitido(s), " + _toDisplayString(s.documents.filter(d=>d.signature_status&&d.signature_status!=='unsigned').length) + " com assinatura registrada", 1))
-                            : _createCommentVNode("", true),
-                          (can('documents.read')&&pendingDocuments())
-                            ? (_openBlock(), _createElementBlock("p", {
-                                key: 2,
-                                class: "flow-warning"
-                              }, "Documentos obrigatórios a conferir · " + _toDisplayString(pendingDocuments()), 1))
-                            : _createCommentVNode("", true)
-                        ]))
-                      : _createCommentVNode("", true), _createElementVNode("nav", {
-                      class: "flow-actions",
-                      "aria-label": "Ações da matrícula"
-                    }, [
-                      _createElementVNode("button", {
+                  }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(dateTime(batch.created_at)), 1), _createElementVNode("small", null, _toDisplayString(completed(batch)) + " de " + _toDisplayString(batch.payload.items.length) + " " + _toDisplayString(batch.payload.items.length===1?'concluída':'concluídas'), 1)]), _createElementVNode("span", null, _toDisplayString(({pending:'Aguardando execução',completed:'Concluído',partial:'Parcial',failed:'Com pendências',cancelled:'Cancelado'})[batch.status]||batch.status), 1), _createElementVNode("button", {
+                    class: "btn btn-secondary",
+                    onClick: $event => (resume(batch)),
+                    disabled: s.busy
+                  }, "Retomar", 8, ["onClick", "disabled"])]))
+                }), 128))]))
+              : (_openBlock(), _createElementBlock("fieldset", {
+                  key: 3,
+                  class: "portal-fieldset x-form flow-body",
+                  disabled: s.busy||contractBusy()
+                }, [(s.step===1)
+                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                      _createElementVNode("div", { class: "flow-options" }, [_createElementVNode("div", {
+                        class: "flow-mode",
+                        role: "radiogroup",
+                        "aria-label": "Tipo de seleção"
+                      }, [_createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                        type: "radio",
+                        name: "enrollment-mode",
+                        "onUpdate:modelValue": $event => ((s.mode) = $event),
+                        value: "single",
+                        disabled: s.mode==='batch'&&!!s.selected.length
+                      }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelRadio, s.mode]]), _createTextVNode("Individual")]), _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                        type: "radio",
+                        name: "enrollment-mode",
+                        "onUpdate:modelValue": $event => ((s.mode) = $event),
+                        value: "batch",
+                        disabled: s.mode==='single'&&!!s.selected.length
+                      }, null, 8, ["onUpdate:modelValue", "disabled"]), [[_vModelRadio, s.mode]]), _createTextVNode("Em lote")])]), _createElementVNode("button", {
+                        type: "button",
                         class: "btn btn-secondary",
-                        onClick: $event => (run(hydrate))
-                      }, "Atualizar estados", 8, ["onClick"]),
-                      (s.current&&(can('banking.read')||can('banking.write')))
-                        ? (_openBlock(), _createElementBlock("button", {
+                        onClick: showHistory
+                      }, "Histórico", 8, ["onClick"])]),
+                      _createElementVNode("h3", {
+                        "data-step-heading": "",
+                        tabindex: "-1"
+                      }, _toDisplayString(s.mode==='batch'?'Selecione até 100 alunos':'Selecione o aluno'), 1),
+                      (!s.ready&&s.busy)
+                        ? (_openBlock(), _createElementBlock("p", {
                             key: 0,
-                            class: "btn btn-secondary",
-                            "aria-pressed": s.step===4,
-                            onClick: $event => (s.step=4)
-                          }, "4. Financeiro", 8, ["aria-pressed", "onClick"]))
+                            role: "status"
+                          }, "Buscando alunos e turmas…"))
                         : _createCommentVNode("", true),
-                      (s.current&&can('documents.read'))
+                      (!s.ready&&!s.busy)
                         ? (_openBlock(), _createElementBlock("button", {
                             key: 1,
+                            type: "button",
                             class: "btn btn-secondary",
-                            "aria-pressed": s.step===5,
-                            onClick: $event => (s.step=5)
-                          }, "5. Contratos e fichas", 8, ["aria-pressed", "onClick"]))
+                            onClick: $event => (start(s.mode))
+                          }, "Tentar novamente", 8, ["onClick"]))
                         : _createCommentVNode("", true),
-                      (canActivate(s.current))
-                        ? (_openBlock(), _createElementBlock("button", {
-                            key: 2,
-                            class: "btn btn-primary",
-                            onClick: activate
-                          }, "Conferir e efetivar matrícula", 8, ["onClick"]))
-                        : _createCommentVNode("", true)
-                    ]), (s.step===4)
-                      ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
-                          (canCharge()&&!s.financialSaved)
-                            ? (_openBlock(), _createElementBlock("form", {
-                                key: 0,
-                                onSubmit: _withModifiers(finance, ["prevent"]),
-                                class: "flow-body"
-                              }, [
-                                _createElementVNode("h3", null, "Obrigações financeiras"),
-                                _createElementVNode("div", { class: "flow-fields" }, [
-                                  _createElementVNode("label", null, [_createTextVNode("Forma de cobrança"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.collectionMode) = $event) }, [_createElementVNode("option", { value: "manual" }, "Controle interno"), _createElementVNode("option", { value: "provider" }, "Provedor bancário configurado")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.collectionMode]])]),
-                                  (s.collectionMode==='provider')
-                                    ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Meio bancário"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.billingType) = $event) }, [_createElementVNode("option", { value: "PIX" }, "Pix"), _createElementVNode("option", { value: "BOLETO" }, "Boleto")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.billingType]])]))
-                                    : _createCommentVNode("", true),
-                                  _createElementVNode("label", null, [_createTextVNode("Valor por parcela"), _withDirectives(_createElementVNode("input", {
-                                    "onUpdate:modelValue": $event => ((s.finance.amount) = $event),
-                                    type: "number",
-                                    min: "0.01",
-                                    step: "0.01",
-                                    required: ""
-                                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.finance.amount]])]),
-                                  _createElementVNode("label", null, [_createTextVNode("Quantidade de parcelas"), _withDirectives(_createElementVNode("input", {
-                                    "onUpdate:modelValue": $event => ((s.finance.installments) = $event),
-                                    type: "number",
-                                    min: "1",
-                                    max: "24",
-                                    required: ""
-                                  }, null, 8, ["onUpdate:modelValue"]), [[
-                                    _vModelText,
-                                    s.finance.installments,
-                                    void 0,
-                                    { number: true }
-                                  ]])]),
-                                  _createElementVNode("label", null, [_createTextVNode("Primeiro vencimento"), _withDirectives(_createElementVNode("input", {
-                                    "onUpdate:modelValue": $event => ((s.finance.due) = $event),
-                                    type: "date",
-                                    required: ""
-                                  }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.finance.due]])]),
-                                  _createElementVNode("label", null, [_createTextVNode("Descrição"), _withDirectives(_createElementVNode("input", {
-                                    "onUpdate:modelValue": $event => ((s.finance.description) = $event),
-                                    minlength: "3",
-                                    maxlength: "450",
-                                    required: ""
-                                  }, null, 8, ["onUpdate:modelValue"]), [[
-                                    _vModelText,
-                                    s.finance.description,
-                                    void 0,
-                                    { trim: true }
-                                  ]])])
-                                ]),
-                                _createElementVNode("p", { role: "status" }, "Total: " + _toDisplayString(total()) + " · Vencimentos mensais. " + _toDisplayString(s.collectionMode==='manual'?'O controle interno não envia cobranças ao banco.':'O envio ao provedor exige confirmação.'), 1),
-                                _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                                  type: "checkbox",
-                                  "onUpdate:modelValue": $event => ((s.finance.required) = $event)
-                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.finance.required]]), _createTextVNode("Exigir quitação antes da efetivação")]),
-                                (financePending())
-                                  ? (_openBlock(), _createElementBlock("p", {
-                                      key: 0,
-                                      class: "flow-warning",
-                                      role: "status"
-                                    }, _toDisplayString(financePending()), 1))
-                                  : _createCommentVNode("", true),
-                                _createElementVNode("div", { class: "flow-actions" }, [_createElementVNode("button", {
-                                  class: "btn btn-primary",
-                                  disabled: !!financePending()
-                                }, _toDisplayString(s.collectionMode==='manual'?'Registrar parcelas pendentes':'Solicitar cobranças ao provedor'), 9, ["disabled"])])
-                              ], 40, ["onSubmit"]))
-                            : (!s.charges.length)
-                              ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Não há cobranças para esta matrícula."))
+                      (s.ready)
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [_createElementVNode("section", { "aria-label": "Localizar alunos" }, [
+                            _createElementVNode("form", {
+                              onSubmit: _withModifiers($event => (run(()=>search())), ["prevent"]),
+                              class: "flow-search"
+                            }, [_createElementVNode("label", null, [_createTextVNode("Buscar aluno existente"), _withDirectives(_createElementVNode("input", {
+                              type: "search",
+                              maxlength: "160",
+                              "onUpdate:modelValue": $event => ((s.q) = $event),
+                              placeholder: "Nome ou código"
+                            }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.q]])]), _createElementVNode("button", { class: "btn btn-secondary" }, "Pesquisar")], 40, ["onSubmit"]),
+                            _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                              type: "checkbox",
+                              "onUpdate:modelValue": $event => ((s.importedOnly) = $event),
+                              onChange: $event => (run(()=>search()))
+                            }, null, 40, ["onUpdate:modelValue", "onChange"]), [[_vModelCheckbox, s.importedOnly]]), _createTextVNode("Somente alunos importados")]), (can('people.write'))
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 0,
+                                  class: "link-button",
+                                  onClick: newStudent
+                                }, "Cadastrar aluno", 8, ["onClick"]))
+                              : _createCommentVNode("", true)]),
+                            (!s.students.length&&!s.busy)
+                              ? (_openBlock(), _createElementBlock("p", {
+                                  key: 0,
+                                  role: "status"
+                                }, "Nenhum aluno encontrado. Revise a busca e os filtros."))
                               : _createCommentVNode("", true),
-                          (s.charges.length)
-                            ? (_openBlock(), _createElementBlock("div", {
-                                key: 2,
-                                class: "flow-list",
-                                tabindex: "0",
-                                role: "region",
-                                "aria-label": "Cobranças da matrícula"
-                              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.charges, (charge) => {
-                                return (_openBlock(), _createElementBlock("div", {
-                                  key: charge.id,
-                                  class: "flow-line"
-                                }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(charge.description), 1), _createElementVNode("small", null, _toDisplayString(date(charge.due_on)) + " · " + _toDisplayString(money(charge.amount)) + " · " + _toDisplayString(label(charge.status)), 1)]), (canReceive(charge))
+                            (s.students.length)
+                              ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [_createElementVNode("div", {
+                                  class: "flow-list flow-results",
+                                  tabindex: "0",
+                                  role: "region",
+                                  "aria-label": "Resultados da busca"
+                                }, [_createElementVNode("table", { class: "flow-students" }, [_createElementVNode("thead", null, [_createElementVNode("tr", null, [_createElementVNode("th", { scope: "col" }, "Aluno"), _createElementVNode("th", { scope: "col" }, "Código"), _createElementVNode("th", { scope: "col" }, "Seleção")])]), _createElementVNode("tbody", null, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.students, (student) => {
+                                  return (_openBlock(), _createElementBlock("tr", {
+                                    key: student.id,
+                                    class: _normalizeClass({'flow-selected':selected(student.id)})
+                                  }, [_createElementVNode("td", null, _toDisplayString(student.person.name), 1), _createElementVNode("td", null, _toDisplayString(student.number), 1), _createElementVNode("td", null, [_createElementVNode("button", {
+                                    class: "btn btn-secondary",
+                                    onClick: $event => (select(student)),
+                                    disabled: s.mode==='batch'&&!selected(student.id)&&s.selected.length>=batchLimit
+                                  }, _toDisplayString(selected(student.id)?'Remover':'Selecionar'), 9, ["onClick", "disabled"])])], 2))
+                                }), 128))])])]), _createElementVNode("div", { class: "flow-line flow-pages" }, [_createElementVNode("button", {
+                                  class: "btn",
+                                  disabled: s.page===1,
+                                  onClick: $event => (run(()=>search(s.page-1)))
+                                }, "Anterior", 8, ["disabled", "onClick"]), _createElementVNode("span", null, "Pág. " + _toDisplayString(s.page) + " · " + _toDisplayString(s.total) + " " + _toDisplayString(s.total===1?'aluno':'alunos'), 1), _createElementVNode("button", {
+                                  class: "btn",
+                                  disabled: s.page*15>=s.total,
+                                  onClick: $event => (run(()=>search(s.page+1)))
+                                }, "Próxima", 8, ["disabled", "onClick"])]), (s.mode==='batch')
                                   ? (_openBlock(), _createElementBlock("button", {
                                       key: 0,
-                                      class: "btn btn-secondary",
-                                      type: "button",
-                                      onClick: $event => (beginReceipt(charge))
-                                    }, "Registrar recebimento", 8, ["onClick"]))
-                                  : _createCommentVNode("", true)]))
+                                      class: "link-button",
+                                      onClick: selectPage,
+                                      disabled: s.students.every(student=>selected(student.id))||s.selected.length>=batchLimit
+                                    }, "Selecionar esta página", 8, ["onClick", "disabled"]))
+                                  : _createCommentVNode("", true)], 64))
+                              : _createCommentVNode("", true)
+                          ]), (s.selected.length)
+                            ? (_openBlock(), _createElementBlock("details", {
+                                key: 0,
+                                class: "flow-chosen"
+                              }, [_createElementVNode("summary", null, _toDisplayString(s.mode==='single'?s.selected[0].name:s.selected.length+' de '+batchLimit+' alunos selecionados'), 1), _createElementVNode("p", { class: "muted small" }, "Para trocar de modalidade, remova a seleção atual."), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.selected, (row) => {
+                                return (_openBlock(), _createElementBlock("div", {
+                                  class: "flow-line",
+                                  key: row.id
+                                }, [_createElementVNode("strong", null, _toDisplayString(row.name), 1), _createElementVNode("button", {
+                                  type: "button",
+                                  class: "link-button",
+                                  "aria-label": 'Remover '+row.name,
+                                  onClick: $event => (remove(row.id))
+                                }, "Remover", 8, ["aria-label", "onClick"])]))
                               }), 128))]))
+                            : _createCommentVNode("", true)], 64))
+                        : _createCommentVNode("", true)
+                    ], 64))
+                  : (s.step===2)
+                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+                        _createElementVNode("h3", {
+                          "data-step-heading": "",
+                          tabindex: "-1"
+                        }, "Defina a turma e a data da matrícula"),
+                        _createElementVNode("div", { class: "flow-fields" }, [
+                          _createElementVNode("label", null, [_createTextVNode("Período destino"), _withDirectives(_createElementVNode("select", {
+                            "aria-label": "Período destino",
+                            "onUpdate:modelValue": $event => ((s.year) = $event),
+                            onChange: changeYear
+                          }, [_createElementVNode("option", { value: "" }, "Selecione o período"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.years.filter(y=>y.status==='active'), (year) => {
+                            return (_openBlock(), _createElementBlock("option", {
+                              key: year.id,
+                              value: year.id
+                            }, _toDisplayString(year.name), 9, ["value"]))
+                          }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, s.year]])]),
+                          _createElementVNode("label", null, [_createTextVNode("Curso ou etapa"), _withDirectives(_createElementVNode("select", {
+                            "onUpdate:modelValue": $event => ((s.grade) = $event),
+                            onChange: changeGrade,
+                            disabled: !s.year
+                          }, [_createElementVNode("option", { value: "" }, "Todos os cursos e etapas"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.grades.filter(g=>g.active), (grade) => {
+                            return (_openBlock(), _createElementBlock("option", {
+                              key: grade.id,
+                              value: grade.id
+                            }, _toDisplayString(grade.name), 9, ["value"]))
+                          }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, s.grade]])]),
+                          _createElementVNode("label", null, [_createTextVNode("Turma para a seleção"), _withDirectives(_createElementVNode("select", {
+                            "aria-label": "Turma para a seleção",
+                            "onUpdate:modelValue": $event => ((s.group) = $event),
+                            onChange: assignGroup,
+                            disabled: !s.year||!groups().length
+                          }, [_createElementVNode("option", { value: "" }, _toDisplayString(s.year&&!groups().length?'Sem turma neste filtro':'Selecione a turma'), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(groups(), (group) => {
+                            return (_openBlock(), _createElementBlock("option", {
+                              key: group.id,
+                              value: group.id
+                            }, _toDisplayString(groupLabel(group)), 9, ["value"]))
+                          }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, s.group]])]),
+                          _createElementVNode("label", null, [_createTextVNode("Data da matrícula"), _withDirectives(_createElementVNode("input", {
+                            type: "date",
+                            "onUpdate:modelValue": $event => ((s.date) = $event)
+                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.date]])])
+                        ]),
+                        _createElementVNode("section", {
+                          "aria-label": "Alunos selecionados",
+                          class: "flow-selection"
+                        }, [
+                          _createElementVNode("h3", null, [_createTextVNode(_toDisplayString(s.mode==='single'?'Aluno selecionado':'Seleção do lote'), 1), (s.mode==='batch')
+                            ? (_openBlock(), _createElementBlock("span", { key: 0 }, " · " + _toDisplayString(s.selected.length) + " de " + _toDisplayString(batchLimit), 1))
+                            : _createCommentVNode("", true)]),
+                          (s.mode==='batch')
+                            ? (_openBlock(), _createElementBlock("p", { key: 0 }, "A turma geral se aplica a toda a seleção. Ajuste o destino individual abaixo."))
                             : _createCommentVNode("", true),
-                          (s.receiptCharge&&canReceive(s.receiptCharge))
-                            ? (_openBlock(), _createElementBlock("form", {
+                          (s.selected.length)
+                            ? (_openBlock(), _createElementBlock("div", {
+                                key: 1,
+                                class: "flow-list",
+                                tabindex: s.selected.length>2?0:null
+                              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.selected, (row) => {
+                                return (_openBlock(), _createElementBlock("article", {
+                                  key: row.id,
+                                  class: "flow-person"
+                                }, [_createElementVNode("div", { class: "flow-line" }, [_createElementVNode("strong", null, _toDisplayString(row.name), 1), _createElementVNode("button", {
+                                  class: "link-button",
+                                  "aria-label": 'Remover '+row.name,
+                                  onClick: $event => (remove(row.id))
+                                }, "Remover", 8, ["aria-label", "onClick"])]), (s.mode==='batch')
+                                  ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Turma destino"), _withDirectives(_createElementVNode("select", {
+                                      "onUpdate:modelValue": $event => ((row.group) = $event),
+                                      disabled: !s.year
+                                    }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(yearGroups(), (g) => {
+                                      return (_openBlock(), _createElementBlock("option", {
+                                        key: g.id,
+                                        value: g.id
+                                      }, _toDisplayString(groupLabel(g)), 9, ["value"]))
+                                    }), 128))], 8, ["onUpdate:modelValue", "disabled"]), [[_vModelSelect, row.group]])]))
+                                  : (_openBlock(), _createElementBlock("label", { key: 1 }, [_createTextVNode("Responsável financeiro"), _withDirectives(_createElementVNode("select", {
+                                      "aria-label": "Responsável financeiro",
+                                      "onUpdate:modelValue": $event => ((row.financial) = $event)
+                                    }, [_createElementVNode("option", { value: "" }, "Conferir depois"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.guardians, (guardian) => {
+                                      return (_openBlock(), _createElementBlock("option", {
+                                        key: guardian.person_id,
+                                        value: guardian.person_id
+                                      }, _toDisplayString(guardian.person?.name||guardian.name), 9, ["value"]))
+                                    }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, row.financial]])]))]))
+                              }), 128))], 8, ["tabindex"]))
+                            : _createCommentVNode("", true),
+                          (s.mode==='single'&&s.selected.length&&can('people.write'))
+                            ? (_openBlock(), _createElementBlock("details", {
+                                key: s.selected[0].id,
+                                class: "flow-link"
+                              }, [
+                                _createElementVNode("summary", null, "Vincular responsável pelo cadastro único"),
+                                _createElementVNode("form", {
+                                  class: "flow-search",
+                                  onSubmit: _withModifiers(searchPersons, ["prevent"])
+                                }, [_createElementVNode("label", null, [_createTextVNode("Buscar pessoa responsável"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((s.personQuery) = $event),
+                                  maxlength: "160",
+                                  type: "search"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.personQuery]])]), _createElementVNode("button", { class: "btn btn-secondary" }, "Buscar pessoas")], 40, ["onSubmit"]),
+                                (s.searchedPeople&&!s.persons.length)
+                                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Nenhum novo responsável encontrado. Confira também os vínculos na ficha do aluno."))
+                                  : _createCommentVNode("", true),
+                                _createElementVNode("button", {
+                                  class: "link-button",
+                                  onClick: newPerson
+                                }, "Cadastrar pessoa responsável", 8, ["onClick"]),
+                                (s.persons.length)
+                                  ? (_openBlock(), _createElementBlock("form", {
+                                      key: 1,
+                                      onSubmit: _withModifiers(linkPerson, ["prevent"]),
+                                      class: "flow-body"
+                                    }, [
+                                      _createElementVNode("label", null, [_createTextVNode("Pessoa"), _withDirectives(_createElementVNode("select", {
+                                        "onUpdate:modelValue": $event => ((s.link.person_id) = $event),
+                                        required: ""
+                                      }, [_createElementVNode("option", { value: "" }, "Selecione um cadastro"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.persons, (person) => {
+                                        return (_openBlock(), _createElementBlock("option", {
+                                          key: person.id,
+                                          value: person.id
+                                        }, _toDisplayString(person.name), 9, ["value"]))
+                                      }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.link.person_id]])]),
+                                      _createElementVNode("label", null, [_createTextVNode("Parentesco ou relação"), _withDirectives(_createElementVNode("input", {
+                                        "onUpdate:modelValue": $event => ((s.link.relationship) = $event),
+                                        minlength: "2",
+                                        maxlength: "60",
+                                        required: ""
+                                      }, null, 8, ["onUpdate:modelValue"]), [[
+                                        _vModelText,
+                                        s.link.relationship,
+                                        void 0,
+                                        { trim: true }
+                                      ]])]),
+                                      _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                                        type: "checkbox",
+                                        "onUpdate:modelValue": $event => ((s.link.legal) = $event)
+                                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.link.legal]]), _createTextVNode("Responsável legal")]),
+                                      _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                                        type: "checkbox",
+                                        "onUpdate:modelValue": $event => ((s.link.financial) = $event)
+                                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.link.financial]]), _createTextVNode("Responsável financeiro")]),
+                                      _createElementVNode("button", { class: "btn btn-secondary" }, "Salvar vínculo")
+                                    ], 40, ["onSubmit"]))
+                                  : _createCommentVNode("", true)
+                              ]))
+                            : _createCommentVNode("", true),
+                          (capacityWarnings().length)
+                            ? (_openBlock(), _createElementBlock("div", {
                                 key: 3,
-                                class: "flow-body",
-                                onSubmit: _withModifiers(receive, ["prevent"])
-                              }, [_createElementVNode("h4", null, "Conferir recebimento integral · " + _toDisplayString(s.receiptCharge.description), 1), _createElementVNode("div", { class: "flow-fields" }, [
-                                _createElementVNode("label", null, [_createTextVNode("Valor recebido"), _withDirectives(_createElementVNode("input", {
-                                  type: "number",
-                                  min: "0.01",
-                                  step: "0.01",
-                                  "onUpdate:modelValue": $event => ((s.receipt.amount) = $event),
-                                  readonly: "",
-                                  required: ""
-                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.receipt.amount]])]),
-                                _createElementVNode("label", null, [_createTextVNode("Data do recebimento"), _withDirectives(_createElementVNode("input", {
-                                  type: "date",
-                                  "onUpdate:modelValue": $event => ((s.receipt.paid_on) = $event),
-                                  required: ""
-                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.receipt.paid_on]])]),
-                                _createElementVNode("label", null, [_createTextVNode("Meio de recebimento"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.receipt.payment_method) = $event) }, [
-                                  _createElementVNode("option", { value: "pix" }, "Pix"),
-                                  _createElementVNode("option", { value: "cash" }, "Dinheiro"),
-                                  _createElementVNode("option", { value: "transfer" }, "Transferência"),
-                                  _createElementVNode("option", { value: "card" }, "Cartão"),
-                                  _createElementVNode("option", { value: "other" }, "Outro")
-                                ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.receipt.payment_method]])]),
-                                _createElementVNode("label", null, [_createTextVNode("Referência do comprovante"), _withDirectives(_createElementVNode("input", {
-                                  "onUpdate:modelValue": $event => ((s.receipt.reference) = $event),
-                                  minlength: "3",
-                                  maxlength: "200",
-                                  required: ""
-                                }, null, 8, ["onUpdate:modelValue"]), [[
-                                  _vModelText,
-                                  s.receipt.reference,
-                                  void 0,
-                                  { trim: true }
-                                ]])])
-                              ]), _createElementVNode("div", { class: "flow-actions" }, [_createElementVNode("button", { class: "btn btn-primary" }, "Confirmar recebimento integral"), _createElementVNode("button", {
-                                type: "button",
-                                class: "btn btn-secondary",
-                                onClick: $event => (s.receiptCharge=null)
-                              }, "Voltar sem registrar", 8, ["onClick"])])], 40, ["onSubmit"]))
-                            : _createCommentVNode("", true),
-                          (can('banking.read'))
-                            ? (_openBlock(), _createElementBlock("p", { key: 4 }, [_createElementVNode("a", { href: "#/banking" }, "Abrir cobranças")]))
+                                class: "flow-warning"
+                              }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(capacityWarnings(), (warning) => {
+                                return (_openBlock(), _createElementBlock("div", { key: warning }, _toDisplayString(warning), 1))
+                              }), 128)), _createTextVNode(" A simulação não reserva vaga. ")]))
                             : _createCommentVNode("", true)
+                        ]),
+                        _createElementVNode("p", {
+                          role: "status",
+                          class: "flow-hint"
+                        }, _toDisplayString(pending()||'A simulação confere a seleção sem criar matrículas.'), 1)
+                      ], 64))
+                    : (s.step===3&&s.plan)
+                      ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
+                          _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("h3", {
+                            "data-step-heading": "",
+                            tabindex: "-1"
+                          }, _toDisplayString(s.plan.academic_year) + " · " + _toDisplayString(date(s.date)), 1), _createElementVNode("strong", { role: "status" }, _toDisplayString(s.plan.eligible) + " " + _toDisplayString(s.plan.eligible===1?'elegível':'elegíveis') + " · " + _toDisplayString(s.plan.blocked) + " " + _toDisplayString(s.plan.blocked===1?'bloqueado':'bloqueados'), 1)]),
+                          _createElementVNode("p", null, _toDisplayString(s.plan.effect), 1),
+                          (s.plan.blocked)
+                            ? (_openBlock(), _createElementBlock("p", {
+                                key: 0,
+                                class: "flow-warning"
+                              }, "Volte à seleção e corrija ou remova os itens bloqueados. Os demais alunos continuarão selecionados."))
+                            : _createCommentVNode("", true),
+                          _createElementVNode("div", {
+                            class: "flow-list",
+                            tabindex: "0",
+                            role: "region",
+                            "aria-label": "Resultado da simulação"
+                          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.plan.rows, (row) => {
+                            return (_openBlock(), _createElementBlock("article", {
+                              key: row.index,
+                              class: "flow-line"
+                            }, [_createElementVNode("div", null, [_createElementVNode("strong", null, [_createTextVNode(_toDisplayString(row.student_name||s.selected[row.index]?.name), 1), (row.class_name)
+                              ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createTextVNode(" · " + _toDisplayString(row.class_name), 1)], 64))
+                              : _createCommentVNode("", true)]), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(row.warnings, (warning) => {
+                              return (_openBlock(), _createElementBlock("small", { key: warning }, _toDisplayString(warning), 1))
+                            }), 128)), (row.reason)
+                              ? (_openBlock(), _createElementBlock("small", {
+                                  key: 0,
+                                  class: "danger-text"
+                                }, _toDisplayString(row.reason), 1))
+                              : _createCommentVNode("", true)]), _createElementVNode("span", { class: _normalizeClass(["badge", row.status==='eligible'?'active':'failed']) }, _toDisplayString(row.status==='eligible'?'Elegível':'Bloqueado'), 3)]))
+                          }), 128))])
                         ], 64))
-                      : _createCommentVNode("", true)], 64))
-                  : _createCommentVNode("", true)
-              ], 64))
-            : _createCommentVNode("", true)], 8, ["disabled", "aria-busy"]), (s.step===5&&enrollment()&&can('documents.read'))
-            ? (_openBlock(), _createBlock(_component_contracts_panel, {
-                key: enrollment(),
-                "school-id": props.schoolId,
-                permissions: props.permissions,
-                role: props.role,
-                "enrollment-id": enrollment()
-              }, null, 8, ["school-id", "permissions", "role", "enrollment-id"]))
-            : _createCommentVNode("", true)], 64))
-        : _createCommentVNode("", true)
-    ]))
+                      : _createCommentVNode("", true), (s.step===4&&s.batch)
+                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
+                      _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("h3", {
+                        "data-step-heading": "",
+                        tabindex: "-1",
+                        role: "status"
+                      }, _toDisplayString(completed(s.batch)) + " de " + _toDisplayString(s.batch.payload.items.length) + " " + _toDisplayString(s.batch.payload.items.length===1?'matrícula criada':'matrículas criadas'), 1), _createElementVNode("button", {
+                        class: "btn btn-secondary",
+                        onClick: exportBatch
+                      }, "Exportar resultado", 8, ["onClick"])]),
+                      (s.batch.status==='cancelled')
+                        ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Lote cancelado. Itens concluídos preservados."))
+                        : _createCommentVNode("", true),
+                      (s.batch.results.length)
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 1,
+                            class: "flow-list",
+                            role: "region",
+                            "aria-label": "Resultado das matrículas",
+                            tabindex: s.batch.results.length>3?0:null
+                          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.batch.results, (row) => {
+                            return (_openBlock(), _createElementBlock("article", {
+                              key: row.index,
+                              class: "flow-line"
+                            }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(s.selected[row.index]?.name||s.current?.student_name||'Item '+(row.index+1)), 1), _createElementVNode("small", null, _toDisplayString(row.status==='completed'?(row.academic_status==='active'?'Matrícula efetivada':'Matrícula criada em preparação'):row.reason), 1)]), (row.enrollment_id)
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 0,
+                                  class: "link-button",
+                                  onClick: $event => (viewEnrollment(row.enrollment_id))
+                                }, "Consultar matrícula", 8, ["onClick"]))
+                              : _createCommentVNode("", true)]))
+                          }), 128))], 8, ["tabindex"]))
+                        : _createCommentVNode("", true),
+                      (!['completed','cancelled'].includes(s.batch.status))
+                        ? (_openBlock(), _createElementBlock("div", {
+                            key: 2,
+                            class: "flow-actions"
+                          }, [_createElementVNode("button", {
+                            class: "btn btn-primary",
+                            onClick: $event => (run(process))
+                          }, "Retentar itens não concluídos", 8, ["onClick"]), _createElementVNode("button", {
+                            class: "btn btn-secondary",
+                            onClick: cancelBatch
+                          }, "Cancelar itens pendentes", 8, ["onClick"])]))
+                        : _createCommentVNode("", true),
+                      (s.mode==='single'&&enrollment())
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [(s.current)
+                            ? (_openBlock(), _createElementBlock("div", {
+                                key: 0,
+                                class: "flow-status"
+                              }, [
+                                _createElementVNode("strong", null, _toDisplayString(s.current.number) + " · " + _toDisplayString(s.current.year_name) + " · " + _toDisplayString(s.current.class_name), 1),
+                                _createElementVNode("p", null, "Acadêmico: " + _toDisplayString(({draft:'Em preparação',active:'Efetivada',cancelled:'Cancelada',suspended:'Suspensa',transferred:'Transferida',completed:'Concluída'})[s.current.status]||s.current.status), 1),
+                                (can('banking.read'))
+                                  ? (_openBlock(), _createElementBlock("p", { key: 0 }, "Financeiro: " + _toDisplayString(s.charges.length) + " " + _toDisplayString(s.charges.length===1?'obrigação':'obrigações') + ", " + _toDisplayString(pendingCharges()) + " " + _toDisplayString(pendingCharges()===1?'pendente':'pendentes'), 1))
+                                  : _createCommentVNode("", true),
+                                (can('documents.read'))
+                                  ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Documentos: " + _toDisplayString(s.documents.length) + " " + _toDisplayString(s.documents.length===1?'emitido':'emitidos') + ", " + _toDisplayString(s.documents.filter(d=>d.signature_status&&d.signature_status!=='unsigned').length) + " com assinatura registrada", 1))
+                                  : _createCommentVNode("", true),
+                                (can('documents.read')&&pendingDocuments())
+                                  ? (_openBlock(), _createElementBlock("p", {
+                                      key: 2,
+                                      class: "flow-warning"
+                                    }, "Documentos obrigatórios a conferir · " + _toDisplayString(pendingDocuments()), 1))
+                                  : _createCommentVNode("", true)
+                              ]))
+                            : _createCommentVNode("", true), _createElementVNode("nav", {
+                            class: "flow-actions",
+                            "aria-label": "Ações da matrícula"
+                          }, [
+                            _createElementVNode("button", {
+                              class: "btn btn-secondary",
+                              onClick: $event => (run(hydrate))
+                            }, "Atualizar estados", 8, ["onClick"]),
+                            (s.current&&(can('banking.read')||can('banking.write')))
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 0,
+                                  class: "btn btn-secondary",
+                                  "aria-pressed": s.resultTab==='finance',
+                                  onClick: $event => (resultTab('finance'))
+                                }, "Financeiro", 8, ["aria-pressed", "onClick"]))
+                              : _createCommentVNode("", true),
+                            (s.current&&can('documents.read'))
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 1,
+                                  class: "btn btn-secondary",
+                                  "aria-pressed": s.resultTab==='documents',
+                                  onClick: $event => (resultTab('documents'))
+                                }, "Contratos e fichas", 8, ["aria-pressed", "onClick"]))
+                              : _createCommentVNode("", true),
+                            (canActivate(s.current))
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 2,
+                                  class: "btn btn-primary",
+                                  onClick: activate
+                                }, "Conferir e efetivar matrícula", 8, ["onClick"]))
+                              : _createCommentVNode("", true)
+                          ]), (s.resultTab==='finance')
+                            ? (_openBlock(), _createElementBlock("section", {
+                                key: 1,
+                                "data-result-panel": "",
+                                tabindex: "-1",
+                                "aria-label": "Financeiro",
+                                class: "flow-body"
+                              }, [
+                                (canCharge()&&!s.financialSaved)
+                                  ? (_openBlock(), _createElementBlock("form", {
+                                      key: 0,
+                                      onSubmit: _withModifiers(finance, ["prevent"]),
+                                      class: "flow-body"
+                                    }, [
+                                      _createElementVNode("h3", null, "Obrigações financeiras"),
+                                      _createElementVNode("div", { class: "flow-fields" }, [
+                                        _createElementVNode("label", null, [_createTextVNode("Forma de cobrança"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.collectionMode) = $event) }, [_createElementVNode("option", { value: "manual" }, "Controle interno"), _createElementVNode("option", { value: "provider" }, "Provedor bancário configurado")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.collectionMode]])]),
+                                        (s.collectionMode==='provider')
+                                          ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Meio bancário"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.billingType) = $event) }, [_createElementVNode("option", { value: "PIX" }, "Pix"), _createElementVNode("option", { value: "BOLETO" }, "Boleto")], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.billingType]])]))
+                                          : _createCommentVNode("", true),
+                                        _createElementVNode("label", null, [_createTextVNode("Valor por parcela"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((s.finance.amount) = $event),
+                                          type: "number",
+                                          min: "0.01",
+                                          step: "0.01",
+                                          required: ""
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.finance.amount]])]),
+                                        _createElementVNode("label", null, [_createTextVNode("Quantidade de parcelas"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((s.finance.installments) = $event),
+                                          type: "number",
+                                          min: "1",
+                                          max: "24",
+                                          required: ""
+                                        }, null, 8, ["onUpdate:modelValue"]), [[
+                                          _vModelText,
+                                          s.finance.installments,
+                                          void 0,
+                                          { number: true }
+                                        ]])]),
+                                        _createElementVNode("label", null, [_createTextVNode("Primeiro vencimento"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((s.finance.due) = $event),
+                                          type: "date",
+                                          required: ""
+                                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.finance.due]])]),
+                                        _createElementVNode("label", null, [_createTextVNode("Descrição"), _withDirectives(_createElementVNode("input", {
+                                          "onUpdate:modelValue": $event => ((s.finance.description) = $event),
+                                          minlength: "3",
+                                          maxlength: "450",
+                                          required: ""
+                                        }, null, 8, ["onUpdate:modelValue"]), [[
+                                          _vModelText,
+                                          s.finance.description,
+                                          void 0,
+                                          { trim: true }
+                                        ]])])
+                                      ]),
+                                      _createElementVNode("p", { role: "status" }, "Total: " + _toDisplayString(total()) + " · Vencimentos mensais. " + _toDisplayString(s.collectionMode==='manual'?'O controle interno não envia cobranças ao banco.':'O envio ao provedor exige confirmação.'), 1),
+                                      _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                                        type: "checkbox",
+                                        "onUpdate:modelValue": $event => ((s.finance.required) = $event)
+                                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.finance.required]]), _createTextVNode("Exigir quitação antes da efetivação")]),
+                                      (financePending())
+                                        ? (_openBlock(), _createElementBlock("p", {
+                                            key: 0,
+                                            class: "flow-warning",
+                                            role: "status"
+                                          }, _toDisplayString(financePending()), 1))
+                                        : _createCommentVNode("", true),
+                                      _createElementVNode("div", { class: "flow-actions" }, [_createElementVNode("button", {
+                                        class: "btn btn-primary",
+                                        disabled: !!financePending()
+                                      }, _toDisplayString(s.collectionMode==='manual'?'Registrar parcelas pendentes':'Solicitar cobranças ao provedor'), 9, ["disabled"])])
+                                    ], 40, ["onSubmit"]))
+                                  : (!s.charges.length)
+                                    ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Não há cobranças para esta matrícula."))
+                                    : _createCommentVNode("", true),
+                                (s.charges.length)
+                                  ? (_openBlock(), _createElementBlock("div", {
+                                      key: 2,
+                                      class: "flow-list",
+                                      tabindex: "0",
+                                      role: "region",
+                                      "aria-label": "Cobranças da matrícula"
+                                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.charges, (charge) => {
+                                      return (_openBlock(), _createElementBlock("div", {
+                                        key: charge.id,
+                                        class: "flow-line"
+                                      }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(charge.description), 1), _createElementVNode("small", null, _toDisplayString(date(charge.due_on)) + " · " + _toDisplayString(money(charge.amount)) + " · " + _toDisplayString(label(charge.status)), 1)]), (canReceive(charge))
+                                        ? (_openBlock(), _createElementBlock("button", {
+                                            key: 0,
+                                            class: "btn btn-secondary",
+                                            type: "button",
+                                            onClick: $event => (beginReceipt(charge))
+                                          }, "Registrar recebimento", 8, ["onClick"]))
+                                        : _createCommentVNode("", true)]))
+                                    }), 128))]))
+                                  : _createCommentVNode("", true),
+                                (s.receiptCharge&&canReceive(s.receiptCharge))
+                                  ? (_openBlock(), _createElementBlock("form", {
+                                      key: 3,
+                                      class: "flow-body",
+                                      onSubmit: _withModifiers(receive, ["prevent"])
+                                    }, [_createElementVNode("h4", null, "Conferir recebimento integral · " + _toDisplayString(s.receiptCharge.description), 1), _createElementVNode("div", { class: "flow-fields" }, [
+                                      _createElementVNode("label", null, [_createTextVNode("Valor recebido"), _withDirectives(_createElementVNode("input", {
+                                        type: "number",
+                                        min: "0.01",
+                                        step: "0.01",
+                                        "onUpdate:modelValue": $event => ((s.receipt.amount) = $event),
+                                        readonly: "",
+                                        required: ""
+                                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.receipt.amount]])]),
+                                      _createElementVNode("label", null, [_createTextVNode("Data do recebimento"), _withDirectives(_createElementVNode("input", {
+                                        type: "date",
+                                        "onUpdate:modelValue": $event => ((s.receipt.paid_on) = $event),
+                                        required: ""
+                                      }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, s.receipt.paid_on]])]),
+                                      _createElementVNode("label", null, [_createTextVNode("Meio de recebimento"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((s.receipt.payment_method) = $event) }, [
+                                        _createElementVNode("option", { value: "pix" }, "Pix"),
+                                        _createElementVNode("option", { value: "cash" }, "Dinheiro"),
+                                        _createElementVNode("option", { value: "transfer" }, "Transferência"),
+                                        _createElementVNode("option", { value: "card" }, "Cartão"),
+                                        _createElementVNode("option", { value: "other" }, "Outro")
+                                      ], 8, ["onUpdate:modelValue"]), [[_vModelSelect, s.receipt.payment_method]])]),
+                                      _createElementVNode("label", null, [_createTextVNode("Referência do comprovante"), _withDirectives(_createElementVNode("input", {
+                                        "onUpdate:modelValue": $event => ((s.receipt.reference) = $event),
+                                        minlength: "3",
+                                        maxlength: "200",
+                                        required: ""
+                                      }, null, 8, ["onUpdate:modelValue"]), [[
+                                        _vModelText,
+                                        s.receipt.reference,
+                                        void 0,
+                                        { trim: true }
+                                      ]])])
+                                    ]), _createElementVNode("div", { class: "flow-actions" }, [_createElementVNode("button", { class: "btn btn-primary" }, "Confirmar recebimento integral"), _createElementVNode("button", {
+                                      type: "button",
+                                      class: "btn btn-secondary",
+                                      onClick: $event => (s.receiptCharge=null)
+                                    }, "Voltar sem registrar", 8, ["onClick"])])], 40, ["onSubmit"]))
+                                  : _createCommentVNode("", true),
+                                (can('banking.read'))
+                                  ? (_openBlock(), _createElementBlock("p", { key: 4 }, [_createElementVNode("a", { href: "#/banking" }, "Abrir cobranças")]))
+                                  : _createCommentVNode("", true)
+                              ]))
+                            : _createCommentVNode("", true)], 64))
+                        : _createCommentVNode("", true)
+                    ], 64))
+                  : _createCommentVNode("", true)], 8, ["disabled"])),
+            (s.resultTab==='documents'&&enrollment()&&can('documents.read'))
+              ? (_openBlock(), _createElementBlock("section", {
+                  key: 4,
+                  "data-result-panel": "",
+                  tabindex: "-1",
+                  "aria-label": "Contratos e fichas"
+                }, [(_openBlock(), _createBlock(_component_contracts_panel, {
+                  ref: setContracts,
+                  key: enrollment(),
+                  "school-id": props.schoolId,
+                  permissions: props.permissions,
+                  role: props.role,
+                  "enrollment-id": enrollment()
+                }, null, 8, ["school-id", "permissions", "role", "enrollment-id"]))]))
+              : _createCommentVNode("", true)
+          ], 512),
+          _createElementVNode("footer", { class: "modal-footer" }, [
+            _createElementVNode("span", { role: "status" }, _toDisplayString(contractBusy()?'Carregando contratos e fichas…':s.busy?'Aguarde…':s.historyOpen?'Consulte ou retome uma matrícula':s.step===1?(s.selected.length===1?'1 aluno selecionado':s.selected.length+' alunos selecionados'):'Etapa '+s.step+' de 4'), 1),
+            (s.historyOpen||s.step===2||s.step===3)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 0,
+                  type: "button",
+                  class: "btn btn-secondary",
+                  disabled: s.busy,
+                  onClick: back
+                }, "Voltar", 8, ["disabled", "onClick"]))
+              : _createCommentVNode("", true),
+            (!s.historyOpen&&s.step===1)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 1,
+                  type: "button",
+                  class: "btn btn-secondary",
+                  disabled: s.busy||contractBusy(),
+                  onClick: close
+                }, "Cancelar", 8, ["disabled", "onClick"]))
+              : _createCommentVNode("", true),
+            (!s.historyOpen&&s.step===1)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 2,
+                  type: "button",
+                  class: "btn btn-primary",
+                  disabled: s.busy||!s.ready||!s.selected.length,
+                  onClick: advance
+                }, "Avançar", 8, ["disabled", "onClick"]))
+              : _createCommentVNode("", true),
+            (s.step===2)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 3,
+                  type: "button",
+                  class: "btn btn-primary",
+                  disabled: s.busy||!!pending(),
+                  onClick: preview
+                }, "Simular matrículas", 8, ["disabled", "onClick"]))
+              : _createCommentVNode("", true),
+            (s.step===3&&s.plan)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 4,
+                  type: "button",
+                  class: "btn btn-primary",
+                  disabled: s.busy||s.plan.blocked>0||!s.plan.eligible,
+                  onClick: confirm
+                }, "Confirmar matrículas", 8, ["disabled", "onClick"]))
+              : _createCommentVNode("", true),
+            (s.step===4)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 5,
+                  type: "button",
+                  class: "btn btn-primary",
+                  disabled: s.busy||contractBusy(),
+                  onClick: close
+                }, "Concluir", 8, ["disabled", "onClick"]))
+              : _createCommentVNode("", true)
+          ])
+        ], 8, ["data-workspace-dirty", "aria-busy"])], 8, ["onClick"]))
+      : _createCommentVNode("", true)], 64))
   }
 },academicPreparation:function render(_ctx, _cache) {
   with (_ctx) {
-    const { createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, renderList: _renderList, Fragment: _Fragment, vModelSelect: _vModelSelect, withDirectives: _withDirectives, createTextVNode: _createTextVNode, vModelText: _vModelText, vModelCheckbox: _vModelCheckbox, normalizeClass: _normalizeClass, withModifiers: _withModifiers } = _Vue
+    const { createElementVNode: _createElementVNode, toDisplayString: _toDisplayString, renderList: _renderList, Fragment: _Fragment, openBlock: _openBlock, createElementBlock: _createElementBlock, createTextVNode: _createTextVNode, normalizeClass: _normalizeClass, createCommentVNode: _createCommentVNode, vModelSelect: _vModelSelect, withDirectives: _withDirectives, vModelText: _vModelText, withModifiers: _withModifiers, vModelCheckbox: _vModelCheckbox } = _Vue
 
-    return (_openBlock(), _createElementBlock("section", {
-      class: "panel x-card school-flow",
-      "aria-labelledby": "year-preparation-title"
-    }, [
-      _createElementVNode("div", { class: "flow-toolbar" }, [_createElementVNode("h2", { id: "year-preparation-title" }, "Preparar ano letivo"), (!s.open)
-        ? (_openBlock(), _createElementBlock("button", {
-            key: 0,
+    return (_openBlock(), _createElementBlock(_Fragment, null, [_createElementVNode("button", {
+      type: "button",
+      class: "btn btn-secondary flow-prepare",
+      "aria-haspopup": "dialog",
+      onClick: start
+    }, "Preparar ano letivo", 8, ["onClick"]), (s.open)
+      ? (_openBlock(), _createElementBlock("div", {
+          key: 0,
+          class: "modal-backdrop",
+          onClick: _withModifiers(cancel, ["self"])
+        }, [_createElementVNode("section", {
+          class: "modal modal-wide school-flow year-wizard",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-labelledby": "year-preparation-title",
+          "data-inline-discard": "",
+          "data-workspace-dirty": dirty(),
+          "aria-busy": s.busy
+        }, [
+          _createElementVNode("header", { class: "modal-header" }, [_createElementVNode("div", null, [_createElementVNode("p", { class: "eyebrow" }, _toDisplayString(props.schoolName), 1), _createElementVNode("h2", {
+            id: "year-preparation-title",
+            "data-dialog-title": ""
+          }, "Preparar ano letivo")]), _createElementVNode("button", {
+            class: "icon-button",
+            "data-dialog-close": "",
             type: "button",
-            class: "btn btn-secondary flow-prepare",
-            onClick: $event => {s.open=true;s.notice=''}
-          }, "Preparar a partir de outro ano", 8, ["onClick"]))
-        : (_openBlock(), _createElementBlock("button", {
-            key: 1,
-            class: "btn btn-secondary",
+            "aria-label": "Fechar janela",
             disabled: s.busy,
-            type: "button",
-            onClick: close
-          }, "Cancelar", 8, ["disabled", "onClick"]))]),
-      (s.error)
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 0,
-            class: "alert error",
-            role: "alert"
-          }, _toDisplayString(s.error), 1))
-        : _createCommentVNode("", true),
-      (s.notice)
-        ? (_openBlock(), _createElementBlock("p", {
-            key: 1,
-            class: "alert success",
-            role: "status"
-          }, _toDisplayString(s.notice), 1))
-        : _createCommentVNode("", true),
-      (s.open)
-        ? (_openBlock(), _createElementBlock("form", {
-            key: 2,
-            onSubmit: _withModifiers(preview, ["prevent"]),
-            class: "flow-body",
-            "aria-busy": s.busy
-          }, [_createElementVNode("fieldset", {
-            disabled: s.busy,
-            class: "portal-fieldset"
-          }, [_createElementVNode("legend", null, "1. Origem e destino"), _createElementVNode("p", null, "Copie as turmas e capacidades. Alunos, matrículas, professores, aulas, notas e documentos ficam no ano de origem."), _createElementVNode("div", { class: "flow-fields" }, [
-            _createElementVNode("label", null, [_createTextVNode("Copiar turmas do ano"), _withDirectives(_createElementVNode("select", {
-              "onUpdate:modelValue": $event => ((s.source) = $event),
-              onChange: sourceChanged,
-              required: ""
-            }, [_createElementVNode("option", { value: "" }, "Selecione a origem"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(props.years, (year) => {
-              return (_openBlock(), _createElementBlock("option", {
-                key: year.id,
-                value: year.id
-              }, _toDisplayString(year.name), 9, ["value"]))
-            }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, s.source]])]),
-            _createElementVNode("label", null, [_createTextVNode("Ano de destino"), _withDirectives(_createElementVNode("select", {
-              "onUpdate:modelValue": $event => ((s.targetId) = $event),
-              onChange: targetChanged
-            }, [_createElementVNode("option", { value: "" }, "Criar novo ano"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(props.years.filter(y=>y.status==='active'&&y.id!==s.source), (year) => {
-              return (_openBlock(), _createElementBlock("option", {
-                key: year.id,
-                value: year.id
-              }, _toDisplayString(year.name), 9, ["value"]))
-            }), 128))], 40, ["onUpdate:modelValue", "onChange"]), [[_vModelSelect, s.targetId]])]),
-            _createElementVNode("label", null, [_createTextVNode("Nome do ano"), _withDirectives(_createElementVNode("input", {
-              "onUpdate:modelValue": $event => ((s.name) = $event),
-              required: "",
-              minlength: "2",
-              maxlength: "40",
-              readonly: !!s.targetId
-            }, null, 8, ["onUpdate:modelValue", "readonly"]), [[_vModelText, s.name]])]),
-            _createElementVNode("label", null, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
-              "onUpdate:modelValue": $event => ((s.starts) = $event),
-              type: "date",
-              required: "",
-              readonly: !!s.targetId,
-              max: s.ends
-            }, null, 8, ["onUpdate:modelValue", "readonly", "max"]), [[_vModelText, s.starts]])]),
-            _createElementVNode("label", null, [_createTextVNode("Término"), _withDirectives(_createElementVNode("input", {
-              "onUpdate:modelValue": $event => ((s.ends) = $event),
-              type: "date",
-              required: "",
-              readonly: !!s.targetId,
-              min: s.starts
-            }, null, 8, ["onUpdate:modelValue", "readonly", "min"]), [[_vModelText, s.ends]])])
-          ])], 8, ["disabled"]), _createElementVNode("div", { class: "flow-line" }, [_createElementVNode("span", { role: "status" }, _toDisplayString(pending()||'A prévia não altera os cadastros.'), 1), _createElementVNode("button", {
-            class: "btn btn-secondary",
-            disabled: s.busy||!!pending(),
-            type: "submit"
-          }, "Conferir prévia", 8, ["disabled"])]), (s.plan)
-            ? (_openBlock(), _createElementBlock("section", {
+            onClick: cancel
+          }, "×", 8, ["disabled", "onClick"])]),
+          _createElementVNode("ol", {
+            class: "flow-progress",
+            "aria-label": "Etapas da preparação"
+          }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(['Origem','Destino','Conferência'], (title, index) => {
+            return (_openBlock(), _createElementBlock("li", {
+              key: title,
+              "aria-current": s.step===index+1?'step':null,
+              class: _normalizeClass({complete:s.step>index+1})
+            }, [_createElementVNode("span", {
+              class: "flow-step-number",
+              "aria-hidden": "true"
+            }, _toDisplayString(index+1), 1), _createTextVNode(_toDisplayString(title), 1)], 10, ["aria-current"]))
+          }), 128))]),
+          _createElementVNode("div", {
+            class: "modal-body",
+            ref: setBody
+          }, [(s.error)
+            ? (_openBlock(), _createElementBlock("p", {
                 key: 0,
-                "aria-label": "Prévia da preparação"
-              }, [
-                _createElementVNode("h3", null, "2. Turmas de " + _toDisplayString(s.plan.source_name) + " para " + _toDisplayString(s.name), 1),
-                _createElementVNode("p", { role: "status" }, _toDisplayString(s.plan.create_count) + " turma(s) para criar · " + _toDisplayString(s.plan.reuse_count) + " já existente(s) para preservar", 1),
-                (s.plan.conflicts.length)
-                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", {
-                      class: "alert error",
-                      role: "alert"
-                    }, "Revise " + _toDisplayString(s.plan.conflicts.length) + " turma(s) divergente(s) no destino antes de confirmar. Nenhum dado foi alterado.", 1), _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
-                      type: "checkbox",
-                      "onUpdate:modelValue": $event => ((s.onlyConflicts) = $event)
-                    }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.onlyConflicts]]), _createTextVNode(" Mostrar apenas conflitos")])], 64))
-                  : _createCommentVNode("", true),
-                _createElementVNode("div", {
-                  class: "flow-list",
-                  role: "list",
-                  "aria-label": "Turmas na prévia",
-                  tabindex: "0"
-                }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.plan.rows.filter(row=>!s.onlyConflicts||row.action==='conflict'), (row) => {
-                  return (_openBlock(), _createElementBlock("div", {
-                    key: row.source_id,
-                    class: "flow-line",
-                    role: "listitem"
-                  }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(row.name), 1), (!row.active)
-                    ? (_openBlock(), _createElementBlock("small", { key: 0 }, " · Inativa"))
-                    : _createCommentVNode("", true), _createElementVNode("small", null, _toDisplayString(row.unit) + " · " + _toDisplayString(row.grade) + " · " + _toDisplayString(row.shift), 1)]), _createElementVNode("span", null, "Capacidade de " + _toDisplayString(row.capacity), 1), _createElementVNode("span", { class: _normalizeClass(["badge", {failed:row.action==='conflict'}]) }, _toDisplayString(row.action==='create'?'Criar':row.action==='reuse'?'Preservar existente':'Conflito'), 3)]))
-                }), 128))]),
-                _createElementVNode("button", {
+                class: "alert error",
+                role: "alert"
+              }, _toDisplayString(s.error), 1))
+            : _createCommentVNode("", true), (s.step===1)
+            ? (_openBlock(), _createElementBlock("section", {
+                key: 1,
+                class: "x-form flow-body"
+              }, [_createElementVNode("h3", { tabindex: "-1" }, "Qual ano servirá de base?"), _createElementVNode("label", { class: "field" }, [_createTextVNode("Copiar turmas do ano "), _withDirectives(_createElementVNode("select", {
+                "onUpdate:modelValue": $event => ((s.source) = $event),
+                onChange: sourceChanged,
+                disabled: !props.years.length,
+                required: ""
+              }, [_createElementVNode("option", { value: "" }, "Selecione a origem"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(props.years, (year) => {
+                return (_openBlock(), _createElementBlock("option", {
+                  key: year.id,
+                  value: year.id
+                }, _toDisplayString(year.name), 9, ["value"]))
+              }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, s.source]])]), (!props.years.length)
+                ? (_openBlock(), _createElementBlock("p", {
+                    key: 0,
+                    class: "flow-warning",
+                    role: "status"
+                  }, _toDisplayString(pending()), 1))
+                : (_openBlock(), _createElementBlock("div", {
+                    key: 1,
+                    class: "flow-status"
+                  }, [_createElementVNode("strong", null, "O que será copiado"), _createElementVNode("p", null, "Cada turma mantém a unidade, a série, o turno e o número de vagas. Alunos, matrículas, professores, aulas, notas e documentos ficam no ano de origem.")]))]))
+            : (s.step===2)
+              ? (_openBlock(), _createElementBlock("form", {
+                  key: 2,
+                  id: "year-target",
+                  class: "x-form flow-body",
+                  onSubmit: _withModifiers(preview, ["prevent"])
+                }, [
+                  _createElementVNode("h3", { tabindex: "-1" }, "Para onde copiar as turmas de " + _toDisplayString(sourceYear()?.name) + "?", 1),
+                  _createElementVNode("label", { class: "field" }, [_createTextVNode("Ano de destino "), _withDirectives(_createElementVNode("select", {
+                    "onUpdate:modelValue": $event => ((s.targetId) = $event),
+                    onChange: targetChanged,
+                    disabled: s.busy
+                  }, [_createElementVNode("option", { value: "" }, "Criar novo ano"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(props.years.filter(y=>y.status==='active'&&y.id!==s.source), (year) => {
+                    return (_openBlock(), _createElementBlock("option", {
+                      key: year.id,
+                      value: year.id
+                    }, _toDisplayString(year.name), 9, ["value"]))
+                  }), 128))], 40, ["onUpdate:modelValue", "onChange", "disabled"]), [[_vModelSelect, s.targetId]])]),
+                  _createElementVNode("div", { class: "flow-fields year-dates" }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Nome do ano"), _withDirectives(_createElementVNode("input", {
+                    "onUpdate:modelValue": $event => ((s.name) = $event),
+                    required: "",
+                    minlength: "2",
+                    maxlength: "40",
+                    readonly: !!s.targetId||s.busy
+                  }, null, 8, ["onUpdate:modelValue", "readonly"]), [[_vModelText, s.name]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Início"), _withDirectives(_createElementVNode("input", {
+                    "onUpdate:modelValue": $event => ((s.starts) = $event),
+                    type: "date",
+                    required: "",
+                    readonly: !!s.targetId||s.busy,
+                    max: s.ends
+                  }, null, 8, ["onUpdate:modelValue", "readonly", "max"]), [[_vModelText, s.starts]])]), _createElementVNode("label", { class: "field" }, [_createTextVNode("Término"), _withDirectives(_createElementVNode("input", {
+                    "onUpdate:modelValue": $event => ((s.ends) = $event),
+                    type: "date",
+                    required: "",
+                    readonly: !!s.targetId||s.busy,
+                    min: s.starts
+                  }, null, 8, ["onUpdate:modelValue", "readonly", "min"]), [[_vModelText, s.ends]])])]),
+                  (pending())
+                    ? (_openBlock(), _createElementBlock("p", {
+                        key: 0,
+                        class: "flow-warning",
+                        role: "status"
+                      }, _toDisplayString(pending()), 1))
+                    : (_openBlock(), _createElementBlock("p", {
+                        key: 1,
+                        class: "small muted"
+                      }, _toDisplayString(s.targetId?'As datas são do ano já cadastrado. ':'') + "Confira a prévia antes de salvar.", 1))
+                ], 40, ["onSubmit"]))
+              : (s.plan)
+                ? (_openBlock(), _createElementBlock("section", {
+                    key: 3,
+                    "aria-label": "Prévia da preparação",
+                    class: "x-form flow-body"
+                  }, [
+                    _createElementVNode("h3", { tabindex: "-1" }, "Turmas de " + _toDisplayString(s.plan.source_name) + " para " + _toDisplayString(s.name), 1),
+                    _createElementVNode("p", null, _toDisplayString(s.targetId?'Ano existente':'Novo ano') + " · " + _toDisplayString(date(s.starts)) + " a " + _toDisplayString(date(s.ends)), 1),
+                    _createElementVNode("p", { role: "status" }, _toDisplayString(s.plan.create_count) + " " + _toDisplayString(s.plan.create_count===1?'turma':'turmas') + " para criar · " + _toDisplayString(s.plan.reuse_count) + " para preservar", 1),
+                    (s.plan.conflicts.length)
+                      ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("p", {
+                          class: "alert error",
+                          role: "alert"
+                        }, "Há " + _toDisplayString(s.plan.conflicts.length) + " " + _toDisplayString(s.plan.conflicts.length===1?'turma divergente':'turmas divergentes') + " no destino. Resolva os conflitos e confira a prévia novamente.", 1), _createElementVNode("label", { class: "x-check" }, [_withDirectives(_createElementVNode("input", {
+                          type: "checkbox",
+                          "onUpdate:modelValue": $event => ((s.onlyConflicts) = $event)
+                        }, null, 8, ["onUpdate:modelValue"]), [[_vModelCheckbox, s.onlyConflicts]]), _createTextVNode(" Mostrar apenas conflitos")])], 64))
+                      : _createCommentVNode("", true),
+                    (pending())
+                      ? (_openBlock(), _createElementBlock("p", {
+                          key: 1,
+                          class: "flow-warning",
+                          role: "status"
+                        }, _toDisplayString(pending()), 1))
+                      : _createCommentVNode("", true),
+                    _createElementVNode("div", {
+                      class: "flow-list",
+                      role: "list",
+                      "aria-label": "Turmas na prévia",
+                      tabindex: "0"
+                    }, [(_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.plan.rows.filter(row=>!s.onlyConflicts||row.action==='conflict'), (row) => {
+                      return (_openBlock(), _createElementBlock("div", {
+                        key: row.source_id,
+                        class: "flow-line",
+                        role: "listitem"
+                      }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(row.name), 1), (!row.active)
+                        ? (_openBlock(), _createElementBlock("small", { key: 0 }, "Inativa"))
+                        : _createCommentVNode("", true), _createElementVNode("small", null, _toDisplayString(row.unit) + " · " + _toDisplayString(row.grade) + " · " + _toDisplayString(row.shift), 1)]), _createElementVNode("span", null, _toDisplayString(row.capacity) + " " + _toDisplayString(row.capacity===1?'vaga':'vagas'), 1), _createElementVNode("span", { class: _normalizeClass(["badge", {failed:row.action==='conflict'}]) }, _toDisplayString(row.action==='create'?'Criar':row.action==='reuse'?'Preservar existente':'Conflito'), 3)]))
+                    }), 128))])
+                  ]))
+                : _createCommentVNode("", true)], 512),
+          _createElementVNode("footer", { class: "modal-footer" }, [_createElementVNode("span", { role: "status" }, _toDisplayString(s.busy?(s.step===2?'Conferindo turmas…':'Preparando o ano…'):'Etapa '+s.step+' de 3'), 1), (s.step===1)
+            ? (_openBlock(), _createElementBlock("button", {
+                key: 0,
+                class: "btn btn-secondary",
+                type: "button",
+                onClick: cancel
+              }, "Cancelar", 8, ["onClick"]))
+            : (_openBlock(), _createElementBlock("button", {
+                key: 1,
+                class: "btn btn-secondary",
+                type: "button",
+                disabled: s.busy,
+                onClick: back
+              }, "Voltar", 8, ["disabled", "onClick"])), (s.step===1)
+            ? (_openBlock(), _createElementBlock("button", {
+                key: 2,
+                class: "btn btn-primary",
+                type: "button",
+                onClick: nextStep,
+                disabled: !sourceYear()
+              }, "Avançar", 8, ["onClick", "disabled"]))
+            : (s.step===2)
+              ? (_openBlock(), _createElementBlock("button", {
+                  key: 3,
+                  class: "btn btn-primary",
+                  type: "submit",
+                  form: "year-target",
+                  disabled: s.busy||!!pending()
+                }, "Conferir prévia", 8, ["disabled"]))
+              : (_openBlock(), _createElementBlock("button", {
+                  key: 4,
                   class: "btn btn-primary",
                   type: "button",
                   onClick: apply,
-                  disabled: s.busy||!!s.plan.conflicts.length||!!pending()
-                }, "Confirmar preparação do ano letivo", 8, ["onClick", "disabled"])
-              ]))
-            : _createCommentVNode("", true)], 40, ["onSubmit", "aria-busy"]))
-        : _createCommentVNode("", true)
-    ]))
+                  disabled: s.busy||!s.plan||!!s.plan.conflicts.length||!!pending()
+                }, "Confirmar preparação do ano letivo", 8, ["onClick", "disabled"]))])
+        ], 8, ["data-workspace-dirty", "aria-busy"])], 8, ["onClick"]))
+      : _createCommentVNode("", true)], 64))
   }
 },notificationEmail:function render(_ctx, _cache) {
   with (_ctx) {
@@ -6570,6 +7214,8 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
     const { openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, createTextVNode: _createTextVNode, vModelText: _vModelText, withDirectives: _withDirectives, resolveComponent: _resolveComponent, createVNode: _createVNode, renderList: _renderList, Fragment: _Fragment, vModelDynamic: _vModelDynamic, withModifiers: _withModifiers, withKeys: _withKeys, normalizeClass: _normalizeClass, vShow: _vShow, toHandlers: _toHandlers, mergeProps: _mergeProps, createBlock: _createBlock, normalizeStyle: _normalizeStyle, vModelSelect: _vModelSelect, vModelCheckbox: _vModelCheckbox } = _Vue
 
     const _component_assist_panel = _resolveComponent("assist-panel")
+    const _component_enrollment_workflow = _resolveComponent("enrollment-workflow")
+    const _component_academic_preparation = _resolveComponent("academic-preparation")
     const _component_legacy_import_panel = _resolveComponent("legacy-import-panel")
     const _component_diagnostics_panel = _resolveComponent("diagnostics-panel")
     const _component_institutional_email = _resolveComponent("institutional-email")
@@ -6585,8 +7231,6 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
     const _component_assistant_core_panel = _resolveComponent("assistant-core-panel")
     const _component_school_community = _resolveComponent("school-community")
     const _component_learning_panel = _resolveComponent("learning-panel")
-    const _component_enrollment_workflow = _resolveComponent("enrollment-workflow")
-    const _component_academic_preparation = _resolveComponent("academic-preparation")
     const _component_reports_panel = _resolveComponent("reports-panel")
     const _component_workshop_panel = _resolveComponent("workshop-panel")
     const _component_users_panel = _resolveComponent("users-panel")
@@ -8118,16 +8762,42 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                                   onClick: newGuardian
                                 }, "+ Novo responsável", 8, ["onClick"]))
                               : _createCommentVNode("", true),
+                            (state.page==='enrollments'&&can('enrollments.write'))
+                              ? (_openBlock(), _createBlock(_component_enrollment_workflow, {
+                                  "school-name": identity.display_name,
+                                  onResume: resumeForm,
+                                  "movement-year": state.movementYear,
+                                  onViewEnrollment: viewEnrollment,
+                                  onChanged: $event => (safe(loadPage)),
+                                  onNewPerson: $event => (newPerson()),
+                                  onNewStudent: $event => (newStudent()),
+                                  key: state.schoolId+'-enrollment-workflow',
+                                  "school-id": state.schoolId,
+                                  permissions: state.user.permissions,
+                                  role: state.user.role
+                                }, null, 8, ["school-name", "onResume", "movement-year", "onViewEnrollment", "onChanged", "onNewPerson", "onNewStudent", "school-id", "permissions", "role"]))
+                              : _createCommentVNode("", true),
                             (state.page==='enrollments' && can('enrollments.write'))
                               ? (_openBlock(), _createElementBlock("button", {
-                                  key: 11,
+                                  key: 12,
                                   class: "btn btn-primary",
                                   onClick: newEnrollment
                                 }, "+ Nova matrícula", 8, ["onClick"]))
                               : _createCommentVNode("", true),
+                            (state.page==='academic' && can('academic.write'))
+                              ? (_openBlock(), _createBlock(_component_academic_preparation, {
+                                  "school-name": identity.display_name,
+                                  onResume: resumeForm,
+                                  "movement-year": state.movementYear,
+                                  key: state.schoolId+':year-preparation',
+                                  "school-id": state.schoolId,
+                                  years: state.catalogs['academic-years']||[],
+                                  onPrepared: academicPrepared
+                                }, null, 8, ["school-name", "onResume", "movement-year", "school-id", "years", "onPrepared"]))
+                              : _createCommentVNode("", true),
                             (state.page==='academic' && can(state.catalog==='document-types'?'documents.write':'academic.write'))
                               ? (_openBlock(), _createElementBlock("button", {
-                                  key: 12,
+                                  key: 14,
                                   class: "btn btn-primary",
                                   onClick: $event => (newCatalog()),
                                   title: 'Cadastrar em '+catalogLabels[state.catalog]
@@ -8135,7 +8805,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (state.page==='protocols' && can('protocols.write'))
                               ? (_openBlock(), _createElementBlock("button", {
-                                  key: 13,
+                                  key: 15,
                                   type: "button",
                                   class: "btn btn-secondary",
                                   onClick: startPortalProtocol
@@ -8143,7 +8813,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (state.page==='protocols' && can('protocols.write'))
                               ? (_openBlock(), _createElementBlock("button", {
-                                  key: 14,
+                                  key: 16,
                                   class: "btn btn-primary",
                                   onClick: $event => (newProtocol())
                                 }, "+ Abrir protocolo", 8, ["onClick"]))
@@ -9329,30 +9999,9 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                             key: 19,
                             class: _normalizeClass({'protocol-workspace':state.page==='protocols'})
                           }, [
-                            (state.page==='enrollments'&&can('enrollments.write'))
-                              ? (_openBlock(), _createBlock(_component_enrollment_workflow, {
-                                  "movement-year": state.movementYear,
-                                  onViewEnrollment: viewEnrollment,
-                                  onChanged: $event => (safe(loadPage)),
-                                  onNewPerson: $event => (newPerson()),
-                                  onNewStudent: $event => (newStudent()),
-                                  key: state.schoolId+'-enrollment-workflow',
-                                  "school-id": state.schoolId,
-                                  permissions: state.user.permissions,
-                                  role: state.user.role
-                                }, null, 8, ["movement-year", "onViewEnrollment", "onChanged", "onNewPerson", "onNewStudent", "school-id", "permissions", "role"]))
-                              : _createCommentVNode("", true),
-                            (state.page==='academic' && can('academic.write'))
-                              ? (_openBlock(), _createBlock(_component_academic_preparation, {
-                                  key: state.schoolId+':year-preparation',
-                                  "school-id": state.schoolId,
-                                  years: state.catalogs['academic-years']||[],
-                                  onPrepared: academicPrepared
-                                }, null, 8, ["school-id", "years", "onPrepared"]))
-                              : _createCommentVNode("", true),
                             (state.page==='academic')
                               ? (_openBlock(), _createElementBlock("div", {
-                                  key: 2,
+                                  key: 0,
                                   class: "academic-workspace"
                                 }, [
                                   _createElementVNode("nav", {
@@ -9454,7 +10103,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (registryPages.includes(state.page))
                               ? (_openBlock(), _createElementBlock("label", {
-                                  key: 3,
+                                  key: 1,
                                   class: "record-archive-filter"
                                 }, [_createTextVNode("Exibir"), _withDirectives(_createElementVNode("select", {
                                   "aria-label": "Exibir registros",
@@ -9464,7 +10113,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (['people','students','teachers','employees','guardians','suppliers','providers','customers','partners'].includes(state.page))
                               ? (_openBlock(), _createElementBlock("form", {
-                                  key: 4,
+                                  key: 2,
                                   class: "filter-bar",
                                   onSubmit: _withModifiers(search, ["prevent"])
                                 }, [_createElementVNode("label", { class: "search-field" }, [(_openBlock(), _createElementBlock("svg", {
@@ -9478,7 +10127,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (['people','guardians',...Object.keys(businessTypes)].includes(state.page))
                               ? (_openBlock(), _createElementBlock("button", {
-                                  key: 5,
+                                  key: 3,
                                   type: "button",
                                   class: "registry-filter-toggle",
                                   "aria-expanded": state.registryFiltersOpen,
@@ -9493,7 +10142,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (['people','guardians',...Object.keys(businessTypes)].includes(state.page))
                               ? (_openBlock(), _createElementBlock("form", {
-                                  key: 6,
+                                  key: 4,
                                   id: "registry-filters",
                                   "data-workspace-filter": "",
                                   class: _normalizeClass(["registry-filters", {'filters-open':state.registryFiltersOpen}]),
@@ -9521,7 +10170,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (state.page==='protocols')
                               ? (_openBlock(), _createElementBlock("form", {
-                                  key: 7,
+                                  key: 5,
                                   "data-workspace-filter": "",
                                   "aria-label": "Pesquisar protocolos",
                                   onSubmit: _withModifiers(search, ["prevent"])
@@ -9604,7 +10253,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (['enrollments','documents'].includes(state.page))
                               ? (_openBlock(), _createElementBlock("form", {
-                                  key: 8,
+                                  key: 6,
                                   class: "panel filter-panel list-filters",
                                   "data-workspace-filter": "",
                                   onSubmit: _withModifiers(search, ["prevent"])
@@ -9698,7 +10347,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (state.page==='documents')
                               ? (_openBlock(), _createElementBlock("div", {
-                                  key: 9,
+                                  key: 7,
                                   class: "document-summary"
                                 }, [_createElementVNode("div", null, [_createElementVNode("strong", null, _toDisplayString(state.pendencySummary.total_documents) + " " + _toDisplayString(state.pendencySummary.total_documents===1?'pendência documental':'pendências documentais'), 1), _createElementVNode("p", { class: "small muted" }, "Documentos obrigatórios ainda não validados, rejeitados ou vencidos. Somente alunos ativos.")]), (can('reports.read'))
                                   ? (_openBlock(), _createElementBlock("div", {
@@ -9715,13 +10364,13 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                               : _createCommentVNode("", true),
                             (state.page==='documents' && state.pendencySummary.truncated)
                               ? (_openBlock(), _createElementBlock("div", {
-                                  key: 10,
+                                  key: 8,
                                   class: "alert warning"
                                 }, "Resultado limitado: " + _toDisplayString(state.pendencySummary.scanned_students) + " de " + _toDisplayString(state.pendencySummary.total_students) + " alunos verificados. Restrinja por ano, turma ou nome. Exportações parciais são bloqueadas.", 1))
                               : _createCommentVNode("", true),
                             (state.page==='academic' && state.catalog==='class-groups')
                               ? (_openBlock(), _createElementBlock("div", {
-                                  key: 11,
+                                  key: 9,
                                   class: "alert info"
                                 }, "A ocupação inclui matrículas ativas, suspensas e reservas vigentes. A vaga é conferida na efetivação."))
                               : _createCommentVNode("", true),

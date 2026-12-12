@@ -1,66 +1,93 @@
-<section class="panel x-card school-flow" aria-label="Assistentes de matrícula">
-  <div class="flow-toolbar">
-    <h2>{{!s.open?'Matrícula orientada':s.mode==='single'?'Matrícula manual':'Matrícula em lote'}}</h2>
-    <div v-if="!s.open||s.step===3" class="flow-actions">
-      <button class="btn btn-primary" :disabled="s.busy" @click="start('single')">Assistente manual</button>
-      <button class="btn btn-secondary" :disabled="s.busy" @click="start('batch')">Matricular selecionados</button>
-    </div>
-    <button v-if="s.open" class="btn btn-secondary" @click="s.open=false" :disabled="s.busy">Fechar</button>
-    <button v-else class="btn btn-secondary" :disabled="s.busy" :aria-expanded="s.historyOpen" @click="s.historyOpen=!s.historyOpen">Histórico ({{s.batches.length}})</button>
-  </div>
-  <p v-if="s.error" role="alert" class="alert error">{{s.error}}</p>
-  <p v-if="s.notice" role="status" class="alert success">{{s.notice}}</p>
-  <section v-if="s.historyOpen" aria-label="Histórico e retomada" class="flow-list" tabindex="0">
-    <p v-if="!s.batches.length">Nenhuma matrícula iniciada pelo assistente.</p>
-    <article v-for="batch in s.batches" :key="batch.id" class="flow-line">
-      <div><strong>{{dateTime(batch.created_at)}}</strong><small>{{completed(batch)}} de {{batch.payload.items.length}} concluída(s)</small></div>
-      <span>{{({pending:'Aguardando execução',completed:'Concluído',partial:'Parcial',failed:'Com pendências',cancelled:'Cancelado'})[batch.status]||batch.status}}</span>
-      <button class="btn btn-secondary" @click="resume(batch)" :disabled="s.busy">Retomar</button>
-    </article>
-  </section>
-  <template v-if="s.open">
-    <ol class="flow-progress" aria-label="Etapas da matrícula">
-      <li v-for="(title,index) in ['Seleção','Simulação','Resultado']" :key="title" :aria-current="Math.min(s.step,3)===index+1?'step':null">{{index+1}}. {{title}}</li>
+<button type="button" class="btn btn-secondary flow-launch" aria-haspopup="dialog" :ref="setLauncher" :disabled="s.busy&&!s.open" @click="open">Assistente de matrícula</button>
+<div v-if="s.open" class="modal-backdrop" @click.self="close">
+  <section class="modal modal-wide school-flow enrollment-wizard" role="dialog" aria-modal="true"
+    aria-labelledby="enrollment-wizard-title" data-inline-discard :data-workspace-dirty="dirty()" :aria-busy="s.busy||contractBusy()">
+    <header class="modal-header">
+      <div>
+        <p class="eyebrow">{{props.schoolName}}</p>
+        <h2 id="enrollment-wizard-title" data-dialog-title>Assistente de matrícula</h2>
+      </div>
+      <button class="icon-button" type="button" data-dialog-close aria-label="Fechar janela" :disabled="s.busy||contractBusy()" @click="close">×</button>
+    </header>
+    <ol v-if="!s.historyOpen" class="flow-progress" aria-label="Etapas da matrícula">
+      <li v-for="(title,index) in ['Alunos','Turma e data','Simulação','Resultado']" :key="title"
+        :aria-current="s.step===index+1?'step':null" :class="{complete:s.step>index+1}">
+        <span class="flow-step-number" aria-hidden="true">{{index+1}}</span>{{title}}
+      </li>
     </ol>
-    <fieldset class="portal-fieldset flow-body" :disabled="s.busy" :aria-busy="s.busy">
-      <template v-if="s.step===1">
-        <div class="flow-fields">
-          <label>Período destino<select aria-label="Período destino" v-model="s.year" @change="changeYear"><option value="">Selecione o período</option><option v-for="year in s.years.filter(y=>y.status==='active')" :key="year.id" :value="year.id">{{year.name}}</option></select></label>
-          <label>Curso ou etapa<select v-model="s.grade" @change="changeGrade" :disabled="!s.year"><option value="">Todos os cursos e etapas</option><option v-for="grade in s.grades.filter(g=>g.active)" :key="grade.id" :value="grade.id">{{grade.name}}</option></select></label>
-          <label>Turma para a seleção<select aria-label="Turma para a seleção" v-model="s.group" @change="assignGroup" :disabled="!s.year||!groups().length"><option value="">{{s.year&&!groups().length?'Sem turma neste filtro':'Selecione a turma'}}</option><option v-for="group in groups()" :key="group.id" :value="group.id">{{groupLabel(group)}}</option></select></label>
-          <label>Data da matrícula<input type="date" v-model="s.date"></label>
-        </div>
-        <div class="flow-panes">
-          <section aria-label="Localizar alunos">
-            <form @submit.prevent="run(()=>search())" class="flow-search">
-              <label>Buscar aluno existente<input type="search" maxlength="160" v-model="s.q" placeholder="Nome ou código"></label>
-              <button class="btn btn-secondary">Pesquisar</button>
-            </form>
-            <div class="flow-line">
-              <label class="x-check"><input type="checkbox" v-model="s.importedOnly" @change="run(()=>search())">Somente alunos importados</label>
-              <button v-if="can('people.write')" class="link-button" @click="newStudent">Cadastrar aluno</button>
+    <div class="modal-body" :ref="setBody">
+      <p v-if="s.error" role="alert" class="alert error">{{s.error}}</p>
+      <p v-if="s.notice" role="status" class="alert success">{{s.notice}}</p>
+      <section v-if="s.historyOpen" aria-label="Histórico e retomada" class="flow-body">
+        <h3 data-step-heading tabindex="-1">Histórico de matrículas</h3>
+        <p v-if="!s.batches.length&&!s.busy&&!s.error">Nenhuma matrícula iniciada pelo assistente.</p>
+        <article v-for="batch in s.batches" :key="batch.id" class="flow-line">
+          <div><strong>{{dateTime(batch.created_at)}}</strong><small>{{completed(batch)}} de {{batch.payload.items.length}} {{batch.payload.items.length===1?'concluída':'concluídas'}}</small></div>
+          <span>{{({pending:'Aguardando execução',completed:'Concluído',partial:'Parcial',failed:'Com pendências',cancelled:'Cancelado'})[batch.status]||batch.status}}</span>
+          <button class="btn btn-secondary" @click="resume(batch)" :disabled="s.busy">Retomar</button>
+        </article>
+      </section>
+      <fieldset v-else class="portal-fieldset x-form flow-body" :disabled="s.busy||contractBusy()">
+        <template v-if="s.step===1">
+          <div class="flow-options">
+            <div class="flow-mode" role="radiogroup" aria-label="Tipo de seleção">
+              <label class="x-check"><input type="radio" name="enrollment-mode" v-model="s.mode" value="single" :disabled="s.mode==='batch'&&!!s.selected.length">Individual</label>
+              <label class="x-check"><input type="radio" name="enrollment-mode" v-model="s.mode" value="batch" :disabled="s.mode==='single'&&!!s.selected.length">Em lote</label>
             </div>
-            <p v-if="!s.students.length&&!s.busy" role="status">Nenhum aluno encontrado. Revise a busca e os filtros.</p>
-            <template v-if="s.students.length">
-              <div class="flow-list" tabindex="0" role="region" aria-label="Resultados da busca">
-                <table class="flow-students">
-                  <thead><tr><th scope="col">Aluno e código</th><th scope="col">Seleção</th></tr></thead>
-                  <tbody>
-                    <tr v-for="student in s.students" :key="student.id" :class="{'flow-selected':selected(student.id)}">
-                      <td>{{student.person.name}}<small>{{student.number}}</small></td>
-                      <td><button class="btn btn-secondary" @click="select(student)" :disabled="s.mode==='batch'&&!selected(student.id)&&s.selected.length>=batchLimit">{{selected(student.id)?'Remover':'Selecionar'}}</button></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+            <button type="button" class="btn btn-secondary" @click="showHistory">Histórico</button>
+          </div>
+          <h3 data-step-heading tabindex="-1">{{s.mode==='batch'?'Selecione até 100 alunos':'Selecione o aluno'}}</h3>
+          <p v-if="!s.ready&&s.busy" role="status">Buscando alunos e turmas…</p>
+          <button v-if="!s.ready&&!s.busy" type="button" class="btn btn-secondary" @click="start(s.mode)">Tentar novamente</button>
+          <template v-if="s.ready">
+            <section aria-label="Localizar alunos">
+              <form @submit.prevent="run(()=>search())" class="flow-search">
+                <label>Buscar aluno existente<input type="search" maxlength="160" v-model="s.q" placeholder="Nome ou código"></label>
+                <button class="btn btn-secondary">Pesquisar</button>
+              </form>
               <div class="flow-line">
-                <button class="btn" :disabled="s.page===1" @click="run(()=>search(s.page-1))">Anterior</button>
-                <span>Pág. {{s.page}} · {{s.total}} aluno(s)</span>
-                <button class="btn" :disabled="s.page*15>=s.total" @click="run(()=>search(s.page+1))">Próxima</button>
+                <label class="x-check"><input type="checkbox" v-model="s.importedOnly" @change="run(()=>search())">Somente alunos importados</label>
+                <button v-if="can('people.write')" class="link-button" @click="newStudent">Cadastrar aluno</button>
               </div>
-              <button v-if="s.mode==='batch'" class="link-button" @click="selectPage" :disabled="s.students.every(student=>selected(student.id))||s.selected.length>=batchLimit">Selecionar esta página</button>
-            </template>
-          </section>
+              <p v-if="!s.students.length&&!s.busy" role="status">Nenhum aluno encontrado. Revise a busca e os filtros.</p>
+              <template v-if="s.students.length">
+                <div class="flow-list flow-results" tabindex="0" role="region" aria-label="Resultados da busca">
+                  <table class="flow-students">
+                    <thead><tr><th scope="col">Aluno</th><th scope="col">Código</th><th scope="col">Seleção</th></tr></thead>
+                    <tbody>
+                      <tr v-for="student in s.students" :key="student.id" :class="{'flow-selected':selected(student.id)}">
+                        <td>{{student.person.name}}</td><td>{{student.number}}</td>
+                        <td><button class="btn btn-secondary" @click="select(student)" :disabled="s.mode==='batch'&&!selected(student.id)&&s.selected.length>=batchLimit">{{selected(student.id)?'Remover':'Selecionar'}}</button></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="flow-line flow-pages">
+                  <button class="btn" :disabled="s.page===1" @click="run(()=>search(s.page-1))">Anterior</button>
+                  <span>Pág. {{s.page}} · {{s.total}} {{s.total===1?'aluno':'alunos'}}</span>
+                  <button class="btn" :disabled="s.page*15>=s.total" @click="run(()=>search(s.page+1))">Próxima</button>
+                </div>
+                <button v-if="s.mode==='batch'" class="link-button" @click="selectPage" :disabled="s.students.every(student=>selected(student.id))||s.selected.length>=batchLimit">Selecionar esta página</button>
+              </template>
+            </section>
+            <details v-if="s.selected.length" class="flow-chosen">
+              <summary>{{s.mode==='single'?s.selected[0].name:s.selected.length+' de '+batchLimit+' alunos selecionados'}}</summary>
+              <p class="muted small">Para trocar de modalidade, remova a seleção atual.</p>
+              <div class="flow-line" v-for="row in s.selected" :key="row.id">
+                <strong>{{row.name}}</strong>
+                <button type="button" class="link-button" :aria-label="'Remover '+row.name" @click="remove(row.id)">Remover</button>
+              </div>
+            </details>
+          </template>
+        </template>
+        <template v-else-if="s.step===2">
+          <h3 data-step-heading tabindex="-1">Defina a turma e a data da matrícula</h3>
+          <div class="flow-fields">
+            <label>Período destino<select aria-label="Período destino" v-model="s.year" @change="changeYear"><option value="">Selecione o período</option><option v-for="year in s.years.filter(y=>y.status==='active')" :key="year.id" :value="year.id">{{year.name}}</option></select></label>
+            <label>Curso ou etapa<select v-model="s.grade" @change="changeGrade" :disabled="!s.year"><option value="">Todos os cursos e etapas</option><option v-for="grade in s.grades.filter(g=>g.active)" :key="grade.id" :value="grade.id">{{grade.name}}</option></select></label>
+            <label>Turma para a seleção<select aria-label="Turma para a seleção" v-model="s.group" @change="assignGroup" :disabled="!s.year||!groups().length"><option value="">{{s.year&&!groups().length?'Sem turma neste filtro':'Selecione a turma'}}</option><option v-for="group in groups()" :key="group.id" :value="group.id">{{groupLabel(group)}}</option></select></label>
+            <label>Data da matrícula<input type="date" v-model="s.date"></label>
+          </div>
           <section aria-label="Alunos selecionados" class="flow-selection">
             <h3>{{s.mode==='single'?'Aluno selecionado':'Seleção do lote'}}<span v-if="s.mode==='batch'"> · {{s.selected.length}} de {{batchLimit}}</span></h3>
             <p v-if="s.mode==='batch'">A turma geral se aplica a toda a seleção. Ajuste o destino individual abaixo.</p>
@@ -91,103 +118,109 @@
               <div v-for="warning in capacityWarnings()" :key="warning">{{warning}}</div>
               A simulação não reserva vaga.
             </div>
-            <p role="status">{{s.busy?'Carregando…':pending()||'Pronto para simular. Nenhuma matrícula será criada nesta etapa.'}}</p>
-            <button class="btn btn-primary" @click="preview" :disabled="!!pending()">Simular matrículas</button>
           </section>
-        </div>
-      </template>
-      <template v-if="s.step===2&&s.plan">
-        <div class="flow-line">
-          <h3>{{s.plan.academic_year}} · {{date(s.date)}}</h3>
-          <strong role="status">{{s.plan.eligible}} elegível(is) · {{s.plan.blocked}} bloqueado(s)</strong>
-        </div>
-        <p>{{s.plan.effect}}</p>
-        <p v-if="s.plan.blocked" class="flow-warning">Volte à seleção e corrija ou remova os itens bloqueados. Os demais alunos continuarão selecionados.</p>
-        <div class="flow-list" tabindex="0" role="region" aria-label="Resultado da simulação">
-          <article v-for="row in s.plan.rows" :key="row.index" class="flow-line">
-            <div>
-              <strong>{{row.student_name||s.selected[row.index]?.name}}<template v-if="row.class_name"> · {{row.class_name}}</template></strong>
-              <small v-for="warning in row.warnings" :key="warning">{{warning}}</small>
-              <small v-if="row.reason" class="danger-text">{{row.reason}}</small>
-            </div>
-            <span class="badge" :class="row.status==='eligible'?'active':'failed'">{{row.status==='eligible'?'Elegível':'Bloqueado'}}</span>
-          </article>
-        </div>
-        <div class="flow-actions">
-          <button class="btn btn-secondary" @click="s.step=1;s.plan=null">Voltar à seleção</button>
-          <button class="btn btn-primary" @click="confirm" :disabled="s.plan.blocked>0||!s.plan.eligible||s.busy">Confirmar matrículas</button>
-        </div>
-      </template>
-      <template v-if="s.step>=3&&s.batch">
-        <div class="flow-line">
-          <h3 role="status">{{completed(s.batch)}} de {{s.batch.payload.items.length}} matrícula(s) criada(s)</h3>
-          <button class="btn btn-secondary" @click="exportBatch">Exportar resultado</button>
-        </div>
-        <p v-if="s.batch.status==='cancelled'">Lote cancelado. Itens concluídos preservados.</p>
-        <div v-if="s.batch.results.length" class="flow-list" role="region" aria-label="Resultado das matrículas" :tabindex="s.batch.results.length>3?0:null">
-          <article v-for="row in s.batch.results" :key="row.index" class="flow-line">
-            <div><strong>{{s.selected[row.index]?.name||s.current?.student_name||'Item '+(row.index+1)}}</strong>
-              <small>{{row.status==='completed'?(row.academic_status==='active'?'Matrícula efetivada':'Matrícula criada em preparação'):row.reason}}</small>
-            </div>
-            <button v-if="row.enrollment_id" class="link-button" @click="viewEnrollment(row.enrollment_id)">Consultar matrícula</button>
-          </article>
-        </div>
-        <div v-if="!['completed','cancelled'].includes(s.batch.status)" class="flow-actions">
-          <button class="btn btn-primary" @click="run(process)">Retentar itens não concluídos</button>
-          <button class="btn btn-secondary" @click="cancelBatch">Cancelar itens pendentes</button>
-        </div>
-        <template v-if="s.mode==='single'&&enrollment()">
-          <div v-if="s.current" class="flow-status">
-            <strong>{{s.current.number}} · {{s.current.year_name}} · {{s.current.class_name}}</strong>
-            <p>Acadêmico: {{({draft:'Em preparação',active:'Efetivada',cancelled:'Cancelada',suspended:'Suspensa',transferred:'Transferida',completed:'Concluída'})[s.current.status]||s.current.status}}</p>
-            <p v-if="can('banking.read')">Financeiro: {{s.charges.length}} obrigação(ões), {{s.charges.filter(c=>['pending','overdue'].includes(c.status)).length}} pendente(s)</p>
-            <p v-if="can('documents.read')">Documentos: {{s.documents.length}} emitido(s), {{s.documents.filter(d=>d.signature_status&&d.signature_status!=='unsigned').length}} com assinatura registrada</p>
-            <p v-if="can('documents.read')&&pendingDocuments()" class="flow-warning">Documentos obrigatórios a conferir · {{pendingDocuments()}}</p>
+          <p role="status" class="flow-hint">{{pending()||'A simulação confere a seleção sem criar matrículas.'}}</p>
+        </template>
+        <template v-else-if="s.step===3&&s.plan">
+          <div class="flow-line">
+            <h3 data-step-heading tabindex="-1">{{s.plan.academic_year}} · {{date(s.date)}}</h3>
+            <strong role="status">{{s.plan.eligible}} {{s.plan.eligible===1?'elegível':'elegíveis'}} · {{s.plan.blocked}} {{s.plan.blocked===1?'bloqueado':'bloqueados'}}</strong>
           </div>
-          <nav class="flow-actions" aria-label="Ações da matrícula">
-            <button class="btn btn-secondary" @click="run(hydrate)">Atualizar estados</button>
-            <button v-if="s.current&&(can('banking.read')||can('banking.write'))" class="btn btn-secondary" :aria-pressed="s.step===4" @click="s.step=4">4. Financeiro</button>
-            <button v-if="s.current&&can('documents.read')" class="btn btn-secondary" :aria-pressed="s.step===5" @click="s.step=5">5. Contratos e fichas</button>
-            <button v-if="canActivate(s.current)" class="btn btn-primary" @click="activate">Conferir e efetivar matrícula</button>
-          </nav>
-          <template v-if="s.step===4">
-            <form v-if="canCharge()&&!s.financialSaved" @submit.prevent="finance" class="flow-body">
-              <h3>Obrigações financeiras</h3>
-              <div class="flow-fields">
-                <label>Forma de cobrança<select v-model="s.collectionMode"><option value="manual">Controle interno</option><option value="provider">Provedor bancário configurado</option></select></label>
-                <label v-if="s.collectionMode==='provider'">Meio bancário<select v-model="s.billingType"><option value="PIX">Pix</option><option value="BOLETO">Boleto</option></select></label>
-                <label>Valor por parcela<input v-model="s.finance.amount" type="number" min="0.01" step="0.01" required></label>
-                <label>Quantidade de parcelas<input v-model.number="s.finance.installments" type="number" min="1" max="24" required></label>
-                <label>Primeiro vencimento<input v-model="s.finance.due" type="date" required></label>
-                <label>Descrição<input v-model.trim="s.finance.description" minlength="3" maxlength="450" required></label>
+          <p>{{s.plan.effect}}</p>
+          <p v-if="s.plan.blocked" class="flow-warning">Volte à seleção e corrija ou remova os itens bloqueados. Os demais alunos continuarão selecionados.</p>
+          <div class="flow-list" tabindex="0" role="region" aria-label="Resultado da simulação">
+            <article v-for="row in s.plan.rows" :key="row.index" class="flow-line">
+              <div>
+                <strong>{{row.student_name||s.selected[row.index]?.name}}<template v-if="row.class_name"> · {{row.class_name}}</template></strong>
+                <small v-for="warning in row.warnings" :key="warning">{{warning}}</small>
+                <small v-if="row.reason" class="danger-text">{{row.reason}}</small>
               </div>
-              <p role="status">Total: {{total()}} · Vencimentos mensais. {{s.collectionMode==='manual'?'O controle interno não envia cobranças ao banco.':'O envio ao provedor exige confirmação.'}}</p>
-              <label class="x-check"><input type="checkbox" v-model="s.finance.required">Exigir quitação antes da efetivação</label>
-              <p v-if="financePending()" class="flow-warning" role="status">{{financePending()}}</p>
-              <div class="flow-actions"><button class="btn btn-primary" :disabled="!!financePending()">{{s.collectionMode==='manual'?'Registrar parcelas pendentes':'Solicitar cobranças ao provedor'}}</button></div>
-            </form>
-            <p v-else-if="!s.charges.length">Não há cobranças para esta matrícula.</p>
-            <div v-if="s.charges.length" class="flow-list" tabindex="0" role="region" aria-label="Cobranças da matrícula">
-              <div v-for="charge in s.charges" :key="charge.id" class="flow-line">
-                <div><strong>{{charge.description}}</strong><small>{{date(charge.due_on)}} · {{money(charge.amount)}} · {{label(charge.status)}}</small></div>
-                <button v-if="canReceive(charge)" class="btn btn-secondary" type="button" @click="beginReceipt(charge)">Registrar recebimento</button>
+              <span class="badge" :class="row.status==='eligible'?'active':'failed'">{{row.status==='eligible'?'Elegível':'Bloqueado'}}</span>
+            </article>
+          </div>
+        </template>
+        <template v-if="s.step===4&&s.batch">
+          <div class="flow-line">
+            <h3 data-step-heading tabindex="-1" role="status">{{completed(s.batch)}} de {{s.batch.payload.items.length}} {{s.batch.payload.items.length===1?'matrícula criada':'matrículas criadas'}}</h3>
+            <button class="btn btn-secondary" @click="exportBatch">Exportar resultado</button>
+          </div>
+          <p v-if="s.batch.status==='cancelled'">Lote cancelado. Itens concluídos preservados.</p>
+          <div v-if="s.batch.results.length" class="flow-list" role="region" aria-label="Resultado das matrículas" :tabindex="s.batch.results.length>3?0:null">
+            <article v-for="row in s.batch.results" :key="row.index" class="flow-line">
+              <div><strong>{{s.selected[row.index]?.name||s.current?.student_name||'Item '+(row.index+1)}}</strong>
+                <small>{{row.status==='completed'?(row.academic_status==='active'?'Matrícula efetivada':'Matrícula criada em preparação'):row.reason}}</small>
               </div>
+              <button v-if="row.enrollment_id" class="link-button" @click="viewEnrollment(row.enrollment_id)">Consultar matrícula</button>
+            </article>
+          </div>
+          <div v-if="!['completed','cancelled'].includes(s.batch.status)" class="flow-actions">
+            <button class="btn btn-primary" @click="run(process)">Retentar itens não concluídos</button>
+            <button class="btn btn-secondary" @click="cancelBatch">Cancelar itens pendentes</button>
+          </div>
+          <template v-if="s.mode==='single'&&enrollment()">
+            <div v-if="s.current" class="flow-status">
+              <strong>{{s.current.number}} · {{s.current.year_name}} · {{s.current.class_name}}</strong>
+              <p>Acadêmico: {{({draft:'Em preparação',active:'Efetivada',cancelled:'Cancelada',suspended:'Suspensa',transferred:'Transferida',completed:'Concluída'})[s.current.status]||s.current.status}}</p>
+              <p v-if="can('banking.read')">Financeiro: {{s.charges.length}} {{s.charges.length===1?'obrigação':'obrigações'}}, {{pendingCharges()}} {{pendingCharges()===1?'pendente':'pendentes'}}</p>
+              <p v-if="can('documents.read')">Documentos: {{s.documents.length}} {{s.documents.length===1?'emitido':'emitidos'}}, {{s.documents.filter(d=>d.signature_status&&d.signature_status!=='unsigned').length}} com assinatura registrada</p>
+              <p v-if="can('documents.read')&&pendingDocuments()" class="flow-warning">Documentos obrigatórios a conferir · {{pendingDocuments()}}</p>
             </div>
-            <form v-if="s.receiptCharge&&canReceive(s.receiptCharge)" class="flow-body" @submit.prevent="receive">
-              <h4>Conferir recebimento integral · {{s.receiptCharge.description}}</h4>
-              <div class="flow-fields">
-                <label>Valor recebido<input type="number" min="0.01" step="0.01" v-model="s.receipt.amount" readonly required></label>
-                <label>Data do recebimento<input type="date" v-model="s.receipt.paid_on" required></label>
-                <label>Meio de recebimento<select v-model="s.receipt.payment_method"><option value="pix">Pix</option><option value="cash">Dinheiro</option><option value="transfer">Transferência</option><option value="card">Cartão</option><option value="other">Outro</option></select></label>
-                <label>Referência do comprovante<input v-model.trim="s.receipt.reference" minlength="3" maxlength="200" required></label>
+            <nav class="flow-actions" aria-label="Ações da matrícula">
+              <button class="btn btn-secondary" @click="run(hydrate)">Atualizar estados</button>
+              <button v-if="s.current&&(can('banking.read')||can('banking.write'))" class="btn btn-secondary" :aria-pressed="s.resultTab==='finance'" @click="resultTab('finance')">Financeiro</button>
+              <button v-if="s.current&&can('documents.read')" class="btn btn-secondary" :aria-pressed="s.resultTab==='documents'" @click="resultTab('documents')">Contratos e fichas</button>
+              <button v-if="canActivate(s.current)" class="btn btn-primary" @click="activate">Conferir e efetivar matrícula</button>
+            </nav>
+            <section v-if="s.resultTab==='finance'" data-result-panel tabindex="-1" aria-label="Financeiro" class="flow-body">
+              <form v-if="canCharge()&&!s.financialSaved" @submit.prevent="finance" class="flow-body">
+                <h3>Obrigações financeiras</h3>
+                <div class="flow-fields">
+                  <label>Forma de cobrança<select v-model="s.collectionMode"><option value="manual">Controle interno</option><option value="provider">Provedor bancário configurado</option></select></label>
+                  <label v-if="s.collectionMode==='provider'">Meio bancário<select v-model="s.billingType"><option value="PIX">Pix</option><option value="BOLETO">Boleto</option></select></label>
+                  <label>Valor por parcela<input v-model="s.finance.amount" type="number" min="0.01" step="0.01" required></label>
+                  <label>Quantidade de parcelas<input v-model.number="s.finance.installments" type="number" min="1" max="24" required></label>
+                  <label>Primeiro vencimento<input v-model="s.finance.due" type="date" required></label>
+                  <label>Descrição<input v-model.trim="s.finance.description" minlength="3" maxlength="450" required></label>
+                </div>
+                <p role="status">Total: {{total()}} · Vencimentos mensais. {{s.collectionMode==='manual'?'O controle interno não envia cobranças ao banco.':'O envio ao provedor exige confirmação.'}}</p>
+                <label class="x-check"><input type="checkbox" v-model="s.finance.required">Exigir quitação antes da efetivação</label>
+                <p v-if="financePending()" class="flow-warning" role="status">{{financePending()}}</p>
+                <div class="flow-actions"><button class="btn btn-primary" :disabled="!!financePending()">{{s.collectionMode==='manual'?'Registrar parcelas pendentes':'Solicitar cobranças ao provedor'}}</button></div>
+              </form>
+              <p v-else-if="!s.charges.length">Não há cobranças para esta matrícula.</p>
+              <div v-if="s.charges.length" class="flow-list" tabindex="0" role="region" aria-label="Cobranças da matrícula">
+                <div v-for="charge in s.charges" :key="charge.id" class="flow-line">
+                  <div><strong>{{charge.description}}</strong><small>{{date(charge.due_on)}} · {{money(charge.amount)}} · {{label(charge.status)}}</small></div>
+                  <button v-if="canReceive(charge)" class="btn btn-secondary" type="button" @click="beginReceipt(charge)">Registrar recebimento</button>
+                </div>
               </div>
-              <div class="flow-actions"><button class="btn btn-primary">Confirmar recebimento integral</button><button type="button" class="btn btn-secondary" @click="s.receiptCharge=null">Voltar sem registrar</button></div>
-            </form>
-            <p v-if="can('banking.read')"><a href="#/banking">Abrir cobranças</a></p>
+              <form v-if="s.receiptCharge&&canReceive(s.receiptCharge)" class="flow-body" @submit.prevent="receive">
+                <h4>Conferir recebimento integral · {{s.receiptCharge.description}}</h4>
+                <div class="flow-fields">
+                  <label>Valor recebido<input type="number" min="0.01" step="0.01" v-model="s.receipt.amount" readonly required></label>
+                  <label>Data do recebimento<input type="date" v-model="s.receipt.paid_on" required></label>
+                  <label>Meio de recebimento<select v-model="s.receipt.payment_method"><option value="pix">Pix</option><option value="cash">Dinheiro</option><option value="transfer">Transferência</option><option value="card">Cartão</option><option value="other">Outro</option></select></label>
+                  <label>Referência do comprovante<input v-model.trim="s.receipt.reference" minlength="3" maxlength="200" required></label>
+                </div>
+                <div class="flow-actions"><button class="btn btn-primary">Confirmar recebimento integral</button><button type="button" class="btn btn-secondary" @click="s.receiptCharge=null">Voltar sem registrar</button></div>
+              </form>
+              <p v-if="can('banking.read')"><a href="#/banking">Abrir cobranças</a></p>
+            </section>
           </template>
         </template>
-      </template>
-    </fieldset>
-    <contracts-panel v-if="s.step===5&&enrollment()&&can('documents.read')" :key="enrollment()" :school-id="props.schoolId" :permissions="props.permissions" :role="props.role" :enrollment-id="enrollment()" />
-  </template>
-</section>
+      </fieldset>
+      <section v-if="s.resultTab==='documents'&&enrollment()&&can('documents.read')" data-result-panel tabindex="-1" aria-label="Contratos e fichas">
+        <contracts-panel :ref="setContracts" :key="enrollment()" :school-id="props.schoolId" :permissions="props.permissions" :role="props.role" :enrollment-id="enrollment()" />
+      </section>
+    </div>
+    <footer class="modal-footer">
+      <span role="status">{{contractBusy()?'Carregando contratos e fichas…':s.busy?'Aguarde…':s.historyOpen?'Consulte ou retome uma matrícula':s.step===1?(s.selected.length===1?'1 aluno selecionado':s.selected.length+' alunos selecionados'):'Etapa '+s.step+' de 4'}}</span>
+      <button v-if="s.historyOpen||s.step===2||s.step===3" type="button" class="btn btn-secondary" :disabled="s.busy" @click="back">Voltar</button>
+      <button v-if="!s.historyOpen&&s.step===1" type="button" class="btn btn-secondary" :disabled="s.busy||contractBusy()" @click="close">Cancelar</button>
+      <button v-if="!s.historyOpen&&s.step===1" type="button" class="btn btn-primary" :disabled="s.busy||!s.ready||!s.selected.length" @click="advance">Avançar</button>
+      <button v-if="s.step===2" type="button" class="btn btn-primary" :disabled="s.busy||!!pending()" @click="preview">Simular matrículas</button>
+      <button v-if="s.step===3&&s.plan" type="button" class="btn btn-primary" :disabled="s.busy||s.plan.blocked>0||!s.plan.eligible" @click="confirm">Confirmar matrículas</button>
+      <button v-if="s.step===4" type="button" class="btn btn-primary" :disabled="s.busy||contractBusy()" @click="close">Concluir</button>
+    </footer>
+  </section>
+</div>

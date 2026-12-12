@@ -2143,13 +2143,16 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
   }
 },operationPortal:function render(_ctx, _cache) {
   with (_ctx) {
-    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, createTextVNode: _createTextVNode } = _Vue
+    const { toDisplayString: _toDisplayString, createElementVNode: _createElementVNode, openBlock: _openBlock, createElementBlock: _createElementBlock, createCommentVNode: _createCommentVNode, renderList: _renderList, Fragment: _Fragment, createTextVNode: _createTextVNode, normalizeClass: _normalizeClass } = _Vue
 
-    return (_openBlock(), _createElementBlock("section", { class: "panel family-detail-panel" }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h3", null, _toDisplayString(mode==='supplies'?'Lista e entrega de material':'Faturas e recebimentos'), 1), _createElementVNode("button", {
-      type: "button",
-      class: "link-button",
-      onClick: loadOperations
-    }, "Atualizar", 8, ["onClick"])]), (data.error)
+    return (_openBlock(), _createElementBlock("section", { class: "panel family-detail-panel" }, [_createElementVNode("div", { class: "panel-header" }, [_createElementVNode("h3", null, _toDisplayString(mode==='supplies'?'Lista e entrega de material':'Faturas e recebimentos'), 1), (mode!=='supplies')
+      ? (_openBlock(), _createElementBlock("button", {
+          key: 0,
+          type: "button",
+          class: "link-button",
+          onClick: loadOperations
+        }, "Atualizar", 8, ["onClick"]))
+      : _createCommentVNode("", true)]), (data.error)
       ? (_openBlock(), _createElementBlock("p", {
           key: 0,
           class: "alert error",
@@ -2164,17 +2167,43 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
           ? (_openBlock(), _createElementBlock("p", { key: 2 }, "Nenhum registro disponível para este aluno."))
           : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(data.rows, (r) => {
       return (_openBlock(), _createElementBlock("article", {
-        class: "panel",
+        class: _normalizeClass(["panel", {'family-supply':mode==='supplies'}]),
         key: r.id
       }, [(mode==='supplies')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [_createElementVNode("h4", null, _toDisplayString(r.name) + " · " + _toDisplayString(r.period), 1), _createElementVNode("p", null, _toDisplayString(r.audience.kind) + ": " + _toDisplayString(r.audience.name) + " · " + _toDisplayString(r.audience.year), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.items, (i) => {
-            return (_openBlock(), _createElementBlock("div", null, [_createElementVNode("strong", null, _toDisplayString(i.description), 1), _createTextVNode(" · " + _toDisplayString(i.optional?'Opcional':'Previsto') + " " + _toDisplayString(i.expected/1000) + " " + _toDisplayString(i.unit) + " · Recebido " + _toDisplayString(i.received/1000) + " · Dispensado " + _toDisplayString(i.waived/1000) + " · Pendente " + _toDisplayString(i.pending/1000) + " · Em custódia " + _toDisplayString(i.custody/1000) + " · Utilizado " + _toDisplayString(i.consumed/1000), 1), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(i.history, (h) => {
-              return (_openBlock(), _createElementBlock("p", null, [_createTextVNode(_toDisplayString(h.day) + " · " + _toDisplayString(h.kind) + " · " + _toDisplayString(h.quantity) + " ", 1), _createElementVNode("button", {
-                class: "link-button",
-                onClick: $event => (receipt('delivery',h.id))
-              }, "Comprovante", 8, ["onClick"])]))
-            }), 256))]))
-          }), 256))], 64))
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+            _createElementVNode("h4", null, _toDisplayString(r.name) + " · " + _toDisplayString(r.period), 1),
+            _createElementVNode("p", null, _toDisplayString(r.audience.kind) + " · " + _toDisplayString(r.audience.name) + " · " + _toDisplayString(r.audience.year), 1),
+            _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+              type: "button",
+              class: "btn btn-primary",
+              disabled: data.busy||downloading,
+              onClick: $event => (supplyPdf(r))
+            }, "Baixar lista em PDF", 8, ["disabled", "onClick"]), _createElementVNode("button", {
+              type: "button",
+              class: "btn btn-secondary",
+              disabled: data.busy||downloading,
+              onClick: $event => (supplyPdf(r,true))
+            }, _toDisplayString(r.items.some(i=>i.pending && !i.optional)?'Baixar pendências':'Baixar comprovante'), 9, ["disabled", "onClick"])]),
+            _createElementVNode("p", { class: "small muted" }, "Apresente o QR Code ou o código de barras desta lista na secretaria ao entregar os materiais."),
+            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(r.items, (i) => {
+              return (_openBlock(), _createElementBlock("div", {
+                class: "family-supply-item",
+                key: i.product_id
+              }, [
+                _createElementVNode("strong", null, _toDisplayString(i.description), 1),
+                _createTextVNode(" · " + _toDisplayString(i.optional?'Opcional':'Previsto') + " " + _toDisplayString(i.expected/1000) + " " + _toDisplayString(i.unit) + " ", 1),
+                _createElementVNode("p", null, "Recebido " + _toDisplayString(i.received/1000) + " · Dispensado " + _toDisplayString(i.waived/1000) + " · Pendente " + _toDisplayString(i.pending/1000), 1),
+                _createElementVNode("p", { class: "muted small" }, "Em custódia " + _toDisplayString(i.custody/1000) + " · Utilizado " + _toDisplayString(i.consumed/1000), 1),
+                (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(i.history, (h) => {
+                  return (_openBlock(), _createElementBlock("p", { key: h.id }, [_createTextVNode(_toDisplayString(receiptDate(h.day)) + " · " + _toDisplayString(h.kind) + " · " + _toDisplayString(h.quantity) + " ", 1), _createElementVNode("button", {
+                    type: "button",
+                    class: "link-button",
+                    onClick: $event => (receipt('delivery',h.id))
+                  }, "Comprovante", 8, ["onClick"])]))
+                }), 128))
+              ]))
+            }), 128))
+          ], 64))
         : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
             _createElementVNode("h4", null, _toDisplayString(r.invoice||r.label), 1),
             _createElementVNode("p", null, "Vencimento " + _toDisplayString(r.due) + " · Valor " + _toDisplayString(money(r.amount)) + " · Recebido " + _toDisplayString(money(r.paid)) + " · Saldo " + _toDisplayString(money(r.balance)), 1),
@@ -2187,7 +2216,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                 onClick: $event => (receipt('cash',e.id))
               }, "Comprovante", 8, ["onClick"])]))
             }), 256))
-          ], 64))]))
+          ], 64))], 2))
     }), 128))]))
   }
 },familyPortal:function render(_ctx, _cache) {
