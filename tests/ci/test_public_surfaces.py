@@ -101,6 +101,16 @@ class SurfaceTests(unittest.TestCase):
                                 self.assertEqual(portal.allowed(base+suffix,method),(surface=='teacher')==teacher and method in methods)
                 self.assertFalse(portal.allowed(f'/api/v1/schools/{identifier}/protocols/{identifier}/notes','POST'))
 
+    def test_both_portals_only_read_the_about_logo(self):
+        prefix = '/api/v1/public/website/credits/'
+        for teacher in (True, False):
+            with patch.object(portal, 'TEACHER_ONLY', teacher):
+                for name in ('wwsoftwares.webp', 'ww.png', 'contact.json', 'another.webp'):
+                    for method in ('GET', 'POST', 'PATCH', 'DELETE'):
+                        with self.subTest(teacher=teacher, name=name, method=method):
+                            self.assertEqual(portal.allowed(prefix + name, method),
+                                             name == 'wwsoftwares.webp' and method == 'GET')
+
     def test_support_widget_portal_policy(self):
         path='/api/v1/schools/12345678-1111-2222-3333-123456789012/support-widget'
         for teacher in (True,False):

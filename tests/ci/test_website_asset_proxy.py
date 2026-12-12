@@ -37,7 +37,10 @@ class AssetProxyTests(unittest.TestCase):
 
     def test_demo_catalog_assets_have_narrow_jpeg_proxy(self):
         with patch.object(website,'fetch',return_value=(b'jpeg fixture','image/jpeg')) as fetch:
-            for name in ['garden','community','library','theatre','lab','sport','preschool','aviao','patio','farol']:
+            models = ROOT / 'backend/app/site_model_assets'
+            photos = {file.stem for file in models.glob('*.jpg')}
+            self.assertTrue({'travessia', 'almanaque', 'mosaico'} <= photos)
+            for name in photos:
                 path='/api/v1/public/website-model-assets/'+name+'.jpg'
                 with urlopen(self.base+path) as response:self.assertEqual(response.read(),b'jpeg fixture')
                 fetch.assert_called_with(path,limit=3*1024*1024)
@@ -48,6 +51,25 @@ class AssetProxyTests(unittest.TestCase):
         with patch.object(website,'fetch',return_value=(b'unsafe','text/html')):
             with self.assertRaises(HTTPError) as error:urlopen(self.base+'/api/v1/public/website-model-assets/lab.jpg')
             self.assertEqual(error.exception.code,503)
+
+    def test_credits_proxy_is_limited_to_local_artwork_and_expected_mime(self):
+        prefix = '/api/v1/public/website/credits/'
+        for name, mime in [('ww.png', 'image/png'), ('wwsoftwares.webp', 'image/webp')]:
+            with patch.object(website, 'fetch', return_value=(b'artwork', mime)) as fetch:
+                with urlopen(self.base + prefix + name) as response:
+                    self.assertEqual(response.read(), b'artwork')
+                    self.assertEqual(response.headers['Content-Type'], mime)
+                fetch.assert_called_once_with(prefix + name, limit=128 * 1024)
+            with patch.object(website, 'fetch', return_value=(b'invalid', 'text/html')):
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(self.base + prefix + name)
+                self.assertEqual(caught.exception.code, 503)
+        with patch.object(website, 'fetch') as fetch:
+            for name in ['contact.json', 'ww.webp', 'ww.png?query=1', 'wwsoftwares.webp.bak']:
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(self.base + prefix + name)
+                self.assertIn(caught.exception.code, (400, 404))
+            fetch.assert_not_called()
 
     def test_only_png_public_route_is_forwarded(self):
         with patch.object(website,'fetch',return_value=(b'\x89PNGsynthetic','image/png')) as fetch:

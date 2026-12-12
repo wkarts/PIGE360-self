@@ -77,6 +77,8 @@ def webmail_route(path, method):
 
 
 def allowed(path,method):
+    if path == '/api/v1/public/website/credits/wwsoftwares.webp':
+        return method == 'GET'
     assistant = re.fullmatch(r'/api/v1/schools/[0-9a-f-]{36}/assistant/v2/(.+)', path)
     if assistant:
         resource, identifier = assistant[1], r'[0-9a-f-]{36}'

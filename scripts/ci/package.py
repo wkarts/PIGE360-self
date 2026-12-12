@@ -35,7 +35,7 @@ def build_distribution_frontend(root, files, version):
     with tempfile.TemporaryDirectory(prefix='.pige-package-', dir=root/'frontend') as folder:
         staging = Path(folder)
         for name, data in files.items():
-            if name.startswith('frontend/') or name == 'VERSION':
+            if name.startswith('frontend/') or name in ('VERSION', 'backend/app/credits/contact.json'):
                 target = staging / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
