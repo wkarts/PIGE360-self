@@ -240,6 +240,7 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
     # Documento sintético criado durante o teste; nenhum anexo real entra no repositório.
     import zipfile,tempfile
     from pathlib import Path
+    from pypdf import PdfReader
     with tempfile.TemporaryDirectory() as folder:
         source=Path(folder)/'ficha-sintetica.docx'
         with zipfile.ZipFile(source,'w') as z:
@@ -248,26 +249,44 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
             z.writestr('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>DADOS DO ALUNO — Nome: XXXXXX</w:t></w:r></w:p></w:body></w:document>')
         admin.goto(URL+'/#/contracts')
         admin.get_by_role('button',name='+ Novo modelo',exact=True).click()
-        admin.get_by_text('Dados e configuração do modelo',exact=True).click()
         admin.get_by_label('Nome do modelo',exact=True).fill('Ficha sintética com layout')
+        admin.get_by_role('tab',name='Opções',exact=True).click()
         admin.get_by_label('Categoria (código)',exact=True).fill('declaration')
         admin.get_by_label('Exigir assinatura A1 automática da escola no PDF',exact=True).uncheck()
         admin.get_by_label('Selecionar DOCX de até 8 MB',exact=True).set_input_files(
             files={'name':'contrato-antigo.doc','mimeType':'application/msword','buffer':b'arquivo de teste'})
         expect(admin.get_by_role('alert')).to_contain_text('Salvar como')
         admin.get_by_label('Selecionar DOCX de até 8 MB',exact=True).set_input_files(source)
+        preview=admin.get_by_role('tab',name='Prévia',exact=True)
+        expect(preview).to_have_attribute('aria-selected','true',timeout=60000)
+        pages=admin.locator('.contract-proof-pages img')
+        expect(pages.first).to_be_visible(timeout=60000)
+        original=pages.first.get_attribute('src')
+        assert original
+        admin.get_by_role('tab',name='Vínculos',exact=True).click()
         review=admin.get_by_role('region',name='Revisão do original DOCX')
         expect(review.get_by_label('Campo para esta região',exact=True)).to_have_value('aluno.nome')
         review.get_by_label('Aprovar substituição desta região',exact=True).check()
+        preview.click()
+        expect(pages.first).to_be_visible(timeout=60000)
+        pages.first.evaluate('async image => image.decode()')
         with admin.expect_download() as pending:
-            review.get_by_role('button',name='Conferir PDF mapeado',exact=True).click()
+            admin.get_by_role('button',name='Baixar PDF',exact=True).click()
         download=pending.value
         assert Path(download.path()).read_bytes().startswith(b'%PDF')
-        review.get_by_label('Conferi todas as páginas',exact=False).check()
-        expect(admin.get_by_role('region',name='Revisão do original DOCX')).to_be_visible()
+        pdf=PdfReader(download.path())
+        expect(pages).to_have_count(len(pdf.pages))
+        mapped_text=' '.join(page.extract_text() or '' for page in pdf.pages)
+        assert 'DADOS DO ALUNO' in mapped_text and 'XXXXXX' not in mapped_text
+        assert pages.first.get_attribute('src')!=original, 'A prévia não refletiu o novo vínculo do DOCX'
+        confirmation=admin.get_by_label('Conferi todas as páginas',exact=False)
+        confirmation.check()
+        admin.get_by_role('tab',name='Opções',exact=True).click()
         admin.get_by_label('Modelo ativo para novas emissões',exact=True).check()
         admin.get_by_role('button',name='Salvar modelo',exact=True).click()
         expect(admin.get_by_text('Modelo salvo. A versão anterior',exact=False)).to_be_visible()
-        expect(review.get_by_label('Conferi todas as páginas',exact=False)).to_be_checked()
-        review.screenshot(path=str(OUT/'docx-mapping-review.png'))
+        preview.click()
+        expect(pages.first).to_be_visible(timeout=60000)
+        expect(confirmation).to_be_checked()
+        admin.get_by_role('region',name='Editor do modelo').screenshot(path=str(OUT/'docx-mapping-review.png'))
     record('DOCX importado pela interface, campo revisado, PDF real baixado e modelo ativado após conferência')

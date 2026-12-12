@@ -18,6 +18,7 @@ from sqlalchemy import select
 from app.portal_access import today
 import httpx
 from PIL import Image
+from pypdf import PdfReader
 from playwright.sync_api import sync_playwright,expect
 password='Synthetic-Only-Password-2026!'
 env={**os.environ,'PYTHONPATH':str(ROOT/'backend')}
@@ -134,9 +135,8 @@ try:
   admin.get_by_role('button',name='+ Novo modelo',exact=True).click()
   expect(admin.get_by_label('Cláusulas e conteúdo',exact=True)).to_be_visible()
   expect(admin.get_by_label('Selecionar DOCX de até 8 MB',exact=True)).to_be_visible()
-  admin.get_by_text('Dados e configuração do modelo',exact=True).click()
   admin.get_by_label('Nome do modelo',exact=True).fill('Contrato parametrizado da inscrição')
-  admin.get_by_text('Dados e configuração do modelo',exact=True).click()
+  expect(admin.get_by_role('tab',name='Editar',exact=True)).to_have_attribute('aria-selected','true')
   editor=admin.get_by_role('textbox',name='Cláusulas e conteúdo',exact=True)
   expect(editor).to_have_attribute('contenteditable','true')
   editor.click()
@@ -148,9 +148,19 @@ try:
    admin.keyboard.insert_text(line)
   expect(editor.locator('p')).to_have_text(lines)
   text_before=editor.inner_text()
-  admin.get_by_text('Prévia do texto',exact=True).click()
-  expect(admin.get_by_role('region',name='Prévia textual da página')).to_contain_text('CONTRATANTE II')
-  expect(admin.get_by_label('Cláusulas e conteúdo',exact=True)).to_be_visible()
+  admin.get_by_role('tab',name='Prévia',exact=True).click()
+  expect(editor).not_to_be_visible()
+  pages=admin.locator('.contract-proof-pages img')
+  expect(pages.first).to_be_visible(timeout=30000)
+  assert pages.first.evaluate('async image => { await image.decode(); return image.naturalWidth > 0; }')
+  with admin.expect_download() as draft_download:
+   admin.get_by_role('button',name='Baixar PDF',exact=True).click()
+  draft=PdfReader(draft_download.value.path())
+  expect(pages).to_have_count(len(draft.pages))
+  draft_text=' '.join(p.extract_text() or '' for p in draft.pages)
+  assert 'CONTRATANTE II' in draft_text and '[Nome do aluno]' in draft_text and '{{' not in draft_text
+  admin.get_by_role('tab',name='Editar',exact=True).click()
+  expect(editor).to_be_visible()
   assert editor.inner_text()==text_before
   admin.get_by_role('button',name='Inserir campo',exact=True).click()
   admin.get_by_label('Buscar campo',exact=True).fill('nome do aluno')
@@ -159,7 +169,7 @@ try:
    admin.set_viewport_size({'width':width,'height':850})
    assert admin.evaluate('document.documentElement.scrollWidth<=innerWidth')
    admin.get_by_role('region',name='Editor do modelo').screenshot(path=str(OUT/f'contract-editor-{width}.png'))
-  admin.get_by_text('Parâmetros dos campos',exact=True).click()
+  admin.get_by_role('tab',name='Campos',exact=True).click()
   parameters=admin.get_by_role('region',name='Parâmetros das variáveis do contrato')
   parameters.locator('article',has_text='assinatura.data').get_by_label('Obrigatória',exact=True).check()
   admin.get_by_role('button',name='Salvar modelo',exact=True).click()
@@ -202,7 +212,6 @@ try:
   expect(admin.get_by_label('Valor da parcela',exact=True)).to_have_value('950,00')
   with admin.expect_download() as download:
    admin.get_by_role('button',name='Conferir PDF timbrado',exact=True).click()
-  from pypdf import PdfReader
   pdf_text='\n'.join(p.extract_text() or '' for p in PdfReader(download.value.path()).pages)
   assert '{{' not in pdf_text and '}}' not in pdf_text
   assert '950,00' in pdf_text and '10/02/2027' in pdf_text

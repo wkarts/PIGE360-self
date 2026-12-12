@@ -172,8 +172,16 @@ s.selected=word;s.draft.name='Documento do Word';s.draft.field_options={'aluno.n
 const text='Nome do aluno {{aluno.nome}}';
 const rich={version:1,paragraphs:[{align:'right',runs:[{text,bold:true}]}]};
 const captured=[];
+const request=sandbox.PigeAPI.request;
+sandbox.PigeAPI.request=async (url,options)=>{
+  if(url.endsWith('/preview-pages')){
+    if(url.includes('document-templates'))captured.push({url,data:JSON.parse(options.body)});
+    return {page_count:1,pages:['data:image/jpeg;base64,QQ=='],pdf_base64:'JVBERi0='};
+  }
+  return request(url,options);
+};
 sandbox.PigeAPI.post=async(url,data)=>{
-  if(url.endsWith('/document-sources/prepare'))return {body:text,rich_text:rich};
+  if(url.endsWith('/document-sources/prepare'))return {body:text,rich_text:rich,has_letterhead:true,letterhead_url:'data:image/png;base64,QQ=='};
   if(url==='/schools/s/document-templates'){captured.push({url,data});return {...model,...data,id:'novo'};}
   throw new Error('Alteração inesperada '+url);
 };
@@ -199,8 +207,13 @@ ctx.changeDocument({text,rich_text:edited});
 render();
 await ctx.previewModel();
 assert.equal(captured.length,1);
-assert.equal(captured[0].url,'/schools/s/document-templates/preview.pdf');
-assert.equal(captured[0].file,'previa-modelo.pdf');
+assert.equal(captured[0].url,'/schools/s/document-templates/preview-pages');
+assert.equal(captured[0].data.letterhead_source_id,'arquivo');
+assert.equal(s.editorPane,'preview');
+assert.equal(s.proofPages.length,1);
+await ctx.openPane('edit');
+assert.equal(s.proofPages.length,0);
+assert.equal(s.draft.body,text);
 assert.equal(captured[0].data.template_id,undefined);
 assert.equal(ctx.editorDirty(),true,'Prévia mantém o rascunho sem gravar');
 await ctx.save();
@@ -208,6 +221,8 @@ assert.equal(s.error,'');
 assert.equal(captured.length,2);
 assert.equal(captured[1].url,'/schools/s/document-templates');
 assert.equal(captured[1].data.body,text);
+assert.equal(captured[1].data.letterhead_source_id,'arquivo');
+assert.equal(s.copyLetterhead,'');
 assert.deepEqual(JSON.parse(JSON.stringify(captured[1].data.rich_text)),edited);
 assert.equal(ctx.editorDirty(),false);
 assert.equal(s.selected.id,'novo');

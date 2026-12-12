@@ -1,4 +1,4 @@
-<section class="contracts" :data-workspace-dirty="editorDirty() || state.draftDirty" :aria-busy="state.busy" aria-label="Modelos e documentos escolares">
+<section class="contracts" :class="{'is-editing':state.editing&&state.tab==='templates'}" :data-workspace-dirty="editorDirty() || state.draftDirty" :aria-busy="state.busy" aria-label="Modelos e documentos escolares">
   <div v-if="state.error && !(state.editing && state.tab==='templates')" class="alert error" role="alert">{{state.error}}</div>
   <div v-if="state.notice && !(state.editing && state.tab==='templates')" class="alert success" role="status">{{state.notice}}</div>
   <div v-show="!(state.editing && state.tab==='templates')" class="panel contract-intro">
@@ -62,6 +62,9 @@
       <div class="x-heading">
         <div><h3>Biblioteca de modelos</h3></div>
         <div v-if="can('academic.write')" class="actions">
+          <label class="btn btn-secondary contract-word-import" :class="{disabled:state.busy}">Importar DOCX
+            <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Importar DOCX da biblioteca" :disabled="state.busy" @change="importDocx">
+          </label>
           <button class="btn btn-primary" type="button" :disabled="state.busy" @click="beginNew">+ Novo modelo</button>
           <button class="btn btn-secondary" type="button" :disabled="state.busy" @click="useBuiltin" title="Criar a partir do contrato de serviços educacionais">Usar padrão</button>
         </div>
@@ -100,37 +103,132 @@
 
     <section v-else class="contract-editor" aria-label="Editor do modelo">
       <div class="contract-editor-bar">
-        <div class="contract-editor-actions">
-          <div class="contract-editor-title">
-            <label class="field">
-              <span class="sr-only">Nome do modelo</span>
-              <input :id="editorId+'-ident'" v-model="state.draft.name" maxlength="160" required :readonly="!can('academic.write') || state.busy" placeholder="Nome do modelo">
-            </label>
-            <div class="contract-editor-status">
-              <span>{{state.selected?'Versão '+state.selected.version:'Novo modelo'}}</span>
-              <span>{{state.draft.active?'Ativo':'Inativo'}}</span>
-              <span v-if="editorDirty()">Alterações não salvas</span>
-            </div>
-          </div>
-          <div class="actions">
-            <button class="btn btn-secondary" type="button" :disabled="state.busy" @click="cancelEdit">Voltar</button>
-            <label v-if="can('academic.write')" class="btn btn-secondary contract-word-import" :class="{disabled:state.busy}">
-              {{state.draft.source_docx_file_id?'Trocar Word (.docx)':'Importar Word (.docx)'}}
-              <input type="file" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Selecionar DOCX de até 8 MB" :disabled="state.busy" @change="importDocx">
-            </label>
-            <button v-if="can('academic.write')" class="btn btn-primary" type="button" :disabled="state.busy" @click="save">Salvar modelo</button>
-          </div>
+        <button type="button" class="contract-back" :disabled="state.busy" aria-label="Voltar" title="Voltar aos modelos" @click="cancelEdit">
+          <svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#chevron"></use></svg>
+        </button>
+        <div class="contract-editor-title">
+          <input :id="editorId+'-ident'" aria-label="Nome do modelo" v-model="state.draft.name" maxlength="160" required
+            :readonly="!can('academic.write') || state.busy || state.editorPane==='preview'" placeholder="Nome do modelo">
+          <span class="contract-editor-status">{{state.selected?'v'+state.selected.version:'Novo'}} · {{state.draft.active?'Ativo':'Inativo'}}</span>
+          <span v-if="editorDirty()" class="contract-changed" title="Alterações não salvas" aria-label="Alterações não salvas"></span>
         </div>
-        <div class="contract-file-tools" v-if="state.importFileName || state.editableCopy">
-          <span class="small muted" v-if="state.importFileName">{{state.importFileName}}</span>
-          <button v-if="state.editableCopy" type="button" class="link-button" :disabled="state.busy" @click="restoreWord">Voltar ao Word original</button>
+        <div class="contract-tabs" role="tablist" aria-label="Modelo de documento" @keydown="switchPane">
+          <button v-for="pane in panes()" :key="pane.id" type="button" role="tab" :disabled="state.busy"
+            :id="editorId+'-tab-'+pane.id" :aria-controls="editorId+'-pane-'+pane.id" :aria-selected="state.editorPane===pane.id"
+            :tabindex="state.editorPane===pane.id?0:-1" @click="openPane(pane.id)">{{pane.name}}</button>
         </div>
-        <div v-if="state.error" class="alert error" role="alert">{{state.error}}</div>
-        <div v-if="state.notice" class="alert success" role="status">{{state.notice}}</div>
+        <label v-if="can('academic.write')" class="contract-word-import" :class="{disabled:state.busy}" :title="state.draft.source_docx_file_id?'Trocar arquivo Word':'Importar Word (.docx)'">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>{{state.draft.source_docx_file_id?'Trocar DOCX':'Importar DOCX'}}</span>
+          <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Selecionar DOCX de até 8 MB" :disabled="state.busy" @change="importDocx">
+        </label>
+        <button v-if="can('academic.write')" class="btn btn-primary contract-save" type="button" aria-label="Salvar modelo" title="Salvar modelo" :disabled="state.busy" @click="save">Salvar</button>
       </div>
-      <fieldset :disabled="state.busy || !can('academic.write')" class="contract-editor-grid">
-        <details class="panel x-card contract-extra contract-config" :open="state.detailsOpen" @toggle="state.detailsOpen=$event.target.open">
-          <summary>Dados e configuração do modelo</summary>
+      <div v-if="state.error || state.notice || state.editableCopy" class="contract-feedback" :class="{invalid:state.error}" :role="state.error?'alert':'status'">
+        <span>{{state.error || state.notice || 'Cópia editável'}}</span>
+        <button v-if="state.editableCopy" type="button" class="link-button" :disabled="state.busy" @click="restoreWord">Voltar ao Word original</button>
+        <button v-if="state.error || state.notice" type="button" class="link-button" aria-label="Fechar aviso do modelo" @click="state.error='';state.notice=''">×</button>
+      </div>
+      <div v-show="state.editorPane==='edit'" role="tabpanel" :id="editorId+'-pane-edit'" :aria-labelledby="editorId+'-tab-edit'" class="contract-edit-pane">
+        <template v-if="!state.draft.source_docx_file_id">
+          <document-editor has-save-action with-margins :letterhead-url="state.letterheadUrl"
+            :header="state.draft.header" :header-rich-text="state.draft.header_rich_text"
+            :footer="state.draft.footer" :footer-rich-text="state.draft.footer_rich_text"
+            @change-header="changeMargin('header',$event)" @change-footer="changeMargin('footer',$event)"
+            :id="editorId+'-body'" :text="state.draft.body" :rich-text="state.draft.rich_text"
+            label="Cláusulas e conteúdo" placeholder="Escreva as cláusulas e use Inserir campo para incluir dados da escola, do aluno ou da matrícula."
+            :variables="documentVariables()" :max-length="100000" :document-title="state.draft.name || 'Novo modelo'"
+            :can-save="can('academic.write')" :can-preview="can('academic.write')" :disabled="state.busy || !can('academic.write')"
+            :error="state.error" :notice="state.notice"
+            @change="changeDocument" @preview="previewModel" @save="save"></document-editor>
+        </template>
+        <section v-else class="contract-review" :id="editorId+'-review'" tabindex="-1" aria-label="Revisão do original DOCX">
+          <div class="contract-review-head">
+            <div><strong>{{state.draft.docx_mapping.length-pendingMappings().length}} de {{state.draft.docx_mapping.length}} trechos revisados</strong>
+              <p>Escolha o que será preenchido pela matrícula. O restante do documento mantém o formato do Word.</p></div>
+            <button type="button" class="btn btn-secondary" :disabled="state.busy" @click="downloadOriginal">Baixar original</button>
+          </div>
+          <div class="contract-review-tools" v-if="state.draft.docx_mapping.length">
+            <input type="search" v-model="state.reviewFilter" aria-label="Buscar trecho ou campo" placeholder="Buscar trecho ou campo">
+            <label class="x-check"><input type="checkbox" v-model="state.pendingOnly">Só pendentes</label>
+            <button v-if="pendingMappings().length" type="button" class="link-button" @click="firstMapping">Ir ao primeiro pendente</button>
+            <button v-if="remaining().length&&can('academic.write')" type="button" class="link-button" @click="keepRemaining">Manter texto nos {{remaining().length}} restantes</button>
+          </div>
+          <p v-else>Nenhuma lacuna reconhecida. Para preencher dados automaticamente, use campos como {{'{'+'{aluno.nome}'+'}'}} no Word ou edite uma cópia.</p>
+          <fieldset class="contract-review-fields" :disabled="!can('academic.write')||state.busy">
+            <article v-for="item in reviewItems()" :key="item.id">
+              <div>
+                <small>Trecho {{item.id+1}} · {{item.accepted?'Campo aprovado':item.preserve?'Texto original':'Pendente'}}</small>
+                <p class="preserve">{{item.context}}</p>
+              </div>
+              <div>
+                <label class="field">Campo para esta região
+                  <select :id="editorId+'-mapping-'+item.id" aria-label="Campo para esta região" v-model="item.field" @change="changeMappingField(item)">
+                    <option value="">Escolha o campo</option>
+                    <option v-for="field in state.fields" :key="field.key" :value="field.key">{{field.label}}</option>
+                    <option v-if="item.field&&!state.fields.some(f=>f.key===item.field)" :value="item.field">{{item.field}}</option>
+                  </select>
+                </label>
+                <div class="contract-decisions">
+                  <label class="x-check"><input type="checkbox" aria-label="Aprovar substituição desta região" v-model="item.accepted" :disabled="!item.field" @change="item.preserve=false;mappingChanged()">Usar campo</label>
+                  <label v-if="item.confidence!=='explicit'" class="x-check"><input type="checkbox" v-model="item.preserve" @change="item.accepted=false;mappingChanged()">Manter texto original</label>
+                </div>
+              </div>
+            </article>
+            <p v-if="state.draft.docx_mapping.length&&!reviewItems().length">Nenhum trecho encontrado com este filtro.</p>
+          </fieldset>
+        </section>
+      </div>
+      <section v-if="can('academic.write')" v-show="state.editorPane==='preview'" role="tabpanel" :id="editorId+'-pane-preview'" :aria-labelledby="editorId+'-tab-preview'" class="contract-proof">
+        <div class="contract-proof-toolbar">
+          <template v-if="state.draft.source_docx_file_id">
+            <select v-if="state.draft.docx_mapping.some(m=>m.accepted)" aria-label="Versão do Word" :value="state.showOriginal?'original':'mapped'" @change="showProof($event.target.value==='original')">
+              <option value="mapped">Com vínculos</option><option value="original">Word original</option>
+            </select>
+            <span v-else class="contract-source-tag">Word original</span>
+          </template>
+          <span v-else class="contract-source-tag">Prévia do modelo</span>
+          <div v-if="state.proofPages.length" class="contract-proof-paging">
+            <select :value="state.proofPage" aria-label="Ir para página da prévia" @change="goToPage(Number($event.target.value))">
+              <option v-for="(_,i) in state.proofPages" :key="i" :value="i+1">Pág. {{i+1}} de {{state.proofPages.length}}</option>
+            </select>
+            <select v-model.number="state.proofZoom" aria-label="Zoom da prévia" @change="resizeProof">
+              <option v-for="z in [75,90,100,110,125,150,175,200,250]" :key="z" :value="z">{{z}}%</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary" @click="downloadProof" :disabled="state.busy||state.proofLoading">Baixar PDF</button>
+        </div>
+        <div v-if="state.draft.source_docx_file_id" class="contract-word-info">
+          <button v-if="pendingMappings().length" type="button" class="link-button" @click="firstMapping">Revisar {{pendingMappings().length}} {{pendingMappings().length===1?'trecho':'trechos'}}</button>
+          <label v-else-if="!state.showOriginal" class="x-check"><input type="checkbox" :disabled="state.busy || !state.docxPreviewed" v-model="state.draft.docx_reviewed" @change="!state.draft.docx_reviewed && (state.draft.active=false)">Conferi todas as páginas e os campos</label>
+          <button v-if="state.draft.docx_reviewed&&!state.draft.active" type="button" class="link-button" @click="reveal('activation')">Ir à ativação</button>
+          <div class="contract-copy-choice">
+            <span>A cópia pode mudar a paginação e converter tabelas em texto.</span>
+            <button type="button" class="link-button" @click="makeEditableCopy" :disabled="state.busy">Editar uma cópia</button>
+          </div>
+        </div>
+        <div v-if="state.proofLoading" class="contract-proof-message" role="status">Preparando páginas…</div>
+        <div v-else-if="state.proofError" class="contract-proof-message" role="alert">
+          <p>{{state.proofError}}</p><button type="button" class="btn btn-secondary" @click="showProof(state.showOriginal)">Tentar novamente</button>
+        </div>
+        <div v-else class="contract-proof-pages" tabindex="0" aria-label="Páginas da prévia" :id="editorId+'-proof'" @scroll.passive="proofScroll">
+          <img v-for="(source,i) in state.proofPages" :key="i" :src="source" :alt="'Página '+(i+1)+' de '+state.proofPages.length"
+            :style="{width:'min('+state.proofZoom+'%, '+794*state.proofZoom/100+'px)'}" decoding="async" />
+        </div>
+      </section>
+      <div v-show="state.editorPane==='fields'" class="contract-setting-pane" role="tabpanel" :id="editorId+'-pane-fields'" :aria-labelledby="editorId+'-tab-fields'">
+        <fieldset v-if="state.editorPane==='fields'" :disabled="state.busy||!can('academic.write')">
+          <section aria-label="Parâmetros das variáveis do contrato">
+            <h3>Parâmetros dos campos</h3>
+            <p>Escolha o tipo de preenchimento e quais dados são obrigatórios. Campos opcionais vazios ficam fora do documento.</p>
+            <p v-if="!placeholders().length">Insira campos no texto ou revise os vínculos do Word.</p>
+            <div class="contract-parameter-list"><article v-for="key in placeholders()" :key="key"><div><strong>{{fieldLabel(key)}}</strong><code>{{key}}</code></div><label class="x-check"><input type="checkbox" v-model="variableOptions(key).required">Obrigatória</label><label>Tipo de campo<select v-model="variableOptions(key).input_type"><option v-for="kind in fieldKinds" :key="kind.value" :value="kind.value">{{kind.label}}</option></select></label></article></div>
+          </section>
+        </fieldset>
+      </div>
+      <div v-show="state.editorPane==='options'" class="contract-setting-pane" role="tabpanel" :id="editorId+'-pane-options'" :aria-labelledby="editorId+'-tab-options'">
+        <fieldset class="contract-config" :disabled="state.busy||!can('academic.write')">
+          <h3>Dados do modelo</h3>
             <p class="small muted">Deixe as datas em branco para não limitar o período de emissão.</p>
             <div class="contract-fields">
               <label class="field">Categoria (código)<input :id="editorId+'-kind'" :list="editorId+'-kinds'" v-model="state.draft.kind" @input="syncContractSignature" pattern="[a-z][a-z0-9_]{1,39}" maxlength="40" required placeholder="educational_contract"></label>
@@ -146,99 +244,22 @@
               <p v-if="contractKind(state.draft.kind)" class="small muted wide">Modelos classificados como contrato exigem assinatura A1; esta opção fica obrigatória.</p>
               <p v-if="state.draft.require_signature" class="small muted wide">A emissão exige certificado A1 configurado na escola. A assinatura externa do responsável, quando aplicável, é enviada separadamente e analisada pela Secretaria.</p>
             </div>
-
-        </details>
-        <template v-if="!state.draft.source_docx_file_id">
-          <document-editor has-save-action with-margins
-            :header="state.draft.header" :header-rich-text="state.draft.header_rich_text"
-            :footer="state.draft.footer" :footer-rich-text="state.draft.footer_rich_text"
-            @change-header="changeMargin('header',$event)" @change-footer="changeMargin('footer',$event)"
-            :id="editorId+'-body'" :text="state.draft.body" :rich-text="state.draft.rich_text"
-            label="Cláusulas e conteúdo" placeholder="Escreva as cláusulas e use Inserir campo para incluir dados da escola, do aluno ou da matrícula."
-            :variables="documentVariables()" :max-length="100000" :document-title="state.draft.name || 'Novo modelo'"
-            :can-save="can('academic.write')" :can-preview="can('academic.write')" :disabled="state.busy || !can('academic.write')"
-            :error="state.error" :notice="state.notice"
-            @change="changeDocument" @preview="previewModel" @save="save"></document-editor>
-          <details class="panel x-card contract-extra" @toggle="state.textPreviewOpen=$event.target.open">
-            <summary>Prévia do texto</summary>
-            <section v-if="state.textPreviewOpen" class="contract-paper panel" aria-label="Prévia textual da página">
-              <img v-if="state.letterheadUrl" class="contract-letterhead" :src="state.letterheadUrl" alt="Papel timbrado do modelo">
-              <div v-if="!state.letterheadUrl" class="contract-paper-head"><img v-if="identity.logo_url" :src="identity.logo_url" :alt="'Logotipo de '+identity.display_name"><div><strong>{{identity.display_name}}</strong><small>Documento da instituição</small></div></div>
-              <div class="contract-paper-content">
-                <template v-for="block in previewBlocks(state.draft)" :key="block.key">
-                  <template v-if="block.rich">
-                    <p v-for="(paragraph,i) in block.rich.paragraphs" :key="i" class="contract-rich-line" :style="{textAlign:paragraph.align}">
-                      <span v-for="(run,j) in paragraph.runs" :key="j" :style="runStyle(run)">{{run.text}}</span>
-                    </p>
-                  </template>
-                  <p v-else class="preserve">{{block.text}}</p>
-                </template>
-              </div>
-              <div v-if="!state.letterheadUrl" class="contract-paper-foot">{{identity.display_name}}</div>
-            </section>
-          </details>
-        </template>
-            <section v-if="state.draft.source_docx_file_id" class="panel x-card contract-review" :id="editorId+'-review'" tabindex="-1" aria-label="Revisão do original DOCX">
-              <h3>Original do Word</h3>
-              <p class="small muted">O original conserva o layout do Word e permite vincular campos. Para mudar o texto aqui, crie uma cópia editável. Ela aproveita a formatação básica disponível, converte tabelas em texto e não importa imagens nem timbres.</p>
-              <div class="actions">
-                <button type="button" class="btn btn-primary small-button" @click="makeEditableCopy">Editar uma cópia</button>
-                <button type="button" class="btn btn-secondary small-button" @click="downloadOriginal">Baixar original</button>
-                <button type="button" class="btn btn-secondary small-button" @click="previewSource(true)">PDF do original</button>
-              </div>
-              <div v-if="state.draft.docx_mapping.length" class="contract-result-bar">
-                <strong role="status">{{state.draft.docx_mapping.length-pendingMappings().length}} de {{state.draft.docx_mapping.length}} trechos revisados</strong>
-                <button v-if="pendingMappings().length" type="button" class="link-button" @click="firstMapping">Ir ao primeiro pendente</button>
-              </div>
-              <div class="contract-review-fields">
-                <article v-for="(item,index) in state.draft.docx_mapping" :key="item.id" class="panel">
-                  <div>
-                    <small class="muted">Trecho {{index+1}} · {{item.accepted?'Substituição aprovada':item.preserve?'Texto original':'Pendente'}}</small>
-                    <p class="preserve">{{item.context}}</p>
-                  </div>
-                  <div>
-                    <label class="field">Campo para esta região
-                      <select :id="editorId+'-mapping-'+item.id" aria-label="Campo para esta região" v-model="item.field" @change="changeMappingField(item)">
-                        <option value="">Escolha o campo</option>
-                        <option v-for="field in state.fields" :key="field.key" :value="field.key">{{field.label}}</option>
-                        <option v-if="item.field&&!state.fields.some(f=>f.key===item.field)" :value="item.field">{{item.field}}</option>
-                      </select>
-                    </label>
-                    <label class="x-check"><input type="checkbox" v-model="item.accepted" :disabled="!item.field" @change="item.preserve=false;mappingChanged()">Aprovar substituição desta região</label>
-                    <label v-if="item.confidence!=='explicit'" class="x-check"><input type="checkbox" v-model="item.preserve" @change="item.accepted=false;mappingChanged()">Manter esta região exatamente como no original</label>
-                  </div>
-                </article>
-              </div>
-              <p v-if="!state.draft.docx_mapping.length">Nenhuma lacuna reconhecida. Insira marcadores como {{'{'+'{aluno.nome}'+'}'}} no Word e importe novamente se precisar de campos dinâmicos.</p>
-              <div class="actions">
-                <button type="button" class="btn btn-secondary" @click="previewSource(false)">Conferir PDF mapeado</button>
-                <span class="small muted" v-if="pendingMappings().length">Conclua a revisão dos trechos para ativar. Você já pode salvar o modelo inativo.</span>
-                <button type="button" class="link-button" v-else-if="state.draft.docx_reviewed && !state.draft.active" @click="reveal('activation')">Ir à ativação</button>
-              </div>
-              <label class="x-check"><input type="checkbox" v-model="state.draft.docx_reviewed" :disabled="!state.docxPreviewed || !!pendingMappings().length" @change="!state.draft.docx_reviewed && (state.draft.active=false)">Conferi todas as páginas, dados, cláusulas, campos e assinatura no PDF mapeado</label>
-            </section>
-
-        <details class="panel x-card contract-extra">
-          <summary>Parâmetros dos campos</summary>
-          <section aria-label="Parâmetros das variáveis do contrato">
-            <p class="small muted">Indique que campos são obrigatórios e como preencher cada um. Campos opcionais vazios ficam fora do documento.</p>
-            <p v-if="!placeholders().length">Inclua os campos no texto ou prepare o mapeamento do DOCX.</p>
-            <div class="contract-parameter-list"><article v-for="key in placeholders()" :key="key"><div><strong>{{fieldLabel(key)}}</strong><code>{{key}}</code></div><label class="x-check"><input type="checkbox" v-model="variableOptions(key).required">Obrigatória</label><label>Componente<select v-model="variableOptions(key).input_type"><option v-for="kind in fieldKinds" :key="kind.value" :value="kind.value">{{kind.label}}</option></select></label></article></div>
+          <section v-if="state.draft.source_docx_file_id">
+            <h3>Arquivo do Word</h3>
+            <p>O documento original é mantido com seu próprio papel timbrado. Confira os vínculos e a prévia antes de ativar.</p>
+            <button type="button" class="link-button" @click="downloadOriginal">Baixar original</button>
           </section>
-
-        </details>
-        <details class="panel x-card contract-extra">
-          <summary>Aparência e opções de arquivo</summary>
           <section v-if="!state.draft.source_docx_file_id" class="contract-paper-setup">
             <h3>Papel timbrado (opcional)</h3><p class="small muted">Após salvar o modelo, anexe uma imagem PNG ou JPEG A4 de até 2 MB. A imagem fica privada nesta escola e será repetida como fundo em cada página do PDF. Sem ela, a emissão usa a identidade visual cadastrada da instituição.</p>
-            <p v-if="!state.selected" class="alert info">Salve primeiro o modelo para adicionar o papel timbrado.</p>
+            <p v-if="state.copyLetterhead">O timbre original do Word será vinculado quando a cópia for salva.</p>
+            <p v-else-if="!state.selected" class="alert info">Salve primeiro o modelo para adicionar o papel timbrado.</p>
             <template v-else><label class="field">Substituir ou adicionar imagem<input type="file" accept="image/png,image/jpeg" @change="letterheadChanged"></label><div class="actions spaced"><button type="button" class="btn btn-secondary" :disabled="!state.letterheadName || state.busy" @click="uploadLetterhead">Enviar {{state.letterheadName || 'imagem'}}</button><button v-if="state.selected.letterhead_file_id" type="button" class="btn btn-secondary" :disabled="state.busy" @click="removeLetterhead">Remover timbrado</button></div><p v-if="state.selected.letterhead_file_id" class="small muted">Imagem privada vinculada ao modelo v{{state.selected.version}}.</p></template>
+            <img v-if="state.letterheadUrl" :src="state.letterheadUrl" class="contract-stationery" alt="Papel timbrado desta versão">
           </section>
             <label class="field">Ou carregar modelo JSON local (até 1 MB)<input type="file" accept=".json,application/json" @change="importJson"></label>
             <div v-if="state.importWarnings.length" class="alert warning" role="status"><ul><li v-for="warning in state.importWarnings" :key="warning">{{warning}}</li></ul></div>
-
-        </details>
-      </fieldset>
+        </fieldset>
+      </div>
     </section>
   </template>
 
