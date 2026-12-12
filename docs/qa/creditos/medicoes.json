@@ -1,0 +1,1592 @@
+[
+  {
+    "theme": "asas",
+    "route": "/",
+    "width": 320,
+    "images": 10,
+    "height": 5320,
+    "footer_height": 302.53125,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 282.875,
+        "available": 282.875,
+        "cards": [
+          282.875,
+          282.875,
+          282.875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/",
+    "width": 390,
+    "images": 10,
+    "height": 5540,
+    "footer_height": 282.9375,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 344.75,
+        "available": 344.75,
+        "cards": [
+          344.75,
+          344.75,
+          344.75
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/escola",
+    "width": 390,
+    "images": 4,
+    "height": 2145,
+    "footer_height": 282.9375,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 344.75,
+        "available": 344.75,
+        "cards": [
+          344.75,
+          344.75,
+          344.75
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 1,
+    "height": 1694,
+    "footer_height": 282.9375,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 344.75,
+        "available": 344.75,
+        "cards": [
+          344.75,
+          344.75,
+          344.75
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/noticias",
+    "width": 390,
+    "images": 3,
+    "height": 1577,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/agenda",
+    "width": 390,
+    "images": 1,
+    "height": 1000,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/infantil",
+    "width": 390,
+    "images": 2,
+    "height": 1212,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/iniciais",
+    "width": 390,
+    "images": 2,
+    "height": 1212,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/finais",
+    "width": 390,
+    "images": 2,
+    "height": 1212,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/",
+    "width": 768,
+    "images": 10,
+    "height": 3665,
+    "footer_height": 303.03125,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 703.484375,
+        "available": 703.484375,
+        "cards": [
+          221.15625,
+          221.15625,
+          221.15625
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/",
+    "width": 1440,
+    "images": 10,
+    "height": 4258,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1260,
+        "available": 1260,
+        "cards": [
+          400,
+          400,
+          400
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/escola",
+    "width": 1440,
+    "images": 4,
+    "height": 1411,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1260,
+        "available": 1260,
+        "cards": [
+          400,
+          400,
+          400
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 1,
+    "height": 1243,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1260,
+        "available": 1260,
+        "cards": [
+          400,
+          400,
+          400
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 3,
+    "height": 1325,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 1,
+    "height": 1053,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/infantil",
+    "width": 1440,
+    "images": 2,
+    "height": 1185,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/iniciais",
+    "width": 1440,
+    "images": 2,
+    "height": 1185,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "asas",
+    "route": "/finais",
+    "width": 1440,
+    "images": 2,
+    "height": 1185,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/",
+    "width": 320,
+    "images": 10,
+    "height": 4440,
+    "footer_height": 303.3125,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/",
+    "width": 390,
+    "images": 10,
+    "height": 4623,
+    "footer_height": 283.71875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/escola",
+    "width": 390,
+    "images": 4,
+    "height": 2203,
+    "footer_height": 283.71875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 1,
+    "height": 1759,
+    "footer_height": 283.71875,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/noticias",
+    "width": 390,
+    "images": 3,
+    "height": 1578,
+    "footer_height": 283.71875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/agenda",
+    "width": 390,
+    "images": 1,
+    "height": 1125,
+    "footer_height": 283.71875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/cores",
+    "width": 390,
+    "images": 2,
+    "height": 1247,
+    "footer_height": 283.71875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/horta",
+    "width": 390,
+    "images": 2,
+    "height": 1256,
+    "footer_height": 283.71875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/teatro",
+    "width": 390,
+    "images": 2,
+    "height": 1191,
+    "footer_height": 283.71875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/",
+    "width": 768,
+    "images": 10,
+    "height": 2983,
+    "footer_height": 303.875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          216.75,
+          216.75,
+          216.75
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/",
+    "width": 1440,
+    "images": 10,
+    "height": 3422,
+    "footer_height": 276.015625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          403.734375,
+          403.734375,
+          403.75
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/escola",
+    "width": 1440,
+    "images": 4,
+    "height": 1569,
+    "footer_height": 276.015625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          403.734375,
+          403.734375,
+          403.75
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 1,
+    "height": 1397,
+    "footer_height": 276.015625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1312,
+        "available": 1312,
+        "cards": [
+          417.328125,
+          417.328125,
+          417.34375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 3,
+    "height": 1231,
+    "footer_height": 276.015625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 1,
+    "height": 1000,
+    "footer_height": 276.015625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/cores",
+    "width": 1440,
+    "images": 2,
+    "height": 1170,
+    "footer_height": 276.015625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/horta",
+    "width": 1440,
+    "images": 2,
+    "height": 1170,
+    "footer_height": 276.015625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "patio",
+    "route": "/teatro",
+    "width": 1440,
+    "images": 2,
+    "height": 1170,
+    "footer_height": 276.015625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/",
+    "width": 320,
+    "images": 10,
+    "height": 4155,
+    "footer_height": 335.3125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 272,
+        "available": 272,
+        "cards": [
+          272,
+          272,
+          272
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/",
+    "width": 390,
+    "images": 10,
+    "height": 4324,
+    "footer_height": 283.71875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/escola",
+    "width": 390,
+    "images": 4,
+    "height": 2138,
+    "footer_height": 283.71875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 1,
+    "height": 1762,
+    "footer_height": 283.71875,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/noticias",
+    "width": 390,
+    "images": 3,
+    "height": 1492,
+    "footer_height": 283.71875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/agenda",
+    "width": 390,
+    "images": 1,
+    "height": 1081,
+    "footer_height": 283.71875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/projeto",
+    "width": 390,
+    "images": 2,
+    "height": 1849,
+    "footer_height": 283.71875,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 342,
+        "available": 342,
+        "cards": [
+          342,
+          342,
+          342
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/",
+    "width": 768,
+    "images": 10,
+    "height": 2884,
+    "footer_height": 303.875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 704,
+        "available": 704,
+        "cards": [
+          217.328125,
+          217.328125,
+          217.328125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/",
+    "width": 1440,
+    "images": 10,
+    "height": 2612,
+    "footer_height": 276.015625,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1094.4375,
+        "available": 1094.4375,
+        "cards": [
+          347.46875,
+          347.484375,
+          347.46875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/escola",
+    "width": 1440,
+    "images": 4,
+    "height": 1424,
+    "footer_height": 276.015625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1094.4375,
+        "available": 1094.4375,
+        "cards": [
+          344.8125,
+          344.8125,
+          344.8125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 1,
+    "height": 1340,
+    "footer_height": 276.015625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1094.4375,
+        "available": 1094.4375,
+        "cards": [
+          344.8125,
+          344.8125,
+          344.8125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 3,
+    "height": 1016,
+    "footer_height": 276.015625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 1,
+    "height": 1000,
+    "footer_height": 276.015625,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "farol",
+    "route": "/projeto",
+    "width": 1440,
+    "images": 2,
+    "height": 1345,
+    "footer_height": 276.015625,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1094.4375,
+        "available": 1094.4375,
+        "cards": [
+          344.8125,
+          344.8125,
+          344.8125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/",
+    "width": 320,
+    "images": 12,
+    "height": 4527,
+    "footer_height": 302.53125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 284.796875,
+        "available": 284.796875,
+        "cards": [
+          284.796875,
+          284.796875,
+          284.796875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/",
+    "width": 390,
+    "images": 12,
+    "height": 4616,
+    "footer_height": 282.9375,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 347.09375,
+        "available": 347.09375,
+        "cards": [
+          347.09375,
+          347.09375,
+          347.09375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/escola",
+    "width": 390,
+    "images": 4,
+    "height": 2239,
+    "footer_height": 282.9375,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 347.09375,
+        "available": 347.09375,
+        "cards": [
+          347.09375,
+          347.09375,
+          347.09375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 1,
+    "height": 1784,
+    "footer_height": 282.9375,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 347.09375,
+        "available": 347.09375,
+        "cards": [
+          347.09375,
+          347.09375,
+          347.09375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/noticias",
+    "width": 390,
+    "images": 3,
+    "height": 1453,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/agenda",
+    "width": 390,
+    "images": 1,
+    "height": 1000,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/trilha",
+    "width": 390,
+    "images": 2,
+    "height": 1462,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/cultivo",
+    "width": 390,
+    "images": 2,
+    "height": 1415,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/memorias",
+    "width": 390,
+    "images": 2,
+    "height": 1404,
+    "footer_height": 282.9375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/",
+    "width": 768,
+    "images": 12,
+    "height": 3926,
+    "footer_height": 303.03125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 706.546875,
+        "available": 706.546875,
+        "cards": [
+          221.6875,
+          221.6875,
+          221.6875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/",
+    "width": 1440,
+    "images": 12,
+    "height": 3662,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1281.59375,
+        "available": 1281.59375,
+        "cards": [
+          401.28125,
+          401.28125,
+          401.28125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/escola",
+    "width": 1440,
+    "images": 4,
+    "height": 1674,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1281.59375,
+        "available": 1281.59375,
+        "cards": [
+          407.1875,
+          407.203125,
+          407.1875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 1,
+    "height": 1500,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1281.59375,
+        "available": 1281.59375,
+        "cards": [
+          407.1875,
+          407.203125,
+          407.1875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 3,
+    "height": 1399,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 1,
+    "height": 1228,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/trilha",
+    "width": 1440,
+    "images": 2,
+    "height": 1368,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/cultivo",
+    "width": 1440,
+    "images": 2,
+    "height": 1368,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "travessia",
+    "route": "/memorias",
+    "width": 1440,
+    "images": 2,
+    "height": 1399,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/",
+    "width": 320,
+    "images": 9,
+    "height": 3973,
+    "footer_height": 326.125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 288,
+        "available": 288,
+        "cards": [
+          288,
+          288,
+          288
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/",
+    "width": 390,
+    "images": 9,
+    "height": 3887,
+    "footer_height": 306.53125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 351,
+        "available": 351,
+        "cards": [
+          351,
+          351,
+          351
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/escola",
+    "width": 390,
+    "images": 4,
+    "height": 2174,
+    "footer_height": 306.53125,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 351,
+        "available": 351,
+        "cards": [
+          351,
+          351,
+          351
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 1,
+    "height": 1634,
+    "footer_height": 306.53125,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 351,
+        "available": 351,
+        "cards": [
+          351,
+          351,
+          351
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/noticias",
+    "width": 390,
+    "images": 3,
+    "height": 1558,
+    "footer_height": 306.53125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/agenda",
+    "width": 390,
+    "images": 1,
+    "height": 1000,
+    "footer_height": 306.53125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/musica",
+    "width": 390,
+    "images": 2,
+    "height": 1302,
+    "footer_height": 306.53125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/leitura",
+    "width": 390,
+    "images": 2,
+    "height": 1292,
+    "footer_height": 306.53125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/palco",
+    "width": 390,
+    "images": 2,
+    "height": 1292,
+    "footer_height": 306.53125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/",
+    "width": 768,
+    "images": 9,
+    "height": 2952,
+    "footer_height": 334.03125,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 714.234375,
+        "available": 714.234375,
+        "cards": [
+          714.234375,
+          714.234375,
+          714.234375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/",
+    "width": 1440,
+    "images": 9,
+    "height": 2934,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-cards layout-default",
+        "width": 1310.390625,
+        "available": 1310.390625,
+        "cards": [
+          392.640625,
+          392.640625,
+          392.640625
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/escola",
+    "width": 1440,
+    "images": 4,
+    "height": 1607,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1310.390625,
+        "available": 1310.390625,
+        "cards": [
+          392.640625,
+          392.640625,
+          392.640625
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 1,
+    "height": 1431,
+    "footer_height": 275.171875,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1310.390625,
+        "available": 1310.390625,
+        "cards": [
+          416.796875,
+          416.796875,
+          416.796875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 3,
+    "height": 1294,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 1,
+    "height": 1069,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/musica",
+    "width": 1440,
+    "images": 2,
+    "height": 1308,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/leitura",
+    "width": 1440,
+    "images": 2,
+    "height": 1360,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "almanaque",
+    "route": "/palco",
+    "width": 1440,
+    "images": 2,
+    "height": 1279,
+    "footer_height": 275.171875,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/",
+    "width": 320,
+    "images": 9,
+    "height": 4595,
+    "footer_height": 337.625,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 294.390625,
+        "available": 294.390625,
+        "cards": [
+          294.390625,
+          294.390625,
+          294.390625
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/",
+    "width": 390,
+    "images": 9,
+    "height": 4719,
+    "footer_height": 285.3125,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 358.796875,
+        "available": 358.796875,
+        "cards": [
+          358.796875,
+          358.796875,
+          358.796875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/escola",
+    "width": 390,
+    "images": 4,
+    "height": 2243,
+    "footer_height": 285.3125,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 358.796875,
+        "available": 358.796875,
+        "cards": [
+          358.796875,
+          358.796875,
+          358.796875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/matriculas",
+    "width": 390,
+    "images": 1,
+    "height": 1800,
+    "footer_height": 285.3125,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 358.796875,
+        "available": 358.796875,
+        "cards": [
+          358.796875,
+          358.796875,
+          358.796875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/noticias",
+    "width": 390,
+    "images": 3,
+    "height": 1489,
+    "footer_height": 285.3125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/agenda",
+    "width": 390,
+    "images": 1,
+    "height": 1174,
+    "footer_height": 285.3125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/esportes",
+    "width": 390,
+    "images": 2,
+    "height": 1347,
+    "footer_height": 285.3125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/artes",
+    "width": 390,
+    "images": 2,
+    "height": 1389,
+    "footer_height": 285.3125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/ciencia",
+    "width": 390,
+    "images": 2,
+    "height": 1361,
+    "footer_height": 285.3125,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/",
+    "width": 768,
+    "images": 9,
+    "height": 2819,
+    "footer_height": 281.09375,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 706.546875,
+        "available": 706.546875,
+        "cards": [
+          230.171875,
+          230.1875,
+          230.1875
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/",
+    "width": 1440,
+    "images": 9,
+    "height": 3391,
+    "footer_height": 275.734375,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1324.796875,
+        "available": 1324.796875,
+        "cards": [
+          433.4375,
+          433.4375,
+          433.453125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/escola",
+    "width": 1440,
+    "images": 4,
+    "height": 1648,
+    "footer_height": 275.734375,
+    "geometry": [
+      {
+        "section": "content-section section-gallery layout-default",
+        "width": 1324.796875,
+        "available": 1324.796875,
+        "cards": [
+          433.4375,
+          433.4375,
+          433.453125
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/matriculas",
+    "width": 1440,
+    "images": 1,
+    "height": 1444,
+    "footer_height": 275.734375,
+    "geometry": [
+      {
+        "section": "content-section section-steps layout-default",
+        "width": 1324.796875,
+        "available": 1324.796875,
+        "cards": [
+          421.59375,
+          421.59375,
+          421.609375
+        ]
+      }
+    ],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/noticias",
+    "width": 1440,
+    "images": 3,
+    "height": 1259,
+    "footer_height": 275.734375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/agenda",
+    "width": 1440,
+    "images": 1,
+    "height": 1027,
+    "footer_height": 275.734375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/esportes",
+    "width": 1440,
+    "images": 2,
+    "height": 1225,
+    "footer_height": 275.734375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/artes",
+    "width": 1440,
+    "images": 2,
+    "height": 1225,
+    "footer_height": 275.734375,
+    "geometry": [],
+    "secondary_text": []
+  },
+  {
+    "theme": "mosaico",
+    "route": "/ciencia",
+    "width": 1440,
+    "images": 2,
+    "height": 1225,
+    "footer_height": 275.734375,
+    "geometry": [],
+    "secondary_text": []
+  }
+]

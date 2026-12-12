@@ -13,6 +13,7 @@ RUN if cmp -s frontend/package.json /opt/pige360/frontend/package.json \
     else npm ci --prefix frontend --ignore-scripts --no-audit --no-fund; fi
 COPY VERSION ./VERSION
 COPY frontend/ ./frontend/
+COPY backend/app/credits/contact.json ./backend/app/credits/contact.json
 ARG APP_VERSION=0.12.1
 RUN APP_VERSION="$APP_VERSION" node frontend/build.mjs
 

@@ -18,6 +18,10 @@ SCHOOL=os.environ.get('WEBSITE_SCHOOL_ID','')
 TOKEN=os.environ.get('WEBSITE_INTERNAL_TOKEN','')
 logger=logging.getLogger('pige360.website')
 RESERVED_PAGES={'api','assets','online','portal','family','index','health','robots','sitemap','admin','login','logout','site','manifest','institution'}
+CREDIT_IMAGES = {
+    '/api/v1/public/website/credits/ww.png': 'image/png',
+    '/api/v1/public/website/credits/wwsoftwares.webp': 'image/webp',
+}
 
 def page_path(path):
     return bool(re.fullmatch(r'/[a-z][a-z0-9-]{0,59}',path)) and path[1:] not in RESERVED_PAGES
@@ -355,7 +359,11 @@ class Handler(BaseHTTPRequestHandler):
                 if parsed.query:self.send_error(400);return
                 body,mime=fetch(path,limit=3*1024*1024)
                 if mime!='image/png':raise ValueError('Formato de imagem inesperado')
-            elif re.fullmatch(r'/api/v1/public/website-model-assets/(?:garden|community|library|theatre|lab|sport|preschool|aviao|patio|farol)\.jpg',path):
+            elif path in CREDIT_IMAGES:
+                if parsed.query:self.send_error(400);return
+                body,mime=fetch(path,limit=128*1024)
+                if mime!=CREDIT_IMAGES[path]:raise ValueError('Formato de imagem inesperado')
+            elif re.fullmatch(r'/api/v1/public/website-model-assets/(?:garden|community|library|theatre|lab|sport|preschool|aviao|patio|farol|travessia|almanaque|mosaico)\.jpg',path):
                 if parsed.query:self.send_error(400);return
                 body,mime=fetch(path,limit=3*1024*1024)
                 if mime!='image/jpeg':raise ValueError('Formato de imagem inesperado')

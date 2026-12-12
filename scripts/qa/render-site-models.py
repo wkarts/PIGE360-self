@@ -22,7 +22,13 @@ def main():
     if out==ROOT or ROOT in out.parents:
         parser.error('Use a directory outside the repository for generated artifacts.')
     out.mkdir(parents=True,exist_ok=True)
-    from app import website_models as models, website_render as renderer
+    from app import developer_credits, website_models as models, website_render as renderer
+    # Only the standalone QA fixtures inline local artwork. The public site uses its own proxy.
+    images = {models.ASSET_PREFIX + name + '.jpg': ('image/jpeg', models.ASSET_ROOT / (name + '.jpg'))
+              for name in models.ASSET_NAMES}
+    images[developer_credits.LOGO] = ('image/webp', ROOT / 'backend/app/credits/wwsoftwares.webp')
+    embedded = {url: 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
+                for url, (mime, path) in images.items()}
     manifest=[]
     for model in models.catalog()['items']:
         site=model['website']
@@ -54,22 +60,14 @@ def main():
         routes=[]
         for slug,site_page in variants:
             document=renderer.render({**data,**({'page':site_page} if site_page else {})})
-            for name in models.ASSET_NAMES:
-                url=models.ASSET_PREFIX+name+'.jpg'
-                encoded=base64.b64encode((models.ASSET_ROOT/(name+'.jpg')).read_bytes()).decode()
-                document=document.replace(url,'data:image/jpeg;base64,'+encoded)
+            for url, data_url in embedded.items():
+                document=document.replace(url,data_url)
             document=re.sub(r'<link[^>]*>', '',document)
             directory=out/model['id']/slug
             directory.mkdir(parents=True,exist_ok=True)
             (directory/'index.html').write_text(document)
             routes.append({'slug':slug,'title':site_page['title'] if site_page else site['headline']})
         document=(out/model['id']/'index.html').read_text()
-        # Asset inlining is confined to this QA artifact; public renderer still rejects data URLs.
-        for name in models.ASSET_NAMES:
-            url=models.ASSET_PREFIX+name+'.jpg'
-            encoded=base64.b64encode((models.ASSET_ROOT/(name+'.jpg')).read_bytes()).decode()
-            document=document.replace(url,'data:image/jpeg;base64,'+encoded)
-        document=re.sub(r'<link[^>]*>', '',document)
         path=out/(model['id']+'.html');path.write_text(document)
         manifest.append({'theme':model['id'],'file':path.name,'fixture':'fictional, AI and licensed demonstration photos','widths':[390,1440],'routes':routes})
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False))

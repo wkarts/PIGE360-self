@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from app import developer_credits as credits
 from app.school_website import WebsiteInput, resolve_website_model, website_values
 from app.website_models import WEBSITE_MODEL_IDS
 from app.website_render import render
@@ -121,3 +122,34 @@ def test_model_selection_preserves_authorization_and_escapes_contact(model_id):
 def test_only_boolean_can_opt_in_and_no_document_can_be_injected(api):
     for design in ({'show_cnpj': 'true'}, {'show_cnpj': 1}, {'show_cnpj': None}, {'cnpj': DIGITS}):
         api.call('PUT', '/website/draft', {'design': design}, expect=422)
+
+
+@pytest.mark.parametrize('model_id', WEBSITE_MODEL_IDS)
+def test_credits_only_in_closed_disclosure_without_school_contacts(model_id):
+    model = resolve_website_model(model_id, website_values(WebsiteInput()))
+    for page in (None, *model['design']['pages']):
+        html = render({'school': {'name': 'Escola'}, 'website': model, 'page': page, 'identity': {}, 'posts': []})
+        before, footer = html.split('<footer', 1)
+        school_content, after = footer.split('<details class="developer-credits">', 1)
+        panel, end = after.split('</details>', 1)
+        assert '</footer>' in end
+        assert 'footer-channels' not in footer and 'footer-location' not in footer
+        assert 'Análise e desenvolvimento' in panel
+        assert escape(credits.NAME) in panel and escape(credits.COMPANY) in panel
+        assert f'src="{credits.LOGO}"' in panel and 'loading="lazy"' in panel
+        assert f'href="mailto:{credits.EMAIL}"' in panel
+        for digits, label in credits.PHONES:
+            assert f'href="tel:+{digits}"' in panel and f'{label}</a>' in panel
+            assert f'href="https://wa.me/{digits}" target="_blank" rel="noopener noreferrer"' in panel
+        for value in (credits.NAME, credits.EMAIL, credits.LOGO, *(number for number, _ in credits.PHONES)):
+            assert value not in before + school_content + end
+
+
+def test_credit_images_are_local_and_limited_to_public_artwork(client):
+    for url, mime, magic in [(credits.ICON, 'image/png', b'\x89PNG'), (credits.LOGO, 'image/webp', b'RIFF')]:
+        response = client.get(url)
+        assert response.status_code == 200 and response.headers['content-type'] == mime
+        assert response.headers['x-content-type-options'] == 'nosniff'
+        assert response.content.startswith(magic) and len(response.content) <= 128 * 1024
+    for name in ['contact.json', 'credits.png', 'wwsoftwares.webp.bak', 'ww.webp']:
+        assert client.get('/api/v1/public/website/credits/' + name).status_code == 404

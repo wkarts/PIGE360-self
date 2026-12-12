@@ -3479,7 +3479,68 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
                         : _createCommentVNode("", true)
                     ], 64))
               ], 8, ["aria-labelledby"])]),
-              _createElementVNode("footer", { class: "family-footer" }, [_createTextVNode(_toDisplayString(identity.display_name) + " · " + _toDisplayString(portalName()) + " ", 1), _createElementVNode("span", null, "Atendimento pela secretaria")])
+              _createElementVNode("footer", { class: "family-footer" }, [
+                _createTextVNode(_toDisplayString(identity.display_name) + " · " + _toDisplayString(portalName()) + " ", 1),
+                _createElementVNode("span", null, "Atendimento pela secretaria"),
+                _createElementVNode("button", {
+                  type: "button",
+                  class: "system-about-trigger",
+                  "aria-haspopup": "dialog",
+                  onClick: $event => ($event.currentTarget.nextElementSibling.showModal())
+                }, [(_openBlock(), _createElementBlock("svg", {
+                  "aria-hidden": "true",
+                  width: "15",
+                  height: "15",
+                  viewBox: "0 0 20 20",
+                  fill: "none",
+                  stroke: "currentColor",
+                  "stroke-width": "1.5"
+                }, [_createElementVNode("circle", {
+                  cx: "10",
+                  cy: "10",
+                  r: "8"
+                }), _createElementVNode("path", { d: "M10 9v5m0-9v2" })])), _createTextVNode(" Sobre o sistema ")], 8, ["onClick"]),
+                _createElementVNode("dialog", {
+                  class: "system-about",
+                  "aria-labelledby": "system-about-title",
+                  onClick: _withModifiers($event => ($event.currentTarget.close()), ["self"])
+                }, [_createElementVNode("div", { class: "system-about-body" }, [_createElementVNode("header", null, [_createElementVNode("h2", { id: "system-about-title" }, "Sobre o sistema"), _createElementVNode("button", {
+                  type: "button",
+                  "aria-label": "Fechar",
+                  autofocus: "",
+                  onClick: $event => ($event.currentTarget.closest('dialog').close())
+                }, [(_openBlock(), _createElementBlock("svg", {
+                  "aria-hidden": "true",
+                  width: "18",
+                  height: "18",
+                  viewBox: "0 0 18 18",
+                  fill: "none",
+                  stroke: "currentColor",
+                  "stroke-width": "1.6"
+                }, [_createElementVNode("path", { d: "m4 4 10 10M14 4 4 14" })]))], 8, ["onClick"])]), _createElementVNode("div", { class: "system-about-product" }, [_createElementVNode("div", null, [_createElementVNode("strong", null, "PIGE360 Self"), _createElementVNode("p", null, _toDisplayString(identity.display_name), 1)]), _createElementVNode("small", null, "Versão 0.12.1")]), _createElementVNode("section", { "aria-label": "Análise e desenvolvimento" }, [_createElementVNode("div", { class: "system-about-author" }, [_createElementVNode("div", null, [_createElementVNode("p", null, "Análise e desenvolvimento"), _createElementVNode("strong", null, "Wallace Kleiton")]), _createElementVNode("img", {
+                  src: "/api/v1/public/website/credits/wwsoftwares.webp",
+                  loading: "lazy",
+                  alt: "WWSoftware's Sistemas e Tecnologias",
+                  width: "164",
+                  height: "34"
+                })]), _createElementVNode("div", { class: "system-about-contact" }, [
+                  _createElementVNode("p", null, "E-mail"),
+                  _createElementVNode("a", { href: "mailto:wallace.almeida@wwsoftwares.com.br" }, "wallace.almeida@wwsoftwares.com.br"),
+                  _createElementVNode("p", null, "Telefones"),
+                  _createElementVNode("div", { class: "system-about-phone" }, [_createElementVNode("a", { href: "tel:+5575988449231" }, "+55 (75) 98844-9231"), _createElementVNode("a", {
+                    href: "https://wa.me/5575988449231",
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    "aria-label": "WhatsApp +55 (75) 98844-9231"
+                  }, "WhatsApp")]),
+                  _createElementVNode("div", { class: "system-about-phone" }, [_createElementVNode("a", { href: "tel:+5575983334153" }, "+55 (75) 98333-4153"), _createElementVNode("a", {
+                    href: "https://wa.me/5575983334153",
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    "aria-label": "WhatsApp +55 (75) 98333-4153"
+                  }, "WhatsApp")])
+                ])])])], 8, ["onClick"])
+              ])
             ], 8, ["inert"])
           ], 2))], 40, ["aria-busy", "onKeydown"]))
   }
