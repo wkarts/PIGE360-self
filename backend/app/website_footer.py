@@ -2,6 +2,7 @@
 import re
 from urllib.parse import urlencode
 
+from . import developer_credits as credits
 from .website_render import escape, paragraphs, LINK_ARROW
 
 
@@ -42,6 +43,31 @@ def _channels(school):
             f'<address>{"".join(links)}</address></div>')
 
 
+def _developer_credits():
+    """Keep authorship separate from the school's own contact channels."""
+    brand = (f'<img loading="lazy" decoding="async" src="{escape(credits.LOGO)}" '
+             f'width="1200" height="251" alt="{escape(credits.COMPANY)}">'
+             if credits.LOGO else escape(credits.COMPANY))
+    contacts = ''.join(
+        f'<div class="credit-phone">'
+        f'<a href="tel:+{digits}" aria-label="Ligar para {label}">{PHONE}{label}</a>'
+        f'<a href="https://wa.me/{digits}" target="_blank" rel="noopener noreferrer" '
+        f'aria-label="WhatsApp de {escape(credits.NAME)} em {label}">WhatsApp{LINK_ARROW}</a></div>'
+        for digits, label in credits.PHONES
+    )
+    return f'''<details class="developer-credits">
+      <summary><span>Análise e desenvolvimento</span></summary>
+      <div class="credit-panel">
+        <div class="credit-brand">{brand}</div>
+        <div class="credit-author">
+          <strong>{escape(credits.NAME)}</strong>
+          <a href="mailto:{escape(credits.EMAIL)}">{EMAIL}{escape(credits.EMAIL)}</a>
+        </div>
+        <div>{contacts}</div>
+      </div>
+    </details>'''
+
+
 def render_footer(school, design, name, logo, navigation, extra_action, top_target):
     address = (school.get('address') or '').strip()
     location = ''
@@ -64,6 +90,7 @@ def render_footer(school, design, name, logo, navigation, extra_action, top_targ
         <div class="footer-base">
           <nav aria-label="Navegação do rodapé">{navigation}{extra_action}</nav>
           <a class="footer-link" href="{top_target}">Voltar ao início ↑</a>
+          {_developer_credits()}
         </div>
       </div>
     </footer>'''

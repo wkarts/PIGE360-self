@@ -2,6 +2,7 @@
 from typing import Literal
 from copy import deepcopy
 import ipaddress
+from pathlib import Path
 import re
 from urllib.parse import urlsplit
 from fastapi import APIRouter, Request, UploadFile, File
@@ -504,6 +505,16 @@ def website_models(user:Actor,school:Scope):
 def website_model_asset(filename:str):
     if filename not in {name+'.jpg' for name in ASSET_NAMES}:fail(404,'Imagem demonstrativa não encontrada.')
     return Response((ASSET_ROOT/filename).read_bytes(),media_type='image/jpeg',headers={'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'})
+
+
+@router.get('/public/website/credits/{filename}')
+def website_credit_image(filename: str):
+    mime = {'ww.png': 'image/png', 'wwsoftwares.webp': 'image/webp'}.get(filename)
+    if not mime:
+        fail(404, 'Imagem não encontrada.')
+    image = Path(__file__).with_name('credits') / filename
+    return Response(image.read_bytes(), media_type=mime,
+                    headers={'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff'})
 
 
 def website_output(row):

@@ -8,6 +8,7 @@ import reportlab
 from pypdf import PdfReader
 from playwright.sync_api import sync_playwright, expect
 from datetime import date, timedelta
+from qa.about_system import check_about_system, check_login_without_credits
 from qa.portal_access import accept_local_access_link, check_sogo_frame, check_teacher_layout, link_test_mailbox, start_sogo_fixture
 from qa.portal_protocols import check_portal_protocols
 ROOT=Path(__file__).resolve().parents[1]
@@ -104,6 +105,8 @@ try:
         expect(overview.locator('svg use')).to_have_attribute('href', '/ui-icons.svg#dashboard')
         assert page.locator('aside :is(.sidebar-brand, .family-sidebar-brand)').evaluate("el => getComputedStyle(el).borderBottomWidth") == '0px'
         page.screenshot(path=str(OUT/f'painel-{surface}.png'))
+        check_about_system(page, surface, OUT)
+        record(f'Sobre o sistema em {surface} com contatos, teclado e logo local a 1440, 390 e 320 px.')
 
     site_config={'enabled':True,'theme':'campus','headline':'Site da Escola Exemplo','introduction':'Conteúdo de teste por domínio.',
         'about':'A publicação usa somente dados fictícios.','public_url':'https://site.example.test','portal_url':'https://portal.example.test/online.html'}
@@ -112,6 +115,15 @@ try:
     assert site.status_code==200,site.text
     assert 'Site da Escola Exemplo' in site.text
     record('Site separado resolve a escola pelo domínio e renderiza a publicação configurada')
+    # A prévia do Gestor serve as imagens diretamente. O site independente usa o proxy.
+    with httpx.Client(base_url=WEBSITE_URL,headers={'Host':'site.example.test'},timeout=15) as public:
+        for photo in (ROOT/'backend/app/site_model_assets').glob('*.jpg'):
+            image=public.get('/api/v1/public/website-model-assets/'+photo.name)
+            assert image.status_code==200 and image.content==photo.read_bytes(),photo.name
+        logo=public.get('/api/v1/public/website/credits/wwsoftwares.webp')
+        assert logo.status_code==200 and logo.content==(ROOT/'backend/app/credits/wwsoftwares.webp').read_bytes()
+        assert public.get('/api/v1/public/website/credits/contact.json').status_code==404
+    record('Publicador entrega todas as fotos do catálogo e a marca dos créditos sem expor o arquivo de configuração')
     unknown_site=httpx.get(WEBSITE_URL,headers={'Host':'nao-configurado.example.test'},timeout=15)
     assert unknown_site.status_code==404,unknown_site.text
     assert 'high load' not in unknown_site.text.lower()
@@ -230,6 +242,8 @@ try:
         admin=adminContext.new_page();admin.set_default_timeout(8000);admin.on('pageerror',lambda e:errors.append('admin: '+str(e)));page=admin
         if bridge:admin_http=install(admin,ROOT,URL,OUT)
         else:admin.goto(URL)
+        expect(admin.get_by_role('button', name='Entrar na aplicação')).to_be_visible()
+        check_login_without_credits(admin)
         admin.get_by_label('E-mail',exact=True).fill('secretary@example.com');admin.get_by_label('Senha',exact=True).fill(password);admin.get_by_role('button',name='Entrar na aplicação').click()
         expect(admin.get_by_role('heading',name='Visão geral',exact=True)).to_be_visible()
         admin.locator('aside').get_by_role('link',name='Inscrições online',exact=False).click()
@@ -327,6 +341,7 @@ try:
         login_page(teacher_page, teacher['email'])
         teacher_page.wait_for_url(TEACHER_URL+'/**')
         expect(teacher_page.get_by_role('heading',name='Acesso do professor')).to_be_visible()
+        check_login_without_credits(teacher_page)
         teacher_page.wait_for_url(TEACHER_URL+'/')
         expect(teacher_page.get_by_role('link',name='Portal do aluno e responsável')).to_have_count(0)
         teacher_page.get_by_label('E-mail',exact=True).fill(teacher['email'])
@@ -706,6 +721,7 @@ try:
         familyPage.on('response',lambda response:bad_responses.append((response.status,response.url)) if response.status>=400 and not (response.status==401 and response.url.endswith('/api/v1/auth/refresh')) else None)
         familyPage.goto(PORTAL_URL)
         expect(familyPage.get_by_role('heading',name='Acesse seu portal',exact=True)).to_be_visible()
+        check_login_without_credits(familyPage)
         def check_family_viewport(width,height,label):
             familyPage.set_viewport_size({'width':width,'height':height})
             # Wait for the responsive drawer transition rather than measuring mid-animation.

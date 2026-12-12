@@ -912,3 +912,51 @@ td .link-button { text-align: left; }
   .school-overview .dashboard-enrollment-link { min-height: 44px; overflow-wrap: anywhere; }
   .school-overview .dashboard-grid .badge { white-space: normal; max-width: 100%; }
 }
+
+/* Autoria disponível somente ao abrir Sobre o sistema. */
+.content-footer,.family-footer{flex-wrap:wrap}
+.system-about-trigger{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 4px;border:0;background:transparent;color:var(--primary-dark,#005b63);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.system-about-trigger:hover,.system-about a:hover{text-decoration:underline;text-underline-offset:3px}
+.system-about,.system-about *{box-sizing:border-box}
+dialog.system-about{position:fixed;inset:0;width:min(440px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 32px);padding:0;margin:auto;overflow:auto;overscroll-behavior:contain;border:1px solid #dfe5ea;border-radius:18px;background:#fff;box-shadow:0 22px 80px #0d203e36;color:#132943;text-align:left;font-size:14px;line-height:1.45;letter-spacing:normal;white-space:normal;overflow-wrap:anywhere}
+dialog.system-about:not([open]){display:none}
+.system-about::backdrop{background:#0d1b2a59}
+.system-about-body{padding:20px 24px 24px}
+.system-about header,.system-about-product,.system-about-phone,.system-about-author{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.system-about header{padding:0 0 14px;border-bottom:1px solid #dfe5ea}
+.system-about header h2{font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.25;color:#132943;margin:0}
+.system-about header button{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:9px;background:#f2f5f7;color:#243c50;cursor:pointer}
+.system-about header button:hover{background:#e3ebef}
+.system-about :focus-visible,.system-about-trigger:focus-visible{outline:2px solid #007582;outline-offset:2px}
+.system-about-product{padding:18px 0;flex-wrap:wrap}
+.system-about-product strong{font-size:16px}
+.system-about-product small{color:#48596d;font-size:12px}
+.system-about p{font-size:13px;line-height:1.5;color:#526579;margin:0}
+.system-about section{border:1px solid #dfe5ea;border-radius:12px;overflow:hidden}
+.system-about-author{padding:18px 16px;background:#10233f;color:white;flex-wrap:wrap}
+.system-about-author p{font-size:11px;color:#c5d9ec;margin:0 0 4px}
+.system-about-author strong{color:#fff;font-size:16px}
+.system-about-author img{width:min(154px,100%);height:auto;object-fit:contain}
+.system-about-contact{padding:16px}
+.system-about-contact p{margin-bottom:3px;font-weight:500;font-size:12px}
+.system-about-contact p:not(:first-child){margin:14px 0 2px}
+dialog.system-about a{color:#005d65;font-size:14px;text-decoration:none;font-weight:600}
+dialog.system-about a:hover{text-decoration:underline}
+.system-about-phone{flex-wrap:wrap;gap:4px 12px;padding:6px 0}
+.system-about-phone+.system-about-phone{border-top:1px solid #e7ebef}
+.system-about-phone:last-child{padding-bottom:0}
+dialog.system-about .system-about-phone a:last-child{background:#e9f6f2;font-size:12px;padding:8px 10px;border-radius:7px;color:#075f49}
+@media(max-width:430px){
+ .system-about-body{padding:14px}
+ .system-about-author{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+ .system-about-contact{padding:12px}
+ .system-about-product{gap:6px;padding:14px 0}
+ .system-about-trigger{min-height:38px;padding:0}
+}
+@media(max-width:365px){
+ dialog.system-about a{font-size:12px}
+ .system-about-contact{padding:12px 10px}
+ .system-about-phone{column-gap:6px}
+ dialog.system-about .system-about-phone a:last-child{padding:9px 7px}
+}
+@media print{.system-about-trigger,dialog.system-about{display:none!important}}

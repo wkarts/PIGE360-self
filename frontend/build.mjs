@@ -34,10 +34,26 @@ execFileSync(compiler,['-p',path.join(root,'tsconfig.portal.json')],{stdio:'inhe
 execFileSync(compiler,['-p',path.join(root,'tsconfig.news.json')],{stdio:'inherit'});
 execFileSync(compiler,['-p',path.join(root,'tsconfig.family.json')],{stdio:'inherit'});
 execFileSync(compiler,['-p',path.join(root,'tsconfig.teacher.json')],{stdio:'inherit'});
+// A página pública e os três ambientes autenticados usam a mesma ficha de autoria.
+function systemAbout() {
+ const contact=JSON.parse(fs.readFileSync(path.join(root,'../backend/app/credits/contact.json'),'utf8'));
+ const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const phones=contact.phones.map(phone=>{
+  const number=phone.replace(/\D/g,'');
+  if(!/^55\d{11}$/.test(number))throw new Error('Telefone inválido na ficha de autoria');
+  return '<div class="system-about-phone"><a href="tel:+'+number+'">'+escape(phone)+'</a>'+
+   '<a href="https://wa.me/'+number+'" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp '+escape(phone)+'">WhatsApp</a></div>';
+ });
+ return fs.readFileSync(path.join(root,'templates/system-about.html'),'utf8')
+  .replace('@@VERSION@@',version).replace('@@NAME@@',escape(contact.name))
+  .replace('@@COMPANY@@',escape(contact.company)).replaceAll('@@EMAIL@@',escape(contact.email))
+  .replace('@@PHONES@@',phones.join(''));
+}
+const about=systemAbout();
 const renders={};
 for(const name of ['documentEditor','workshops','operationPortal','operations','operationField','operationPager','asaas','contractValue','enrollmentWorkflow','academicPreparation','notificationEmail','assistantCore','assistantOperator','app','portal','familyPortal','teacherPortal','portalMail','portalProtocols','actionDialog','expansion','camera','users','assist','diagnostics','diary','educacenso','contracts','signing','reports','legacyImport','learning','community','news','mailcow','audit','email','lifecycle']){
  const fragment=key=>fs.readFileSync(path.join(root,'templates',key+'.html'),'utf8');
- const template=fs.readFileSync(path.join(root,'templates',name+'.html'),'utf8').replaceAll('<!-- MFA-MANAGE -->',fragment('mfa-manage')).replaceAll('<!-- MFA-CHALLENGE -->',fragment('mfa-challenge')).replaceAll('<!-- FAMILY -->',fragment('family')).replaceAll('<!-- FAMILY-AUTO-PIX -->',fragment('family-auto-pix')).replaceAll('<!-- FAMILY-CARD -->',fragment('family-card')).replaceAll('<!-- WORKSHOP-ORDER-FIELDS -->',fragment('workshop-order-fields')).replaceAll('<!-- FORM-FIELDS -->',fragment('form-fields')).replaceAll('<!-- WEBSITE-VISITS -->',fragment('websiteVisits'));
+ const template=fs.readFileSync(path.join(root,'templates',name+'.html'),'utf8').replaceAll('<!-- SYSTEM-ABOUT -->',about).replaceAll('<!-- MFA-MANAGE -->',fragment('mfa-manage')).replaceAll('<!-- MFA-CHALLENGE -->',fragment('mfa-challenge')).replaceAll('<!-- FAMILY -->',fragment('family')).replaceAll('<!-- FAMILY-AUTO-PIX -->',fragment('family-auto-pix')).replaceAll('<!-- FAMILY-CARD -->',fragment('family-card')).replaceAll('<!-- WORKSHOP-ORDER-FIELDS -->',fragment('workshop-order-fields')).replaceAll('<!-- FORM-FIELDS -->',fragment('form-fields')).replaceAll('<!-- WEBSITE-VISITS -->',fragment('websiteVisits'));
  const errors=[];
  const render=sandbox.Vue.compile(template,{hoistStatic:false,onError:error=>errors.push(String(error))});
  if(errors.length)throw new Error(name+': '+errors.join('; '));

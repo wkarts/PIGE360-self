@@ -54,6 +54,17 @@ def inspect_page(page,theme,width,slug,output):
     footer=page.locator('.site-footer').bounding_box()
     assert footer and footer['height']<=350,f'{name}: oversized fixture footer {footer}'
     assert footer['y']+footer['height']>=page.viewport_size['height']-1,f'{name}: blank canvas below footer'
+    credits = page.locator('.school-footer .developer-credits')
+    summary = credits.locator('summary')
+    assert summary.is_visible() and not credits.locator('.credit-panel').is_visible()
+    if not slug:
+        summary.press('Enter')
+        assert credits.locator('.credit-panel').is_visible()
+        assert credits.locator('a[href^="https://wa.me/"]').count() == 2
+        assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),name+': credits overflow'
+        summary.press('Space')
+        assert not credits.locator('.credit-panel').is_visible()
+        page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
     if slug:
         assert page.locator('.is-internal').count()==1
         assert page.locator('.hero-gallery').count()==0,name+': repeated home mosaic'

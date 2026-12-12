@@ -173,7 +173,7 @@
           </div>
           <section v-if="s.selectedPost" id="family-post-detail" tabindex="-1" class="panel family-detail-panel family-post-detail" aria-label="Publicação selecionada"><div class="panel-header"><h2>{{s.selectedPost.title}}</h2><button class="btn btn-secondary" @click="closePost">Fechar leitura</button></div><p class="muted">{{date(s.selectedPost.kind==='event'?s.selectedPost.event_start:s.selectedPost.publish_at)}}</p><p v-if="s.selectedPost.location">{{s.selectedPost.location}}</p><p v-if="s.selectedPost.event_end">Até {{date(s.selectedPost.event_end)}}</p><p v-if="s.selectedPost.summary"><strong>{{s.selectedPost.summary}}</strong></p><p class="family-post-content">{{s.selectedPost.content}}</p></section>
         </template>
-      </div></main><footer class="family-footer">{{identity.display_name}} · {{portalName()}} <span>Atendimento pela secretaria</span></footer>
+      </div></main><footer class="family-footer">{{identity.display_name}} · {{portalName()}} <span>Atendimento pela secretaria</span><!-- SYSTEM-ABOUT --></footer>
     </div>
   </div>
 </div>
