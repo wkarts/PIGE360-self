@@ -11194,19 +11194,8 @@ var PigeUI;
     }
     function restoreMenu(desk) {
         const menu = desk.node.querySelector('.sidebar-scroll[role="region"]');
-        if (!menu)
-            return;
-        menu.scrollTop = menuScroll;
-        // No retorno por guia ou pesquisa, preserve os grupos recolhidos e revele o destino.
-        const link = menu.querySelector('a[aria-current="page"]');
-        const active = link?.offsetHeight ? link : menu.querySelector('.nav-group.selected > .nav-group-toggle');
-        if (!active)
-            return;
-        const target = active.getBoundingClientRect(), frame = menu.getBoundingClientRect();
-        if (target.bottom > frame.bottom)
-            menu.scrollTop += target.bottom - frame.bottom;
-        else if (target.top < frame.top)
-            menu.scrollTop -= frame.top - target.top;
+        if (menu)
+            menu.scrollTop = menuScroll;
     }
     function activateDesk(desk) {
         if (!shell || desk === currentDesk)

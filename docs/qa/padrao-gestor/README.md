@@ -30,6 +30,8 @@ Pré-visualizar o modelo preserva o rascunho. Aplicar a composição e publicar 
 
 ## Verificação
 
+Ao selecionar outra guia ou trocar de escola, o menu conserva a posição de rolagem e os grupos que o operador recolheu. O destaque acompanha a página ativa. A regressão foi verificada em 1360 × 620 e 390 × 660 px.
+
 O Chromium percorreu 35 destinos do Gestor em [360 px](gestor-360.json), [768 px](gestor-768.json) e [1366 px](gestor-1366.json). A medição inclui a área principal, os painéis, as barras de ações e os botões. Os ícones de navegação, links e botões foram conferidos com limite visual de 24 px. As verificações cobrem os estados capturados. Não medem todos os conteúdos possíveis de uma escola.
 
 Os [resultados do site](medidas-site.json) incluem 176 combinações nos 11 modelos. A capa foi verificada em 320, 390, 768 e 1440 px. As páginas internas foram percorridas em 390 e 1440 px. As evidências usam escolas locais descartáveis, dados fictícios e mídias de demonstração do catálogo. Nenhuma cobrança real, assinatura com certificado de cliente ou publicação na escola foi feita.
@@ -42,6 +44,8 @@ npm run typecheck --prefix frontend
 npm run build --prefix frontend
 python scripts/ci/validate.py
 python scripts/e2e-navigation-protocols.py --evidencias ci-evidence/navigation
+python scripts/e2e-academic-pilots.py
+python scripts/e2e-workspace.py
 python scripts/e2e-settings-panels.py --evidencias ci-evidence/settings
 python scripts/e2e-finance-materials.py --screenshots ci-evidence/finance
 python scripts/e2e-workshops.py --evidencias ci-evidence/activities

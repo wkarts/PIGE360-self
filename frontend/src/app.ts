@@ -199,15 +199,7 @@ namespace PigeUI {
   }
   function restoreMenu(desk:Desk):void {
     const menu=desk.node.querySelector<HTMLElement>('.sidebar-scroll[role="region"]');
-    if(!menu)return;
-    menu.scrollTop=menuScroll;
-    // No retorno por guia ou pesquisa, preserve os grupos recolhidos e revele o destino.
-    const link=menu.querySelector<HTMLElement>('a[aria-current="page"]');
-    const active=link?.offsetHeight?link:menu.querySelector<HTMLElement>('.nav-group.selected > .nav-group-toggle');
-    if(!active)return;
-    const target=active.getBoundingClientRect(),frame=menu.getBoundingClientRect();
-    if(target.bottom>frame.bottom)menu.scrollTop+=target.bottom-frame.bottom;
-    else if(target.top<frame.top)menu.scrollTop-=frame.top-target.top;
+    if(menu)menu.scrollTop=menuScroll;
   }
   function activateDesk(desk:Desk):void {
     if(!shell||desk===currentDesk)return;
