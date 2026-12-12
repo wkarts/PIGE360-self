@@ -1,20 +1,29 @@
-<div v-if="field.type==='rows'" class="wide">
-  <h4>{{field.label}}</h4>
-  <div v-for="(row,index) in form[field.name]" :key="index" class="panel form-grid">
-    <operation-field v-for="child in field.children" :key="child.name" :field="child" :form="row" :options="options" :lookup="lookup"></operation-field>
-    <button class="link-button" type="button" @click="form[field.name].splice(index,1)">Remover item</button>
+<div v-if="field.type==='rows'" class="wide operation-rows">
+  <div class="operation-rows-head">
+    <h4>{{field.label}} ({{form[field.name].length}})</h4>
+    <button type="button" class="btn btn-secondary small-button" :aria-label="'Adicionar item em '+field.label" @click="form[field.name].push(initial(field.children))">Adicionar item</button>
   </div>
-  <button type="button" class="btn btn-secondary" @click="form[field.name].push(initial(field.children))">Adicionar item</button>
+  <div v-for="(row,index) in form[field.name]" :key="index" class="panel form-grid" role="group" :aria-label="field.label+' '+(index+1)">
+    <operation-field v-for="child in field.children" :key="child.name" :field="child" :form="row" :options="options" :lookup="lookup"></operation-field>
+    <button v-if="!field.required || form[field.name].length>1" class="link-button" type="button" :aria-label="'Remover item '+(index+1)+' de '+field.label" @click="form[field.name].splice(index,1)">Remover item</button>
+  </div>
 </div>
-<label v-else-if="field.type==='lookup'" class="field">{{field.label}}
-  <input v-if="['pessoas','alunos','turmas','anos','séries','unidades','produtos','usuarios'].includes(field.source)" type="search" :aria-label="'Pesquisar '+field.label" :placeholder="'Pesquisar '+field.label.toLowerCase()" @change="lookup(field.source,$event.target.value)">
-  <select :aria-label="field.label" v-model="form[field.name]" :required="field.required"><option value="">Selecionar</option><option v-for="v in options[field.source]" :value="v.id">{{v.name}}</option></select>
-</label>
-<label v-else-if="field.type==='check'" class="field"><span><input type="checkbox" v-model="form[field.name]"> {{field.label}}</span></label>
-<label v-else class="field">{{field.label}}
+<div v-else-if="field.type==='lookup'" class="field operation-lookup">
+  <label :for="fieldId">{{field.label}}</label>
+  <input v-if="['pessoas','alunos','turmas','anos','séries','unidades','produtos','usuarios'].includes(field.source)" type="search" :aria-label="'Pesquisar '+field.label" placeholder="Pesquisar…" @change="lookup(field.source,$event.target.value)" @keydown.enter.prevent="$event.currentTarget.blur()">
+  <select :id="fieldId" :aria-label="field.label" v-model="form[field.name]" :required="field.required">
+    <option value="">Selecionar</option>
+    <option v-if="form[field.name] && ['pessoas','alunos','turmas','anos','séries','unidades','produtos','usuarios'].includes(field.source) && !options[field.source]?.some(item=>item.id===form[field.name])"
+      :value="form[field.name]">Vínculo atual · {{String(form[field.name]).slice(0,8)}}</option>
+    <option v-for="v in options[field.source]" :key="v.id" :value="v.id">{{v.name}}</option>
+  </select>
+</div>
+<label v-else-if="field.type==='check'" class="checkbox-field"><input type="checkbox" v-model="form[field.name]"> {{field.label}}</label>
+<label v-else class="field" :class="{wide:field.name==='description'||field.type==='textarea'||field.type==='attachment'}">{{field.label}}
   <select v-if="field.type==='select'" :aria-label="field.label" v-model="form[field.name]" :required="field.required"><option v-for="v in field.choices">{{v}}</option></select>
-  <textarea v-else-if="field.type==='textarea'" v-model="form[field.name]" :required="field.required"></textarea>
+  <textarea v-else-if="field.type==='textarea'" v-model="form[field.name]" :required="field.required" maxlength="4000"></textarea>
   <input v-else-if="field.type==='attachment'" type="file" accept=".pdf,.jpg,.jpeg,.png" @change="form[field.name]=$event.target.files[0]">
   <input v-else-if="field.type==='file'" type="file" :required="field.required" accept=".csv,.ofx,text/csv" @change="form[field.name]=$event.target.files[0]">
+  <input v-else-if="field.name==='description'" v-model.trim="form[field.name]" maxlength="240" :required="field.required">
   <input v-else v-model="form[field.name]" :required="field.required" :type="['integer','money','quantity'].includes(field.type)?'number':field.type" :step="field.type==='quantity'?'0.001':field.type==='money'?'0.01':'1'">
 </label>

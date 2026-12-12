@@ -1,0 +1,282 @@
+[
+  {
+    "route": "products",
+    "width": 1366,
+    "heading": "Produtos e materiais",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "supplyLists",
+    "width": 1366,
+    "heading": "Listas escolares",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "supplyDesk",
+    "width": 1366,
+    "heading": "Recepção por aluno",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "stockPlaces",
+    "width": 1366,
+    "heading": "Almoxarifados",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "stockRequests",
+    "width": 1366,
+    "heading": "Requisições e dispensação",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "stockLedger",
+    "width": 1366,
+    "heading": "Movimentações e Kardex",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "stockCount",
+    "width": 1366,
+    "heading": "Inventário",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "stockReports",
+    "width": 1366,
+    "heading": "Relatórios de estoque",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "workshops",
+    "width": 1366,
+    "heading": "Cadastros de atividades",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "workshopOffers",
+    "width": 1366,
+    "heading": "Ofertas e campanhas",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "workshopRecords",
+    "width": 1366,
+    "heading": "Inscrições",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "workshopAgenda",
+    "width": 1366,
+    "heading": "Agenda e presença",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "reports",
+    "width": 1366,
+    "heading": "Relatórios",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "protocols",
+    "width": 1366,
+    "heading": "Protocolos",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finOverview",
+    "width": 1366,
+    "heading": "Visão geral financeira",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "banking",
+    "width": 1366,
+    "heading": "Cobranças",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finReceive",
+    "width": 1366,
+    "heading": "Contas a receber",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finInvoices",
+    "width": 1366,
+    "heading": "Faturas",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finRules",
+    "width": 1366,
+    "heading": "Recorrências",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finPay",
+    "width": 1366,
+    "heading": "Contas a pagar e despesas",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finCash",
+    "width": 1366,
+    "heading": "Caixa e contas bancárias",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finMatch",
+    "width": 1366,
+    "heading": "Conciliação",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finReports",
+    "width": 1366,
+    "heading": "Relatórios financeiros",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "finSettings",
+    "width": 1366,
+    "heading": "Configurações financeiras",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "educacenso",
+    "width": 1366,
+    "heading": "Educacenso",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "integrations",
+    "width": 1366,
+    "heading": "Bancária",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "email",
+    "width": 1366,
+    "heading": "E-mail",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "connect",
+    "width": 1366,
+    "heading": "WhatsApp",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "assistant",
+    "width": 1366,
+    "heading": "Assistente · IA",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "diagnostics",
+    "width": 1366,
+    "heading": "Diagnóstico",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "audit",
+    "width": 1366,
+    "heading": "Auditoria",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "legacy-import",
+    "width": 1366,
+    "heading": "Portabilidade de dados",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "certificate",
+    "width": 1366,
+    "heading": "Certificados A1",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "community",
+    "width": 1366,
+    "heading": "Notícias e eventos",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  },
+  {
+    "route": "community/site",
+    "width": 1366,
+    "heading": "Site da escola",
+    "errors": 0,
+    "overflow": [],
+    "large_icons": 0
+  }
+]

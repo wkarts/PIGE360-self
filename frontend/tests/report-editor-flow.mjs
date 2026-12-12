@@ -90,3 +90,62 @@ assert.deepEqual(copy(editor(reopened)['rich-text']),start.rich_text);
 await reopened.openDesigner('diary');
 assert.equal(editor(reopened).text,'');
 console.log('Editor de relatórios validado em abertura, encerramento, prévia sem gravação e declarações com formatação.');
+
+const consultation=create(false);
+consultation.state.catalog=[
+  {id:'students',module:'Cadastros',title:'Alunos cadastrados',description:'Dados de alunos.'},
+  {id:'attendance',module:'Diário escolar',title:'Frequência escolar',description:'Presenças e faltas.'}
+];
+consultation.state.catalogSearch='FREQUENCIA presencas';
+assert.deepEqual(Array.from(consultation.matches,r=>r.id),['attendance']);
+consultation.state.area='Cadastros';
+assert.equal(consultation.matches.length,0);
+consultation.clearCatalog();
+assert.equal(consultation.matches.length,2);
+consultation.chooseReport('students');
+consultation.state.classGroup='antiga';
+consultation.chooseReport('attendance');
+assert.equal(consultation.state.classGroup,'');
+consultation.chooseReport('fora-do-catalogo');
+assert.equal(consultation.state.kind,'attendance');
+consultation.state.unit='unidade';
+consultation.state.q='  nome  ';
+assert.equal(consultation.extraCount(),2);
+consultation.clearFilters();
+assert.equal(consultation.extraCount(),0);
+assert.equal(consultation.state.kind,'attendance');
+assert.equal(consultation.state.preset,'last-three');
+let requests=0;
+sandbox.PigeAPI.request=async path=>{
+  assert.match(path,/\/reports\/management\/attendance\?date_from=.*&page=1&page_size=30$/);
+  requests++;
+  return {period:{date_from:'2026-01-01',date_to:'2026-01-31'}};
+};
+await consultation.generate();
+assert.equal(requests,1);
+assert.equal(consultation.changed(),false);
+consultation.state.q='outro recorte';
+assert.equal(consultation.changed(),true);
+await consultation.download('pdf');
+assert.match(consultation.state.error,/Atualize o relatório/);
+consultation.showCatalog();
+assert.equal(consultation.state.result,null);
+await consultation.openKit();
+assert.equal(consultation.kit.active,false);
+
+const access={schoolId:'escola',catalogs:{},canIssue:true,canSign:true,canConfigure:false};
+const issuance=sandbox.PigeReports.component.setup(access);
+await issuance.openKit();
+assert.equal(issuance.kit.active,true);
+issuance.kit.recipients=[{id:'pendente'},{id:'assinado',last_revision:1}];
+issuance.selectPage({target:{checked:true}});
+assert.deepEqual(Array.from(issuance.selectedRecipients(),r=>r.id),['pendente']);
+assert.equal(issuance.kit.recipients[1].checked,undefined);
+issuance.selectPage({target:{checked:false}});
+assert.equal(issuance.selectedRecipients().length,0);
+access.canSign=false;
+issuance.selectPage({target:{checked:true}});
+assert.equal(issuance.selectedRecipients().length,0);
+issuance.openReports();
+assert.equal(issuance.kit.active,false);
+console.log('Catálogo, filtros, exportação de consulta atualizada e seleção de boletins pendentes validados.');

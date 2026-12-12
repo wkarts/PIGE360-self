@@ -2,8 +2,9 @@
   <div v-if="state.error" class="alert error" role="alert">{{state.error}}</div>
   <div v-if="state.notice" class="alert success" role="status">{{state.notice}}</div>
   <div v-if="state.loading" class="loading-strip" role="status">Carregando…</div>
-  <section v-if="canManageA1() && isMode('certificate')" class="panel x-card">
-    <div class="x-heading"><div><p class="eyebrow">CERTIFICADO DA INSTITUIÇÃO</p><h3>Certificado A1</h3><p>Cadastre o certificado da mantenedora e acompanhe sua validade.</p></div><span class="badge" :class="certificateExpired()?'expired':state.configured?'active':'pending'">{{certificateExpired()?'Vencido':state.configured?'Configurado':'Não configurado'}}</span></div>
+  <div v-if="canManageA1() && isMode('certificate')" class="certificate-settings settings-panel">
+  <section class="panel x-card">
+    <div class="x-heading"><div><h3>Certificado A1</h3><p>Cadastre o certificado da mantenedora e acompanhe sua validade.</p></div><span class="badge" :class="certificateExpired()?'expired':state.configured?'active':'pending'">{{certificateExpired()?'Vencido':state.configured?'Configurado':'Não configurado'}}</span></div>
     <div v-if="state.certificate" class="contract-certificate-metadata"><div><small>Titular</small><strong>{{state.certificate.subject}}</strong></div><div><small>Validade</small><strong>{{date(state.certificate.expires_at)}}</strong></div><details><summary>Identificação técnica</summary><small>Impressão digital SHA-256</small><strong class="mono">{{state.certificate.certificate_sha256}}</strong></details></div>
     <p v-else class="alert info">Modelos que exigem assinatura da escola somente poderão ser emitidos após a configuração do A1.</p>
     <form v-if="canManageA1()" class="contract-certificate-form" autocomplete="off" @submit.prevent="saveCertificate">
@@ -11,13 +12,14 @@
       <label class="field">Senha do arquivo A1<input v-model="state.certificatePassword" type="password" autocomplete="off" maxlength="256" required placeholder="Senha do P12/PFX"></label>
       <div class="actions"><button class="btn btn-primary" :disabled="state.busy || !state.certificateName || !state.certificatePassword">{{state.busy?'Enviando…':'Salvar certificado'}}</button><button v-if="state.configured" type="button" class="btn btn-secondary" :disabled="state.busy" @click="removeCertificate">Desativar certificado</button></div>
     </form>
-    <p class="small muted">A substituição preserva os documentos já assinados. O certificado e a senha são enviados ao servidor apenas ao salvar; não são guardados no armazenamento deste navegador.</p>
+    <p class="small muted">A substituição preserva os documentos já assinados. O certificado e a senha são enviados ao servidor apenas ao salvar. Não são guardados no armazenamento deste navegador.</p>
   </section>
 
-  <section v-if="canManageA1() && isMode('certificate')" class="panel x-card">
-    <div class="x-heading"><div><p class="eyebrow">RENOVAÇÃO</p><h3>Avisos de vencimento</h3><p>Receba lembretes com 30, 15, 7 e 1 dia de antecedência e ao vencer.</p></div></div>
-    <form @submit.prevent="saveAlertPreferences"><div class="contract-certificate-form"><label class="field checkbox-field"><input v-model="state.alerts.email_enabled" type="checkbox">Receber no meu e-mail</label><label class="field checkbox-field"><input v-model="state.alerts.whatsapp_enabled" type="checkbox" :disabled="!state.alerts.phone_available">Receber no meu WhatsApp</label></div><p class="small muted">E-mail: {{state.alerts.email}}. <span v-if="!state.alerts.phone_available">Cadastre seu WhatsApp com DDI e DDD em Meu perfil para ativar esse canal.</span> Os envios usam os serviços de comunicação configurados pela administração.</p><p class="small muted">O aviso na aplicação fica disponível para direção e administração. Cada canal é opcional e usa seus próprios dados de contato.</p><button type="submit" class="btn btn-primary" :disabled="state.busy">Salvar preferências</button></form>
+  <section class="panel x-card certificate-alerts">
+    <div class="x-heading"><div><h3>Avisos de vencimento</h3><p>Receba lembretes com 30, 15, 7 e 1 dia de antecedência e ao vencer.</p></div></div>
+    <form @submit.prevent="saveAlertPreferences"><div class="contract-certificate-form"><label class="field checkbox-field"><input v-model="state.alerts.email_enabled" type="checkbox">Receber no meu e-mail</label><small v-if="state.alerts.email" class="muted">{{state.alerts.email}}</small><label class="field checkbox-field"><input v-model="state.alerts.whatsapp_enabled" type="checkbox" :disabled="!state.alerts.phone_available">Receber no meu WhatsApp</label></div><p class="small muted"><span v-if="!state.alerts.phone_available">Cadastre seu WhatsApp com DDI e DDD em Meu perfil para ativar esse canal.</span> Os envios usam os serviços de comunicação configurados pela administração.</p><p class="small muted">O aviso na aplicação fica disponível para direção e administração. Cada canal é opcional e usa seus próprios dados de contato.</p><button type="submit" class="btn btn-primary" :disabled="state.busy">Salvar preferências</button></form>
   </section>
+  </div>
   <section v-if="can('documents.read') && isMode('pending-signatures')" class="panel x-card">
     <div class="x-heading"><div><p class="eyebrow">PENDÊNCIAS</p><h3>Assinaturas pendentes</h3><p>Documentos emitidos que aguardam a assinatura da escola.</p></div><button type="button" class="btn btn-secondary" :disabled="state.busy" @click="load">Atualizar</button></div>
     <p v-if="canSign() && !state.loading && (!state.configured || certificateExpired())" class="alert warning">{{certificateExpired()?'O certificado A1 venceu.':'A instituição ainda não tem um certificado A1 configurado.'}} Acesse Configurações → Certificados A1 para {{certificateExpired()?'substituí-lo':'cadastrá-lo'}}.</p>

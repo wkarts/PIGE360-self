@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 
 THEMES = {'horizon', 'editorial', 'culture', 'campus'}
-DIRECTIONS = {'standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno'}
+DIRECTIONS = {'standard', 'atelier', 'rota', 'nucleo', 'praca', 'caderno', 'revista'}
 SECTION_KINDS = {'cards', 'split', 'gallery', 'steps', 'cta', 'news', 'agenda', 'text'}
 
 
@@ -52,14 +52,19 @@ def paragraphs(value, css=''):
                    for p in str(value or '').split('\n\n') if p.strip())
 
 
-def action(value, css='text-link'):
+# Drawn arrows keep the links legible on phones with incomplete symbol fonts.
+LINK_ARROW = '<span class="link-arrow" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13L13 3M4 3h9v9"/></svg></span>'
+
+
+def action(value, css='text-link', current=None):
     if not isinstance(value, dict):
         return ''
     url = safe_url(value.get('url'))
     label = value.get('label')
     if not url or not label:
         return ''
-    return f'<a class="{css}" href="{escape(url)}">{escape(label)}<span aria-hidden="true"> ↗</span></a>'
+    active = ' aria-current="page"' if current == url else ''
+    return f'<a class="{css}" href="{escape(url)}"{active}>{escape(label)}{LINK_ARROW if css != "nav-link" else ""}</a>'
 
 
 def picture(value, css='', eager=False):
@@ -101,6 +106,42 @@ def _post(post, event=False):
             meta += f'<p class="location">{escape(post["location"])}</p>'
     details = f'<details class="story-details"><summary>Ler publicação</summary><div class="prose">{content}</div></details>' if content else ''
     return f'<article class="story {"event" if event else ""}">{media}{meta}<h3>{title}</h3>{summary}{details}</article>'
+
+
+def magazine_services(design, admission_url, portal_url):
+    """Use the actual menu targets, including after an editor renames a page."""
+    pages = {'/' + page['slug']: page for page in design.get('pages', [])
+             if isinstance(page, dict) and page.get('slug') and page.get('published', True)}
+    links = {}
+    if admission_url:
+        links['enrollment'] = {'url': admission_url, 'label': 'Matrícula online'}
+    if portal_url:
+        links['portal'] = {'url': portal_url, 'label': 'Portal da família'}
+    for link in design.get('menu', []):
+        target = pages.get(link.get('url')) if isinstance(link, dict) else None
+        if not target:
+            continue
+        if target.get('show_family_links'):
+            links.setdefault('enrollment', link)
+        elif target.get('show_contact_details'):
+            links.setdefault('contact', link)
+        elif any(section.get('kind') == 'agenda' and section.get('visible', True) for section in target.get('sections', [])):
+            links.setdefault('calendar', link)
+    icons = {
+        'enrollment': 'M2 8l10-5 10 5-10 5z M6 10v6q6 5 12 0v-6 M22 8v7',
+        'portal': 'M3 21v-2a6 6 0 016-6h6a6 6 0 016 6v2 M16 7a4 4 0 11-8 0 4 4 0 018 0',
+        'calendar': 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M14 14h2 M8 17h2',
+        'contact': 'M3 4h18v13H9l-6 4z M7 9h10 M7 12h7',
+    }
+    services = []
+    for key, path in icons.items():
+        link = links.get(key)
+        if link and safe_url(link.get('url')) and link.get('label'):
+            icon = f'<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"><path d="{path}"/></svg>'
+            services.append(f'<a href="{escape(link["url"])}">{icon}{escape(link["label"])}{LINK_ARROW}</a>')
+    if not services:
+        return ''
+    return '<nav class="revista-services container" aria-label="Serviços para famílias">' + ''.join(services) + '</nav>'
 
 
 def render(data):
@@ -153,7 +194,12 @@ def render(data):
     admission_cta = action(admission_action, 'button admission-button')
     hero_actions = actions + admission_cta
     header_actions = admission_cta + actions
-    hero_copy = f'<div class="hero-copy"><p class="eyebrow">{escape(design.get("eyebrow"))}</p><h1>{escape(site.get("headline"))}</h1>{paragraphs(site.get("introduction"), "lead")}<div class="actions">{hero_actions}</div></div>'
+    cover_actions = hero_actions
+    if direction == 'revista':
+        portal = {'url': site.get('portal_url'), 'label': 'Portal da família'}
+        header_actions = action(portal, 'button') or action(secondary_action, 'button')
+        cover_actions = action(primary_action, 'button')
+    hero_copy = f'<div class="hero-copy"><p class="eyebrow">{escape(design.get("eyebrow"))}</p><h1>{escape(site.get("headline"))}</h1>{paragraphs(site.get("introduction"), "lead")}<div class="actions">{cover_actions}</div></div>'
     hero_image = picture(design.get('hero_image'), 'hero-photo', eager=True)
     def captioned(image, css='', eager=False):
         media = picture(image, css, eager)
@@ -193,6 +239,10 @@ def render(data):
         repeated_cover = page_image_url and page_image_url == (leading_section.get('image') or {}).get('url')
         page_media = f'<div class="page-media">{hero_image}</div>' if hero_image and not (composition_v2 and repeated_cover) else ''
         hero = f'<section class="hero internal-cover container">{page_copy}{page_media}</section>'
+    elif direction == 'revista':
+        media = f'<div class="revista-photo">{hero_image}</div>' if hero_image else ''
+        extras = f'<div class="revista-gallery">{"".join(gallery)}</div>' if gallery else ''
+        hero = f'<section class="revista-cover container">{hero_copy}{media}{extras}</section>'
     elif direction == 'praca':
         shortcuts = ''.join(action(item, 'directory-link') for item in design.get('menu', [])[:6])
         hero = f'<section class="service-directory container">{hero_copy}<nav aria-label="Acesso rápido">{shortcuts}</nav></section>'
@@ -320,17 +370,35 @@ def render(data):
                  for item in (home_design.get('pages') or [])[:12] if isinstance(item, dict)
                  and item.get('published') and re.fullmatch(r'[a-z][a-z0-9-]{0,59}', str(item.get('slug', '')))]
         menu += [{'url': '#contato', 'label': 'Contato'}]
+    # Home is the public root, never an anchor on the currently selected page.
+    # Older editors could save a link labelled "Início" to a separate page.
+    home_labels = {'home', 'início', 'inicio', 'página inicial', 'pagina inicial'}
+    def home_entry(item):
+        return item.get('url') == '/' or str(item.get('label', '')).strip().casefold() in home_labels
+
+    home_label = next((item['label'] for item in menu if item.get('label') and home_entry(item)), 'Início')
+    menu = [{'label': home_label, 'url': '/'}] + [item for item in menu if not home_entry(item)]
     # Only global navigation anchors point home. Section actions stay local.
     if page is not None:
         for item in menu:
             if isinstance(item.get('url'), str) and item['url'].startswith('#'):
                 item['url'] = '/' + item['url']
-    navigation = ''.join(action(item, 'nav-link') for item in menu)
+    current = '/' if page is None else '/' + page.get('slug', '')
+    navigation = ''.join(action(item, 'nav-link', current=current) for item in menu)
     desktop_nav = f'<nav class="desktop-nav" aria-label="Navegação principal">{navigation}</nav>'
-    mobile_nav = f'<details class="mobile-menu"><summary aria-label="Abrir ou fechar menu"><span aria-hidden="true">☰</span> Menu</summary><nav aria-label="Navegação móvel">{navigation}{action(secondary_action, "nav-link")}</nav></details>'
-    header = f'<header id="topo" class="site-header {"is-sticky" if design.get("header_sticky") else ""}"><div class="container header-inner"><a class="wordmark" href="/">{logo}<span>{escape(name)}</span></a>{desktop_nav}<div class="header-action">{header_actions}</div>{mobile_nav}</div></header>'
+    mobile_extra = secondary_action
+    if direction == 'revista' and safe_url(site.get('portal_url')):
+        mobile_extra = {'url': site['portal_url'], 'label': 'Portal da família'}
+    if any(item.get('url') == mobile_extra.get('url') for item in menu):
+        mobile_extra = None
+    mobile_nav = f'<details class="mobile-menu"><summary aria-label="Abrir ou fechar menu"><span aria-hidden="true">☰</span> Menu</summary><nav aria-label="Navegação móvel">{navigation}{action(mobile_extra, "nav-link")}</nav></details>'
+    header = f'<header id="topo" class="site-header {"is-sticky" if design.get("header_sticky") else ""}"><div class="container header-inner"><a class="wordmark" href="/" aria-label="{escape(name)} · Página inicial">{logo}<span>{escape(name)}</span></a>{desktop_nav}<div class="header-action">{header_actions}</div>{mobile_nav}</div></header>'
     topline = f'<div class="site-topline"><div class="container"><span>{escape(design.get("topline"))}</span>{action(secondary_action, "topline-link")}</div></div>' if composition_v2 and design.get('topline') else ''
     notice = f'<aside class="notice container" role="status">{escape(site["notice"])}</aside>' if site.get('notice') else ''
+    if direction == 'revista' and page is None:
+        if notice:
+            notice = f'<aside class="revista-campaign"><div class="container"><p>{escape(site["notice"])}</p>{action(secondary_action, "text-link")}</div></aside>'
+        notice += magazine_services(design, admission_url, safe_url(site.get('portal_url')))
     contact = ''.join(f'<p>{escape(school.get(key))}</p>' for key in ('address', 'phone', 'email') if school.get(key))
     contact_section = f'<section id="contato" class="contact"><div class="container contact-inner"><div><p class="eyebrow">VAMOS CONVERSAR</p><h2>Conheça a escola de perto.</h2><address>{contact or "Entre em contato com a Secretaria."}</address></div><div class="actions">{actions}</div></div></section>'
     footer_id = ' id="contato"' if composition_v2 else ''
@@ -349,7 +417,7 @@ def render(data):
         page_contact = f'<section id="contato-institucional" class="content-section page-contact"><div class="container"><h2>Canais de atendimento</h2>{channels}</div></section>'
     footer_contact = f'<address>{contact}</address>' if composition_v2 and contact and not show_page_contact else ''
     footer_class = 'site-footer footer-compact' if composition_v2 else 'site-footer'
-    top_target = '#topo' if composition_v2 else '#conteudo'
+    top_target = '/' if page is not None else ('#topo' if composition_v2 else '#conteudo')
     footer = f'<footer{footer_id} class="{footer_class}"><div class="container footer-inner"><div><strong>{escape(name)}</strong>{paragraphs(design.get("footer_text"))}</div><nav aria-label="Navegação do rodapé">{navigation}</nav><div>{footer_contact}{action(secondary_action, "footer-link")}<a class="footer-link" href="{top_target}">Voltar ao início ↑</a></div></div></footer>'
     if composition_v2:
         # Complete compositions already contain an editable visit/contact module.
@@ -361,4 +429,9 @@ def render(data):
     title = f'{page.get("title", "")} · {name}' if page is not None else name
     css = Path(__file__).with_name('website.css').read_text()
     direction_class = f' direction-{direction}' if direction != 'standard' else ''
-    return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)}</title><meta name="description" content="{escape(site.get('introduction'))}"><meta name="theme-color" content="{primary}"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/api/v1/institution/icon.png?size=180"><link rel="stylesheet" href="/api/v1/institution/theme.css"><link rel="icon" href="/api/v1/institution/icon.png?size=32"><style>{css}:root{{--brand:{primary};--ink:{secondary};--font:{font};--heading-font:var(--font)}}</style></head><body class="{theme}{direction_class}{heading_class}{' composition-v2' if composition_v2 else ''}{' is-internal' if composition_v2 and page is not None else ''}{' with-mobile-actions' if mobile_actions else ''}"><a class="skip" href="#conteudo">Ir para o conteúdo</a>{demonstration}{topline}{header}<main id="conteudo">{hero}{notice}{page_contact}{''.join(item[2] for item in visible_sections)}{contact_section}</main>{footer}{mobile_actions}</body></html>'''
+    content_blocks = ''.join(item[2] for item in visible_sections)
+    if direction == 'revista' and page is None:
+        kinds = [section.get('kind') for section in sections if isinstance(section, dict) and section.get('visible', True)]
+        if len(kinds) == 2 and set(kinds) == {'news', 'agenda'}:
+            content_blocks = f'<div class="revista-bulletin container">{content_blocks}</div>'
+    return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)}</title><meta name="description" content="{escape(site.get('introduction'))}"><meta name="theme-color" content="{primary}"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/api/v1/institution/icon.png?size=180"><link rel="stylesheet" href="/api/v1/institution/theme.css"><link rel="icon" href="/api/v1/institution/icon.png?size=32"><style>{css}:root{{--brand:{primary};--ink:{secondary};--font:{font};--heading-font:var(--font)}}</style></head><body class="{theme}{direction_class}{heading_class}{' composition-v2' if composition_v2 else ''}{' is-internal' if composition_v2 and page is not None else ''}{' with-mobile-actions' if mobile_actions else ''}"><a class="skip" href="#conteudo">Ir para o conteúdo</a>{demonstration}{topline}{header}<main id="conteudo">{hero}{notice}{page_contact}{content_blocks}{contact_section}</main>{footer}{mobile_actions}</body></html>'''

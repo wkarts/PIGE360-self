@@ -1,37 +1,38 @@
-<section :class="page==='finOverview'?'dashboard':'panel'" :aria-busy="s.busy" :data-workspace-dirty="dialogDirty()">
-  <header v-if="materialPages[page]" class="panel-header"><h2>{{materialHeadings[page]}}</h2><div class="actions">
-    <button type="button" v-for="(form,i) in materialActions()" :key="form.path+form.name" :class="i?'btn btn-secondary':'btn btn-primary'" :disabled="s.busy" @click="guarded(()=>startForm(form))">{{form.name}}</button>
+<section class="operations" :class="{dashboard:page==='finOverview'}" :aria-busy="s.busy" :data-workspace-dirty="dialogDirty()">
+  <header class="operation-actions">
     <button type="button" class="btn btn-secondary" :disabled="s.busy" @click="guarded(reload)">Atualizar</button>
-  </div></header>
-  <div v-else class="panel-header"><h2>{{page==='finOverview'?'Indicadores da instituição':page==='finMatch'?'Extrato bancário':page==='finCash'?'Movimentações de caixa':page==='finPay'?'Títulos a pagar':page==='finReceive'?'Títulos a receber':page==='finSettings'?'Parâmetros da instituição':page==='finReports'?'Consultar relatórios':financeColumns[page]?'Consultar '+pages[page].toLocaleLowerCase('pt-BR'):pages[page]}}</h2><button type="button" class="btn btn-secondary" :disabled="s.busy" @click="guarded(reload)">Atualizar</button></div>
-
-  <p v-if="s.error && !s.form && !s.detail" class="alert error" role="alert">{{s.error}}</p>
-  <p v-if="s.notice" class="alert success" role="status">{{s.notice}}</p>
-  <div class="toolbar" v-if="!materialPages[page]&&formList().length">
-    <button type="button" class="btn btn-primary" :disabled="s.busy" @click="guarded(()=>startForm(formList()[0]))">{{formList()[0].name}}</button>
-    <details v-if="formList().length>1">
-      <summary>Outras ações</summary>
-      <div class="actions"><button type="button" v-for="form in formList().slice(1)" :key="form.path+form.name" :disabled="s.busy" class="btn btn-secondary" @click="guarded(()=>startForm(form))">{{form.name}}</button></div>
+    <details v-if="available.length>1" @keydown.esc.prevent="$event.currentTarget.removeAttribute('open'); $event.currentTarget.querySelector('summary').focus()"
+      @focusout="!$event.currentTarget.contains($event.relatedTarget) && $event.currentTarget.removeAttribute('open')">
+      <summary class="btn btn-secondary">Outras ações</summary>
+      <div class="operation-menu">
+        <button type="button" v-for="form in available.slice(1)" :key="form.path+form.name" :disabled="s.busy"
+          @click="$event.currentTarget.closest('details').removeAttribute('open'); guarded(()=>startForm(form))">{{form.name}}</button>
+      </div>
     </details>
-  </div>
+    <button v-if="available.length" type="button" class="btn btn-primary" :disabled="s.busy" @click="guarded(()=>startForm(available[0]))">{{available[0].name}}</button>
+  </header>
+  <p v-if="s.resumeWarning && (s.form || s.detail)" class="alert info" role="status">Use “Retomar formulário” para concluir ou fechar a edição antes de abrir outra.</p>
+  <p v-if="s.error && !s.form && !s.detail" class="alert error" role="alert">{{s.error}}</p>
+  <p v-if="s.notice" class="alert success" role="status">{{s.notice}}<button type="button" class="link-button" aria-label="Fechar aviso" @click="s.notice=''">×</button></p>
   <template v-if="materialPages[page]">
     <form v-if="page==='supplyDesk'" class="filter-bar" @submit.prevent="guarded(searchReceptionStudent)">
-      <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" aria-label="Pesquisar aluno" placeholder="Buscar aluno pelo nome…" v-model="s.studentQuery"></label>
+      <label class="search-field"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#search"></use></svg><input type="search" aria-label="Pesquisar aluno" placeholder="Nome do aluno…" v-model="s.studentQuery"></label>
       <button class="btn btn-secondary" :disabled="s.busy">Buscar aluno</button>
-      <label class="field">Aluno<select v-model="s.student" :disabled="s.busy" @change="guarded(switchReceptionStudent)"><option value="">Selecione o aluno</option><option v-for="v in choices('alunos')" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
+      <label class="field operation-student"><span class="sr-only">Aluno</span><select aria-label="Aluno" v-model="s.student" :disabled="s.busy" @change="guarded(switchReceptionStudent)"><option value="">Selecione o aluno</option><option v-for="v in choices('alunos')" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
     </form>
     <form v-if="page!=='supplyDesk'||s.student" class="filter-bar" @submit.prevent="page==='products' && guarded(reload)">
-      <label class="search-field"><span aria-hidden="true">⌕</span><input v-if="page==='products'" type="search" v-model="s.filter" aria-label="Buscar registros" :placeholder="materialPages[page]+'…'"><input v-else type="search" v-model="s.materialQuery" aria-label="Buscar registros" :placeholder="materialPages[page]+'…'"></label>
+      <label class="search-field"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#search"></use></svg><input v-if="page==='products'" type="search" v-model="s.filter" aria-label="Buscar registros" :placeholder="materialPages[page]+'…'"><input v-else type="search" v-model="s.materialQuery" aria-label="Buscar registros" :placeholder="materialPages[page]+'…'"></label>
       <button v-if="page==='products'" class="btn btn-secondary" :disabled="s.busy">Buscar</button>
-      <span v-if="page!=='supplyDesk'" class="muted small" role="status">{{materialTotal()}} registros{{page==='products'&&s.products.length>=500?' exibidos (limite por consulta)':''}}</span>
+      <span v-if="page!=='supplyDesk'&&page!=='products'" class="muted small" role="status">{{materialTotal()}} {{materialTotal()===1?'registro':'registros'}}</span>
+      <label v-if="page==='supplyLists'" class="record-archive-filter">Lista por<select v-model="s.audienceFilter"><option value="">Todos os públicos</option><option v-for="kind in ['Turma','Série','Aluno']" :key="kind">{{kind}}</option></select></label>
+      <button v-if="page==='products'" type="button" class="registry-filter-toggle" :aria-expanded="s.filtersOpen" aria-controls="catalog-filters" @click="s.filtersOpen=!s.filtersOpen">Filtros{{s.category||s.activeFilter||s.saleFilter?' ativos':''}}</button>
       <button v-if="s.materialQuery||s.audienceFilter||(page==='products'&&(s.filter||s.category||s.saleFilter||s.activeFilter))||(page==='stockReports'&&s.appliedStockQuery)" type="button" class="link-button" :disabled="s.busy" @click="resetMaterialFilters">Limpar filtros</button>
     </form>
-    <div v-if="page==='products'" class="form-grid" role="group" aria-label="Filtros de produtos">
+    <div v-if="page==='products'" id="catalog-filters" class="registry-filters" :class="{'filters-open':s.filtersOpen}" role="group" aria-label="Filtros de produtos">
       <label class="field">Categoria<input v-model="s.category" :disabled="s.busy" @change="guarded(reload)"></label>
       <label class="field">Situação<select v-model="s.activeFilter" :disabled="s.busy" @change="guarded(reload)"><option value="">Todas</option><option value="true">Ativos</option><option value="false">Inativos</option></select></label>
       <label class="field">Uso comercial<select v-model="s.saleFilter" :disabled="s.busy" @change="guarded(reload)"><option value="">Todos</option><option value="true">Disponível para venda</option><option value="false">Uso interno</option></select></label>
     </div>
-    <label v-if="page==='supplyLists'" class="record-archive-filter">Lista por<select v-model="s.audienceFilter"><option value="">Todos os públicos</option><option v-for="kind in ['Turma','Série','Aluno']" :key="kind">{{kind}}</option></select></label>
   </template>
   <template v-if="page==='finOverview'">
     <div class="stats-grid" role="group" aria-label="Indicadores financeiros">
@@ -48,57 +49,119 @@
       </section>
     </div>
   </template>
-  <div v-if="page==='finCash'&&s.data.accounts?.length" class="stats-grid" role="group" aria-label="Saldos das contas"><article class="stat-card" v-for="a in s.data.accounts" :key="a.id"><span>{{a.name}}</span><strong>{{money(a.balance)}}</strong></article></div>
+  <details v-if="page==='finCash'&&s.data.accounts?.length" class="panel operation-extra">
+    <summary>Saldos por conta ({{s.data.accounts.length}})</summary>
+    <operation-pager :rows="s.data.accounts" title="Saldos das contas" :busy="s.busy" v-slot="{rows}">
+      <table><thead><tr><th scope="col">Conta</th><th scope="col">Saldo</th></tr></thead>
+        <tbody><tr v-for="account in rows" :key="account.id"><td data-label="Conta"><strong>{{account.name}}</strong></td><td data-label="Saldo">{{money(account.balance)}}</td></tr></tbody>
+      </table>
+    </operation-pager>
+  </details>
   <section v-if="page==='supplyDesk'" aria-label="Conferência por aluno">
     <div v-if="!s.student" class="empty-state"><h3>Selecione um aluno</h3><p>Consulte as listas publicadas e a conferência individual dos materiais.</p></div>
     <div v-else-if="!s.busy && !s.error && !checklistResults.length" class="empty-state"><h3>{{s.materialQuery?'Nenhum resultado para a busca':'Nenhuma lista publicada para este aluno'}}</h3></div>
     <section v-for="l in checklistResults" :key="l.id" :aria-label="l.name">
-      <div class="panel-header"><div><h3>{{l.name}}</h3><p class="muted">{{l.audience.kind}}: {{l.audience.name}} · {{l.audience.year}} · {{l.period}}</p></div></div>
-      <div class="table-scroll record-list" role="region" :aria-label="'Materiais de '+l.name" tabindex="0"><table><caption class="sr-only">{{l.name}}</caption>
+      <div class="operation-heading"><div><h3>{{l.name}}</h3><p class="muted">{{l.audience.kind}}: {{l.audience.name}} · {{l.audience.year}} · {{l.period}}</p></div></div>
+      <operation-pager :rows="l.items" :title="'Materiais de '+l.name" :busy="s.busy" v-slot="{rows}">
+        <table><caption class="sr-only">{{l.name}}</caption>
         <thead><tr><th scope="col">Material</th><th scope="col" v-for="v in ['Previsto','Recebido','Dispensado','Pendente','Em custódia','Utilizado','Comprovantes']" :key="v">{{v}}</th></tr></thead>
-        <tbody><tr v-for="r in l.items" :key="r.product_id"><td data-label="Material"><strong>{{r.description}}</strong></td>
+        <tbody><tr v-for="r in rows" :key="r.product_id"><td data-label="Material"><strong>{{r.description}}</strong></td>
           <td v-for="[k,label] in [['expected','Previsto'],['received','Recebido'],['waived','Dispensado'],['pending','Pendente'],['custody','Em custódia'],['consumed','Utilizado']]" :key="k" :data-label="label">{{quantity(r[k])}}</td>
           <td data-label="Comprovantes"><div class="actions compact"><button v-for="e in r.history" :key="e.id" type="button" class="link-button" @click="download('/receipt/delivery/'+e.id+'.pdf','comprovante.pdf')">{{financeDay(e.day)}} · {{e.kind}}</button><span v-if="!r.history.length" class="muted">Sem registros</span></div></td>
-        </tr></tbody></table></div>
+        </tr></tbody></table>
+      </operation-pager>
     </section>
   </section>
-  <details v-if="page==='finMatch'&&s.account&&can('finance.reconcile')"><summary>Histórico das importações</summary><p v-for="batch in (s.data.imports||[]).filter(v=>v.account_id===s.account)" :key="batch.id">{{batch.name}} · {{batch.lines}} linha(s) · {{batch.duplicates}} duplicada(s)<br><small>SHA-256 {{batch.sha256}}</small></p></details>
-  <label v-if="page==='finMatch'&&can('finance.reconcile')" class="field">Conta do extrato<select aria-label="Conta do extrato" :value="s.account" :disabled="s.busy" @change="selectStatementAccount"><option value="">Selecione</option><option v-for="v in choices('accounts')" :value="v.id">{{v.name}}</option></select></label>
+  <div v-if="page==='finMatch'&&can('finance.reconcile')" class="registry-filters filters-open">
+      <label class="field">Conta do extrato<select aria-label="Conta do extrato" :value="s.account" :disabled="s.busy" @change="selectStatementAccount"><option value="">Selecione</option><option v-for="v in choices('accounts')" :value="v.id">{{v.name}}</option></select></label>
+  </div>
+  <details class="panel operation-extra" v-if="page==='finMatch'&&s.account&&can('finance.reconcile')"><summary>Histórico das importações</summary><p v-for="batch in (s.data.imports||[]).filter(v=>v.account_id===s.account)" :key="batch.id">{{batch.name}} · {{batch.lines}} linha(s) · {{batch.duplicates}} duplicada(s)<br><small>SHA-256 {{batch.sha256}}</small></p></details>
   <p v-if="page==='finMatch'&&s.account&&s.busy" class="muted" role="status">Carregando o extrato da conta selecionada…</p>
   <template v-if="page==='finReports'">
-    <div class="form-grid" role="group" aria-label="Filtros do relatório"><label class="field">Relatório<select v-model="s.kind" @change="guarded(getReport)"><option v-for="k in ['faturamento','receber','pagar','caixa','competência','previsto','conciliação',...(can('audit.read')?['auditoria']:[])]">{{k}}</option></select></label>
-    <label class="field">De<input type="date" v-model="s.start"></label><label class="field">Até<input type="date" v-model="s.end"></label><label class="field">Categoria<input v-model="s.category"></label>
-    <template v-if="page==='finReports'"><label class="field" v-for="[key,label,source] in [['person','Pagador','pessoas'],['student','Aluno','alunos'],['classId','Turma','turmas'],['unitId','Unidade','unidades'],['account','Conta','accounts']]">{{label}}<select v-model="s[key]"><option value="">Todos</option><option v-for="v in choices(source)" :value="v.id">{{v.name}}</option></select></label><label class="field">Serviço<input v-model="s.service"></label><label class="field">Situação<select v-model="s.status"><option value="">Todas</option><option v-for="[v,n] in [['open','Em aberto'],['partial','Parcial'],['overdue','Vencido'],['paid','Quitado'],['cancelled','Cancelado']]" :value="v">{{n}}</option></select></label></template>
-    <button class="btn btn-secondary" @click="guarded(getReport)">Aplicar filtros</button></div>
-    <div class="toolbar" v-if="can('finance.export')"><button v-for="fmt in ['pdf','xlsx','csv']" class="link-button" @click="download('/report/'+s.kind+'?fmt='+fmt+'&amp;'+reportQuery(),'financeiro.'+fmt)">Exportar {{fmt.toUpperCase()}}</button></div>
-    <div v-if="s.report.rows.length" class="table-scroll record-list" role="region" aria-label="Resultados do relatório" tabindex="0"><table><thead><tr><th v-for="c in s.report.headers" :key="c" scope="col">{{c}}</th></tr></thead><tbody><tr v-for="(r,n) in s.report.rows" :key="n"><td v-for="(cell,i) in r" :key="i" :data-label="s.report.headers[i]"><button type="button" class="link-button" v-if="i===0 && [...(s.data.titles||[]),...(s.data.invoices||[]),...(s.data.entries||[])].some(v=>v.id===cell)" @click="openDetail([...(s.data.titles||[]),...(s.data.invoices||[]),...(s.data.entries||[])].find(v=>v.id===cell))">{{cell}}</button><template v-else>{{cell}}</template></td></tr></tbody></table></div>
+    <form class="panel operation-report" aria-label="Filtros do relatório" @submit.prevent="guarded(getReport)">
+      <div class="operation-grid">
+        <label class="field">Relatório<select :disabled="s.busy" v-model="s.kind" @change="switchReport"><option v-for="k in ['faturamento','receber','pagar','caixa','competência','previsto','conciliação',...(can('audit.read')?['auditoria']:[])]" :key="k" :value="k">{{k[0].toUpperCase()+k.slice(1)}}</option></select></label>
+        <label class="field">De<input type="date" v-model="s.start"></label><label class="field">Até<input type="date" v-model="s.end"></label>
+        <label v-if="supportsAccount" class="field">Conta<select v-model="s.account"><option value="">Todas</option><option v-for="v in choices('accounts')" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
+        <label v-if="titleReport" class="field">Situação<select v-model="s.status"><option value="">Todas</option><option v-for="[v,n] in [['open','Em aberto'],['partial','Parcial'],['overdue','Vencido'],['paid','Quitado'],['cancelled','Cancelado']]" :key="v" :value="v">{{n}}</option></select></label>
+      </div>
+      <details v-if="supportsDetails">
+        <summary>Mais filtros{{s.person||s.student||s.classId||s.unitId||s.service||s.category?' • ativos':''}}</summary>
+        <div class="operation-grid">
+          <label class="field" v-for="[key,label,source] in [['person','Pagador','pessoas'],['student','Aluno','alunos'],['classId','Turma','turmas'],['unitId','Unidade','unidades']]" :key="key">{{label}}<select v-model="s[key]"><option value="">Todos</option><option v-for="v in choices(source)" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
+          <label class="field">Serviço<input v-model="s.service"></label>
+          <label class="field">Categoria<input v-model="s.category"></label>
+        </div>
+      </details>
+      <div class="actions">
+        <button type="submit" class="btn btn-secondary" :disabled="s.busy">Aplicar filtros</button>
+        <button type="button" class="link-button" :disabled="s.busy" @click="resetReport">Limpar filtros</button>
+      </div>
+    </form>
+    <p v-if="!s.busy && (s.appliedReportQuery!==reportQuery()||s.kind!==s.appliedReportKind)" class="muted small">Aplique as alterações para atualizar a consulta e a exportação.</p>
+    <div class="operation-exports" v-if="can('finance.export')&&s.appliedReportKind">
+      <button v-for="fmt in ['pdf','xlsx','csv']" :key="fmt" type="button" class="link-button" :disabled="s.busy||s.appliedReportQuery!==reportQuery()||s.kind!==s.appliedReportKind" @click="download('/report/'+s.appliedReportKind+'?fmt='+fmt+'&amp;'+s.appliedReportQuery,'financeiro.'+fmt)">Exportar {{fmt.toUpperCase()}}</button>
+    </div>
+    <operation-pager v-if="reportRows.length" :rows="reportRows" title="Resultados do relatório" :busy="s.busy" v-slot="{rows}">
+      <table>
+        <thead><tr><th v-for="c in s.report.headers" :key="c" scope="col">{{c}}</th></tr></thead>
+        <tbody>
+          <tr v-for="(r,n) in reportTotal?[...rows,reportTotal]:rows" :key="n" :class="{'operation-total':r===reportTotal}">
+            <td v-for="(cell,i) in r" :key="i" :data-label="s.report.headers[i]">
+              <button type="button" class="link-button" v-if="i===0 && reportRecords.has(cell)" :title="cell"
+                @click="openDetail(reportRecords.get(cell))">Ver detalhes</button>
+              <strong v-else-if="i===0&&r===reportTotal">Total geral</strong>
+              <template v-else>{{reportCell(i,cell)}}</template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </operation-pager>
     <div v-else-if="!s.busy&&!s.error" class="empty-state"><h3>Nenhum resultado para os filtros do relatório</h3></div>
   </template>
   <section v-if="page==='finSettings'&&s.data.policy">
-    <div class="table-scroll record-list" role="region" aria-label="Parâmetros financeiros" tabindex="0"><table>
+    <div class="panel table-scroll record-list" role="region" aria-label="Parâmetros financeiros" tabindex="0"><table>
       <thead><tr><th scope="col">Parâmetro</th><th scope="col">Configuração atual</th></tr></thead>
       <tbody><tr><td data-label="Parâmetro"><strong>Aprovação de despesas</strong></td><td data-label="Configuração atual">{{s.data.policy.approval?'Obrigatória':'Opcional'}}</td></tr>
+        <tr><td data-label="Parâmetro"><strong>Emissão pelo Asaas</strong></td><td data-label="Configuração atual">{{s.data.policy.native_issue?'Permitida':'Desativada'}}</td></tr>
         <tr><td data-label="Parâmetro"><strong>Conciliação automática</strong></td><td data-label="Configuração atual">{{s.data.policy.auto_match?'Ativada':'Desativada'}}</td></tr>
         <tr><td data-label="Parâmetro"><strong>Janela de conciliação</strong></td><td data-label="Configuração atual">{{s.data.policy.window}} dias</td></tr></tbody>
     </table></div>
   </section>
-  <div v-if="page==='stockReports'" class="filter-bar" role="group" aria-label="Filtros do relatório"><label class="field" v-for="[key,label,source] in [['product','Produto','produtos'],['place','Local','locations'],['classId','Turma','turmas'],['student','Aluno','alunos']]">{{label}}<select v-model="s[key]"><option value="">Todos</option><option v-for="v in choices(source)" :value="v.id">{{v.name}}</option></select></label><label class="field">Tipo de movimento<input v-model="s.movementKind"></label><label class="field">Lote<input v-model="s.lot"></label><label class="field">Setor<input v-model="s.service"></label><button class="btn btn-secondary" @click="guarded(reload)">Aplicar filtros</button></div>
-  <template v-if="page==='stockReports'"><label class="record-archive-filter">Relatório<select v-model="s.reportView"><option value="saldos">Saldos por material e local</option><option value="kardex">Histórico do Kardex</option></select></label>
-    <p class="muted small">Produto, local e lote filtram os saldos. Tipo, turma, aluno e setor filtram o histórico do Kardex.</p>
-  </template>
-  <div v-if="(page==='stockReports'||page==='stockPlaces')&&can('stock.export')" class="toolbar" role="group" aria-label="Exportações com os filtros aplicados">
-    <span v-for="v in (page==='stockReports'?[s.reportView]:['saldos','kardex'])" :key="v">
-      <button v-for="fmt in ['pdf','xlsx','csv']" :key="fmt" type="button" class="link-button" :disabled="s.busy" @click="download('/stock-report?view='+v+'&amp;fmt='+fmt+'&amp;'+s.appliedStockQuery,v+'.'+fmt)">Exportar {{v}} · {{fmt.toUpperCase()}}</button>
+  <form v-if="page==='stockReports'" class="panel operation-report" aria-label="Filtros do relatório" @submit.prevent="guarded(reload)">
+    <div class="operation-grid">
+      <label class="field">Relatório<select v-model="s.reportView"><option value="saldos">Saldos por material e local</option><option value="kardex">Histórico do Kardex</option></select></label>
+      <label class="field" v-for="[key,label,source] in [['product','Produto','produtos'],['place','Local','locations']]" :key="key">{{label}}<select v-model="s[key]"><option value="">Todos</option><option v-for="v in choices(source)" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
+      <label class="field">Lote<input v-model="s.lot"></label>
+    </div>
+    <details>
+      <summary>Filtros do Kardex{{s.classId||s.student||s.movementKind||s.service?' • ativos':''}}</summary>
+      <div class="operation-grid">
+        <label class="field" v-for="[key,label,source] in [['classId','Turma','turmas'],['student','Aluno','alunos']]" :key="key">{{label}}<select v-model="s[key]"><option value="">Todos</option><option v-for="v in choices(source)" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
+        <label class="field">Tipo de movimento<input v-model="s.movementKind"></label>
+        <label class="field">Setor<input v-model="s.service"></label>
+      </div>
+    </details>
+    <div class="actions">
+      <button class="btn btn-secondary" :disabled="s.busy">Aplicar filtros</button>
+      <button v-if="stockQuery()&&!s.appliedStockQuery" type="button" class="link-button" :disabled="s.busy" @click="resetMaterialFilters">Limpar filtros</button>
+      <small v-if="s.appliedStockQuery!==stockQuery()" class="muted">Aplique as alterações para atualizar a consulta e a exportação.</small>
+    </div>
+  </form>
+  <div v-if="(page==='stockReports'||page==='stockPlaces')&&can('stock.export')" class="operation-exports" role="group" aria-label="Exportações com os filtros aplicados">
+    <span v-for="v in (page==='stockReports'?[s.reportView]:['saldos','kardex'])" :key="v" class="stock-formats">
+      <strong>{{v==='kardex'?'Exportar Kardex':'Exportar saldos'}}</strong>
+      <button v-for="fmt in ['pdf','xlsx','csv']" :key="fmt" type="button" class="link-button" :aria-label="'Exportar '+v+' · '+fmt.toUpperCase()" :disabled="s.busy||s.appliedStockQuery!==stockQuery()" @click="download('/stock-report?view='+v+'&amp;fmt='+fmt+'&amp;'+s.appliedStockQuery,v+'.'+fmt)">{{fmt.toUpperCase()}}</button>
     </span>
     <small v-if="s.materialQuery" class="muted">A busca por texto filtra a tela, não a exportação.</small>
   </div>
   <section v-for="g in materialGroups" :key="g.section" :aria-label="g.title">
-    <h3 v-if="g.title!==pages[page]" class="panel-header">{{g.title}}</h3>
-    <div v-if="g.entries.length" class="table-scroll record-list" role="region" :aria-label="'Resultados: '+g.title" tabindex="0">
+    <h3 v-if="g.title!==pages[page] && page!=='stockReports'" class="operation-heading">{{g.title}}</h3>
+    <operation-pager v-if="g.entries.length" :rows="g.entries" :title="'Resultados: '+g.title" :busy="s.busy" :remote="page==='products'?catalogPager:null" v-slot="{rows}">
       <table><caption class="sr-only">{{g.title}}</caption>
         <thead><tr><th v-for="col in g.headers" :key="col" scope="col">{{col}}</th><th v-if="['products','supplyLists','stockCount','stockRequests','stockLedger','demands'].includes(g.section)" scope="col">Ações</th></tr></thead>
-        <tbody><tr v-for="{row:r,cells} in g.entries" :key="r.id||JSON.stringify([r.product_id,r.location_id,r.lot])">
-          <td v-for="(value,i) in cells" :data-label="g.headers[i]" :key="i"><strong v-if="i===0">{{value}}</strong><template v-else>{{value}}</template><small v-if="g.section==='stockLedger'&&i===0&&r.unit_cost!=null"> · Custo unitário {{money(r.unit_cost)}}</small></td>
+        <tbody><tr v-for="{row:r,cells} in rows" :key="r.id||JSON.stringify([r.product_id,r.location_id,r.lot])">
+          <td v-for="(value,i) in cells" :data-label="g.headers[i]" :key="i"><strong v-if="i===0">{{value}}</strong><span v-else-if="g.headers[i]==='Situação'" class="badge" :class="r.state||(r.active?'active':'inactive')">{{value}}</span><template v-else>{{value}}</template><small v-if="g.section==='stockLedger'&&i===0&&r.unit_cost!=null"> · Custo unitário {{money(r.unit_cost)}}</small></td>
           <td v-if="['products','supplyLists','stockCount','stockRequests','stockLedger','demands'].includes(g.section)" data-label="Ações"><div class="record-value"><div class="actions compact">
             <button v-if="g.section==='supplyLists'" type="button" class="link-button" @click="openDetail(r)">Ver itens</button>
             <button v-if="g.section==='supplyLists' && r.state==='draft' && can('materials.lists')" type="button" class="link-button" @click="guarded(()=>publishList(r))">Publicar</button>
@@ -110,18 +173,21 @@
             <button v-if="g.section==='demands'&&can('stock.issue')" type="button" class="link-button" @click="guarded(()=>reserveDemand(r))">Separar e reservar</button>
           </div></div></td>
         </tr></tbody></table>
-    </div>
+    </operation-pager>
     <div v-else-if="!s.busy&&!s.error" class="empty-state"><h3>{{s.materialQuery||s.audienceFilter||(page==='products'&&(s.filter||s.category||s.activeFilter||s.saleFilter))||(page==='stockReports'&&s.appliedStockQuery)?'Nenhum resultado para os filtros':'Nenhum registro em '+g.title.toLocaleLowerCase('pt-BR')}}</h3></div>
   </section>
   <template v-if="financeColumns[page]">
     <div v-if="records().length" class="filter-bar">
-      <label class="search-field"><input type="search" v-model="s.financeQuery" aria-label="Buscar nesta listagem" placeholder="Buscar nesta listagem"></label>
-      <span class="muted small" role="status">{{financeRows().length}} de {{records().length}} registros</span>
+      <label class="search-field"><svg class="ui-icon" aria-hidden="true"><use href="/ui-icons.svg#search"></use></svg><input type="search" v-model="s.financeQuery" aria-label="Buscar nesta listagem" placeholder="Buscar nesta listagem"></label>
+      <label v-if="page==='finCash'" class="record-archive-filter">Conta<select v-model="s.financeFilter"><option value="">Todas as contas</option><option v-for="v in choices('accounts')" :key="v.id" :value="v.id">{{v.name}}</option></select></label>
+      <label v-else-if="financeOptions.length" class="record-archive-filter">Situação<select v-model="s.financeFilter"><option value="">Todas</option><option v-for="status in financeOptions" :key="status">{{status}}</option></select></label>
+      <span class="muted small" role="status">{{financeRows.length}} de {{records().length}} {{records().length===1?'registro':'registros'}}</span>
+      <button v-if="s.financeQuery||s.financeFilter" class="link-button" type="button" @click="s.financeQuery='';s.financeFilter=''">Limpar busca</button>
     </div>
-    <div v-if="financeRows().length" class="table-scroll record-list" role="region" :aria-label="pages[page]" tabindex="0">
+    <operation-pager v-if="financeRows.length" :rows="financeRows" :title="pages[page]" :busy="s.busy" v-slot="{rows}">
       <table><caption class="sr-only">{{pages[page]}}</caption>
         <thead><tr><th v-for="column in financeColumns[page]" :key="column" scope="col">{{column}}</th><th v-if="page!=='finRules'" scope="col">Ações</th></tr></thead>
-        <tbody><tr v-for="r in financeRows()" :key="r.id">
+        <tbody><tr v-for="r in rows" :key="r.id">
           <td v-for="(value,i) in financeCells(r)" :key="i" :data-label="financeColumns[page][i]"><strong v-if="i===0">{{value}}</strong><span v-else-if="financeColumns[page][i]==='Situação'" class="badge" :class="r.status||r.state">{{value}}</span><div v-else-if="page==='finMatch'&&financeColumns[page][i]==='Sugestões' && r.suggestions?.length" class="record-value">
               <button v-for="item in r.suggestions" :key="item.type+item.id" type="button" class="link-button" :disabled="item.type==='title' && !can('finance.settle')" :title="item.type==='title' && !can('finance.settle') ? 'Sem permissão para registrar baixa' : undefined" @click="financeAction('statement-matches',r,item)">Revisar {{item.type==='cash'?'baixa':'título'}}: {{item.ref||financeDay(item.day)}} · {{financeAmount(item.amount)}}</button></div><span v-else class="record-value">{{value}}</span></td>
           <td v-if="page!=='finRules'" data-label="Ações"><div class="record-value"><div class="actions compact">
@@ -137,46 +203,61 @@
           </div></div></td>
         </tr></tbody>
       </table>
-    </div>
+    </operation-pager>
     <div v-else-if="!s.busy&&!s.error" class="empty-state">
-      <h3>{{s.financeQuery?'Nenhum resultado para a busca':page==='finMatch'&&!s.account?(can('finance.reconcile')?'Selecione uma conta para consultar o extrato':'Consulta ao extrato indisponível para este perfil'):'Nenhum registro nesta listagem'}}</h3>
-      <button v-if="s.financeQuery" class="link-button" type="button" @click="s.financeQuery=''">Limpar busca</button>
+      <h3>{{(s.financeQuery||s.financeFilter)?'Nenhum resultado para a busca':page==='finMatch'&&!s.account?(can('finance.reconcile')?'Selecione uma conta para consultar o extrato':'Consulta ao extrato indisponível para este perfil'):'Nenhum registro nesta listagem'}}</h3>
     </div>
   </template>
-  <section v-if="page==='finPay'"><h3>Despesas para análise</h3>
-    <p v-if="!expensesForReview().length && !s.busy" class="muted">Nenhuma despesa aguardando aprovação ou efetivação.</p>
-    <div v-if="expensesForReview().length" class="table-scroll record-list" role="region" aria-label="Despesas para análise" tabindex="0"><table><thead><tr><th scope="col">Despesa</th><th scope="col">Valor</th><th scope="col">Situação</th><th scope="col">Próxima ação</th></tr></thead>
-      <tbody><tr v-for="d in expensesForReview()" :key="d.id"><td data-label="Despesa"><strong>{{d.name}}</strong></td><td data-label="Valor">{{money(d.data.total)}}</td><td data-label="Situação">{{resultLabel(d)}}</td>
+  <section v-if="page==='finPay'"><h3 class="operation-heading">Despesas para análise</h3>
+    <p v-if="!expensesForReview.length && !s.busy" class="muted">Nenhuma despesa aguardando aprovação ou efetivação.</p>
+    <operation-pager v-if="expensesForReview.length" :rows="expensesForReview" title="Despesas para análise" :busy="s.busy" v-slot="{rows}">
+      <table><thead><tr><th scope="col">Despesa</th><th scope="col">Valor</th><th scope="col">Situação</th><th scope="col">Próxima ação</th></tr></thead>
+      <tbody><tr v-for="d in rows" :key="d.id"><td data-label="Despesa"><strong>{{d.name}}</strong></td><td data-label="Valor">{{money(d.data.total)}}</td><td data-label="Situação">{{resultLabel(d)}}</td>
       <td data-label="Próxima ação"><template v-if="d.state==='draft'&&s.data.policy?.approval"><button v-if="can('finance.approve')" type="button" class="link-button" @click="financeAction('invoice-actions/aprovar',d)">Aprovar despesa</button><span v-else>Aguardando aprovação</span></template>
       <button v-else-if="can('finance.write')" type="button" class="link-button" @click="financeAction('invoice-actions/efetivar',d)">Efetivar despesa</button><span v-else>Aguardando efetivação</span></td></tr></tbody>
-    </table></div></section>
+    </table>
+    </operation-pager></section>
 
   <teleport :to="dialogTarget">
     <div v-if="s.form || s.detail" class="modal-backdrop">
-      <section class="modal" :class="{'modal-wide':s.form && ((s.form.fields.length>10 && (s.form.path!=='products' || s.advanced)) || s.preview)}" role="dialog" aria-modal="true" :aria-label="dialogTitle()" data-inline-discard :aria-busy="s.busy">
+      <section class="modal operation-dialog" :class="{'modal-wide':sections.length>1||s.preview}" role="dialog" aria-modal="true" :aria-label="dialogTitle()" data-inline-discard :aria-busy="s.busy">
         <header class="modal-header">
           <div><p class="eyebrow">{{pages[page]}}</p><h2 data-dialog-title>{{dialogTitle()}}</h2></div>
           <button type="button" class="icon-button" data-dialog-close aria-label="Fechar" :disabled="s.busy" @click="closeDialog">×</button>
         </header>
-        <form v-if="s.form" class="modal-form" @submit.prevent="submit(false)" @input="s.preview=null">
-          <div class="modal-workspace"><div class="modal-body">
+        <form v-if="s.form" class="modal-form" novalidate @submit.prevent="submitForm" @input="s.preview=null">
+          <div class="modal-workspace" :class="{sectioned:sections.length>1}">
+            <nav v-if="sections.length>1" class="form-section-nav" aria-label="Seções do cadastro">
+              <div class="form-profile">
+                <span class="avatar" aria-hidden="true">{{(s.values.description||s.values.name||dialogTitle()).trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()}}</span>
+                <strong>{{s.values.description||s.values.name||dialogTitle()}}</strong>
+                <small>{{pages[page]}}</small>
+              </div>
+              <button v-for="(group,i) in sections" :key="group.title" type="button" :class="{active:s.section===i}"
+                :aria-current="s.section===i?'step':undefined" @click="showSection(i,$event)">
+                <span aria-hidden="true">{{String(i+1).padStart(2,'0')}}</span>{{group.title}}<i aria-hidden="true">›</i>
+              </button>
+              <p class="small muted">Você pode trocar de seção sem perder o que já preencheu. Salve para confirmar.</p>
+            </nav>
+            <div class="modal-body">
             <p v-if="s.error" class="alert error" role="alert">{{s.error}}</p>
             <p v-if="s.form.path==='instruments'" class="muted">A ponte v1 do ARGWS-CRM-Finance não emite Pix ou boleto. O canal Asaas depende da configuração da entidade.</p>
-            <p v-if="s.form.path==='deliveries'" class="muted">Entrega registra o recebimento. Uso pelo aluno dá baixa somente na custódia individual; dispensa reduz a quantidade exigida.</p>
-            <fieldset class="dialog-fields form-grid" :disabled="s.busy">
+            <p v-if="s.form.path==='deliveries'" class="muted">A entrega registra o recebimento. O uso pelo aluno reduz a custódia individual. A dispensa reduz a quantidade exigida.</p>
               <p v-if="s.form.path==='product-import'" class="wide">CSV com cabeçalho descricao, codigo e codigo_barras, separado por ponto e vírgula. Apenas descricao é obrigatória.</p>
-              <label v-if="s.form.path==='products'" class="field wide">Descrição<input required maxlength="240" v-model.trim="s.values.description"></label>
-              <div v-if="s.form.path==='products'" class="wide">
-                <button type="button" class="link-button" :aria-expanded="s.advanced" @click="s.advanced=!s.advanced">{{s.advanced?'Recolher dados opcionais':'Dados opcionais do produto'}}</button>
-              </div>
-              <div v-if="s.context" class="wide" role="group" aria-label="Registro selecionado"><strong>{{readable(s.context.row)}}</strong>
+              <div v-if="s.context" class="operation-context" role="group" aria-label="Registro selecionado"><strong>{{readable(s.context.row)}}</strong>
                 <p>{{s.context.field==='line_id' ? financeDay(s.context.row.day)+' · '+accountName(s.context.row.account_id) : s.context.field==='title_id' ? 'Vencimento: '+financeDay(s.context.row.due) : resultLabel(s.context.row)}} · {{s.context.field==='title_id'?'Saldo: ':''}}{{financeAmount(s.context.row.balance??s.context.row.amount??s.context.row.data?.total)}}</p>
               </div>
-              <operation-field v-for="field in visibleFields()" :key="field.name" :form="s.values" :field="field" :lookup="lookup" :options="s.options"></operation-field>
-              <div v-if="s.form.path==='lists' && can('materials.catalog')" class="wide"><label class="field">Novo produto nesta lista<input v-model="s.quick"></label><button type="button" class="btn btn-secondary" :disabled="!s.quick.trim()||s.busy" @click="guarded(quickProduct)">Cadastrar e incluir na lista</button></div>
+              <fieldset v-for="(group,i) in sections" :key="group.title" :data-operation-section="i" :hidden="s.section!==i"
+                class="dialog-fields form-grid" :disabled="s.busy">
+                <legend v-if="sections.length>1">{{group.title}}</legend>
+                <operation-field v-for="field in group.fields" :key="field.name" :form="s.values" :field="field" :lookup="lookup" :options="s.options"></operation-field>
+                <div v-if="s.form.path==='lists' && group.fields.some(f=>f.name==='items') && can('materials.catalog')" class="wide operation-quick">
+                  <label class="field">Novo produto nesta lista<input v-model="s.quick" maxlength="240"></label>
+                  <button type="button" class="btn btn-secondary" :disabled="!s.quick.trim()||s.busy" @click="guarded(quickProduct)">Cadastrar e incluir na lista</button>
+                </div>
+              </fieldset>
               <div v-if="s.preview && s.form.path==='statements/preview'" class="wide"><h4>Prévia do extrato</h4><p>{{s.preview.items.length}} linhas · {{s.preview.items.filter(v=>v.duplicate).length}} duplicadas</p><ul><li v-for="r in s.preview.items">{{r.day}} · {{r.memo}} · {{money(r.amount)}} {{r.duplicate?'· já importada':''}}</li></ul><button class="btn btn-primary" type="button" :disabled="s.busy" @click="submit(true)">Confirmar importação</button></div>
               <div v-if="s.preview && s.form.path==='draft-batches/preview'" class="wide"><h4>Prévia do faturamento</h4><p v-for="r in s.preview.items">{{r.name}} · {{money(r.total)}} · {{r.installments}} parcela(s)</p><button type="button" class="btn btn-primary" :disabled="s.busy" @click="submit(true)">Efetivar o lote</button></div>
-            </fieldset>
           </div></div>
           <footer class="modal-footer">
             <span v-if="dialogDirty()" class="muted">Alterações ainda não salvas</span>

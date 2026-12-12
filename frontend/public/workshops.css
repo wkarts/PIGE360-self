@@ -1,0 +1,127 @@
+/* Atividades no Gestor. As telas de família e docente conservam a navegação própria. */
+.workshop-manager, .modal-workshop { min-width: 0; overflow-wrap: anywhere; }
+.workshop-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.workshop-manager .workshop-heading { margin-bottom: 14px; }
+.workshop-heading > div:first-child { flex: 1 1 24rem; min-width: 0; }
+.workshop-heading h2 { margin: 0; font-size: 1.05rem; }
+.workshop-heading p, .modal-workshop p.muted {
+  margin: 4px 0 0;
+  font-size: .84rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.workshop-manager .workshop-search-bar {
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+.workshop-manager .workshop-search-bar .search-field { flex: 1 1 15rem; max-width: 32rem; }
+.workshop-manager .search-field > span {
+  display: inline-flex;
+  position: absolute;
+  inset: auto auto auto 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.workshop-manager .search-field .ui-icon { width: 17px; height: 17px; }
+.workshop-manager .search-field input[type="search"] { padding-inline-start: 39px; }
+.workshop-manager .workshop-search-bar .field { flex: 0 1 auto; max-width: min(100%, 16rem); }
+.workshop-manager .workshop-search-bar :is(.link-button, .small) { padding-block: 11px; }
+.workshop-manager .workshop-filters { margin-bottom: 14px; }
+.workshop-manager .workshop-filters > .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.workshop-manager .record-list td small { display: block; margin-top: 3px; color: var(--muted); }
+.workshop-manager .workshop-actions { justify-content: flex-start; flex-wrap: wrap; gap: 6px 14px; }
+.workshop-manager .workshop-actions a { color: var(--primary); font-weight: 600; }
+.workshop-manager .workshop-actions summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+.workshop-manager .workshop-actions details[open] { flex-basis: 100%; }
+.workshop-manager .workshop-actions details .actions { justify-content: flex-start; margin-top: 8px; }
+.workshop-manager .pagination { border: 1px solid var(--border); border-radius: 10px; }
+.workshop-manager .pagination > div { display: flex; gap: 8px; }
+
+.modal-workshop .form-grid { align-items: start; gap: 16px 20px; }
+.modal-workshop .form-grid > *, .modal-workshop .field, .modal-workshop .field input { min-width: 0; }
+.modal-workshop .form-grid :is(h3,h4) { margin: 0; color: var(--ink); font-size: 1rem; }
+.modal-workshop .form-grid > h3:not(:first-child) { border-top: 1px solid var(--border); padding-top: 16px; }
+.modal-workshop .form-grid > h3 + p.muted { margin-top: -8px; }
+.modal-workshop .form-grid > label:not(.field), .workshop-days label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: .875rem;
+}
+.modal-workshop fieldset:not(.dialog-fields) {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.modal-workshop legend { font-size: .875rem; font-weight: 600; padding: 0 6px; }
+.modal-workshop .workshop-days, .modal-workshop .workshop-dates, .modal-workshop .workshop-lookup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.modal-workshop :is(.workshop-lookup, .workshop-dates) .field { flex: 1 1 11rem; }
+.modal-workshop .workshop-dates p {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.modal-workshop .workshop-preview details, .workshop-attendance {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.modal-workshop .workshop-preview img { display: block; max-height: 35dvh; object-fit: contain; }
+.modal-workshop summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
+.workshop-review strong { display: inline-block; min-width: 8rem; }
+.workshop-mark {
+  display: grid;
+  grid-template-columns: minmax(8rem,1fr) repeat(2,minmax(7rem,.9fr)) minmax(11rem,2fr) auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 10px;
+}
+.modal-workshop .workshop-mark textarea { min-height: 42px; resize: vertical; }
+@media (min-width: 801px) {
+  .workshop-manager .record-list { margin-bottom: 0; border-bottom: 0; border-radius: 12px 12px 0 0; }
+  .workshop-manager .pagination { border-radius: 0 0 12px 12px; }
+  .workshop-manager .workshop-actions { max-width: 21rem; }
+}
+@media (max-width: 960px) {
+  .workshop-mark { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .workshop-mark .field:last-of-type { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .workshop-manager .workshop-search-bar .field { flex: 1 1 9rem; max-width: none; }
+  .workshop-manager .workshop-records {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  }
+  .workshop-manager .workshop-records :is(.search-field,.field) { grid-column: 1 / -1; }
+  .workshop-manager .pagination { margin-top: 12px; }
+  .workshop-manager .pagination > div, .workshop-heading > :is(.actions,.field,.btn) { width: 100%; }
+  .workshop-manager .pagination .btn, .workshop-heading .actions .btn { flex: 1; }
+  .workshop-manager .record-list td[data-label="Ações"] > .link-button { width: 100%; }
+  .modal-workshop .form-grid { grid-template-columns: minmax(0,1fr); }
+  .modal-workshop .workshop-mark { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .workshop-mark .field:first-child, .workshop-mark .btn { grid-column: 1 / -1; }
+  .modal-workshop .workshop-lookup > .btn { flex: 1 0 auto; }
+  .modal-workshop .workshop-dates > .btn { width: 100%; }
+  .modal-workshop .workshop-review strong { display: block; }
+}

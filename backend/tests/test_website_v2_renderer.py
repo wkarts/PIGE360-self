@@ -287,3 +287,49 @@ def test_editorial_titles_and_pages_respect_institution_or_publication_font():
             for page in [None, {'title': 'Nossa escola'}]:
                 data['page'] = page
                 assert '--font:' + family + ';--heading-font:var(--font)' in render(data)
+
+
+def test_home_entry_is_unique_and_restores_root_in_all_navigation_regions():
+    data = fixture()
+    data['website']['design']['menu'] = [
+        {'label': 'Home', 'url': '#topo'}, {'label': 'Início', 'url': '/inicio'},
+        {'label': 'A escola', 'url': '/escola'}, {'label': 'História', 'url': '#historia'},
+    ]
+    for slug in ['', 'escola']:
+        if slug:
+            data['page'] = {'title': 'A escola', 'slug': slug, 'sections': []}
+        doc = render(data)
+        anchors = [attrs for tag, attrs in Nodes(doc).nodes if tag == 'a']
+        nav = [attrs for attrs in anchors if attrs.get('class') == 'nav-link']
+        assert sum(link['href'] == '/' for link in nav) == 3
+        assert [link['href'] for link in nav if link.get('aria-current') == 'page'] == ['/' + slug] * 3
+        assert any(link.get('class') == 'wordmark' and link['href'] == '/' for link in anchors)
+        if slug:
+            assert 'href="/">Voltar ao início' in doc
+            assert 'href="/#historia"' in doc
+        assert data['website']['design']['menu'][0]['url'] == '#topo'
+
+
+def test_magazine_combines_authorized_feed_and_real_family_services():
+    from app.website_models import catalog
+    data = fixture()
+    model = next(entry for entry in catalog()['items'] if entry['id'] == 'revista')
+    data['website'].update(model['website'])
+    site = data['website']
+    site['notice'] = 'Visitas & encontros'
+    doc = render(data)
+    assert 'class="revista-cover container"' in doc
+    assert 'class="revista-bulletin container"' in doc
+    assert 'Visitas &amp; encontros' in doc
+    assert 'Notícia pública' in doc and 'Evento público' in doc
+    assert 'href="https://example.test/online.html"' in doc
+    assert 'href="https://portal.example.test/family.html"' in doc
+    assert 'href="/matriculas"' in doc
+    site['design']['hero_image'] = None
+    site['notice'] = ''
+    doc = render(data)
+    assert 'class="revista-photo"' not in doc and 'class="revista-campaign"' not in doc
+    data['page'] = next(p for p in site['design']['pages'] if p['slug'] == 'agenda')
+    doc = render(data)
+    assert 'Evento público' in doc and 'Notícia pública' not in doc
+    assert 'class="revista-cover container"' not in doc

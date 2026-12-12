@@ -46,13 +46,35 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
         publicity.click()
     sidebar.get_by_role('link', name='Site da escola', exact=True).click()
     catalog_cards = admin.locator('.site-model-cards button')
-    expect(catalog_cards).to_have_count(10)
+    expect(catalog_cards).to_have_count(11)
     thumbnails = catalog_cards.locator('img').evaluate_all("""async images => {
         await Promise.all(images.map(image => { image.loading='eager'; return image.decode(); }));
         return images.map(image => [image.currentSrc, image.naturalWidth, image.naturalHeight]);
     }""")
     assert len({url for url, _, _ in thumbnails}) == catalog_cards.count()
     assert all((width, height) == (512, 320) for _, width, height in thumbnails)
+    revista = admin.get_by_role('button',name='Revista escolar',exact=True)
+    revista.click()
+    magazine = admin.frame_locator('.website-preview iframe')
+    expect(magazine.locator('h1')).to_have_text('A primeira volta do robô')
+    # Check all three persistent entry points plus the preview toolbar.
+    for selector in ['.desktop-nav a[href="/"]', 'a.wordmark', '.site-footer a.footer-link[href="/"]', None]:
+        magazine.locator('.desktop-nav a[href="/ensino"]').click()
+        expect(magazine.locator('h1')).to_have_text('Robótica em sala de aula')
+        if selector:
+            magazine.locator(selector).click()
+        else:
+            admin.get_by_role('button', name='Voltar ao início', exact=True).click()
+        expect(magazine.locator('h1')).to_have_text('A primeira volta do robô')
+    admin.get_by_label('Largura da prévia').select_option('390px')
+    magazine.locator('.mobile-menu summary').click()
+    magazine.locator('.mobile-menu a[href="/agenda"]').click()
+    expect(magazine.locator('h1')).to_have_text('Agenda')
+    magazine.locator('.mobile-menu summary').click()
+    magazine.locator('.mobile-menu a[href="/"]').click()
+    expect(magazine.locator('h1')).to_have_text('A primeira volta do robô')
+    admin.get_by_label('Largura da prévia').select_option('100%')
+    admin.get_by_role('button', name='Fechar prévia', exact=True).click()
     praca = admin.get_by_role('button',name='Praça da escola',exact=True)
     praca.click()
     expect(praca).to_have_attribute('aria-pressed','true')

@@ -3,7 +3,7 @@ namespace PigeReports {
   type Metric = {key:string;label:string;value:unknown;type:string};
   type Report = {module:string;school_name:string;generated_at:string;status_summary:{label:string;count:number}[];title:string;description:string;date_basis:string;period:{date_from:string;date_to:string;label:string};filters:{label:string;value:string}[];columns:{key:string;label:string;type:string}[];items:Record<string,unknown>[];total:number;page:number;page_size:number;summary:Metric[];monthly:{month:string;label:string;count:number;amount?:string}[];notes:string[]};
   export const component = {props:['schoolId','catalogs','identity','canConfigure','canIssue','canSign'],render:PigeRenders.reports,setup(props:{schoolId:string;canConfigure:boolean;canIssue:boolean;canSign:boolean;catalogs:Record<string,PigeAPI.Row[]>}) {
-    const state=Vue.reactive({busy:false,error:'',reportLogo:'',catalog:[] as Catalog[],kind:'enrollments',dateFrom:'',dateTo:'',preset:'last-three',academicYear:'',classGroup:'',unit:'',status:'',q:'',page:1,result:null as Report|null,appliedQuery:''});
+    const state=Vue.reactive({busy:false,generating:false,catalogSearch:'',area:'',error:'',reportLogo:'',catalog:[] as Catalog[],kind:'enrollments',dateFrom:'',dateTo:'',preset:'last-three',academicYear:'',classGroup:'',unit:'',status:'',q:'',page:1,result:null as Report|null,appliedQuery:''});
     type Family='management'|'bulletins'|'records'|'diary';
     type Model=Family|'enrollment';
     type Section='opening'|'closing';
@@ -13,7 +13,7 @@ namespace PigeReports {
       enrollment_declarations_rich_text?:Block['rich_text'];
       enrollment_declarations:string;bulletin:string;color:string;font_family:string;student:string;employee:string;teacher:string;watermark_documents:string[];version:number};
     type Recipient={id:string;name:string;number:string;class_name:string;revision?:number;last_revision?:number;operation?:string;failure?:string;checked?:boolean};
-    const kit=Vue.reactive({prefs:null as Preferences|null,year:'',grade:'',group:'',offset:0,more:false,
+    const kit=Vue.reactive({active:false,prefs:null as Preferences|null,year:'',grade:'',group:'',offset:0,more:false,
       recipients:[] as Recipient[],notice:''});
     const settingsPath=()=>'/schools/'+props.schoolId+'/report-preferences';
     const models:Record<Model,string>={
@@ -28,7 +28,7 @@ namespace PigeReports {
     Vue.onBeforeUnmount(()=>{live=false;});
     async function loadPreferences(){
       if(!props.canConfigure||kit.prefs||designer.loading)return;
-      designer.loading=true;
+      kit.notice='';designer.loading=true;
       try{
         const prefs=await PigeAPI.request<Preferences>(settingsPath());
         if(!live)return;
@@ -37,8 +37,14 @@ namespace PigeReports {
       }catch(error){kit.notice=error instanceof Error?error.message:'Não foi possível carregar os padrões da escola.';}
       finally{designer.loading=false;}
     }
-    async function openKit(event:Event){
-      if((event.currentTarget as HTMLDetailsElement).open)await loadPreferences();
+    async function openKit(){
+      if(state.busy||(!props.canConfigure&&!props.canIssue))return;
+      kit.active=true;state.error='';
+      await loadPreferences();
+    }
+    function openReports(){
+      if(state.busy)return;
+      kit.active=false;state.error='';
     }
     async function openDesigner(model?:Model){
       if(!props.canConfigure||state.busy)return;
@@ -87,7 +93,8 @@ namespace PigeReports {
         {family:designer.model,preferences:kit.prefs},'previa-modelo.pdf'));
     }
     async function saveLogo(event:Event){const input=event.target as HTMLInputElement;
-      const file=input.files?.[0];if(!file||!kit.prefs)return;
+      const file=input.files?.[0];if(!props.canConfigure||!file||!kit.prefs)return;
+      kit.notice='';
       const body=new FormData();body.set('file',file);body.set('version',String(kit.prefs.version));
       await run(async()=>{const saved=await PigeAPI.request<{version:number;report_logo:string}>(settingsPath()+'/logo',{method:'PUT',body});
         if(kit.prefs)kit.prefs.version=saved.version;state.reportLogo=saved.report_logo;kit.notice='Logotipo atualizado para esta escola.';});
@@ -101,6 +108,13 @@ namespace PigeReports {
         designer.saved=snapshot();
         kit.notice='Preferências salvas para as próximas emissões.';
       });
+    }
+    const eligible=()=>kit.recipients.filter(item=>!item.last_revision);
+    const selectedRecipients=()=>eligible().filter(item=>item.checked);
+    function selectPage(event:Event){
+      if(!props.canIssue||!props.canSign||state.busy)return;
+      const checked=(event.target as HTMLInputElement).checked;
+      for(const item of eligible())item.checked=checked;
     }
     function resetRecipients(){kit.recipients=[];kit.offset=0;kit.more=false;kit.notice='';}
     async function findRecipients(offset=0){await run(async()=>{
@@ -123,7 +137,10 @@ namespace PigeReports {
       }catch(e){item.failure=e instanceof Error?e.message:'Emissão pendente';}
     }
     async function issueSelected(){await run(async()=>{
-      for(const item of kit.recipients.filter(item=>item.checked&&!item.last_revision))await signRecipient(item);
+      for(const item of selectedRecipients()){
+        if(!live||!props.canIssue||!props.canSign||!kit.recipients.includes(item))return;
+        await signRecipient(item);
+      }
     });}
     async function reissue(item:Recipient){
       await run(async()=>{
@@ -138,6 +155,36 @@ namespace PigeReports {
     }
     const base=()=>'/schools/'+props.schoolId+'/reports';
     const modules=()=>Array.from(new Set(state.catalog.map(item=>item.module)));
+    const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+    const matches=Vue.computed(()=>{
+      const words=normalize(state.catalogSearch.trim()).split(/\s+/);
+      return state.catalog.filter(item=>{
+        if(state.area&&state.area!==item.module)return false;
+        const text=normalize([item.module,item.title,item.description].join(' '));
+        return words.every(word=>text.includes(word));
+      });
+    });
+    function clearCatalog(){state.catalogSearch='';state.area='';}
+    function showCatalog(){
+      if(state.busy)return;
+      state.result=null;state.error='';state.page=1;clearCatalog();
+      void Vue.nextTick(()=>document.querySelector<HTMLInputElement>('.report-catalog input[type=search]')?.focus());
+    }
+    function chooseReport(kind:string){
+      if(state.busy||!state.catalog.some(item=>item.id===kind))return;
+      if(state.kind!==kind){state.kind=kind;changeKind();}
+      void Vue.nextTick(()=>{
+        const select=document.querySelector<HTMLSelectElement>('.reports-workspace .report-kind');
+        select?.focus({preventScroll:true});
+        select?.scrollIntoView({block:'start'});
+      });
+    }
+    function clearFilters(){
+      if(state.busy)return;
+      state.q='';state.status='';state.academicYear='';state.classGroup='';state.unit='';
+      state.preset='last-three';period();state.error='';
+    }
+    const extraCount=()=>[state.academicYear,state.unit,state.classGroup,state.status,state.q.trim()].filter(Boolean).length;
     const issuedAt=(stamp:string)=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Bahia'}).format(new Date(stamp));
     const selected=()=>state.catalog.find(c=>c.id===state.kind);
     const iso=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -155,16 +202,41 @@ namespace PigeReports {
     function query():string {const q=new URLSearchParams({date_from:state.dateFrom,date_to:state.dateTo});
       for(const [k,v] of Object.entries({academic_year_id:state.academicYear,class_group_id:state.classGroup,unit_id:state.unit,status:state.status,q:state.q.trim()}))if(v)q.set(k,v);return q.toString();}
     function changed():boolean{return Boolean(state.result)&&state.appliedQuery!==state.kind+'?'+query();}
-    function changeKind():void{state.status='';state.academicYear='';state.classGroup='';state.unit='';state.result=null;state.page=1;state.error='';}
+    function changeKind():void{state.q='';state.status='';state.academicYear='';state.classGroup='';state.unit='';state.result=null;state.page=1;state.error='';}
     async function run(action:()=>Promise<void>):Promise<void>{if(state.busy)return;state.busy=true;state.error='';try{await action();}catch(e){state.error=e instanceof Error?e.message:'Não foi possível gerar o relatório.';}finally{state.busy=false;}}
-    async function generate(page=1):Promise<void>{await run(async()=>{if(!state.dateFrom||!state.dateTo||state.dateFrom>state.dateTo)throw new Error('Informe um período válido, com a data inicial antes da final.');
-      const applied=state.kind+'?'+query();state.result=await PigeAPI.request<Report>(base()+'/management/'+applied+'&page='+page+'&page_size=30');state.appliedQuery=applied;state.page=page;});}
+    async function generate(page=1):Promise<void>{
+      await run(async()=>{
+        if(!selected())throw new Error('Selecione um relatório disponível para o seu perfil.');
+        if(!state.dateFrom||!state.dateTo||state.dateFrom>state.dateTo)throw new Error('Informe um período válido, com a data inicial antes da final.');
+        const applied=state.kind+'?'+query();
+        state.generating=true;
+        try{
+          const report=await PigeAPI.request<Report>(base()+'/management/'+applied+'&page='+page+'&page_size=30');
+          if(!live)return;
+          state.result=report;state.appliedQuery=applied;state.page=page;
+          void Vue.nextTick(()=>{
+            const target=document.querySelector<HTMLElement>('.report-result .report-masthead h2');
+            target?.focus({preventScroll:true});
+            target?.closest('.report-masthead')?.scrollIntoView({block:'nearest'});
+          });
+        }finally{state.generating=false;}
+      });
+    }
     async function download(format:'pdf'|'csv'):Promise<void>{await run(async()=>{if(!state.result||changed())throw new Error('Atualize o relatório antes de exportar.');const [kind,filters]=state.appliedQuery.split('?');await PigeAPI.download(base()+'/management/'+kind+'.'+format+'?'+filters,'relatorio-'+kind+'-'+state.result.period.date_from+'-'+state.result.period.date_to+'.'+format);});}
     function value(v:unknown,type:string):string {if(v===null||v===undefined||v==='')return '—';if(type==='currency')return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v));if(type==='date')return new Date(String(v).slice(0,10)+'T12:00:00Z').toLocaleDateString('pt-BR',{timeZone:'UTC'});if(type==='number'||type==='integer'||type==='percent')return Number(v).toLocaleString('pt-BR')+(type==='percent'?'%':'');return String(v);}
     const classes=()=> (props.catalogs['class-groups']||[]).filter(c=>(!state.academicYear||c.academic_year_id===state.academicYear)&&(!state.unit||c.unit_id===state.unit));
     const filterAllowed=(name:string)=>selected()?.filters?.includes(name)||false;
-    Vue.onMounted(()=>{period();void run(async()=>{const c=await PigeAPI.request<{items:Catalog[];report_logo:string}>(base()+'/catalog');state.catalog=c.items;state.reportLogo=c.report_logo;if(!c.items.some(i=>i.id===state.kind))state.kind=c.items[0]?.id||'';});});
-    return{state,permissions:props,kit,openKit,designer,models,openDesigner,closeDesigner,currentBlock,updateBlock,
+    async function loadCatalog(){
+      await run(async()=>{
+        const c=await PigeAPI.request<{items:Catalog[];report_logo:string}>(base()+'/catalog');
+        if(!live)return;
+        state.catalog=c.items;state.reportLogo=c.report_logo;
+        if(!c.items.some(i=>i.id===state.kind))state.kind=c.items[0]?.id||'';
+      });
+    }
+    Vue.onMounted(()=>{period();void loadCatalog();});
+    return{state,permissions:props,kit,openKit,openReports,loadCatalog,clearFilters,extraCount,
+      get matches(){return matches.value;},showCatalog,chooseReport,clearCatalog,eligible,selectedRecipients,selectPage,designer,models,openDesigner,closeDesigner,currentBlock,updateBlock,
       editorVariables,previewTemplate,get preferencesDirty(){return dirty.value;},
       saveLogo,savePreferences,resetRecipients,findRecipients,previewBulletin,issueSelected,reissue,selected,modules,issuedAt,period,changeKind,generate,download,value,classes,changed,filterAllowed,get catalogs(){return props.catalogs;}};
   }};

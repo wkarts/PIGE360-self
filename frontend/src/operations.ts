@@ -551,12 +551,90 @@ namespace PigeOperations {
     props: ['field', 'form', 'options', 'lookup'],
     render: PigeRenders.operationField,
     setup() {
-      return { initial };
+      return { initial, fieldId: Vue.useId() };
     },
+  };
+  const pageSize = 30;
+  const pager = {
+    props: ['rows', 'title', 'remote', 'busy'],
+    render: PigeRenders.operationPager,
+    setup(props: any) {
+      const local = Vue.reactive({ page: 1 });
+      const last = Vue.computed(() => Math.max(1, Math.ceil(props.rows.length / pageSize)));
+      const number = Vue.computed(() => props.remote?.page ?? Math.min(local.page, last.value));
+      const offset = () => (number.value - 1) * pageSize;
+      const visible = Vue.computed(() => props.remote ? props.rows : props.rows.slice(offset(), offset() + pageSize));
+      const summary = Vue.computed(() => {
+        if (props.remote?.more || number.value > 1 && props.remote)
+          return 'Registros ' + (offset() + 1) + ' a ' + (offset() + props.rows.length);
+        return props.rows.length + (props.rows.length === 1 ? ' registro' : ' registros');
+      });
+      Vue.watch(() => props.rows, () => { local.page = 1; });
+      async function move(delta: number, event: Event) {
+        const list = (event.currentTarget as HTMLElement).closest<HTMLElement>('.record-list');
+        const next = number.value + delta;
+        if (props.remote) await props.remote.load(next);
+        else local.page = next;
+        await Vue.nextTick();
+        list?.focus({preventScroll: true});
+        list?.scrollIntoView({block: 'start'});
+      }
+      return { visible, number, last, summary, move };
+    },
+  };
+
+  // Os grupos organizam a apresentação. Os campos e o envio continuam definidos pelo formulário.
+  type Group = [string, string[]];
+  const billingGroups: Group[] = [
+    ['Lançamento', ['side','name','person_id','student_id','due','competence','installments']],
+    ['Itens e valores', ['items','discount','interest','title_ids']],
+    ['Recorrência', ['interval','end','automatic','instrument','channel']],
+    ['Pagamento', ['account_id','day','method','reason']],
+    ['Classificação', ['unit_id','class_id','category','service','center','allocations']],
+    ['Documentos', ['reference','file_id']],
+  ];
+  const formGroups: Record<string, Group[]> = {
+    products: [
+      ['Identificação', ['description','code','barcode','category','subcategory','brand','unit','active','stockable']],
+      ['Preços e venda', ['for_sale','cost','price','unit_prices']],
+      ['Fornecimento', ['manufacturer','reference','packages','suppliers']],
+      ['Dados fiscais', ['ncm','cest','origin','taxable_gtin','taxable_unit','taxable_factor','fiscal_profile']],
+      ['Ficha técnica', ['technical','notes','photo_id']],
+    ],
+    lists: [
+      ['Público e período', ['name','year_id','audience','grade_id','class_id','student_id','period','previous_id']],
+      ['Materiais', ['items']],
+    ],
+    deliveries: [
+      ['Conferência', ['student_id','list_id','product_id','kind','quantity','day','reason','location_id']],
+      ['Complementos', ['substitute_id','condition','file_id']],
+    ],
+    locations: [
+      ['Local e acesso', ['name','unit_id','shelf','managers']],
+      ['Limites de estoque', ['minimum','maximum']],
+    ],
+    'stock-movements': [
+      ['Movimentação', ['kind','product_id','location_id','target_id','request_id','quantity','lot','reason']],
+      ['Rastreabilidade', ['package','expires','serial','reference','file_id']],
+      ['Destino', ['student_id','class_id','sector','receiver']],
+    ],
+    titles: billingGroups, invoices: billingGroups, recurrences: billingGroups, 'paid-expenses': billingGroups,
+    'statements/preview': [
+      ['Extrato', ['account_id','format','content','start','end']],
+      ['Formato CSV', ['delimiter','decimal_separator','date_format','date_column','amount_column','memo_column','id_column']],
+    ],
+    accounts: [
+      ['Dados da conta', ['name','kind','opening','cutoff','unit_id']],
+      ['Acessos', ['users']],
+    ],
+    cash: [
+      ['Movimento', ['kind','account_id','target_id','title_id','day','amount','reason','method']],
+      ['Complementos', ['person_id','reference','file_id']],
+    ],
   };
   export const component = {
     props: ['schoolId', 'page', 'permissions', 'request', 'download'],
-    components: { 'operation-field': field },
+    components: { 'operation-field': field, 'operation-pager': pager },
     render: PigeRenders.operations,
     setup(props: any) {
       const base = '/schools/' + props.schoolId + '/operations';
@@ -603,7 +681,15 @@ namespace PigeOperations {
         busy: false,
         key: '',
         edit: '',
-        advanced: false,
+        section: 0,
+        resumeWarning: false,
+        filtersOpen: false,
+        productPage: 1,
+        moreProducts: false,
+        productQuery: '',
+        financeFilter: '',
+        appliedReportQuery: '',
+        appliedReportKind: '',
         context: null as { field:string; row:Row } | null,
         preview: null as Row | null,
       });
@@ -616,22 +702,31 @@ namespace PigeOperations {
         value instanceof File ? [value.name, value.size, value.lastModified] : value);
       const dialogDirty = () => Boolean(s.form && dialogValues() !== initialDialog);
       const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
-      function clearDialog() {
+      // Minimizar mantém a tela original montada. Somente o fechamento explícito
+      // pode descartar o formulário e seus valores, inclusive quando está oculto.
+      function clearDialog(closing = false) {
+        const host = typeof dialogTarget === 'string' ? document.body : dialogTarget;
+        if (!closing && (s.form || (s.detail && host.querySelector('[data-task-paused] .operation-dialog')))) {
+          s.resumeWarning = true;
+          return false;
+        }
+        s.resumeWarning = false;
         s.form = null;
         s.context = null;
         s.detail = null;
         s.preview = null;
         s.quick = '';
         s.error = '';
+        return true;
       }
       function openDetail(row: Row) {
-        clearDialog();
+        if (!clearDialog()) return;
         s.detail = row;
       }
       async function closeDialog() {
         if (s.busy) return;
         if (dialogDirty() && !await PigeDialogs.confirmDiscard()) return;
-        if (!s.busy) clearDialog();
+        if (!s.busy) clearDialog(true);
       }
       function submitLabel() {
         const path = s.form?.path || '';
@@ -650,18 +745,53 @@ namespace PigeOperations {
           name: k === 'entries' ? [r.reference || s.data.titles?.find((t:Row)=>t.id===r.title_id)?.label || r.kind, financeDay(r.day), financeAmount(r.amount)].filter(Boolean).join(' · ') : r.name || r.label || r.description || r.reference || r.memo || r.id,
         }));
       }
+      const searchId = new Map<string, number>();
       async function lookup(k: string, q = '') {
         if (['pessoas', 'alunos', 'turmas', 'anos', 'séries', 'unidades', 'produtos', 'usuarios'].includes(k))
         {
+          const id = (searchId.get(k) || 0) + 1;
+          searchId.set(k, id);
           const year = s.form?.path === 'lists' && ['turmas', 'alunos'].includes(k) ? s.values.year_id : undefined;
           if (year === '') { set(k, []); return; }
           const rows = await call('/options/' + encodeURIComponent(k) + '?q=' + encodeURIComponent(q)
             + (year ? '&year_id=' + encodeURIComponent(year) : ''));
-          if (!year || (s.form?.path === 'lists' && s.values.year_id === year)) set(k, rows);
+          if (id !== searchId.get(k) || year && (s.form?.path !== 'lists' || s.values.year_id !== year)) return;
+          // Um filtro em outra linha não pode apagar produtos, pessoas ou unidades já selecionados.
+          const selected = new Set<string>();
+          function collect(fields: Field[], values: Row) {
+            for (const field of fields) {
+              const value = values[field.name];
+              if (field.source === k && value) selected.add(value);
+              if (field.children) for (const child of value || []) collect(field.children, child);
+            }
+          }
+          if (s.form) collect(s.form.fields, s.values);
+          const retained = choices(k).filter(v => selected.has(v.id) && !rows.some((row: Row) => row.id === v.id));
+          const options = [...rows, ...retained];
+          // O vínculo salvo pode estar fora dos primeiros resultados da busca.
+          const missing = [...selected].filter(value => !options.some(item => item.id === value));
+          for (let i = 0; i < missing.length; i += 100) {
+            const params = new URLSearchParams({limit: '100'});
+            if (year) params.set('year_id', year);
+            const ids = missing.slice(i, i + 100);
+            for (const value of ids) params.append('selected_id', value);
+            try {
+              const linked: Row[] = await call('/options/' + encodeURIComponent(k) + '?' + params);
+              options.push(...linked.filter(item => ids.includes(item.id)));
+            } catch {
+              // A opção de vínculo atual mantém o valor mesmo se a consulta auxiliar falhar.
+            }
+            if (id !== searchId.get(k) || year && (s.form?.path !== 'lists' || s.values.year_id !== year)) return;
+          }
+          set(k, options);
         }
       }
+      async function filterChoices(k: string, q: string) {
+        try { await lookup(k, q); }
+        catch (e) { s.error = e instanceof Error ? e.message : String(e); }
+      }
       const formList = () => (actions[props.page] || []).filter((v) => can(v.permission));
-      async function guarded(fn: () => Promise<void>) {
+      async function guarded(fn: () => Promise<unknown>) {
         if (s.busy) return;
         s.busy = true;
         s.error = '';
@@ -672,6 +802,39 @@ namespace PigeOperations {
         } finally {
           s.busy = false;
         }
+      }
+      const titleReport = Vue.computed(() => ['receber','pagar','previsto'].includes(s.kind));
+      const supportsAccount = Vue.computed(() => ['caixa','conciliação'].includes(s.kind));
+      const supportsDetails = Vue.computed(() => !['auditoria','conciliação'].includes(s.kind));
+      function switchReport() {
+        if (!titleReport.value) s.status = '';
+        if (!supportsAccount.value) s.account = '';
+        if (!supportsDetails.value)
+          Object.assign(s, {person:'', student:'', unitId:'', classId:'', service:'', category:''});
+        return guarded(getReport);
+      }
+      // A última linha de totalização vem do servidor e é comum a todas as páginas.
+      const reportTotal = Vue.computed(() => {
+        const rows = s.report.rows;
+        const last = rows[rows.length - 1];
+        return s.appliedReportKind !== 'auditoria' && last?.[0] === 'TOTAL' ? last : null;
+      });
+      const reportRows = Vue.computed(() => reportTotal.value ? s.report.rows.slice(0,-1) : s.report.rows);
+      const reportRecords = Vue.computed(() => {
+        const source = [...(s.data.invoices || []), ...(s.data.titles || []), ...(s.data.entries || [])];
+        return new Map<string, Row>(source.map((row: Row) => [row.id, row]));
+      });
+      const reportAmounts = new Set([
+        'Bruto','Descontos','Juros','Cancelado','Líquido','Valor','Liquidado','Saldo','Movimento','Recebido',
+        'Pago','Valor no extrato','Abertura no caixa','Fechamento no caixa','Conciliado','Pendente','Divergente',
+      ]);
+      function reportCell(index: number, value: string | number) {
+        const column = s.report.headers[index];
+        if (value === '' || value == null) return '';
+        if (column === 'Situação') return states[value] || value;
+        if (reportAmounts.has(column) && Number.isFinite(Number(value))) return money(Number(value)*100);
+        if (['Competência','Data','Vencimento','Data de caixa'].includes(column)) return financeDay(String(value));
+        return value;
       }
       const reportQuery = () =>
         new URLSearchParams(
@@ -708,10 +871,40 @@ namespace PigeOperations {
         const r = await call('/products', { description: s.quick });
         s.quick = '';
         await lookup('produtos', r.description);
-        s.values.items.push({ product_id: r.id, quantity: 1, unit: '', due: '', optional: false });
+        const empty = s.values.items.find((item: Row) => !item.product_id);
+        if (empty) {
+          empty.product_id = r.id;
+          if (empty.quantity === '') empty.quantity = 1;
+        } else s.values.items.push({ product_id: r.id, quantity: 1, unit: '', due: '', optional: false });
       }
       async function getReport() {
-        s.report = await call('/report/' + encodeURIComponent(s.kind) + '?' + reportQuery());
+        const kind = s.kind, query = reportQuery();
+        s.report = await call('/report/' + encodeURIComponent(kind) + '?' + query);
+        s.appliedReportQuery = query;
+        s.appliedReportKind = kind;
+      }
+      function resetReport() {
+        Object.assign(s, {start:'', end:'', category:'', account:'', person:'', student:'', classId:'', unitId:'', service:'', status:''});
+        return guarded(getReport);
+      }
+      // A API do catálogo aceita offset sem total. O registro adicional indica a próxima página.
+      async function loadProducts(page: number, query = s.productQuery): Promise<void> {
+        const offset = (page - 1) * pageSize;
+        const rows: Row[] = await call('/products?offset=' + offset + '&limit=' + (pageSize + 1) + '&' + query);
+        if (!rows.length && page > 1) return loadProducts(1, query);
+        s.productQuery = query;
+        s.productPage = page;
+        s.moreProducts = rows.length > pageSize;
+        s.products = rows.slice(0, pageSize);
+      }
+      const catalogPager = Vue.computed(() => ({
+        page: s.productPage, more: s.moreProducts, load: (page: number) => guarded(() => loadProducts(page)),
+      }));
+      async function searchProducts() {
+        const query = new URLSearchParams({ q: s.filter, category: s.category });
+        if (s.activeFilter) query.set('active', s.activeFilter);
+        if (s.saleFilter) query.set('for_sale', s.saleFilter);
+        await loadProducts(1, query.toString());
       }
       function clearStatementLines() {
         s.lines = [];
@@ -726,6 +919,7 @@ namespace PigeOperations {
         void guarded(async () => {
           s.account = select.value;
           s.financeQuery = '';
+          s.financeFilter = '';
           await reload();
         });
       }
@@ -753,20 +947,7 @@ namespace PigeOperations {
           }
           if (props.page === 'finReports') await getReport();
         } else {
-          if (props.page === 'products') {
-            s.products = await call(
-              '/products?limit=500&q=' +
-                encodeURIComponent(s.filter) +
-                '&category=' +
-                encodeURIComponent(s.category) +
-                (s.activeFilter ? '&active=' + s.activeFilter : '') +
-                (s.saleFilter ? '&for_sale=' + s.saleFilter : ''),
-            );
-            set(
-              'sale',
-              s.products.filter((p) => p.active && p.for_sale),
-            );
-          }
+          if (props.page === 'products') await searchProducts();
           if (props.page.startsWith('supply')) {
             s.lists = await call('/lists');
             set('lists', s.lists);
@@ -798,21 +979,25 @@ namespace PigeOperations {
         return fs.flatMap((v) => [v, ...fieldsFlat(v.children || [])]);
       }
       async function startForm(form: Form, row?: Row, context?: {field:string; row:Row; preset:Row}) {
-        clearDialog();
+        if (!clearDialog()) return false;
         s.form = form;
         s.edit = row?.id || '';
-        s.advanced = Boolean(row);
+        s.section = 0;
         s.key = newKey();
         s.notice = '';
         s.error = '';
         s.values = { ...initial(form.fields), ...form.preset };
         if (row && props.page === 'products') {
-          Object.assign(s.values, row.specs, row);
+          Object.assign(s.values, structuredClone(Vue.toRaw(row.specs)), row);
           s.values.unit_prices = Object.entries(row.specs.unit_prices || {}).map(([id, v]) => ({
             id,
             price: Number(v) / 100,
           }));
           for (const k of ['price', 'cost']) s.values[k] = row.specs[k] == null ? '' : row.specs[k] / 100;
+        }
+        if (form.path === 'sale-eligibility') {
+          const catalog: Row[] = await call('/products?limit=500&' + s.productQuery);
+          set('sale', catalog.filter((p) => p.active && p.for_sale));
         }
         if (form.path === 'stock-valuation') s.values.method = s.stock.valuation;
         if (form.path === 'finance-policy') Object.assign(s.values, s.data.policy);
@@ -832,6 +1017,7 @@ namespace PigeOperations {
             ),
           ].map((v) => lookup(v!)),
         );
+        return true;
       }
       function financeAction(path:string,row:Row,suggestion?:Row) {
         const form=actions[props.page]?.find(f=>f.path===path);
@@ -851,15 +1037,46 @@ namespace PigeOperations {
         }
         return guarded(()=>startForm(form,undefined,{field,row,preset}));
       }
-      const expensesForReview=()=> (s.data.invoices||[]).filter((d:Row)=>d.kind==='expense' && ['draft','approved'].includes(d.state));
+      const expensesForReview = Vue.computed(() =>
+        (s.data.invoices || []).filter((d: Row) => d.kind === 'expense' && ['draft','approved'].includes(d.state)));
       const targets: Record<string, string> = { Turma: 'class_id', Série: 'grade_id', Aluno: 'student_id' };
       function visibleFields() {
         const form = s.form;
         if (!form) return [];
         if(s.context)return form.fields.filter(f=>f.name!==s.context!.field);
-        if (form.path === 'products') return s.advanced ? form.fields.filter(f => f.name !== 'description') : [];
         if (form.path !== 'lists') return form.fields;
         return form.fields.filter(f => !Object.values(targets).includes(f.name) || targets[s.values.audience] === f.name);
+      }
+      const sections = Vue.computed(() => {
+        if (!s.form) return [];
+        const remaining = new Map(visibleFields().map(f => [f.name, f]));
+        const groups: { title: string; fields: Field[] }[] = [];
+        for (const [title, names] of formGroups[s.form.path] || []) {
+          const fields = names.filter(name => remaining.has(name)).map(name => remaining.get(name)!);
+          if (!fields.length) continue;
+          for (const field of fields) remaining.delete(field.name);
+          groups.push({title, fields});
+        }
+        if (remaining.size) groups.push({title: groups.length ? 'Outros dados' : dialogTitle(), fields: [...remaining.values()]});
+        return groups;
+      });
+      function showSection(index: number, event: Event) {
+        s.section = index;
+        const button = event.currentTarget as HTMLElement;
+        button.scrollIntoView({block:'nearest', inline:'nearest'});
+        button.closest('.modal-workspace')?.querySelector('.modal-body')?.scrollTo(0, 0);
+      }
+      async function submitForm(event: Event) {
+        const form = event.currentTarget as HTMLFormElement;
+        const invalid = form.querySelector<HTMLInputElement>('input:invalid,select:invalid,textarea:invalid');
+        if (invalid) {
+          s.section = Number(invalid.closest<HTMLElement>('[data-operation-section]')?.dataset.operationSection || 0);
+          await Vue.nextTick();
+          form.querySelector('[aria-current="step"]')?.scrollIntoView({block:'nearest', inline:'nearest'});
+          invalid.reportValidity();
+          return;
+        }
+        if (!s.preview) await submit();
       }
       Vue.watch(() => [s.form?.path, s.values.year_id, s.values.audience], () => {
         if (s.form?.path !== 'lists') return;
@@ -887,7 +1104,7 @@ namespace PigeOperations {
         set('listProducts', (row?.items || []).map((i: Row) => ({id:i.product_id, name:i.description})));
       });
       async function publishList(row: Row) {
-        await startForm(actions.supplyLists[1]);
+        if (!await startForm(actions.supplyLists[1])) return;
         s.values.list_id = row.id;
         initialDialog = dialogValues();
       }
@@ -976,7 +1193,11 @@ namespace PigeOperations {
         }
         return v;
       }
+      // A remoção e a inclusão de linhas não emitem um evento input.
+      Vue.watch(() => s.form?.path === 'draft-batches/preview' ? JSON.stringify(s.values.ids) : '',
+        () => { s.preview = null; });
       async function submit(confirm = false) {
+        if (confirm && !s.preview) return;
         await guarded(async () => {
           const form = s.form!;
           const body = await payload();
@@ -996,7 +1217,10 @@ namespace PigeOperations {
               ? 'Fatura enviada à ponte. Após a confirmação do CRM, use o mesmo título para emitir.'
               : res.eligible
                 ? 'Seleção disponível para venda.'
-                : 'Operação registrada' + (res.id ? ' · ' + res.id : '') + '.';
+                : form.path === 'products' ? 'Produto salvo.'
+                : form.path === 'lists' ? 'Lista salva.'
+                : form.path === 'deliveries' ? 'Conferência registrada.'
+                : 'Operação registrada.';
           if (form.path === 'deliveries') s.student = body.student_id;
           s.form = null;
           s.preview = null;
@@ -1004,7 +1228,7 @@ namespace PigeOperations {
         });
       }
       async function reserveDemand(row: Row) {
-        await startForm(actions.stockRequests[0]);
+        if (!await startForm(actions.stockRequests[0])) return;
         Object.assign(s.values, row.data, { kind: 'requisição', request_id: row.id });
         set('requests', [...s.stock.requests, row]);
         initialDialog = dialogValues();
@@ -1074,16 +1298,11 @@ namespace PigeOperations {
         stockRequests:'Material, local, lote, situação ou setor', stockLedger:'Material, operação, local, lote ou motivo',
         stockCount:'Material, local, lote ou situação', stockReports:'Material, local ou lote',
       };
-      const materialHeadings:Record<string,string>={
-        products:'Catálogo de materiais',supplyLists:'Listas cadastradas',supplyDesk:'Conferir materiais do aluno',
-        stockPlaces:'Locais de armazenamento',stockRequests:'Requisições de material',stockLedger:'Histórico de movimentações',
-        stockCount:'Contagens registradas',stockReports:'Consultar posição e histórico',
-      };
-      const materialActions=()=>{
-        const forms=formList();
-        if(props.page==='stockPlaces')return [...forms.filter(v=>v.path==='locations'),...forms.filter(v=>v.path!=='locations')];
+      const available = Vue.computed(() => {
+        const forms = formList();
+        if (props.page==='stockPlaces') return [...forms.filter(v=>v.path==='locations'), ...forms.filter(v=>v.path!=='locations')];
         return forms;
-      };
+      });
       const columns:Record<string,string[]> = {
         products:['Material','Código','Código de barras','Categoria','Situação','Uso'],
         supplyLists:['Lista','Público','Ano letivo','Período','Situação'],
@@ -1142,7 +1361,7 @@ namespace PigeOperations {
         const form=actions[props.page]?.find(f=>f.path===path);
         if(!form||!can(form.permission))return;
         return guarded(async()=>{
-          await startForm(form);
+          if (!await startForm(form)) return;
           if(path==='stock-movements')Object.assign(s.values,{kind,request_id:row.id,product_id:row.data.product_id,location_id:row.data.location_id,lot:row.data.lot});
           else s.values.id=row.id;
           initialDialog=dialogValues();
@@ -1161,10 +1380,15 @@ namespace PigeOperations {
         if(props.page==='products'){s.filter='';s.category='';s.activeFilter='';s.saleFilter='';return guarded(reload);}
         if(props.page==='stockReports'){s.product='';s.place='';s.movementKind='';s.lot='';s.classId='';s.student='';s.service='';return guarded(reload);}
       }
-      const financeRows = () => {
+      const financeOptions = Vue.computed(() => Array.from(new Set(records().map(resultLabel).filter(Boolean))).sort());
+      const financeRows = Vue.computed(() => {
         const query = listSearch(s.financeQuery);
-        return records().filter(r=>!query || listSearch(financeCells(r).join(' ')).includes(query));
-      };
+        return records().filter(r =>
+          (!s.financeFilter || (props.page === 'finCash' ? r.account_id : resultLabel(r)) === s.financeFilter) &&
+          (!query || listSearch(financeCells(r).join(' ')).includes(query)));
+      });
+      Vue.watch(() => [s.filter, s.financeQuery, s.financeFilter, s.category, s.saleFilter, s.activeFilter,
+        s.materialQuery, s.audienceFilter, s.studentQuery], () => { s.notice = ''; });
       const dashboardTotals = () => {
         const titles = (s.data.titles || []) as Row[];
         const total = (test:(r:Row)=>boolean) => titles.filter(test).reduce((n,r)=>n+(r.balance??0),0);
@@ -1198,15 +1422,15 @@ namespace PigeOperations {
         startForm, financeAction, expensesForReview,
         submit,
         choices,
-        visibleFields,
+        sections, showSection, submitForm, catalogPager, financeOptions, resetReport,
         publishList,
-        lookup,
-        materialPages, materialHeadings, materialActions, materialCells, materialGroups, materialTotal, checklistResults, quantity, materialForm, resetMaterialFilters, searchReceptionStudent, switchReceptionStudent,
+        lookup: filterChoices,
+        materialPages, available, materialCells, materialGroups, materialTotal, checklistResults, quantity, materialForm, resetMaterialFilters, searchReceptionStudent, switchReceptionStudent,
         records, financeColumns, financeCells, financeRows, financeDay, financeAmount, accountName, dashboardTotals,
         readable,
         resultLabel,
         money,
-        getReport,
+        getReport, switchReport, titleReport, supportsAccount, supportsDetails, reportRows, reportTotal, reportRecords, reportCell,
         reportQuery,
         stockQuery,
         quickProduct,
