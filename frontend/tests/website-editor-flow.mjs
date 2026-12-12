@@ -20,17 +20,10 @@ sandbox.Vue.onMounted=()=>{};sandbox.Vue.createApp=()=>({mount(){}});
 vm.runInContext(fs.readFileSync(path.join(dist,'app.js'),'utf8'),sandbox);
 sandbox.PigeDialogs.confirm=(...args)=>decide(...args);
 const pageSlugs=['historia','ensino','espacos','noticias','agenda','contato'];
-const models=['horizon','editorial','culture','campus'].map(id=>({id,name:id,description:'Composição completa',website:{theme:id,headline:'Exemplo '+id,design:{configured:true,composition_version:2,demonstration:true,sections:[{id:'exemplo',kind:'cards',layout:'default',visible:true,title:'Exemplo preenchido',text:'Conteúdo demonstrativo',image:null,action:null,items:[]}],menu:pageSlugs.map(slug=>({label:slug,url:'/'+slug})),pages:pageSlugs.map(slug=>({slug,title:'Página '+slug,published:true,show_contact_details:slug==='contato',sections:[{id:'conteudo-'+slug,kind:slug==='noticias'?'news':slug==='agenda'?'agenda':'text',title:'Conteúdo '+slug,text:'Texto demonstrativo',visible:true,items:[]}]}))}}}));
-for(const [id,theme,direction] of [['familias','horizon','standard'],['atelier','horizon','atelier'],['rota','editorial','rota'],['nucleo','campus','nucleo'],['revista','horizon','revista'],['praca','horizon','praca'],['caderno','horizon','caderno']]){
- const prototype=structuredClone(models[0]);prototype.id=id;prototype.name=id;prototype.website.theme=theme;prototype.website.headline='Exemplo '+id;prototype.website.design.direction=direction;models.push(prototype);
-}
-for(const model of models)model.legacy=true;
-const modernIds=['asas','patio','farol'];
-models.unshift(...modernIds.map(id=>{
- const item=structuredClone(models[0]);
- item.id=item.name=id;item.legacy=false;item.website.design.direction=id;
- return item;
-}));
+const modernIds=['asas','patio','farol','travessia','almanaque','mosaico'];
+const models=modernIds.map(id=>({id,name:id,description:'Composição completa',website:{theme:'horizon',headline:'Exemplo '+id,design:{direction:id,configured:true,composition_version:2,demonstration:true,sections:[{id:'exemplo',kind:'cards',layout:'default',visible:true,title:'Exemplo preenchido',text:'Conteúdo demonstrativo',image:null,action:null,items:[]}],menu:pageSlugs.map(slug=>({label:slug,url:'/'+slug})),pages:pageSlugs.map(slug=>({slug,title:'Página '+slug,published:true,show_contact_details:slug==='contato',sections:[{id:'conteudo-'+slug,kind:slug==='noticias'?'news':slug==='agenda'?'agenda':'text',title:'Conteúdo '+slug,text:'Texto demonstrativo',visible:true,items:[]}]}))}}}));
+const previousIds=['horizon','editorial','culture','campus','familias','atelier','rota','nucleo','revista','praca','caderno'];
+const priorCatalog=previousIds.map(id=>({id,name:id,legacy:true,website:{}}));
 const resolveModel=input=>{
  const preset=structuredClone(models.find(m=>m.id===input.model_id).website);
  const pages=structuredClone(input.website.design.pages);const mapped={};
@@ -78,13 +71,87 @@ const render=()=>sandbox.PigeRenders.community.call(ctx,ctx,[]);
 assert.match(communityTemplate,/class="editor-steps"/);assert.match(communityTemplate,/aria-label="Estado da publicação e matrícula"/);
 ctx.edit();assert.equal(ctx.s.editorStep,'content');ctx.nextEditorStep();assert.equal(ctx.s.editorStep,'media');ctx.nextEditorStep();assert.equal(ctx.s.editorStep,'publish');ctx.previousEditorStep();assert.equal(ctx.s.editorStep,'media');await ctx.closeEditor();
 render();await ctx.toggleWebsite();render();
-await ctx.loadSiteModels();assert.equal(ctx.s.modelChoice,'','Opening the catalog does not select a parent theme');assert.equal(ctx.s.models.length,14);
-assert.deepEqual(Array.from(ctx.catalog(false),m=>m.id),modernIds);
-assert.equal(ctx.catalog(true).length,11);
+await ctx.loadSiteModels();assert.equal(ctx.s.modelChoice,'','Opening the catalog does not select a parent theme');
+assert.deepEqual(Array.from(ctx.s.models,m=>m.id),modernIds);
+assert.equal(ctx.currentModelId(ctx.s.website),'asas');
+assert.equal(ctx.s.website.design.demonstration,undefined);
+assert.equal(ctx.s.website.design.show_cnpj,false);
+assert.doesNotMatch(communityTemplate,/modelo Infância/);
+assert.equal(ctx.coverPhotoLimit(),0);
+const originalDesign=ctx.s.website.design;
+for(const direction of modernIds.slice(1)){
+ const routes={id:'percursos',kind:'cards',visible:true,items:[{},{},{},{}]};
+ ctx.s.website.design={...originalDesign,direction,sections:[routes]};
+ assert.equal(ctx.coverPhotoLimit(),direction==='travessia'?2:3);
+ if(direction==='travessia'){
+   routes.items.length=2;assert.equal(ctx.coverPhotoLimit(),1);
+   routes.visible=false;assert.equal(ctx.coverPhotoLimit(),0);
+ }
+}
+ctx.s.website.design=originalDesign;render();
+assert.doesNotMatch(communityTemplate,/Versões anteriores|site-model-legacy|v-model="s.website.theme"/);
+// Servidores antigos podem manter itens descontinuados com ou sem a marcação.
+const future={...models[0],id:'modelo_2027-v2',name:'Futuro'};
+const malformed=['../site','foo?teste','Foo','texto#outro','%2F','',null,123,'a'.repeat(65)];
+const mixed=sandbox.PigeCommunity.component.setup({schoolId:'test',permissions:['schools.manage'],request:async url=>{
+ assert.ok(url.endsWith('/website/models'));
+ return {items:[...priorCatalog, future, ...models.slice().reverse(), ...[...previousIds,...malformed].map(id=>({id})),models[0]]};
+}});
+await mixed.toggleWebsite();
+assert.deepEqual(Array.from(mixed.s.models,m=>m.id),[future.id,...modernIds.slice().reverse()]);
+mixed.s.modelChoice=future.id;
+assert.equal(mixed.selectedModel()?.name,future.name);
+mixed.missingThumbnails.add(future.id);
+sandbox.PigeRenders.community.call(mixed,mixed,[]);
+assert.equal(mixed.selectedModel()?.name,future.name);
+for(const id of previousIds){
+ const design={direction:['horizon','editorial','culture','campus','familias'].includes(id)?'standard':id,
+               configured:true,pages:id==='familias'?[{model_origin:'familias:contato'}]:[]};
+ const current=mixed.currentModelId({theme:id==='familias'?'horizon':id,design});
+ assert.equal(current,id);
+ assert.ok(mixed.modelName(current));
+ mixed.s.modelChoice=id;
+ assert.equal(mixed.selectedModel(),undefined);
+ assert.equal(mixed.modelReady(),false);
+ await mixed.applyModel();assert.match(mixed.s.error,/escolha um modelo/);
+}
+await mixed.loadSiteModels();assert.equal(mixed.s.modelChoice,'');
 await ctx.loadAdmissionReadiness();assert.equal(ctx.s.admissionReadiness.ready,true);readinessOpen=false;await ctx.loadAdmissionReadiness();assert.equal(ctx.s.admissionReadiness.campaigns[0].ready,false);assert.deepEqual(ctx.s.admissionReadiness.campaigns[0].reasons,['closed']);readinessOpen=true;
 ctx.s.website.design.header_sticky=true;ctx.s.website.design.mobile_actions=true;ctx.s.website.headline='Conteúdo original';ctx.s.website.public_url='https://school.test';ctx.s.website.design.pages=[{slug:'historia',title:'História existente',published:true,sections:[]}];
-for(const theme of ['horizon','editorial','culture','campus',...modernIds]){ctx.s.modelChoice=theme;const before=JSON.stringify(ctx.s.website);await ctx.previewModel();const previewBody=JSON.parse(calls.at(-1).options.body);assert.equal(calls.at(-1).url.endsWith('/website/preview-model'),true);assert.equal(previewBody.website.design.header_sticky,true);assert.equal(previewBody.website.design.mobile_actions,true);assert.equal(ctx.s.resolvedModel.design.pages.length,7);assert.equal(ctx.modelNewPages().length,6);assert.equal(ctx.modelRenames()[0],'/historia → /historia-2');assert.equal(ctx.s.resolvedModel.design.menu[0].url,'/historia-2');assert.equal(ctx.s.resolvedModel.design.pages.at(-1).show_contact_details,true);let onPreviewClick;ctx.bindPreviewLinks({currentTarget:{contentDocument:{querySelector:()=>null,getElementById:()=>null,addEventListener(name,handler){assert.equal(name,'click');onPreviewClick=handler;}}}});let prevented=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>'/historia-2'})},preventDefault(){prevented=true;}});while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));assert.equal(prevented,true);assert.equal(ctx.s.modelPreviewPage,'historia-2');for(const target of ['/site/agendar-visita','#contato','/#contato','https://other.test','/unknown','/historia-2?x=1']){let intercepted=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>target})},preventDefault(){intercepted=true;}});assert.equal(intercepted,true,target);while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));}ctx.s.modelPreviewPage='historia-2';await ctx.previewModelPage();assert.ok(calls.at(-1).url.endsWith('/website/preview?page=historia-2'));assert.equal(JSON.parse(calls.at(-1).options.body).design.pages.length,7);render();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Catalog preview never mutates editor');decide=async()=>false;await ctx.applyModel();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Cancel never overwrites');decide=async()=>true;await ctx.applyModel();assert.equal(ctx.currentModelId(ctx.s.website),theme);assert.equal(ctx.s.website.design.composition_version,2);assert.equal(ctx.s.website.design.sections[0].title,'Exemplo preenchido');assert.equal(ctx.s.website.public_url,'https://school.test');assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.website.design.pages.length,7);assert.equal(ctx.s.website.design.menu[0].url,'/historia-2');assert.equal(ctx.s.website.design.demonstration,true);render();await ctx.restoreModelCheckpoint();assert.equal(ctx.s.website.headline,JSON.parse(before).headline);assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.hasModelCheckpoint,false);}
-for(const [id,direction] of [['atelier','atelier'],['rota','rota'],['nucleo','nucleo']]){ctx.s.modelChoice=id;await ctx.previewModel();assert.equal(ctx.s.resolvedModel.design.direction,direction);assert.equal(ctx.s.resolvedModel.design.pages.length,7);ctx.clearModelPreview();}
+for(const theme of modernIds){ctx.s.modelChoice=theme;const before=JSON.stringify(ctx.s.website);await ctx.previewModel();const previewBody=JSON.parse(calls.at(-1).options.body);assert.equal(calls.at(-1).url.endsWith('/website/preview-model'),true);assert.equal(previewBody.website.design.header_sticky,true);assert.equal(previewBody.website.design.mobile_actions,true);assert.equal(ctx.s.resolvedModel.design.pages.length,7);assert.equal(ctx.modelNewPages().length,6);assert.equal(ctx.modelRenames()[0],'/historia → /historia-2');assert.equal(ctx.s.resolvedModel.design.menu[0].url,'/historia-2');assert.equal(ctx.s.resolvedModel.design.pages.at(-1).show_contact_details,true);let onPreviewClick;ctx.bindPreviewLinks({currentTarget:{contentDocument:{querySelector:()=>null,getElementById:()=>null,addEventListener(name,handler){assert.equal(name,'click');onPreviewClick=handler;}}}});let prevented=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>'/historia-2'})},preventDefault(){prevented=true;}});while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));assert.equal(prevented,true);assert.equal(ctx.s.modelPreviewPage,'historia-2');for(const target of ['/site/agendar-visita','#contato','/#contato','https://other.test','/unknown','/historia-2?x=1']){let intercepted=false;onPreviewClick({button:0,target:{closest:()=>({getAttribute:()=>target})},preventDefault(){intercepted=true;}});assert.equal(intercepted,true,target);while(ctx.s.busy)await new Promise(resolve=>setTimeout(resolve,0));}ctx.s.modelPreviewPage='historia-2';await ctx.previewModelPage();assert.ok(calls.at(-1).url.endsWith('/website/preview?page=historia-2'));assert.equal(JSON.parse(calls.at(-1).options.body).design.pages.length,7);render();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Catalog preview never mutates editor');decide=async()=>false;await ctx.applyModel();assert.deepEqual(JSON.parse(JSON.stringify(ctx.s.website)),JSON.parse(before),'Cancel never overwrites');decide=async()=>true;await ctx.applyModel();assert.equal(ctx.currentModelId(ctx.s.website),theme);assert.equal(ctx.s.website.design.composition_version,2);assert.equal(ctx.s.website.design.sections[0].title,'Exemplo preenchido');assert.equal(ctx.s.website.public_url,'https://school.test');assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.website.design.pages.length,7);assert.equal(ctx.s.website.design.menu[0].url,'/historia-2');assert.equal(ctx.s.website.design.demonstration,true);render();await ctx.restoreModelCheckpoint();assert.equal(ctx.s.website.headline,JSON.parse(before).headline);assert.equal(ctx.s.website.design.pages[0].slug,'historia');assert.equal(ctx.s.hasModelCheckpoint,false);}
+// Uma publicação e um rascunho de modelos retirados podem ser revisados e salvos.
+const olderConfig={theme:'campus',version:10,enabled:true,headline:'Escola',public_url:'https://escola.test',
+ design:{direction:'revista',configured:true,pages:[]},draft:{theme:'editorial',headline:'Rascunho existente',design:{direction:'rota',configured:true,pages:[]}}};
+let oldMount,oldPayload;
+const footer={address:'Rua das Letras, 27',cnpj:'12.345.678/0001-95',map_url:'https://mapa.example.test/escola'};
+sandbox.Vue.onMounted=fn=>{oldMount=fn;};
+const prior=sandbox.PigeCommunity.component.setup({schoolId:'existing',permissions:['schools.manage'],siteOnly:true,request:async(url,options={})=>{
+ if(url.endsWith('/website'))return {configuration:olderConfig,footer};
+ if(url.endsWith('/website/models'))return {items:models};
+ if(url.endsWith('/website/draft')){oldPayload=JSON.parse(options.body);olderConfig.draft=oldPayload;return {};}
+ if(url.endsWith('/website/preview'))return {html:JSON.parse(options.body).design.direction};
+ throw Error('Unexpected request '+url);
+}});
+oldMount();await new Promise(resolve=>setTimeout(resolve,0));
+sandbox.Vue.onMounted=()=>{};
+assert.equal(prior.modelName(prior.s.publishedModel),'Revista escolar');
+assert.equal(prior.modelName(prior.currentModelId(prior.s.website)),'Rota');
+assert.deepEqual(Array.from(prior.s.models,m=>m.id),modernIds);
+assert.deepEqual({...prior.footer},footer);
+assert.equal(prior.s.website.design.show_cnpj,false);
+prior.s.website.design.show_cnpj=true;
+prior.s.website.headline='Rascunho editado';
+await prior.saveWebsite();
+assert.equal(oldPayload.design.direction,'rota');
+assert.equal(oldPayload.theme,'editorial');
+assert.equal(oldPayload.design.show_cnpj,true);
+assert.equal(prior.s.website.design.show_cnpj,true);
+for(const value of Object.values(footer))assert.ok(!JSON.stringify(oldPayload).includes(value));
+assert.equal(oldPayload.headline,'Rascunho editado');
+await prior.previewWebsite();
+assert.equal(prior.s.previewHtml,'rota');
+assert.equal(prior.s.publishedModel,'revista');
+
 await ctx.previewModel();ctx.s.website.headline='Alteração após a prévia';assert.equal(ctx.modelReady(),false);const writesBefore=calls.filter(c=>c.url.endsWith('/website/apply-model')).length;await ctx.applyModel();assert.equal(calls.filter(c=>c.url.endsWith('/website/apply-model')).length,writesBefore,'Changed content must be previewed again, not applied silently');ctx.clearModelPreview();
 const beforeFailure=JSON.stringify(ctx.s.website);failModelPreview=true;await ctx.previewModel();assert.match(ctx.s.error,/Prévia indisponível/);assert.equal(ctx.modelReady(),false);assert.equal(ctx.s.resolvedModel,null);assert.equal(JSON.stringify(ctx.s.website),beforeFailure);failModelPreview=false;
 ctx.s.website.design.pages=Array.from({length:20},(_,i)=>({slug:'p-'+i,title:'Página',published:false,sections:[]}));ctx.addSitePage();assert.equal(ctx.s.website.design.pages.length,20);
@@ -122,11 +189,11 @@ ctx.s.sitePageIndex=activeIndex;
 decide=async()=>false;await ctx.removeSitePage();assert.equal(ctx.s.website.design.pages.length,2);decide=async()=>true;await ctx.removeSitePage();assert.equal(ctx.s.sitePageIndex,-1);ctx.s.sitePageIndex=0;await ctx.removeSitePage();assert.equal(ctx.s.website.design.pages.length,0);assert.equal(ctx.s.website.design.menu.some(link=>link.url==='/sobre'),false);
 decide=async()=>false;await ctx.removeSiteItem(ctx.s.website.design.sections,0);assert.equal(ctx.s.website.design.sections.length,2);ctx.s.website.headline='Alterado';await ctx.toggleWebsite();assert.equal(ctx.s.websiteOpen,true);
 decide=async()=>true;await ctx.removeSiteItem(ctx.s.website.design.sections,0);assert.equal(ctx.s.website.design.sections.length,1);await ctx.toggleWebsite();assert.equal(ctx.s.websiteOpen,false);
-ctx.s.website.headline='Preservado após recarregar';ctx.s.modelChoice='editorial';await ctx.applyModel();assert.equal(checkpoint,null,'First click only prepares preview when stale');await ctx.applyModel();assert.ok(checkpoint);
+ctx.s.website.headline='Preservado após recarregar';ctx.s.modelChoice='patio';await ctx.applyModel();assert.equal(checkpoint,null,'First click only prepares preview when stale');await ctx.applyModel();assert.ok(checkpoint);
 let mounted; sandbox.Vue.onMounted=fn=>{mounted=fn};
 const reloaded=sandbox.PigeCommunity.component.setup({schoolId:'school-test',permissions:['schools.manage'],request});
 mounted();while(reloaded.s.busy)await new Promise(resolve=>setTimeout(resolve,0));
-assert.equal(reloaded.s.website.theme,'editorial');assert.equal(reloaded.s.hasModelCheckpoint,true);
+assert.equal(reloaded.s.website.design.direction,'patio');assert.equal(reloaded.s.hasModelCheckpoint,true);
 await reloaded.restoreModelCheckpoint();assert.equal(reloaded.s.website.headline,'Preservado após recarregar');assert.equal(reloaded.s.hasModelCheckpoint,false);
 sandbox.Vue.onMounted=()=>{};for(const access of [{publicMode:true},{portalMode:true},{permissions:[]}]){const reader=sandbox.PigeCommunity.component.setup({schoolId:'school-test',permissions:['schools.manage'],request,...access});assert.equal(reader.manage(),false);assert.equal(reader.s.websiteOpen,false);sandbox.PigeRenders.community.call(reader,reader,[]);}
 assert.equal(calls.filter(c=>c.url.endsWith('/publish')).length,0,'Editing, complete-model application, restoration and draft save never publish');
@@ -231,4 +298,4 @@ assert.equal(visitEditor.s.siteGuide,'models');
 assert.equal(JSON.stringify(visitEditor.s.website),beforeAgenda);
 visitProps.permissions=[];await visitEditor.chooseSiteGuide('visits');
 assert.equal(visitCalls.length,3);
-console.log('Site da escola, modelos atuais e anteriores, prévia privada, rascunho, restauração e agenda de visitas OK.');
+console.log('Site da escola, catálogo atual, edição de sites anteriores, prévia privada, rascunho, restauração e agenda de visitas OK.');

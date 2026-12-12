@@ -14,8 +14,9 @@ from .config import settings
 from .common import audit, output
 from .db import Base, Record
 from .institution import public_identity
-from .schemas import Input
-from .website_models import catalog, rewrite_links, ASSET_NAMES, ASSET_ROOT, ASSET_PREFIX
+from .schemas import Input, PersonInput
+from .website_footer import map_url
+from .website_models import WebsiteModelId, WEBSITE_MODEL_IDS, catalog, current_model, rewrite_links, ASSET_NAMES, ASSET_ROOT, ASSET_PREFIX
 from .website_design import WebsiteDesign, RESERVED_PAGES, validate_page_links, public_design
 from .security import Actor, DB, Scope, check_version, fail, lock_school, require
 from .school_community import SchoolCommunityPost, visible_query, post_output
@@ -285,20 +286,35 @@ class WebsiteInput(Input):
 def website_values(data, row=None, *, prefer_draft=False, exclude_enabled=False):
     """Older clients must not erase richer designs they cannot edit."""
     values=data.model_dump(exclude={'version','enabled','confirm_demonstration'} if exclude_enabled else {'version','confirm_demonstration'})
+    prior=(row.draft or {}) if row is not None and prefer_draft else {}
+    saved=prior.get('design', (row.design or {}) if row is not None else {})
     if 'design' not in data.model_fields_set:
-        prior=(row.draft or {}) if row is not None and prefer_draft else {}
-        values['design']=prior.get('design', (row.design or {}) if row is not None else {})
+        values['design']=saved
+    elif 'show_cnpj' not in data.design.model_fields_set:
+        values['design']['show_cnpj']=saved.get('show_cnpj') is True
     # Bundled fictional photos must never silently lose their demonstration label.
     if any(url.startswith(ASSET_PREFIX) for url in image_urls(values['design'])):
         values['design']={**values['design'],'demonstration':True}
     return values
 
 
+def school_cnpj(db, school):
+    """O documento fiscal da escola é o da mantenedora vinculada, como nos contratos."""
+    company = db.get(m.Company, school.company_id)
+    try:
+        value = PersonInput.cnpj_valid(company.document) if company else None
+    except ValueError:
+        return ''
+    return f'{value[:2]}.{value[2:5]}.{value[5:8]}/{value[8:12]}-{value[12:]}' if value else ''
+
+
 @router.get('/schools/{school_id}/website')
 def read_settings(db:DB,user:Actor,school:Scope):
     require(user,'schools.manage')
     row=db.scalar(select(SchoolWebsite).where(SchoolWebsite.school_id==school.id))
-    return {'configuration':website_output(row) if row else None,'themes':['horizon','editorial','campus','culture']}
+    address=(school.address or '').strip()
+    return {'configuration':website_output(row) if row else None, 'themes': list(WEBSITE_MODEL_IDS),
+            'footer':{'address':address, 'map_url':map_url(address), 'cnpj':school_cnpj(db, school)}}
 
 
 @router.put('/schools/{school_id}/website')
@@ -363,7 +379,8 @@ def site_data(db,row,preview=False,page=''):
     posts=list(db.scalars(visible_query(school.id,['public']).order_by(SchoolCommunityPost.pinned.desc(),SchoolCommunityPost.publish_at.desc()).limit(100)))
     identity=public_identity(db)
     identity.update({key:value for key,value in (row.brand or {}).items() if value})
-    payload={'school':{'id':school.id,'name':school.name,'address':school.address,'phone':school.phone,'email':school.email},
+    payload={'school':{'id':school.id,'name':school.name,'address':school.address,'phone':school.phone,'email':school.email,
+                       'map_url':map_url(school.address)},
         'identity':identity,'website':{key:getattr(row,key) for key in ('theme','headline','introduction','about','public_url','portal_url','notice','admission_url','design')},
         'posts':[post_output(post) for post in sorted(posts,key=lambda p:(p.pinned,p.publish_at),reverse=True)]}
     config = settings()
@@ -371,6 +388,11 @@ def site_data(db,row,preview=False,page=''):
     payload['website'] = canonical_site_routes(payload['website'], origins)
     payload['website']['font_override'] = (row.brand or {}).get('font_family', '')
     if not preview:payload['website']['design']=public_design(payload['website']['design'])
+    # O número nunca é armazenado no design nem retornado ao site sem autorização publicada.
+    if (payload['website']['design'] or {}).get('show_cnpj') is True:
+        cnpj = school_cnpj(db, school)
+        if cnpj:
+            payload['school']['cnpj'] = cnpj
     # Without a registered domain the separate public service cannot identify
     # the school safely. Use the school's footer contact until it is configured.
     if not preview and not public_origin(row.public_url):
@@ -489,7 +511,7 @@ def website_output(row):
 
 
 class ApplyModelInput(Input):
-    model_id:Literal['horizon','editorial','culture','campus','familias','atelier','rota','nucleo','praca','caderno','revista','asas','patio','farol']
+    model_id:WebsiteModelId
     website:WebsiteInput
 
 
@@ -530,8 +552,8 @@ def restore_website_model(data:RestoreModelInput,db:DB,user:Actor,school:Scope,r
     return website_output(row)
 
 
-def resolve_website_model(model_id,values):
-    preset=deepcopy(next(item['website'] for item in catalog()['items'] if item['id']==model_id))
+def resolve_website_model(model_id: WebsiteModelId, values):
+    preset=current_model(model_id)['website']
     existing=deepcopy(values['design'].get('pages',[]))
     used={page['slug'] for page in existing};mapping={};new_pages=[]
     origins={page.get('model_origin'):page for page in existing if page.get('model_origin')}
@@ -551,7 +573,7 @@ def resolve_website_model(model_id,values):
     preset=rewrite_links(preset,mapping)
     draft={**deepcopy(values),**preset}
     draft['design']['pages']=existing+preset['design']['pages']
-    for key in ('header_sticky','mobile_actions'):
+    for key in ('header_sticky','mobile_actions','show_cnpj','footer_text'):
         if key in values['design']:draft['design'][key]=values['design'][key]
     try:
         return website_values(WebsiteInput(**draft),exclude_enabled=True)

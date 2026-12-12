@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import pytest
 from app.website_models import catalog, ASSET_NAMES, ASSET_ROOT
 from app.website_design import WebsiteDesign, validate_page_links
@@ -5,25 +7,25 @@ from app.school_website import WebsiteInput, website_values
 from test_school_website_domains import website
 
 
+def saved_websites():
+    """Synthetic, serialized pre-retirement snapshots. Never imported by the application."""
+    return json.loads((Path(__file__).parent / 'fixtures/saved_websites.json').read_text())
+
+
 def test_catalog_complete_editable_safe_and_fresh():
-    all_entries=catalog()['items']
-    entries=[e for e in all_entries if e['legacy']]
-    assert [e['id'] for e in all_entries if not e['legacy']]==['asas','patio','farol']
-    assert entries==all_entries[3:]
-    assert {x['id'] for x in entries}=={'horizon','editorial','culture','campus','familias','atelier','rota','nucleo','praca','caderno','revista'}
-    assert {x['id'] for x in entries[:5]}=={'horizon','editorial','culture','campus','familias'}
-    assert {x['website']['design']['direction'] for x in entries[5:]}=={'atelier','rota','nucleo','praca','caderno','revista'}
+    entries = catalog()['items']
+    assert [entry['id'] for entry in entries] == ['asas', 'patio', 'farol', 'travessia', 'almanaque', 'mosaico']
     for entry in entries:
-        value=WebsiteInput(**entry['website'])
-        d=value.design
-        assert d.composition_version==2 and d.demonstration and d.configured
-        assert 1<=len(d.sections)<=2 and len(d.pages)==6 and len(d.menu)==6 and d.primary_action
-        assert all(link.url.startswith('/') for link in d.menu)
+        value = WebsiteInput(**entry['website'])
+        d = value.design
+        assert d.composition_version == 2 and d.demonstration and d.configured
+        assert len(d.sections) >= 4 and len(d.menu) == 4 and d.primary_action
+        assert all(link.url.startswith(('/', '#')) for link in d.menu)
         assert all(page.sections and page.published for page in d.pages)
         validate_page_links(d.model_dump())
         assert 'brand' not in entry['website'] and 'public_url' not in entry['website']
-        assert 'Navegantes' not in str(entry)
-    all_entries[0]['website']['design']['sections'].clear()
+        assert 'legacy' not in entry and 'Navegantes' not in str(entry)
+    entries[0]['website']['design']['sections'].clear()
     assert catalog()['items'][0]['website']['design']['sections']
     assert WebsiteDesign().composition_version==1 and not WebsiteDesign().demonstration
     for name in ASSET_NAMES:assert (ASSET_ROOT/(name+'.jpg')).stat().st_size<250000
@@ -31,7 +33,7 @@ def test_catalog_complete_editable_safe_and_fresh():
 
 def test_catalog_read_does_not_write_and_needs_auth(api,client):
     before=api.get('/website')
-    assert len(api.get('/website/models')['items'])==14
+    assert [e['id'] for e in api.get('/website/models')['items']] == ['asas','patio','farol','travessia','almanaque','mosaico']
     assert api.get('/website')==before
     response=client.get(api.base+'/website/models')
     assert response.status_code in (401,403)
@@ -87,17 +89,17 @@ def test_apply_checkpoint_reload_repeated_restore_preserves_published(api,client
     row=api.call('PUT','/website',config)
     editor={**config,'version':row['version'],'headline':'Edição ainda não salva',
         'design':{'header_sticky':True,'mobile_actions':True,'pages':[{'slug':'historia','title':'Nossa história','sections':[]}]}}
-    applied=api.post('/website/apply-model',{'model_id':'editorial','website':editor},200)
+    applied=api.post('/website/apply-model',{'model_id':'patio','website':editor},200)
     assert applied['has_checkpoint'] and 'model_checkpoint' not in applied
     assert applied['enabled'] and applied['headline']=='Publicado original'
     assert applied['draft']['headline']!=editor['headline']
     assert applied['draft']['design']['pages'][:1]==WebsiteDesign(**editor['design']).model_dump()['pages']
-    assert len(applied['draft']['design']['pages'])==7
+    assert len(applied['draft']['design']['pages'])==8
     assert applied['draft']['public_url']==editor['public_url']
     assert applied['draft']['design']['header_sticky'] and applied['draft']['design']['mobile_actions']
     assert api.get('/website')['configuration']['has_checkpoint']
-    api.post('/website/apply-model',{'model_id':'culture','website':editor},409)
-    repeated=api.post('/website/apply-model',{'model_id':'culture','website':{**applied['draft'],'version':applied['version']}},200)
+    api.post('/website/apply-model',{'model_id':'farol','website':editor},409)
+    repeated=api.post('/website/apply-model',{'model_id':'farol','website':{**applied['draft'],'version':applied['version']}},200)
     api.post('/website/restore-model',{'version':applied['version']},409)
     restored=api.post('/website/restore-model',{'version':repeated['version']},200)
     assert restored['draft']['headline']=='Edição ainda não salva'
@@ -112,7 +114,7 @@ def test_apply_checkpoint_reload_repeated_restore_preserves_published(api,client
 def test_checkpoint_first_application_and_rollback_scope(api,client):
     from test_school_community import role_api
     teacher=role_api(api,'teacher')
-    payload={'model_id':'horizon','website':{'headline':'Antes do primeiro modelo'}}
+    payload={'model_id':'asas','website':{'headline':'Antes do primeiro modelo'}}
     teacher.post('/website/apply-model',payload,403)
     teacher.post('/website/restore-model',{'version':1},403)
     outsider=role_api(api,'teacher',linked=False)
@@ -126,7 +128,7 @@ def test_checkpoint_first_application_and_rollback_scope(api,client):
     other.post('/website/restore-model',{'version':row['version']},409)
     bad={**row['draft'],'version':row['version']}
     bad['design']['hero_image']['url']='/api/v1/public/website-model-assets/secret.jpg'
-    api.post('/website/apply-model',{'model_id':'culture','website':bad},422)
+    api.post('/website/apply-model',{'model_id':'farol','website':bad},422)
     assert api.get('/website')['configuration']['version']==row['version']
     restored=api.post('/website/restore-model',{'version':row['version']},200)
     assert restored['draft']['headline']=='Antes do primeiro modelo'
@@ -136,7 +138,7 @@ def test_checkpoint_references_protect_private_asset(api,client):
     from test_website_design import image_file
     uploaded=client.post(api.base+'/website/assets',headers=api.headers,files={'image':image_file('blue')}).json()
     photo={key:value for key,value in uploaded.items() if key!='id'}
-    row=api.post('/website/apply-model',{'model_id':'horizon','website':{'design':{'hero_image':photo}}},200)
+    row=api.post('/website/apply-model',{'model_id':'asas','website':{'design':{'hero_image':photo}}},200)
     api.call('DELETE','/website/assets/'+uploaded['id'],expect=409)
     assert client.get(photo['url']).status_code==404
     restored=api.post('/website/restore-model',{'version':row['version']},200)
@@ -184,7 +186,7 @@ def test_model_page_merge_preview_apply_routes_and_restore(api,client):
     current['design']={'pages':[original_page]}
     row=api.call('PUT','/website',current)
     editor={**current,'version':row['version']}
-    preview=api.post('/website/preview-model',{'model_id':'horizon','website':editor},200)
+    preview=api.post('/website/preview-model',{'model_id':'asas','website':editor},200)
     resolved=preview['website'];pages=resolved['design']['pages']
     assert pages[0]==WebsiteDesign(pages=[original_page]).model_dump()['pages'][0]
     assert pages[1]['slug']=='escola-2' and resolved['design']['menu'][0]['url']=='/escola-2'
@@ -192,7 +194,7 @@ def test_model_page_merge_preview_apply_routes_and_restore(api,client):
     assert not api.get('/website')['configuration']['has_checkpoint']
     base='/api/v1/public/schools/'+api.school['id']+'/website'
     assert client.get(base,params={'page':'escola-2'}).status_code==404
-    applied=api.post('/website/apply-model',{'model_id':'horizon','website':editor},200)
+    applied=api.post('/website/apply-model',{'model_id':'asas','website':editor},200)
     assert applied['draft']==resolved
     assert client.get(base,params={'page':'escola-2'}).status_code==404
     api.post('/website/publish',{'version':applied['version']},422)
@@ -209,40 +211,40 @@ def test_model_page_merge_preview_apply_routes_and_restore(api,client):
 def test_model_page_limit_and_collisions_are_atomic(api):
     pages=[{'slug':'escola' if i==0 else 'escola-'+str(i+1),'title':'Página '+str(i),'published':bool(i%2),'sections':[]} for i in range(15)]
     row=api.call('PUT','/website/draft',{'headline':'Antes','design':{'pages':pages}})
-    payload={'model_id':'horizon','website':{**row['draft'],'version':row['version']}}
+    payload={'model_id':'asas','website':{**row['draft'],'version':row['version']}}
     api.post('/website/preview-model',payload,422)
     api.post('/website/apply-model',payload,422)
     after=api.get('/website')['configuration']
     assert after['version']==row['version'] and after['draft']==row['draft'] and not after['has_checkpoint']
-    payload['website']['design']['pages']=pages[:14]
+    payload['website']['design']['pages']=pages[:13]
     preview=api.post('/website/preview-model',payload,200)['website']
     assert len(preview['design']['pages'])==20
-    assert preview['design']['pages'][14]['slug']=='escola-15'
-    assert preview['design']['menu'][0]['url']=='/escola-15'
-    assert preview['design']['pages'][:14]==WebsiteDesign(pages=pages[:14]).model_dump()['pages']
+    assert preview['design']['pages'][13]['slug']=='escola-14'
+    assert preview['design']['menu'][0]['url']=='/escola-14'
+    assert preview['design']['pages'][:13]==WebsiteDesign(pages=pages[:13]).model_dump()['pages']
 
 
 def test_model_reapplication_is_idempotent_preserves_edits_and_draft_flag(api):
-    row=api.post('/website/apply-model',{'model_id':'horizon','website':{}},200)
+    row=api.post('/website/apply-model',{'model_id':'asas','website':{}},200)
     editor={**row['draft'],'version':row['version']}
     page=editor['design']['pages'][0]
     page.update(slug='minha-escola',title='Título editado')
     page['sections'][0]['text']='Texto que não pode ser substituído'
-    preview=api.post('/website/preview-model',{'model_id':'horizon','website':editor},200)['website']
-    assert len(preview['design']['pages'])==6
+    preview=api.post('/website/preview-model',{'model_id':'asas','website':editor},200)['website']
+    assert len(preview['design']['pages'])==7
     assert preview['design']['pages'][0]==page
     assert preview['design']['menu'][0]['url']=='/minha-escola'
-    applied=api.post('/website/apply-model',{'model_id':'horizon','website':editor},200)
+    applied=api.post('/website/apply-model',{'model_id':'asas','website':editor},200)
     assert applied['draft']==preview
     editor={**applied['draft'],'version':applied['version']}
     editor['design']['pages'][0]['published']=False
-    api.post('/website/preview-model',{'model_id':'horizon','website':editor},422)
-    api.post('/website/apply-model',{'model_id':'horizon','website':editor},422)
+    api.post('/website/preview-model',{'model_id':'asas','website':editor},422)
+    api.post('/website/apply-model',{'model_id':'asas','website':editor},422)
     assert api.get('/website')['configuration']['version']==applied['version']
 
 
 def test_community_news_and_agenda_are_real_feed_sections():
-    model=next(m['website'] for m in catalog()['items'] if m['id']=='campus')
+    model=saved_websites()['campus']
     pages={p['slug']:p for p in model['design']['pages']}
     assert pages['noticias']['sections'][0]['kind']=='news'
     assert pages['agenda']['sections'][0]['kind']=='agenda'
@@ -252,7 +254,7 @@ def test_community_news_and_agenda_are_real_feed_sections():
 
 
 def test_opt_in_directions_keep_distinct_home_compositions_and_existing_models():
-    models={item['id']:item['website'] for item in catalog()['items']}
+    models=saved_websites()
     assert {models[key]['design']['direction'] for key in ('horizon','editorial','culture','campus','familias')}=={'standard'}
     assert models['atelier']['theme']=='horizon' and models['atelier']['design']['direction']=='atelier'
     assert models['rota']['theme']=='editorial' and models['rota']['design']['direction']=='rota'
@@ -264,7 +266,7 @@ def test_opt_in_directions_keep_distinct_home_compositions_and_existing_models()
 
 
 def test_home_summaries_are_compact_and_editorial_discoveries_are_age_appropriate():
-    models={m['id']:m['website']['design'] for m in catalog()['items']}
+    models={key:site['design'] for key,site in saved_websites().items()}
     for theme in ('horizon','editorial','culture'):
         summary=next(s for s in models[theme]['sections'] if s['id']=='explore')
         assert len(summary['items'])==3
@@ -293,7 +295,7 @@ def test_resulting_model_size_limit_is_422_without_any_mutation(api,client,exist
     config=website('Publicado preservado','model-size-'+str(existing_checkpoint).lower()+'.example.test')
     row=api.call('PUT','/website',config)
     if existing_checkpoint:
-        row=api.post('/website/apply-model',{'model_id':'campus','website':{**config,'version':row['version']}},200)
+        row=api.post('/website/apply-model',{'model_id':'farol','website':{**config,'version':row['version']}},200)
     pages=[{'slug':'original-'+str(i),'sections':[{'id':'bloco-'+str(j),'kind':'text','text':'x'*10000} for j in range(20)]} for i in range(5)]
     pages.append({'slug':'final','sections':[{'id':'fim-'+str(j),'kind':'text','text':'y'*10000} for j in range(3)]})
     editor={**config,'version':row['version'],'design':{'pages':pages}}
@@ -307,7 +309,7 @@ def test_resulting_model_size_limit_is_422_without_any_mutation(api,client,exist
             return deepcopy(db.scalar(select(SchoolWebsite).where(SchoolWebsite.school_id==api.school['id'])).model_checkpoint)
     checkpoint_before=checkpoint()
     assert bool(checkpoint_before) is existing_checkpoint
-    payload={'model_id':'horizon','website':{**row['draft'],'version':row['version']}}
+    payload={'model_id':'asas','website':{**row['draft'],'version':row['version']}}
     for route in ('preview-model','apply-model'):
         result=api.post('/website/'+route,payload,422)
         assert '1 MB' in result['detail'] and 'Nenhum conteúdo foi alterado' in result['detail']
@@ -320,7 +322,7 @@ def test_resulting_model_size_limit_is_422_without_any_mutation(api,client,exist
 def test_family_services_use_school_links_only_when_configured():
     from app.website_render import render
 
-    site = next(model['website'] for model in catalog()['items'] if model['id'] == 'familias')
+    site = saved_websites()['familias']
     pages = {page['slug']: page for page in site['design']['pages']}
     assert set(pages) == {'escola', 'ensino', 'matriculas', 'agenda', 'noticias', 'contato'}
     data = {'school': {'name': 'Colégio de teste'}, 'identity': {}, 'website': site, 'page': pages['matriculas']}
@@ -334,21 +336,22 @@ def test_family_services_use_school_links_only_when_configured():
 
 def test_directions_keep_their_own_pages_when_applied_over_parent_theme():
     from app.school_website import resolve_website_model
-    models = {model['id']: model['website'] for model in catalog()['items']}
-    for model_id, theme in [('atelier','horizon'), ('rota','editorial'), ('nucleo','campus')]:
+    models = saved_websites()
+    for model_id, theme in [('asas','horizon'), ('patio','editorial'), ('farol','campus')]:
         original = website_values(WebsiteInput(**models[theme]), exclude_enabled=True)
         result = resolve_website_model(model_id, original)
         pages = result['design']['pages']
         assert pages[:6] == original['design']['pages']
-        assert len(pages) == 12
+        assert len(pages) == (11 if model_id == 'farol' else 13)
         own_pages = {p['slug'] for p in pages if p['model_origin'].startswith(model_id + ':')}
-        assert own_pages == {link['url'][1:] for link in result['design']['menu']}
+        assert {link['url'][1:] for link in result['design']['menu'] if link['url'].startswith('/')} <= own_pages
+        validate_page_links(result['design'])
         assert resolve_website_model(model_id, result)['design']['pages'] == pages
     assert [s['kind'] for s in models['atelier']['design']['sections']] == ['split', 'gallery']
     assert [s['kind'] for s in models['rota']['design']['sections']] == ['steps', 'split']
     assert [s['kind'] for s in models['nucleo']['design']['sections']] == ['news', 'agenda']
 
-@pytest.mark.parametrize("key,count", [("asas",7), ("patio",7), ("farol",5)])
+@pytest.mark.parametrize("key,count", [("asas",7), ("patio",7), ("farol",5), ("travessia",7), ("almanaque",7), ("mosaico",7)])
 def test_institutional_sites_follow_brand_and_have_working_routes(key, count):
     from app.website_render import render
     entry = next(e for e in catalog()['items'] if e['id'] == key)
@@ -375,3 +378,31 @@ def test_institutional_sites_follow_brand_and_have_working_routes(key, count):
         custom=render({**payload,'website':site_with_links})
         assert custom.count('href="https://inscricao.example.test/"')>=2
         assert '--font:Georgia,serif' in custom
+
+@pytest.mark.parametrize('key', list(saved_websites()))
+def test_retired_design_survives_but_is_not_a_new_choice(api, client, key):
+    old = saved_websites()[key]
+    design = WebsiteInput(**old).design
+    assert len(design.pages) == 6 and len(design.menu) == 6
+    assert 1 <= len(design.sections) <= 2 and all(p.published and p.sections for p in design.pages)
+    validate_page_links(design.model_dump())
+    config = {**website('Publicado', key + '.example.test'), **old, 'confirm_demonstration': True}
+    original = api.call('PUT','/website',config)
+    url = '/api/v1/public/schools/' + api.school['id'] + '/website'
+    before = client.get(url).json()['html']
+    editor = {**config, 'headline':'Rascunho com conteúdo próprio', 'version':original['version']}
+    row = api.call('PUT', '/website/draft', editor)
+    saved = api.get('/website')['configuration']
+    assert saved['draft']['headline'] == editor['headline']
+    assert saved['draft']['design'] == original['design']
+    source = {**saved['draft'], 'version':row['version']}
+    for route in ('preview-model', 'apply-model'):
+        api.post('/website/' + route, {'model_id':key, 'website':source}, 422)
+    assert api.get('/website')['configuration'] == saved
+    applied = api.post('/website/apply-model', {'model_id':'patio','website':source}, 200)
+    assert applied['draft']['design']['pages'][:6] == saved['draft']['design']['pages']
+    restored = api.post('/website/restore-model', {'version':applied['version']}, 200)
+    assert restored['draft'] == saved['draft']
+    assert client.get(url).json()['html'] == before
+    api.post('/website/publish', {'version':restored['version'],'confirm_demonstration':True},200)
+    assert editor['headline'] in client.get(url).json()['html']

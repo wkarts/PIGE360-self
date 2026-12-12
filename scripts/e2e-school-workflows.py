@@ -1,4 +1,4 @@
-"""Extensão do E2E HTTP: editor, quatro modelos, matrícula manual e em lote.
+"""Extensão do E2E HTTP: editor, catálogo de sites, matrícula manual e em lote.
 Executada no mesmo contexto sintético de e2e-portal-polished.py.
 """
 def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,post,year,group,WEBSITE_URL):
@@ -46,82 +46,102 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
         publicity.click()
     sidebar.get_by_role('link', name='Site da escola', exact=True).click()
     catalog_cards = admin.locator('.site-model-cards button')
-    expect(catalog_cards).to_have_count(14)
+    expect(catalog_cards).to_have_count(6)
     current=admin.locator('.site-model-current-cards button:visible')
-    older=admin.locator('.site-model-panel .site-model-legacy .site-model-cards button:visible')
-    expect(current).to_have_count(3)
-    expect(older).to_have_count(0)
-    for index, direction in enumerate(('asas','patio','farol')):
+    expect(current).to_have_count(6)
+    expect(admin.get_by_text('Versões anteriores',exact=False)).to_have_count(0)
+    expect(admin.locator('.site-model-current')).to_have_text('Publicado · Comunidade')
+    assert [item.get_attribute('aria-label') for item in current.all()]==['Ganhar Asas','Pátio','Farol','Travessia','Almanaque','Mosaico']
+    # A aparência já publicada pode ser editada, sem voltar ao catálogo de novas escolhas.
+    admin.get_by_role('button',name='Identidade e textos',exact=True).click()
+    expect(admin.get_by_label('Estilo do conteúdo existente',exact=False)).to_have_count(0)
+    expect(admin.get_by_label('Exibir CNPJ da mantenedora no rodapé',exact=True)).to_be_disabled()
+    expect(admin.locator('.site-footer-editor')).to_contain_text('CNPJ indisponível')
+    expect(admin.get_by_role('group',name='Prévia do rodapé')).to_contain_text('Cadastre o endereço da escola')
+    admin.get_by_label('Chamada principal',exact=True).fill('Comunidade em revisão')
+    admin.get_by_role('button',name='Salvar rascunho',exact=True).click()
+    expect(admin.get_by_text('Rascunho salvo.',exact=False)).to_be_visible()
+    previous=client.get(base+'/website',headers=headers).json()['configuration']
+    assert previous['draft']['theme']==previous['theme']=='campus'
+    assert previous['draft']['headline']=='Comunidade em revisão' and previous['headline']==website['headline']
+    admin.get_by_role('button',name='Modelos',exact=True).click()
+    expect(admin.locator('.site-model-current')).to_contain_text('Rascunho · Comunidade')
+    size=admin.viewport_size
+    for width,columns in ((390,1),(768,2),(1440,3)):
+        admin.set_viewport_size({'width':width,'height':1100})
+        grid=admin.locator('.site-model-cards')
+        assert grid.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        assert grid.evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==columns,width
+        admin.locator('.site-model-panel').screenshot(path=str(OUT/f'website-catalog-{width}.png'))
+    admin.set_viewport_size(size)
+    admin.locator('.site-model-panel').screenshot(path=str(OUT/'website-new-models.png'))
+    for index, direction in enumerate(('asas','patio','farol','travessia','almanaque','mosaico')):
         with admin.expect_response(lambda response:response.url.endswith('/website/preview-model') and response.request.method=='POST') as response:
             current.nth(index).click()
         assert response.value.status == 200
         assert response.value.json()['website']['design']['direction'] == direction
         expect(admin.frame_locator('.website-preview iframe').locator('h1').first).to_be_visible()
         admin.get_by_role('button',name='Fechar prévia',exact=True).click()
-    admin.locator('.site-model-panel').screenshot(path=str(OUT/'website-new-models.png'))
-    admin.locator('.site-model-panel .site-model-legacy summary').click()
-    expect(older).to_have_count(11)
     thumbnails = catalog_cards.locator('img').evaluate_all("""async images => {
         await Promise.all(images.map(image => { image.loading='eager'; return image.decode(); }));
         return images.map(image => [image.currentSrc, image.naturalWidth, image.naturalHeight]);
     }""")
     assert len({url for url, _, _ in thumbnails}) == catalog_cards.count()
     assert all((width, height) == (512, 320) for _, width, height in thumbnails)
-    revista = admin.get_by_role('button',name='Revista escolar',exact=True)
-    revista.click()
-    magazine = admin.frame_locator('.website-preview iframe')
-    expect(magazine.locator('h1')).to_have_text('A primeira volta do robô')
+    admin.get_by_role('button',name='Pátio',exact=True).click()
+    patio = admin.frame_locator('.website-preview iframe')
+    expect(patio.locator('h1')).to_have_text('Onde a curiosidade vira brincadeira')
     # Check all three persistent entry points plus the preview toolbar.
     for selector in ['.desktop-nav a[href="/"]', 'a.wordmark', '.site-footer a.footer-link[href="/"]', None]:
-        magazine.locator('.desktop-nav a[href="/ensino"]').click()
-        expect(magazine.locator('h1')).to_have_text('Robótica em sala de aula')
+        patio.locator('.desktop-nav a[href="/escola"]').click()
+        expect(patio.locator('h1')).to_have_text('A escola')
         if selector:
-            magazine.locator(selector).click()
+            patio.locator(selector).click()
         else:
             admin.get_by_role('button', name='Voltar ao início', exact=True).click()
-        expect(magazine.locator('h1')).to_have_text('A primeira volta do robô')
+        expect(patio.locator('h1')).to_have_text('Onde a curiosidade vira brincadeira')
     admin.get_by_label('Largura da prévia').select_option('390px')
-    magazine.locator('.mobile-menu summary').click()
-    magazine.locator('.mobile-menu a[href="/agenda"]').click()
-    expect(magazine.locator('h1')).to_have_text('Agenda')
-    magazine.locator('.mobile-menu summary').click()
-    magazine.locator('.mobile-menu a[href="/"]').click()
-    expect(magazine.locator('h1')).to_have_text('A primeira volta do robô')
+    patio.locator('.mobile-menu summary').click()
+    patio.locator('.mobile-menu a[href="/agenda"]').click()
+    expect(patio.locator('h1')).to_have_text('Agenda')
+    patio.locator('.mobile-menu summary').click()
+    patio.locator('.mobile-menu a[href="/"]').click()
+    expect(patio.locator('h1')).to_have_text('Onde a curiosidade vira brincadeira')
     admin.get_by_label('Largura da prévia').select_option('100%')
     admin.get_by_role('button', name='Fechar prévia', exact=True).click()
-    praca = admin.get_by_role('button',name='Praça da escola',exact=True)
-    praca.click()
-    expect(praca).to_have_attribute('aria-pressed','true')
+    farol = admin.get_by_role('button',name='Farol',exact=True)
+    farol.click()
+    expect(farol).to_have_attribute('aria-pressed','true')
     expect(admin.locator('.website-preview iframe')).to_be_visible()
     original_viewport=admin.viewport_size
     admin.set_viewport_size({'width':390,'height':844})
-    expect(admin.get_by_role('button',name='Central das famílias',exact=True)).to_be_visible()
+    expect(admin.get_by_role('button',name='Ganhar Asas',exact=True)).to_be_visible()
     assert admin.locator('.website-editor').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
     admin.locator('.website-editor').scroll_into_view_if_needed()
     admin.screenshot(path=str(OUT/'configuracao-site-mobile.png'))
     admin.set_viewport_size(original_viewport)
-    admin.get_by_role('button',name='Central das famílias',exact=True).click()
+    admin.get_by_role('button',name='Ganhar Asas',exact=True).click()
     admin.get_by_role('button',name='Ver modelo completo sem alterar',exact=True).click()
-    expect(admin.frame_locator('iframe[title]').locator('h1')).to_have_text('Escola e família')
-    admin.screenshot(path=str(OUT/'editor-central-das-familias.png'))
+    expect(admin.frame_locator('iframe[title]').locator('h1')).to_have_text('Aprender é ganhar asas.')
+    admin.screenshot(path=str(OUT/'editor-ganhar-asas.png'))
     admin.get_by_role('button',name='Fechar prévia',exact=True).click()
     public_path='/api/v1/public/schools/'+base.split('/')[-1]+'/website'
     original_public=client.get(public_path).json()
-    admin.get_by_role('button',name='Infância',exact=True).click()
+    admin.get_by_role('button',name='Farol',exact=True).click()
     before_model_preview=client.get(base+'/website',headers=headers).json()['configuration']
     with admin.expect_response(lambda response:response.url.endswith('/website/preview-model') and response.request.method=='POST') as model_response:
         admin.get_by_role('button',name='Ver modelo completo sem alterar',exact=True).click()
     assert model_response.value.status==200
     resolved_model=model_response.value.json()['website']
-    model_pages=[item for item in resolved_model['design']['pages'] if item.get('model_origin','').startswith('editorial:')]
-    assert len(model_pages)==6 and len(resolved_model['design']['sections'])<=2
+    model_pages=[item for item in resolved_model['design']['pages'] if item.get('model_origin','').startswith('farol:')]
+    assert len(model_pages)==5 and len(resolved_model['design']['sections'])==4
     preview=admin.frame_locator('iframe[title="Prévia privada do site"]')
     expect(preview.locator('.demonstration-banner')).to_be_visible()
     expect(preview.locator('h1')).to_have_text(resolved_model['headline'])
     model_map=admin.locator('section[aria-labelledby="model-map-title"]')
     expect(model_map).to_be_visible()
     model_map.locator('summary').click()
-    assert len(resolved_model['design']['menu'])==6
+    assert len(resolved_model['design']['menu'])==4
     for link in resolved_model['design']['menu']:
         expect(model_map.get_by_text(link['label']+' → '+link['url'],exact=True)).to_be_visible()
         assert link['url'] in {'/'+item['slug'] for item in model_pages}
@@ -170,9 +190,12 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
     admin.get_by_role('button',name='Restaurar cópia original',exact=True).click()
     admin.get_by_role('dialog',name='Site institucional').get_by_role('button',name='Restaurar rascunho',exact=True).click()
     expect(admin.get_by_text('Cópia original restaurada e salva no rascunho.',exact=True)).to_be_visible()
-    assert client.get(base+'/website',headers=headers).json()['configuration']['has_checkpoint'] is False
+    restored=client.get(base+'/website',headers=headers).json()['configuration']
+    assert restored['has_checkpoint'] is False and restored['draft']==previous['draft']
+    expect(admin.locator('.site-model-current')).to_contain_text('Rascunho · Comunidade')
+    expect(catalog_cards).to_have_count(6)
     assert client.get(public_path).json()==original_public
-    record('Catálogo completo: mapa de seis páginas, prévia privada da home curta e das seis páginas sem gravar, aplicação em rascunho, checkpoint durável após reload e restauração sem publicar')
+    record('Seis modelos disponíveis, prévia de todas as páginas de Farol, aplicação e restauração do site anterior após recarregar')
     admin.get_by_role('button',name='Menu e capa',exact=True).click()
     admin.get_by_label('Manter cabeçalho no topo durante a rolagem',exact=True).check()
     admin.get_by_label('Exibir barra de ações no celular',exact=True).uncheck()
@@ -205,7 +228,8 @@ def verify_workflows(admin,browser,client,headers,base,URL,OUT,record,expect,pos
     admin.get_by_role('button',name='Publicar site',exact=True).click()
     admin.get_by_role('dialog',name='Site institucional').get_by_role('button',name='Publicar site',exact=True).click()
     expect(admin.get_by_text('Site publicado com sucesso.',exact=True)).to_be_visible()
-    assert client.get('/api/v1/public/schools/'+base.split('/')[-1]+'/website').json()['website']['headline']=='Rascunho privado em revisão'
+    updated=client.get(public_path).json()['website']
+    assert updated['headline']=='Rascunho privado em revisão' and updated['theme']=='campus'
     assert client.get('/api/v1/public/schools/'+base.split('/')[-1]+'/website?page=sobre').status_code==200
     import httpx
     published_page=httpx.get(WEBSITE_URL+'/sobre',headers={'Host':'site.example.test'},timeout=20)

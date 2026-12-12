@@ -158,10 +158,9 @@ class CompleteModelRendererTests(unittest.TestCase):
         self.assertIn('Os canais de atendimento serão disponibilizados em breve.',empty)
         self.assertNotIn('class="contact-channels"',empty)
 
-    def test_real_campus_catalog_pages_render_cms_feed_and_honest_empty_states(self):
-        catalog_spec=importlib.util.spec_from_file_location('website_v2_catalog',ROOT/'backend/app/website_models.py')
-        catalog_module=importlib.util.module_from_spec(catalog_spec);catalog_spec.loader.exec_module(catalog_module)
-        website=next(item['website'] for item in catalog_module.catalog()['items'] if item['id']=='campus')
+    def test_saved_campus_pages_render_cms_feed_and_honest_empty_states(self):
+        import json
+        website=json.loads((ROOT/'backend/tests/fixtures/saved_websites.json').read_text())['campus']
         pages={page['slug']:page for page in website['design']['pages']}
         # These represent the already-authorized public posts selected by the API.
         # Publication/audience filtering remains an API responsibility, not rendering.
