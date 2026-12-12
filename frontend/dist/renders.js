@@ -26417,82 +26417,98 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
                             class: "btn btn-secondary",
                             onClick: $event => (s.website.design.secondary_action=null)
                           }, "Retirar botão", 8, ["onClick"])]))]),
-                      _createElementVNode("h3", null, "Mosaico de apresentação"),
-                      _createElementVNode("p", null, "Até três fotografias complementares, usadas especialmente no modelo Infância. Prefira enviar as fotografias: endereços externos podem ser bloqueados na prévia privada pela proteção do navegador."),
-                      (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.website.design.hero_gallery, (photo, index) => {
-                        return (_openBlock(), _createElementBlock("div", {
-                          key: index,
-                          class: "panel x-card"
-                        }, [
-                          _createElementVNode("label", null, [_createTextVNode("Enviar fotografia (JPEG, PNG ou WebP, até 3 MB)"), _createElementVNode("input", {
-                            type: "file",
-                            accept: "image/jpeg,image/png,image/webp",
-                            onChange: $event => (uploadSiteImage($event,photo))
-                          }, null, 40, ["onChange"])]),
-                          (s.assets.length)
-                            ? (_openBlock(), _createElementBlock("label", { key: 0 }, [_createTextVNode("Reutilizar fotografia"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((photo.url) = $event) }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.assets, (asset, assetIndex) => {
-                                return (_openBlock(), _createElementBlock("option", {
-                                  key: asset.id,
-                                  value: asset.url
-                                }, "Foto " + _toDisplayString(assetIndex+1) + " · " + _toDisplayString(asset.sha256.slice(0,8)), 9, ["value"]))
-                              }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, photo.url]])]))
-                            : _createCommentVNode("", true),
-                          _createElementVNode("label", null, [_createTextVNode("Endereço da imagem"), _withDirectives(_createElementVNode("input", {
-                            "onUpdate:modelValue": $event => ((photo.url) = $event),
-                            maxlength: "1000"
-                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, photo.url]])]),
-                          _createElementVNode("label", null, [_createTextVNode("Descrição"), _withDirectives(_createElementVNode("input", {
-                            "onUpdate:modelValue": $event => ((photo.alt) = $event),
-                            maxlength: "200"
-                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, photo.alt]])]),
-                          _createElementVNode("label", null, [_createTextVNode("Legenda visível"), _withDirectives(_createElementVNode("input", {
-                            "onUpdate:modelValue": $event => ((photo.caption) = $event),
-                            maxlength: "200"
-                          }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, photo.caption]])]),
-                          _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Foco horizontal"), _withDirectives(_createElementVNode("input", {
-                            type: "number",
-                            min: "0",
-                            max: "100",
-                            "onUpdate:modelValue": $event => ((photo.focal_x) = $event)
-                          }, null, 8, ["onUpdate:modelValue"]), [[
-                            _vModelText,
-                            photo.focal_x,
-                            void 0,
-                            { number: true }
-                          ]])]), _createElementVNode("label", null, [_createTextVNode("Foco vertical"), _withDirectives(_createElementVNode("input", {
-                            type: "number",
-                            min: "0",
-                            max: "100",
-                            "onUpdate:modelValue": $event => ((photo.focal_y) = $event)
-                          }, null, 8, ["onUpdate:modelValue"]), [[
-                            _vModelText,
-                            photo.focal_y,
-                            void 0,
-                            { number: true }
-                          ]])])]),
-                          _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
-                            type: "button",
-                            class: "btn",
-                            onClick: $event => (move(s.website.design.hero_gallery,index,-1)),
-                            disabled: index===0
-                          }, "Subir", 8, ["onClick", "disabled"]), _createElementVNode("button", {
-                            type: "button",
-                            class: "btn",
-                            onClick: $event => (move(s.website.design.hero_gallery,index,1)),
-                            disabled: index===s.website.design.hero_gallery.length-1
-                          }, "Descer", 8, ["onClick", "disabled"]), _createElementVNode("button", {
-                            type: "button",
-                            class: "btn",
-                            onClick: $event => (removeSiteItem(s.website.design.hero_gallery,index))
-                          }, "Remover foto", 8, ["onClick"])])
-                        ]))
-                      }), 128)),
-                      _createElementVNode("button", {
-                        type: "button",
-                        class: "btn btn-secondary",
-                        disabled: s.website.design.hero_gallery.length>=3,
-                        onClick: $event => (s.website.design.hero_gallery.push(newImage()))
-                      }, "Adicionar foto ao mosaico", 8, ["disabled", "onClick"]),
+                      (coverPhotoLimit() || s.website.design.hero_gallery.length)
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                            _createElementVNode("h3", null, "Fotos complementares da capa"),
+                            (s.website.design.direction==='travessia')
+                              ? (_openBlock(), _createElementBlock("p", { key: 0 }, "A foto principal abre o primeiro capítulo. As fotos abaixo substituem, em ordem, as imagens do segundo e do terceiro itens da seção Percursos."))
+                              : (coverPhotoLimit())
+                                ? (_openBlock(), _createElementBlock("p", { key: 1 }, "Adicione até três fotos e use Subir ou Descer para ajustar a ordem. Confira o resultado na prévia."))
+                                : _createCommentVNode("", true),
+                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.website.design.hero_gallery, (photo, index) => {
+                              return (_openBlock(), _createElementBlock("div", {
+                                key: index,
+                                class: "panel x-card"
+                              }, [
+                                (index>=coverPhotoLimit())
+                                  ? (_openBlock(), _createElementBlock("p", {
+                                      key: 0,
+                                      class: "small muted"
+                                    }, "Esta foto está salva, mas a capa atual não a exibe."))
+                                  : _createCommentVNode("", true),
+                                _createElementVNode("label", null, [_createTextVNode("Enviar fotografia (JPEG, PNG ou WebP, até 3 MB)"), _createElementVNode("input", {
+                                  type: "file",
+                                  accept: "image/jpeg,image/png,image/webp",
+                                  onChange: $event => (uploadSiteImage($event,photo))
+                                }, null, 40, ["onChange"])]),
+                                (s.assets.length)
+                                  ? (_openBlock(), _createElementBlock("label", { key: 1 }, [_createTextVNode("Reutilizar fotografia"), _withDirectives(_createElementVNode("select", { "onUpdate:modelValue": $event => ((photo.url) = $event) }, [_createElementVNode("option", { value: "" }, "Selecione"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.assets, (asset, assetIndex) => {
+                                      return (_openBlock(), _createElementBlock("option", {
+                                        key: asset.id,
+                                        value: asset.url
+                                      }, "Foto " + _toDisplayString(assetIndex+1) + " · " + _toDisplayString(asset.sha256.slice(0,8)), 9, ["value"]))
+                                    }), 128))], 8, ["onUpdate:modelValue"]), [[_vModelSelect, photo.url]])]))
+                                  : _createCommentVNode("", true),
+                                _createElementVNode("label", null, [_createTextVNode("Endereço da imagem"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((photo.url) = $event),
+                                  maxlength: "1000"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, photo.url]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Descrição"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((photo.alt) = $event),
+                                  maxlength: "200"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, photo.alt]])]),
+                                _createElementVNode("label", null, [_createTextVNode("Legenda visível"), _withDirectives(_createElementVNode("input", {
+                                  "onUpdate:modelValue": $event => ((photo.caption) = $event),
+                                  maxlength: "200"
+                                }, null, 8, ["onUpdate:modelValue"]), [[_vModelText, photo.caption]])]),
+                                _createElementVNode("div", { class: "x-grid" }, [_createElementVNode("label", null, [_createTextVNode("Foco horizontal"), _withDirectives(_createElementVNode("input", {
+                                  type: "number",
+                                  min: "0",
+                                  max: "100",
+                                  "onUpdate:modelValue": $event => ((photo.focal_x) = $event)
+                                }, null, 8, ["onUpdate:modelValue"]), [[
+                                  _vModelText,
+                                  photo.focal_x,
+                                  void 0,
+                                  { number: true }
+                                ]])]), _createElementVNode("label", null, [_createTextVNode("Foco vertical"), _withDirectives(_createElementVNode("input", {
+                                  type: "number",
+                                  min: "0",
+                                  max: "100",
+                                  "onUpdate:modelValue": $event => ((photo.focal_y) = $event)
+                                }, null, 8, ["onUpdate:modelValue"]), [[
+                                  _vModelText,
+                                  photo.focal_y,
+                                  void 0,
+                                  { number: true }
+                                ]])])]),
+                                _createElementVNode("div", { class: "actions" }, [_createElementVNode("button", {
+                                  type: "button",
+                                  class: "btn",
+                                  onClick: $event => (move(s.website.design.hero_gallery,index,-1)),
+                                  disabled: index===0
+                                }, "Subir", 8, ["onClick", "disabled"]), _createElementVNode("button", {
+                                  type: "button",
+                                  class: "btn",
+                                  onClick: $event => (move(s.website.design.hero_gallery,index,1)),
+                                  disabled: index===s.website.design.hero_gallery.length-1
+                                }, "Descer", 8, ["onClick", "disabled"]), _createElementVNode("button", {
+                                  type: "button",
+                                  class: "btn",
+                                  onClick: $event => (removeSiteItem(s.website.design.hero_gallery,index))
+                                }, "Remover foto", 8, ["onClick"])])
+                              ]))
+                            }), 128)),
+                            (s.website.design.hero_gallery.length<coverPhotoLimit())
+                              ? (_openBlock(), _createElementBlock("button", {
+                                  key: 2,
+                                  type: "button",
+                                  class: "btn btn-secondary",
+                                  onClick: $event => (s.website.design.hero_gallery.push(newImage()))
+                                }, "Adicionar foto complementar", 8, ["onClick"]))
+                              : _createCommentVNode("", true)
+                          ], 64))
+                        : _createCommentVNode("", true),
                       _createElementVNode("h3", null, "Menu do site"),
                       _createElementVNode("p", null, "O link Início, o logotipo e o rodapé levam à capa do site. Use # seguido do identificador de uma seção da página inicial, /slug para uma página criada abaixo, ou um endereço HTTPS. Páginas locais precisam existir e estar marcadas para publicação. Para agendar uma visita, use /site/agendar-visita. Sem itens personalizados, o site monta o menu a partir das seções visíveis."),
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(s.website.design.menu, (entry, index) => {

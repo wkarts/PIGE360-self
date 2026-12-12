@@ -8187,6 +8187,16 @@ var PigeCommunity;
                     return design.direction;
                 return design?.pages?.some(page => page.model_origin?.startsWith('familias:')) ? 'familias' : website.theme;
             }
+            function coverPhotoLimit() {
+                const design = s.website.design;
+                if (!design || design.direction === 'asas')
+                    return 0;
+                if (design.direction !== 'travessia')
+                    return 3;
+                // The first chapter uses the main image. Only the next two routes have photo overrides.
+                const routes = design.sections.find(section => section.id === 'percursos' && section.kind === 'cards' && section.visible !== false);
+                return Math.min(2, Math.max(0, (routes?.items.length || 0) - 1));
+            }
             function modelName(id) {
                 return s.models.find(model => model.id === id)?.name || savedModelNames.get(id) || '';
             }
@@ -8452,7 +8462,7 @@ var PigeCommunity;
             Vue.watch(() => s.busy, openRequestedSite);
             Vue.onMounted(() => { void run(async () => { if (!props.siteOnly)
                 await load(); await loadWebsite(); }).then(openRequestedSite); });
-            return { footer, visits, visitUrl, configureVisitLink, chooseSiteGuide, selectModel, missingThumbnails, currentModelId, modelName, hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, previewPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, markDemoReplaced, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, clearFilters, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
+            return { coverPhotoLimit, footer, visits, visitUrl, configureVisitLink, chooseSiteGuide, selectModel, missingThumbnails, currentModelId, modelName, hasUnsavedChanges, dialogTarget: Vue.inject('school-dialog-host', 'body') || 'body', siteGuides, editorSteps, openModelPreview, revealInvalidSiteField, s, props, manage, run, load, toggleWebsite, loadSiteAssets, loadAdmissionReadiness, removeSiteAsset, uploadSiteImage, move, removeSiteItem, addSection, loadSiteModels, selectedModel, modelReady, clearModelPreview, modelNewPages, modelRenames, previewModel, previewDraftPage, previewModelPage, previewPage, bindPreviewLinks, closePreview, applyModel, restoreModelCheckpoint, markDemoReplaced, editingPage, contentSections, selectSitePage, addSitePage, moveSitePage, removeSitePage, addPageToMenu, inheritBrand, newImage, newLink, newItem, sectionLabels, saveWebsite, publishWebsite, previewWebsite, unpublishWebsite, search, clearFilters, page, open, edit, closeEditor, save, remove, date, audienceLabels, statusLabels, scheduled, expired, paragraphs, prepareUnpublish, canDeleteDraft, postSaveLabel, revealInvalidPostField, admissionReasonLabel, editorStepSummary, setEditorStep, nextEditorStep, previousEditorStep };
         } };
 })(PigeCommunity || (PigeCommunity = {}));
 var PigeMailcow;

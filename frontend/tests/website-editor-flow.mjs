@@ -76,6 +76,19 @@ assert.deepEqual(Array.from(ctx.s.models,m=>m.id),modernIds);
 assert.equal(ctx.currentModelId(ctx.s.website),'asas');
 assert.equal(ctx.s.website.design.demonstration,undefined);
 assert.equal(ctx.s.website.design.show_cnpj,false);
+assert.doesNotMatch(communityTemplate,/modelo Infância/);
+assert.equal(ctx.coverPhotoLimit(),0);
+const originalDesign=ctx.s.website.design;
+for(const direction of modernIds.slice(1)){
+ const routes={id:'percursos',kind:'cards',visible:true,items:[{},{},{},{}]};
+ ctx.s.website.design={...originalDesign,direction,sections:[routes]};
+ assert.equal(ctx.coverPhotoLimit(),direction==='travessia'?2:3);
+ if(direction==='travessia'){
+   routes.items.length=2;assert.equal(ctx.coverPhotoLimit(),1);
+   routes.visible=false;assert.equal(ctx.coverPhotoLimit(),0);
+ }
+}
+ctx.s.website.design=originalDesign;render();
 assert.doesNotMatch(communityTemplate,/Versões anteriores|site-model-legacy|v-model="s.website.theme"/);
 // Servidores antigos podem manter itens descontinuados com ou sem a marcação.
 const future={...models[0],id:'modelo_2027-v2',name:'Futuro'};
