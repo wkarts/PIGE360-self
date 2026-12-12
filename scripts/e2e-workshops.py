@@ -282,6 +282,7 @@ with serving_app() as api, sync_playwright() as pw:
         pg.screenshot(path=args.evidencias/"cadastro-desktop.png")
     dialog.get_by_role("button", name="Minimizar").click()
     expect(dialog).to_be_hidden()
+    expect(opener).to_be_disabled()
     pg.get_by_role("button", name="Retomar formulário").click()
     expect(dialog.get_by_label("Nome", exact=True)).to_have_value("Arte e movimento")
     dialog.get_by_role("button", name="Salvar cadastro").click()
@@ -364,7 +365,25 @@ with serving_app() as api, sync_playwright() as pw:
     expect(chamada.get_by_role("button",name="Registrar chamada").first).to_be_disabled()
     if args.evidencias:
         pg.screenshot(path=args.evidencias/"chamada-gestor.png")
+    # A chamada minimizada mantém os dados locais até salvar ou confirmar o descarte.
+    frequencia = chamada.get_by_label("Frequência", exact=True).first
+    observacao = chamada.get_by_label("Observação", exact=True).first
+    frequencia.select_option("justificada")
+    observacao.fill("Rascunho de teste")
+    chamada.get_by_role("button", name="Minimizar").click()
+    expect(chamada).to_be_hidden()
+    consultar = pg.get_by_role("button", name="Consultar agenda", exact=True)
+    abrir = pg.get_by_role("button", name="Ver chamada", exact=True).first
+    expect(consultar).to_be_disabled()
+    expect(abrir).to_be_disabled()
+    pg.get_by_role("button", name="Retomar formulário").click()
+    expect(frequencia).to_have_value("justificada")
+    expect(observacao).to_have_value("Rascunho de teste")
+    expect(chamada.get_by_role("button", name="Registrar chamada").first).to_be_enabled()
     chamada.locator(".modal-footer").get_by_role("button",name="Fechar").click()
+    chamada.get_by_role("button", name="Descartar alterações", exact=True).click()
+    expect(consultar).to_be_enabled()
+    expect(abrir).to_be_enabled()
     open_workshops("Inscrições")
     prof = browser()
     pt = session(prof, "/professor", "instructor@example.com", True)

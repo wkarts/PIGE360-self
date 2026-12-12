@@ -429,6 +429,12 @@ with sync_playwright() as pw:
     if args.screenshots:
         pg.screenshot(path=args.screenshots / "produto-modal-390.png", animations="disabled")
     editor.get_by_label("Código interno").fill("CAD-001")
+    editor.get_by_role("button", name="Minimizar", exact=True).click()
+    expect(editor).to_be_hidden()
+    pg.get_by_role("button", name="Novo produto", exact=True).click()
+    expect(pg.get_by_text("para concluir ou fechar a edição", exact=False)).to_be_visible()
+    pg.get_by_role("button", name="Retomar formulário").click()
+    expect(editor.get_by_label("Código interno")).to_have_value("CAD-001")
     editor.get_by_role("button", name="Preços e venda", exact=True).click()
     editor.get_by_label("Preço de venda (R$)").fill("9.95")
     editor.get_by_role("button", name="Identificação", exact=True).click()
@@ -438,6 +444,43 @@ with sync_playwright() as pw:
     expect(catalog_table.get_by_text("CAD-001", exact=True)).to_be_visible()
     assert api.get("/operations/products?q=CAD-001")[0]["specs"]["price"] == 995
     print("OK: página remota de 30 itens, filtros, validação entre seções, edição móvel e consulta financeira.")
+    pg.set_viewport_size({"width": 1366, "height": 844})
+    # O fornecedor salvo não está nos primeiros 50 resultados de pesquisa.
+    for i in range(50):
+        api.post("/persons", {"name": f"Contato do catálogo {i:02d}"})
+    supplier = api.post("/persons", {"name": "Zeta do catálogo"})["id"]
+    assert all(row["id"] != supplier for row in api.get("/operations/options/pessoas"))
+    api.post("/operations/products", {"description": "Papel para revisão", "suppliers": [{"person_id": supplier}]})
+    query.fill("Papel para revisão")
+    query.press("Enter")
+    catalog_table.get_by_role("row").filter(has_text="Papel para revisão").get_by_role("button", name="Editar").click()
+    editor.get_by_role("button", name="Fornecimento", exact=True).click()
+    supplier_select = editor.get_by_role("combobox", name="Fornecedor", exact=True)
+    expect(supplier_select).to_have_value(supplier)
+    expect(supplier_select.locator("option:checked")).to_have_text("Zeta do catálogo")
+    editor.get_by_role("button", name="Identificação", exact=True).click()
+    editor.get_by_label("Código interno").fill("PAP-002")
+    editor.get_by_role("button", name="Salvar produto").click()
+    expect(editor).to_be_hidden()
+    assert api.get("/operations/products?q=PAP-002")[0]["specs"]["suppliers"][0]["person_id"] == supplier
+    # Alterar o conjunto de faturas invalida a prévia sem emitir títulos.
+    invoices = [post(api, "invoices", 201, **bill(api, payer["id"], name=f"Rascunho {i}"))["id"] for i in (1, 2)]
+    pg.goto(base + "/#/finInvoices")
+    pg.get_by_role("button", name="Atualizar", exact=True).click()
+    pg.get_by_text("Outras ações", exact=True).click()
+    pg.get_by_role("button", name="Efetivar faturas em lote", exact=True).click()
+    batch = pg.get_by_role("dialog", name="Efetivar faturas em lote")
+    batch.get_by_role("button", name="Adicionar item em Faturas em rascunho").click()
+    for index, invoice in enumerate(invoices):
+        batch.get_by_role("combobox", name="Fatura", exact=True).nth(index).select_option(invoice)
+    batch.get_by_role("button", name="Ver prévia").click()
+    expect(batch.get_by_role("button", name="Efetivar o lote")).to_be_visible()
+    batch.get_by_role("button", name="Remover item 2 de Faturas em rascunho").click()
+    expect(batch.get_by_role("button", name="Efetivar o lote")).to_have_count(0)
+    batch.get_by_role("button", name="Ver prévia").click()
+    expect(batch.get_by_text("Rascunho 1 · ", exact=False)).to_be_visible()
+    expect(batch.get_by_text("Rascunho 2 · ", exact=False)).to_have_count(0)
+    print("OK: edição minimizada, fornecedor fora da página inicial e revisão de lote alterado.")
     fam.close()
     mgr.close()
 server.should_exit = True

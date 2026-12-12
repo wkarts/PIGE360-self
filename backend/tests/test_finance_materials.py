@@ -114,7 +114,11 @@ def test_catalog_uniqueness_import_sale_and_tenants(api, admin, client):
         "/api/v1/schools", headers=admin, json={"company_id": company, "name": "Outra escola"}
     ).json()
     other_school = API(client, admin, st)
-    product(other_school, "Lápis HB")
+    foreign_product = product(other_school, "Lápis HB")
+    visible = api.call("GET", BASE + "options/produtos", params={
+        "selected_id": [foreign_product["id"], p["id"], p["id"]],
+    })
+    assert [item["id"] for item in visible] == [p["id"]]
     other_school.post(BASE + "sale-eligibility", dict(ids=[p["id"]]), 404)
 
 
@@ -842,6 +846,10 @@ def test_supply_list_targets_overlap_and_personal_use(api, client, admin):
     assert check(a)[individual]["audience"] == dict(kind="Aluno", name="Aluno A", year="2026")
     opts = api.get(BASE+"options/alunos?year_id="+c["year"]["id"])
     assert {r["id"] for r in opts} == {a, b, peer}
+    selected = api.call("GET", BASE + "options/alunos", params={
+        "year_id": c["year"]["id"], "selected_id": [a, draft, foreign],
+    })
+    assert [item["id"] for item in selected] == [a]
     payload = dict(list_id=individual, student_id=a, product_id=product_id, day=TODAY, reason="Conferência")
     post(api, "deliveries", 409, **dict(payload, student_id=b), quantity=1, kind="entrega")
     receipt = post(api, "deliveries", 201, **payload, quantity=2, kind="entrega")
@@ -856,3 +864,13 @@ def test_supply_list_targets_overlap_and_personal_use(api, client, admin):
     post(api, "delivery-corrections", id=used["id"], day=TODAY, reason="Ajuste do consumo")
     assert check(a)[individual]["items"][0]["custody"] == 2000
     assert api.get(BASE+"stock")["balances"] == []
+
+def test_options_preserve_links_outside_search_page(api):
+    route = BASE + "options/pessoas"
+    ids = [person(api, f"Fornecedor {i:03}") for i in range(52)]
+    assert len(api.get(route)) == 50
+    assert ids[-1] not in {row["id"] for row in api.get(route)}
+    matches = api.call("GET", route, params={"selected_id": ids[1:]})
+    assert [item["id"] for item in matches] == ids[1:]
+    assert matches[-1]["name"] == "Fornecedor 051"
+    api.call("GET", route, params={"selected_id": ids * 2}, expect=422)

@@ -11,6 +11,7 @@
     </details>
     <button v-if="available.length" type="button" class="btn btn-primary" :disabled="s.busy" @click="guarded(()=>startForm(available[0]))">{{available[0].name}}</button>
   </header>
+  <p v-if="s.resumeWarning && (s.form || s.detail)" class="alert info" role="status">Use “Retomar formulário” para concluir ou fechar a edição antes de abrir outra.</p>
   <p v-if="s.error && !s.form && !s.detail" class="alert error" role="alert">{{s.error}}</p>
   <p v-if="s.notice" class="alert success" role="status">{{s.notice}}<button type="button" class="link-button" aria-label="Fechar aviso" @click="s.notice=''">×</button></p>
   <template v-if="materialPages[page]">

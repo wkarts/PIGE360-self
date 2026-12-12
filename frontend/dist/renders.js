@@ -609,7 +609,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         "aria-labelledby": admin&&catalogKinds.length?workshopId+'-'+state.kind:undefined,
         tabindex: admin&&catalogKinds.length?0:undefined
       }, [_createElementVNode("fieldset", {
-        disabled: state.busy,
+        disabled: state.busy || (admin && !!dialogTitle()),
         class: "dialog-fields"
       }, [
         (state.tab==='catalog')
@@ -2677,16 +2677,23 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
             onClick: $event => (guarded(()=>startForm(available[0])))
           }, _toDisplayString(available[0].name), 9, ["disabled", "onClick"]))
         : _createCommentVNode("", true)]),
-      (s.error && !s.form && !s.detail)
+      (s.resumeWarning && (s.form || s.detail))
         ? (_openBlock(), _createElementBlock("p", {
             key: 0,
+            class: "alert info",
+            role: "status"
+          }, "Use “Retomar formulário” para concluir ou fechar a edição antes de abrir outra."))
+        : _createCommentVNode("", true),
+      (s.error && !s.form && !s.detail)
+        ? (_openBlock(), _createElementBlock("p", {
+            key: 1,
             class: "alert error",
             role: "alert"
           }, _toDisplayString(s.error), 1))
         : _createCommentVNode("", true),
       (s.notice)
         ? (_openBlock(), _createElementBlock("p", {
-            key: 1,
+            key: 2,
             class: "alert success",
             role: "status"
           }, [_createTextVNode(_toDisplayString(s.notice), 1), _createElementVNode("button", {
@@ -2697,7 +2704,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
           }, "×", 8, ["onClick"])]))
         : _createCommentVNode("", true),
       (materialPages[page])
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [(page==='supplyDesk')
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [(page==='supplyDesk')
             ? (_openBlock(), _createElementBlock("form", {
                 key: 0,
                 class: "filter-bar",
@@ -2813,7 +2820,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
             : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (page==='finOverview')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [_createElementVNode("div", {
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [_createElementVNode("div", {
             class: "stats-grid",
             role: "group",
             "aria-label": "Indicadores financeiros"
@@ -2870,7 +2877,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='finCash'&&s.data.accounts?.length)
         ? (_openBlock(), _createElementBlock("details", {
-            key: 4,
+            key: 5,
             class: "panel operation-extra"
           }, [_createElementVNode("summary", null, "Saldos por conta (" + _toDisplayString(s.data.accounts.length) + ")", 1), _createVNode(_component_operation_pager, {
             rows: s.data.accounts,
@@ -2885,7 +2892,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='supplyDesk')
         ? (_openBlock(), _createElementBlock("section", {
-            key: 5,
+            key: 6,
             "aria-label": "Conferência por aluno"
           }, [(!s.student)
             ? (_openBlock(), _createElementBlock("div", {
@@ -2937,7 +2944,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='finMatch'&&can('finance.reconcile'))
         ? (_openBlock(), _createElementBlock("div", {
-            key: 6,
+            key: 7,
             class: "registry-filters filters-open"
           }, [_createElementVNode("label", { class: "field" }, [_createTextVNode("Conta do extrato"), _createElementVNode("select", {
             "aria-label": "Conta do extrato",
@@ -2950,7 +2957,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='finMatch'&&s.account&&can('finance.reconcile'))
         ? (_openBlock(), _createElementBlock("details", {
-            key: 7,
+            key: 8,
             class: "panel operation-extra"
           }, [_createElementVNode("summary", null, "Histórico das importações"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList((s.data.imports||[]).filter(v=>v.account_id===s.account), (batch) => {
             return (_openBlock(), _createElementBlock("p", { key: batch.id }, [_createTextVNode(_toDisplayString(batch.name) + " · " + _toDisplayString(batch.lines) + " linha(s) · " + _toDisplayString(batch.duplicates) + " duplicada(s)", 1), _createElementVNode("br"), _createElementVNode("small", null, "SHA-256 " + _toDisplayString(batch.sha256), 1)]))
@@ -2958,13 +2965,13 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='finMatch'&&s.account&&s.busy)
         ? (_openBlock(), _createElementBlock("p", {
-            key: 8,
+            key: 9,
             class: "muted",
             role: "status"
           }, "Carregando o extrato da conta selecionada…"))
         : _createCommentVNode("", true),
       (page==='finReports')
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 9 }, [
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 10 }, [
             _createElementVNode("form", {
               class: "panel operation-report",
               "aria-label": "Filtros do relatório",
@@ -3096,7 +3103,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
           ], 64))
         : _createCommentVNode("", true),
       (page==='finSettings'&&s.data.policy)
-        ? (_openBlock(), _createElementBlock("section", { key: 10 }, [_createElementVNode("div", {
+        ? (_openBlock(), _createElementBlock("section", { key: 11 }, [_createElementVNode("div", {
             class: "panel table-scroll record-list",
             role: "region",
             "aria-label": "Parâmetros financeiros",
@@ -3110,7 +3117,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       (page==='stockReports')
         ? (_openBlock(), _createElementBlock("form", {
-            key: 11,
+            key: 12,
             class: "panel operation-report",
             "aria-label": "Filtros do relatório",
             onSubmit: _withModifiers($event => (guarded(reload)), ["prevent"])
@@ -3154,7 +3161,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
         : _createCommentVNode("", true),
       ((page==='stockReports'||page==='stockPlaces')&&can('stock.export'))
         ? (_openBlock(), _createElementBlock("div", {
-            key: 12,
+            key: 13,
             class: "operation-exports",
             role: "group",
             "aria-label": "Exportações com os filtros aplicados"
@@ -3303,7 +3310,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
             : _createCommentVNode("", true)], 8, ["aria-label"]))
       }), 128)),
       (financeColumns[page])
-        ? (_openBlock(), _createElementBlock(_Fragment, { key: 13 }, [(records().length)
+        ? (_openBlock(), _createElementBlock(_Fragment, { key: 14 }, [(records().length)
             ? (_openBlock(), _createElementBlock("div", {
                 key: 0,
                 class: "filter-bar"
@@ -3465,7 +3472,7 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
               : _createCommentVNode("", true)], 64))
         : _createCommentVNode("", true),
       (page==='finPay')
-        ? (_openBlock(), _createElementBlock("section", { key: 14 }, [_createElementVNode("h3", { class: "operation-heading" }, "Despesas para análise"), (!expensesForReview.length && !s.busy)
+        ? (_openBlock(), _createElementBlock("section", { key: 15 }, [_createElementVNode("h3", { class: "operation-heading" }, "Despesas para análise"), (!expensesForReview.length && !s.busy)
             ? (_openBlock(), _createElementBlock("p", {
                 key: 0,
                 class: "muted"
@@ -3770,7 +3777,12 @@ var _Vue=Vue; var PigeRenders={documentEditor:function render(_ctx, _cache) {
             "aria-label": field.label,
             "onUpdate:modelValue": $event => ((form[field.name]) = $event),
             required: field.required
-          }, [_createElementVNode("option", { value: "" }, "Selecionar"), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(options[field.source], (v) => {
+          }, [_createElementVNode("option", { value: "" }, "Selecionar"), (form[field.name] && ['pessoas','alunos','turmas','anos','séries','unidades','produtos','usuarios'].includes(field.source) && !options[field.source]?.some(item=>item.id===form[field.name]))
+            ? (_openBlock(), _createElementBlock("option", {
+                key: 0,
+                value: form[field.name]
+              }, "Vínculo atual · " + _toDisplayString(String(form[field.name]).slice(0,8)), 9, ["value"]))
+            : _createCommentVNode("", true), (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(options[field.source], (v) => {
             return (_openBlock(), _createElementBlock("option", {
               key: v.id,
               value: v.id

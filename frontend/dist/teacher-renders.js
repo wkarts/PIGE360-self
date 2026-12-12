@@ -62,7 +62,7 @@ var _Vue=Vue; var PigeRenders={assistantOperator:function render(_ctx, _cache) {
         "aria-labelledby": admin&&catalogKinds.length?workshopId+'-'+state.kind:undefined,
         tabindex: admin&&catalogKinds.length?0:undefined
       }, [_createElementVNode("fieldset", {
-        disabled: state.busy,
+        disabled: state.busy || (admin && !!dialogTitle()),
         class: "dialog-fields"
       }, [
         (state.tab==='catalog')

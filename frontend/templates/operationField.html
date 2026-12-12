@@ -13,6 +13,8 @@
   <input v-if="['pessoas','alunos','turmas','anos','séries','unidades','produtos','usuarios'].includes(field.source)" type="search" :aria-label="'Pesquisar '+field.label" placeholder="Pesquisar…" @change="lookup(field.source,$event.target.value)" @keydown.enter.prevent="$event.currentTarget.blur()">
   <select :id="fieldId" :aria-label="field.label" v-model="form[field.name]" :required="field.required">
     <option value="">Selecionar</option>
+    <option v-if="form[field.name] && ['pessoas','alunos','turmas','anos','séries','unidades','produtos','usuarios'].includes(field.source) && !options[field.source]?.some(item=>item.id===form[field.name])"
+      :value="form[field.name]">Vínculo atual · {{String(form[field.name]).slice(0,8)}}</option>
     <option v-for="v in options[field.source]" :key="v.id" :value="v.id">{{v.name}}</option>
   </select>
 </div>

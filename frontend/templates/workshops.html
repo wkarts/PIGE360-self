@@ -5,7 +5,8 @@
     <button v-for="kind in catalogKinds" :key="kind" :id="workshopId+'-'+kind" type="button" role="tab" :aria-controls="workshopId+'-panel'" :aria-selected="state.kind===kind" :tabindex="state.kind===kind?0:-1" :class="{active:state.kind===kind}" :disabled="state.busy||!!dialogTitle()" @click="selectKind(kind)">{{kind==='activities'?'Atividades':kinds[kind]}}</button>
   </div>
   <div :id="admin&&catalogKinds.length ? workshopId+'-panel':undefined" :role="admin&&catalogKinds.length?'tabpanel':undefined" :aria-labelledby="admin&&catalogKinds.length?workshopId+'-'+state.kind:undefined" :tabindex="admin&&catalogKinds.length?0:undefined">
-  <fieldset :disabled="state.busy" class="dialog-fields">
+  <!-- Minimizar mantém o diálogo aberto. As ações desta guia não podem substituir o rascunho. -->
+  <fieldset :disabled="state.busy || (admin && !!dialogTitle())" class="dialog-fields">
   <template v-if="state.tab==='catalog'">
     <div class="workshop-heading"><div><h2>{{kinds[state.kind]}}</h2><p>{{sections[state.kind].guidance}}</p></div>
       <button v-if="can('workshops.manage') && !prerequisite()" type="button" class="btn btn-primary" @click="edit()">{{sections[state.kind].create}}</button>

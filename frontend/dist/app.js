@@ -10044,6 +10044,7 @@ var PigeOperations;
                 key: '',
                 edit: '',
                 section: 0,
+                resumeWarning: false,
                 filtersOpen: false,
                 productPage: 1,
                 moreProducts: false,
@@ -10061,16 +10062,26 @@ var PigeOperations;
             const dialogValues = () => JSON.stringify([s.values, s.quick], (_key, value) => value instanceof File ? [value.name, value.size, value.lastModified] : value);
             const dialogDirty = () => Boolean(s.form && dialogValues() !== initialDialog);
             const dialogTitle = () => s.form ? (s.edit ? 'Editar produto' : s.form.name) : props.page === 'supplyLists' ? 'Itens da lista' : 'Detalhe do lançamento';
-            function clearDialog() {
+            // Minimizar mantém a tela original montada. Somente o fechamento explícito
+            // pode descartar o formulário e seus valores, inclusive quando está oculto.
+            function clearDialog(closing = false) {
+                const host = typeof dialogTarget === 'string' ? document.body : dialogTarget;
+                if (!closing && (s.form || (s.detail && host.querySelector('[data-task-paused] .operation-dialog')))) {
+                    s.resumeWarning = true;
+                    return false;
+                }
+                s.resumeWarning = false;
                 s.form = null;
                 s.context = null;
                 s.detail = null;
                 s.preview = null;
                 s.quick = '';
                 s.error = '';
+                return true;
             }
             function openDetail(row) {
-                clearDialog();
+                if (!clearDialog())
+                    return;
                 s.detail = row;
             }
             async function closeDialog() {
@@ -10079,7 +10090,7 @@ var PigeOperations;
                 if (dialogDirty() && !await PigeDialogs.confirmDiscard())
                     return;
                 if (!s.busy)
-                    clearDialog();
+                    clearDialog(true);
             }
             function submitLabel() {
                 const path = s.form?.path || '';
@@ -10133,7 +10144,27 @@ var PigeOperations;
                     if (s.form)
                         collect(s.form.fields, s.values);
                     const retained = choices(k).filter(v => selected.has(v.id) && !rows.some((row) => row.id === v.id));
-                    set(k, [...rows, ...retained]);
+                    const options = [...rows, ...retained];
+                    // O vínculo salvo pode estar fora dos primeiros resultados da busca.
+                    const missing = [...selected].filter(value => !options.some(item => item.id === value));
+                    for (let i = 0; i < missing.length; i += 100) {
+                        const params = new URLSearchParams({ limit: '100' });
+                        if (year)
+                            params.set('year_id', year);
+                        const ids = missing.slice(i, i + 100);
+                        for (const value of ids)
+                            params.append('selected_id', value);
+                        try {
+                            const linked = await call('/options/' + encodeURIComponent(k) + '?' + params);
+                            options.push(...linked.filter(item => ids.includes(item.id)));
+                        }
+                        catch {
+                            // A opção de vínculo atual mantém o valor mesmo se a consulta auxiliar falhar.
+                        }
+                        if (id !== searchId.get(k) || year && (s.form?.path !== 'lists' || s.values.year_id !== year))
+                            return;
+                    }
+                    set(k, options);
                 }
             }
             async function filterChoices(k, q) {
@@ -10333,7 +10364,8 @@ var PigeOperations;
                 return fs.flatMap((v) => [v, ...fieldsFlat(v.children || [])]);
             }
             async function startForm(form, row, context) {
-                clearDialog();
+                if (!clearDialog())
+                    return false;
                 s.form = form;
                 s.edit = row?.id || '';
                 s.section = 0;
@@ -10372,6 +10404,7 @@ var PigeOperations;
                         .map((v) => v.source)
                         .filter(Boolean)),
                 ].map((v) => lookup(v)));
+                return true;
             }
             function financeAction(path, row, suggestion) {
                 const form = actions[props.page]?.find(f => f.path === path);
@@ -10485,7 +10518,8 @@ var PigeOperations;
                 set('listProducts', (row?.items || []).map((i) => ({ id: i.product_id, name: i.description })));
             });
             async function publishList(row) {
-                await startForm(actions.supplyLists[1]);
+                if (!await startForm(actions.supplyLists[1]))
+                    return;
                 s.values.list_id = row.id;
                 initialDialog = dialogValues();
             }
@@ -10581,7 +10615,11 @@ var PigeOperations;
                 }
                 return v;
             }
+            // A remoção e a inclusão de linhas não emitem um evento input.
+            Vue.watch(() => s.form?.path === 'draft-batches/preview' ? JSON.stringify(s.values.ids) : '', () => { s.preview = null; });
             async function submit(confirm = false) {
+                if (confirm && !s.preview)
+                    return;
                 await guarded(async () => {
                     const form = s.form;
                     const body = await payload();
@@ -10612,7 +10650,8 @@ var PigeOperations;
                 });
             }
             async function reserveDemand(row) {
-                await startForm(actions.stockRequests[0]);
+                if (!await startForm(actions.stockRequests[0]))
+                    return;
                 Object.assign(s.values, row.data, { kind: 'requisição', request_id: row.id });
                 set('requests', [...s.stock.requests, row]);
                 initialDialog = dialogValues();
@@ -10751,7 +10790,8 @@ var PigeOperations;
                 if (!form || !can(form.permission))
                     return;
                 return guarded(async () => {
-                    await startForm(form);
+                    if (!await startForm(form))
+                        return;
                     if (path === 'stock-movements')
                         Object.assign(s.values, { kind, request_id: row.id, product_id: row.data.product_id, location_id: row.data.location_id, lot: row.data.lot });
                     else
